@@ -908,10 +908,23 @@ Consequences for the static criterion (updating §4):
   `LongPair`, and no witness with both forests of length ≤ 1 exists).
   StarBound §8 also gives the regex-computable bound: `MaxLen r k`
   evidence (no case at a star, matching `maxLen(m* nε) = ∞`) upgrades
-  both normal forms to the explicit bound `suc (k ∸ 1)`.
-  Still open: the DESCEND lemmas composing these star results through
-  `●`/`+` (pairs whose difference lives in a sub-derivation), and the
-  exact per-subterm difference-set computation (former §4 item 1).
+  both normal forms to the explicit bound `suc (k ∸ 1)`, together with
+  the total achieved-minimum (`MinLen`/`minTree`) and the `bounds`
+  dichotomy (achieved maximum for star-free, structural unboundedness
+  through stars).
+  The composition through `+` is now CLOSED in
+  `cgp.robust.greedyposix.Descend`: at a sum node the greedy rules
+  degenerate (`choice-lr` is unguarded, no rule relates `RightU` to
+  `LeftU`), so `ShortPair`/`LongPair` decompose EXACTLY into
+  (descend left ⊎ descend right ⊎ cross), and the cross predicate
+  “some tree of l shorter than some tree of s” is decidable from the
+  StarBound bounds alone. At `●` simple descent is FALSE —
+  `Descend` §4 formalizes the counterexample `((a+a) ● mb2)`: a
+  witness exists at the node while neither subterm has one (the
+  strictness rides in the FREE right components of a `seq₁` head pair
+  of equal length) — and what remains open there is exactly the
+  residual `TopShort●`, i.e. the exact per-subterm difference-set
+  computation (former §4 item 1).
 - The `a + a` calibration is unchanged and lands on the right side:
   its only cross pair has difference 0 — neither a `ShortPair` nor a
   `LongPair` exists, matching `iso-b+b` of §3.

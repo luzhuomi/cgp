@@ -25,12 +25,17 @@ as the head split, and absent derivations are handled by inverting what
 `star-head`/`star-tail`/`star-cons-nil` could conclude. §8 adds
 `MaxLen` EVIDENCE (a regex-computable bound, `∞` at stars as in
 IsoCheck §5) and upgrades both normal forms to bounds computable from
-the regex alone.
+the regex alone; its "Achieved bounds" subsection adds the total
+`MinLen`/`minTree`, the `Unbounded` evidence with `bigTree`, and the
+`bounds` dichotomy (achieved maximum for star-free, unbounded through
+stars).
 
-Still open: the composition of these layers through `●`/`+` (the
-"descend" lemmas: a pair of compound trees whose difference lives in a
-sub-derivation), and the per-subterm semilinear difference sets
-(IsoCheck §5 item 3). The star-free decision procedure is
+Still open: the composition of these layers through `●` (the residual
+`TopShort●` of `cgp.robust.greedyposix.Descend` §4); at `+` that
+composition is now CLOSED there (exact decomposition + arithmetic
+cross decider from this module's `minTree`/`bounds`). Also open: the
+per-subterm semilinear difference sets (IsoCheck §5 item 3), which the
+`●` residual reduces to. The star-free decision procedure is
 `cgp.robust.greedyposix.StarFreeDecide`. The `flat` transport lemmas
 mirror `cgp.robust.greedylne.GreedyLNEUtils` and are re-proved here so
 this module stays postulate-free.
@@ -66,14 +71,16 @@ import Data.List.Properties as ListProperties
 open ListProperties using (length-++)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _⊔_; suc; zero; z≤n; s≤s)
+open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _⊔_; _⊓_; suc; zero; z≤n; s≤s)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties
   using ( ≤-refl; ≤-trans; ∸-monoˡ-≤ ; ∸-mono ; m+[n∸m]≡n
         ; +-cancelˡ-< ; +-monoʳ-≤ ; +-mono-≤ ; +-suc ; +-comm ; +-identityʳ
         ; m≤m+n ; m≤n+m ; m≤n⇒m≤o+n ; m≤n⇒m≤n+o ; m≤n+m∸n ; m∸n≤m
-        ; m≤n⇒m∸n≡0 ; m∸n+n≡m ; m+n∸m≡n ; <⇒≤ ; m≤m⊔n ; m≤n⊔m )
+        ; m≤n⇒m∸n≡0 ; m∸n+n≡m ; m+n∸m≡n ; <⇒≤
+        ; m≤m⊔n ; m≤n⊔m ; m⊓n≤m ; m⊓n≤n
+        ; m≤n⇒m⊔n≡n ; m≥n⇒m⊔n≡m ; m≤n⇒m⊓n≡m ; m≥n⇒m⊓n≡n )
 
 import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
@@ -943,6 +950,224 @@ bounded-★-long-mb2 : which-⊎ (long-★-bounded ml-mb2 lp-★-raw) ≡ true
 bounded-★-long-mb2 = refl
 ```
 
+### Achieved bounds: `MinLen`, minimizing/maximizing trees, the star case
+
+A decision procedure needs more than upper bounds: at a `+` node the
+cross condition (`choice-lr` has NO premise, so `LeftU u` is always
+related to `RightU v`) is inhabited exactly when some tree of the left
+subterm is SHORTER than some tree of the right one — an
+existential, answered by an ACHIEVED minimum on the left versus the
+maximum (or unboundedness) on the right.
+
+```agda
+-- Purpose: the dual evidence: every word of r has length ≥ i. Unlike
+--   MaxLen this is total: every regex has a minimum word, and the
+--   star minimum is 0 (the empty forest flattens to ε).
+-- Used by: len-MinLen, minTree.
+-- Proof idea: N/A (evidence type).
+data MinLen : RE → ℕ → Set where
+  mn-ε : MinLen ε zero
+  mn-$ : ∀ { c loc } → MinLen ( $ c ` loc ) (suc zero)
+  mn-● : ∀ { l r i j loc } → MinLen l i → MinLen r j
+      → MinLen ( l ● r ` loc ) (i Nat.+ j)
+  mn-+ : ∀ { l r i j loc } → MinLen l i → MinLen r j
+      → MinLen ( l + r ` loc ) (i Nat.⊓ j)
+  mn-⋆ : ∀ { m nε loc } → MinLen ( m * nε ` loc ) zero
+
+-- Purpose: the evidenced minimum is a lower bound on every tree
+--   (dual of len-MaxLen; same case-function shape per the lesson
+--   about double indexed-constructor matches).
+-- Used by: crossShort?, the §… no-directions.
+-- Proof idea: induction on the evidence; ⊓ is below both sides.
+len-MinLen : ∀ { r : RE } { i : ℕ } → MinLen r i → (u : U r)
+  → i Nat.≤ length (proj₁ (flat u))
+len-MinLen mn-ε EmptyU = z≤n
+len-MinLen mn-$ (LetterU c) = s≤s z≤n
+len-MinLen (mn-● m₁ m₂) u = len-●m m₁ m₂ u
+  where
+  len-●m : ∀ { l r : RE } { loc : ℕ } { i j : ℕ }
+    → MinLen l i → MinLen r j → (u : U ( l ● r ` loc ))
+    → i Nat.+ j Nat.≤ length (proj₁ (flat u))
+  len-●m {l} {r} {loc} {i} {j} m₁ m₂ (PairU u v)
+    = subst (λ z → i Nat.+ j Nat.≤ z)
+        (sym (flat-PairU-len {l} {r} {loc} {u} {v}))
+        (+-mono-≤ (len-MinLen m₁ u) (len-MinLen m₂ v))
+len-MinLen (mn-+ m₁ m₂) u = len-+m m₁ m₂ u
+  where
+  len-+m : ∀ { l r : RE } { loc : ℕ } { i j : ℕ }
+    → MinLen l i → MinLen r j → (u : U ( l + r ` loc ))
+    → i Nat.⊓ j Nat.≤ length (proj₁ (flat u))
+  len-+m {l} {r} {loc} {i} {j} m₁ _ (LeftU u)
+    = ≤-trans (m⊓n≤m i j)
+        (subst (λ z → i Nat.≤ z)
+          (sym (flat-LeftU-len {l} {r} {loc} {u})) (len-MinLen m₁ u))
+  len-+m {l} {r} {loc} {i} {j} _ m₂ (RightU v)
+    = ≤-trans (m⊓n≤n i j)
+        (subst (λ z → j Nat.≤ z)
+          (sym (flat-RightU-len {l} {r} {loc} {v})) (len-MinLen m₂ v))
+len-MinLen mn-⋆ us = z≤n
+
+-- Purpose: the minimum IS achieved: compute the bound together with a
+--   tree realizing it (total, structurally).
+-- Used by: crossShort? (the short side), anyTree.
+-- Proof idea: structural recursion; at + the smaller bound is chosen
+--   by trichotomy (⊓ collapses accordingly); at ⋆ the empty forest.
+minTree : (r : RE)
+  → Σ[ i ∈ ℕ ] Σ[ u ∈ U r ] ( MinLen r i × length (proj₁ (flat u)) ≡ i )
+minTree ε = zero , ( EmptyU , ( mn-ε , refl ) )
+minTree ( $ c ` loc ) = suc zero , ( LetterU c , ( mn-$ , refl ) )
+minTree ( l ● s ` loc )
+  = let i , ( u , ( mi , eu ) ) = minTree l
+        j , ( v , ( mj , ev ) ) = minTree s
+    in i Nat.+ j , ( PairU u v
+     , ( mn-● mi mj
+       , trans (flat-PairU-len {l} {s} {loc} {u} {v}) (cong₂ _+_ eu ev) ) )
+minTree ( l + s ` loc ) = minTree-+ {l} {s} {loc} (minTree l) (minTree s)
+  where
+  minTree-+ : ∀ { l s : RE } { loc : ℕ }
+    → ( p : Σ[ i ∈ ℕ ] Σ[ u ∈ U l ] ( MinLen l i × length (proj₁ (flat u)) ≡ i ) )
+    → ( q : Σ[ j ∈ ℕ ] Σ[ v ∈ U s ] ( MinLen s j × length (proj₁ (flat v)) ≡ j ) )
+    → Σ[ k ∈ ℕ ] Σ[ w ∈ U ( l + s ` loc ) ]
+        ( MinLen ( l + s ` loc ) k × length (proj₁ (flat w)) ≡ k )
+  minTree-+ {l} {s} {loc} (i , ( u , ( mi , eu ) )) (j , ( v , ( mj , ev ) )) with tri i j
+  ... | inj₁ lt
+      = i , ( LeftU u , ( subst (MinLen ( l + s ` loc ))
+                    (m≤n⇒m⊓n≡m (<⇒≤ lt)) (mn-+ mi mj)
+          , trans (flat-LeftU-len {l} {s} {loc} {u}) eu ) )
+  ... | inj₂ (inj₁ eq)
+      = i , ( LeftU u , ( subst (MinLen ( l + s ` loc ))
+                    (m≤n⇒m⊓n≡m (subst (i Nat.≤_) eq ≤-refl)) (mn-+ mi mj)
+          , trans (flat-LeftU-len {l} {s} {loc} {u}) eu ) )
+  ... | inj₂ (inj₂ lt)
+      = j , ( RightU v , ( subst (MinLen ( l + s ` loc ))
+                    (m≥n⇒m⊓n≡n (≤-trans (m≤n+m j (suc zero)) lt)) (mn-+ mi mj)
+          , trans (flat-RightU-len {l} {s} {loc} {v}) ev ) )
+minTree ( m * nε ` loc ) = zero , ( ListU [] , ( mn-⋆ , refl ) )
+
+-- Purpose: every regex denotes a nonempty tree set (needed everywhere
+--   an existential over U r is instantiated).
+-- Used by: bigTree, sp-●-liftR (the seq₂ padding).
+anyTree : (r : RE) → U r
+anyTree r = proj₁ (proj₂ (minTree r))
+
+-- Purpose: structural evidence that word lengths of r are unbounded
+--   (r contains a star). Stars always grow: ε∉ m forces body length
+--   ≥ 1, so repeated forests are unbounded word lengths.
+-- Used by: bounds, bigTree, crossShort?.
+-- Proof idea: N/A (evidence type).
+data Unbounded : RE → Set where
+  u-⋆  : ∀ { m nε loc } → Unbounded ( m * nε ` loc )
+  u-●l : ∀ { l s loc } → Unbounded l → Unbounded ( l ● s ` loc )
+  u-●r : ∀ { l s loc } → Unbounded s → Unbounded ( l ● s ` loc )
+  u-+l : ∀ { l s loc } → Unbounded l → Unbounded ( l + s ` loc )
+  u-+r : ∀ { l s loc } → Unbounded s → Unbounded ( l + s ` loc )
+
+-- helper: a replicated forest of nonempty trees dominates its count
+--   (replaces a multiplication-based bound: + on numerals computes
+--   from the LEFT, so 1 + n ⇝ suc n and everything stays literal).
+rep-≥ : ∀ { m : RE } (n : ℕ) → (w : U m)
+  → suc zero Nat.≤ length (proj₁ (flat {m} w))
+  → n Nat.≤ wlen (List.replicate n w)
+rep-≥ zero w h = z≤n
+rep-≥ (suc n) w h = +-mono-≤ h (rep-≥ n w h)
+
+-- Purpose: for unbounded r, trees of EVERY length bound exist (as
+--   repeated forests; ε∉ gives body length ≥ 1).
+-- Used by: crossShort? (the unbounded right side).
+-- Proof idea: grow the unbounded subterm; pad the other component
+--   with anyTree; the transport lemmas lift.
+bigTree : (r : RE) → (h : Unbounded r) → (k : ℕ)
+  → Σ[ v ∈ U r ] suc k Nat.≤ length (proj₁ (flat v))
+bigTree ( m * nε ` loc ) u-⋆ k
+  = let w = anyTree m
+    in ListU (List.replicate (suc k) w) ,
+       ( subst (suc k Nat.≤_) (sym (len-ListU (List.replicate (suc k) w)))
+           (rep-≥ (suc k) w (len≥1 {m} nε w)) )
+bigTree ( l ● s ` loc ) (u-●l h) k
+  = let v , le = bigTree l h k
+        w₂ = anyTree s
+    in PairU v w₂ ,
+       subst (suc k Nat.≤_) (sym (flat-PairU-len {l} {s} {loc} {v} {w₂}))
+         (≤-trans le (m≤m+n (length (proj₁ (flat {l} v)))
+                           (length (proj₁ (flat {s} w₂)))))
+bigTree ( l ● s ` loc ) (u-●r h) k
+  = let v , le = bigTree s h k
+        w₁ = anyTree l
+    in PairU w₁ v ,
+       subst (suc k Nat.≤_) (sym (flat-PairU-len {l} {s} {loc} {w₁} {v}))
+         (≤-trans le (m≤n+m (length (proj₁ (flat {s} v)))
+                           (length (proj₁ (flat {l} w₁)))))
+bigTree ( l + s ` loc ) (u-+l h) k
+  = let v , le = bigTree l h k
+    in LeftU v , subst (suc k Nat.≤_)
+         (sym (flat-LeftU-len {l} {s} {loc} {v})) le
+bigTree ( l + s ` loc ) (u-+r h) k
+  = let v , le = bigTree s h k
+    in RightU v , subst (suc k Nat.≤_)
+         (sym (flat-RightU-len {l} {s} {loc} {v})) le
+
+-- Purpose: the dichotomy that closes the sum/concat analysis: either
+--   lengths are unbounded, or the MAXIMUM is achieved with evidence.
+-- Used by: crossShort?.
+-- Proof idea: structural recursion; at + the larger side is chosen by
+--   trichotomy (⊔ collapses accordingly); at ● both bounds combine.
+bounds : (r : RE)
+  → Unbounded r
+  ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U r ] ( MaxLen r j × length (proj₁ (flat v)) ≡ j ) )
+bounds ε = inj₂ (zero , ( EmptyU , ( ml-ε , refl ) ))
+bounds ( $ c ` loc ) = inj₂ (suc zero , ( LetterU c , ( ml-$ , refl ) ))
+bounds ( l ● s ` loc ) with bounds l | bounds s
+... | inj₁ u₁ | _ = inj₁ (u-●l u₁)
+... | inj₂ (i , ( u , ( mi , eu ) )) | inj₁ u₂ = inj₁ (u-●r u₂)
+... | inj₂ (i , ( u , ( mi , eu ) )) | inj₂ (j , ( v , ( mj , ev ) ))
+    = inj₂ (i Nat.+ j , ( PairU u v
+      , ( ml-● mi mj
+        , trans (flat-PairU-len {l} {s} {loc} {u} {v}) (cong₂ _+_ eu ev) ) ))
+bounds ( l + s ` loc ) = bounds-+ {l} {s} {loc} (bounds l) (bounds s)
+  where
+  bounds-+ : ∀ { l s : RE } { loc : ℕ }
+    → ( Unbounded l ⊎ Σ[ i ∈ ℕ ] Σ[ u ∈ U l ]
+          ( MaxLen l i × length (proj₁ (flat u)) ≡ i ) )
+    → ( Unbounded s ⊎ Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+          ( MaxLen s j × length (proj₁ (flat v)) ≡ j ) )
+    → Unbounded ( l + s ` loc )
+    ⊎ ( Σ[ k ∈ ℕ ] Σ[ w ∈ U ( l + s ` loc ) ]
+          ( MaxLen ( l + s ` loc ) k × length (proj₁ (flat w)) ≡ k ) )
+  bounds-+ {l} {s} {loc} (inj₁ u₁) _ = inj₁ (u-+l u₁)
+  bounds-+ {l} {s} {loc} (inj₂ p) (inj₁ u₂) = inj₁ (u-+r u₂)
+  bounds-+ {l} {s} {loc} (inj₂ (i , ( u , ( mi , eu ) ))) (inj₂ (j , ( v , ( mj , ev ) )))
+    with tri i j
+  ... | inj₁ lt
+      = inj₂ (j , ( RightU v , ( subst (MaxLen ( l + s ` loc ))
+                          (m≤n⇒m⊔n≡n (<⇒≤ lt)) (ml-+ mi mj)
+          , trans (flat-RightU-len {l} {s} {loc} {v}) ev ) ))
+  ... | inj₂ (inj₁ eq)
+      = inj₂ (j , ( RightU v , ( subst (MaxLen ( l + s ` loc ))
+                          (m≤n⇒m⊔n≡n (subst (i Nat.≤_) eq ≤-refl)) (ml-+ mi mj)
+          , trans (flat-RightU-len {l} {s} {loc} {v}) ev ) ))
+  ... | inj₂ (inj₂ lt)
+      = inj₂ (i , ( LeftU u , ( subst (MaxLen ( l + s ` loc ))
+                          (m≥n⇒m⊔n≡m (≤-trans (m≤n+m j (suc zero)) lt)) (ml-+ mi mj)
+          , trans (flat-LeftU-len {l} {s} {loc} {u}) eu ) ))
+bounds ( m * nε ` loc ) = inj₁ u-⋆
+```
+
+### The example, bounds end-to-end
+
+```agda
+-- minLen((b●b) + b) = 1 (the single b), maxLen = 2 (achieved by the
+-- pair of b's) — the dichotomy computes to the bounded side:
+min-mb2 : proj₁ (minTree mb2) ≡ suc zero
+min-mb2 = refl
+
+mb2-bounded : which-⊎ (bounds mb2) ≡ true
+mb2-bounded = refl
+
+-- at the star the dichotomy computes to UNBOUNDED:
+star-mb2-unbounded : which-⊎ (bounds star-★-mb2) ≡ false
+star-mb2-unbounded = refl
+```
+
 ## 9. Status of the bounded-witness problem
 
 Proved here (star layer, BOTH halves + regex bounds):
@@ -961,11 +1186,16 @@ Proved here (star layer, BOTH halves + regex bounds):
 * tree equality at the star head is decidable (`tree-≟`, §6).
 
 Still open:
-1. the DESCEND lemmas: composing these star-layer results through
-   `●`/`+` — a compound pair whose greedy difference lives in a
-   sub-derivation, not at the top node;
+1. the DESCEND lemmas through `●` — at a `+` node the pair witnesses
+   decompose EXACTLY into (descend left ⊎ descend right ⊎ cross), and
+   the cross predicate is decidable from exactly these bounds
+   (`cgp.robust.greedyposix.Descend` §2–§3): the `+` case is CLOSED.
+   At `●` only two lifting lemmas and a partial descent are sound; its
+   residual (`TopShort●`) provably cannot be eliminated (the `a2 ● mb2`
+   counterexample in Descend §4–§5);
 2. the per-subterm semilinear difference sets (IsoCheck §5 item 3):
-   with `MaxLen` bounds the star layer is finite branching, but the
-   full decision needs the shape of `{ |u| ∸ |v| }` per subterm;
-3. `MaxLen` DECIDABILITY (producing the evidence or proving none
-   exists) is immediate by recursion on star-free regexes but unwritten.
+   this is exactly what the `●` residual reduces to;
+3. `MaxLen` DECIDABILITY is done here: `bounds` produces achieved
+   maximum + evidence for star-free regexes, or structural
+   unboundedness (`Unbounded`, realized by `bigTree`) through stars;
+   `minTree` always produces the achieved minimum.

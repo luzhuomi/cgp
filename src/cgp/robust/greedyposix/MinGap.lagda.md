@@ -1,0 +1,560 @@
+# MinGap: the left factor of the `●` residual, as one computed number
+
+`TopShort● l s` (Descend §4) already separates:
+
+    TopShort● l s  =  Σ[ u₁ v₁ ]  (l ⊢ u₁ >ᵍ v₁) × |v₁| ≤ |u₁|
+                       × ( Σ[ u₂ v₂ : U s ] . |u₁| + |u₂| < |v₁| + |v₂| )
+
+The head pair IS an `NRP` pair of `l` (StarBound §9), and the second
+factor — the RIGHT factor — ranges over ALL pairs at `s` (the `seq₁`
+right components are rule-free). So the residual factors:
+
+* the right factor is decided by the achieved extremes: the maximum of
+  `|v| ∸ |u|` over all pairs of a BOUNDED `s` is `maxLen s ∸ minLen s`
+  (`max-diff≤` here, realised by `minTree`/`bounds` of StarBound §8);
+  at UNBOUNDED `s` it always holds (`bigTree`);
+* the left factor then asks only whether SOME `NRP` pair of `l` has gap
+  below that maximum — a single number per regex:
+
+      minGapᵍ r = min { |u| ∸ |v| : r ⊢ u >ᵍ v ∧ |v| ≤ |u| }
+
+One SAMPLED ordered pair is not enough (a subterm can have both
+length-neutral and length-skewed ordered pairs), and §5 shows Descend's
+sampled search missing a real witness exactly because it samples. This
+module defines `MGP r` (an `NRP` pair of minimal gap), COMPUTES it for
+star-free regexes by finite enumeration (`U r` is finite there, and
+StarFreeDecide's `dec-ᵍ` makes the ordered-pair test effective), and
+decides the full residual (`resid-●?`): given `MGP l` and the bounds of
+`s`, `TopShort● l s` is decidable.
+
+```agda
+{-# OPTIONS --rewriting #-}
+
+module cgp.robust.greedyposix.MinGap where
+```
+
+```agda
+import cgp.RE as RE
+open RE using (RE; $_`_; _●_`_; _+_`_; _*_`_)
+
+import cgp.ParseTree as ParseTree
+open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; flat)
+
+import cgp.greedy.Order as GreedyOrder
+open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
+
+import cgp.robust.greedyposix.IsoCheck as IsoCheck
+open IsoCheck using ( ShortPair; tri)
+
+import cgp.robust.greedyposix.StarBound as StarBound
+open StarBound
+  using ( NRP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
+        ; bounds; minTree; bigTree; anyTree
+        ; mb2; b2b; star-★-mb2 )
+
+import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
+open StarFreeDecide using ( StarFree; sf-ε; sf-$; sf-+; sf-●; dec-ᵍ )
+
+import cgp.robust.greedyposix.Descend as Descend
+open Descend using ( TopShort●; TopShort-●→; dec-Iso★ )
+
+import Data.Bool as Bool
+open Bool using (Bool; true; false)
+
+import Data.Char as Char
+open Char using (Char)
+
+import Data.List as List
+open List using (List; _∷_; []; _++_; map; concatMap; length)
+
+import Data.Maybe as Maybe
+open Maybe using (Maybe; just; nothing; is-just)
+
+import Data.Nat as Nat
+open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_)
+
+import Data.Nat.Properties as NatProperties
+open NatProperties
+  using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-irrefl
+        ; +-mono-≤; +-monoˡ-<; +-monoʳ-<; +-cancelˡ-<
+        ; +-assoc; +-comm; m≤m+n; m≤n+m; n≤1+n; n<1+n
+        ; m≤n+m∸n; m∸n+n≡m; m+[n∸m]≡n
+        ; ∸-monoˡ-≤; ∸-monoʳ-≤
+        ; <-≤-trans; ≤-<-trans )
+
+import Data.Sum as Sum
+open Sum using (_⊎_; inj₁; inj₂)
+
+import Data.Product as Product
+open Product using (Σ; _×_; _,_; proj₁; proj₂; Σ-syntax)
+
+import Relation.Nullary as Nullary
+open Nullary using (¬_; Dec; yes; no)
+
+import Relation.Binary.PropositionalEquality as Eq
+open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
+
+import Data.Empty as Empty
+open Empty using (⊥; ⊥-elim)
+
+-- local: constructor disjointness of the length trichotomy tests
+true≢false : ¬ ( true ≡ false )
+true≢false ()
+
+-- observable verdicts of the decisions below
+is-yes : {A : Set} → Dec A → Bool
+is-yes (yes _) = true
+is-yes (no _) = false
+
+is-no : {A : Set} → Dec A → Bool
+is-no (yes _) = false
+is-no (no _) = true
+```
+
+## 1. The min-gap ordered pair
+
+```agda
+-- Purpose: the gap of an ordered pair — a number depending on TREES
+--   only (this is what makes the minimality statements proof-free).
+-- Used by: MGP, OrdP/ordD/srch (§3), resid-●? (§4).
+gapP : (r : RE) → (U r × U r) → ℕ
+gapP r ( u , v ) = length (proj₁ (flat {r} u)) ∸ length (proj₁ (flat {r} v))
+
+-- Purpose: an ordered pair (NRP, StarBound §9) of MINIMAL gap: the one
+--   number the ● residual needs from the left factor. Minimality is
+--   stated over tree pairs, so it never mentions derivations.
+-- Used by: mgp? (§3), resid-●? (§4).
+MGP : RE → Set
+MGP r = Σ[ p ∈ NRP r ]
+  ( (q : NRP r) → gapP r ( proj₁ p , proj₁ (proj₂ p) )
+                  Nat.≤ gapP r ( proj₁ q , proj₁ (proj₂ q) ) )
+```
+
+## 2. Finite enumeration for star-free regexes
+
+```agda
+-- membership, local and proof-free in the elements
+data _∈l_ {A : Set} : A → List A → Set where
+  ∈l-ˡ : ∀ {x xs} → x ∈l (x ∷ xs)
+  ∈l-ʳ : ∀ {y x xs} → x ∈l xs → x ∈l (y ∷ xs)
+
+∈l-map : {A B : Set} (f : A → B) → (xs : List A)
+  → {x : A} → x ∈l xs → f x ∈l map f xs
+∈l-map f (x ∷ xs) ∈l-ˡ = ∈l-ˡ
+∈l-map f (y ∷ xs) (∈l-ʳ m) = ∈l-ʳ (∈l-map f xs m)
+
+∈l-++ˡ : {A : Set} (xs ys : List A) → {x : A}
+  → x ∈l xs → x ∈l (xs ++ ys)
+∈l-++ˡ (x ∷ xs) ys ∈l-ˡ = ∈l-ˡ
+∈l-++ˡ (y ∷ xs) ys (∈l-ʳ m) = ∈l-ʳ (∈l-++ˡ xs ys m)
+
+∈l-++ʳ : {A : Set} (xs ys : List A) → {x : A}
+  → x ∈l ys → x ∈l (xs ++ ys)
+∈l-++ʳ [] ys x∈ = x∈
+∈l-++ʳ (y ∷ xs) ys x∈ = ∈l-ʳ (∈l-++ʳ xs ys x∈)
+
+∈l-concatMap : {A B : Set} (f : A → List B) → (xs : List A)
+  → {y : B} {x : A} → y ∈l f x → x ∈l xs → y ∈l concatMap f xs
+∈l-concatMap f (x ∷ xs) y∈ ∈l-ˡ = ∈l-++ˡ (f x) (concatMap f xs) y∈
+∈l-concatMap f (z ∷ xs) y∈ (∈l-ʳ x∈)
+  = ∈l-++ʳ (f z) (concatMap f xs) (∈l-concatMap f xs y∈ x∈)
+
+-- Purpose: enumerate ALL trees of a star-free regex (finitely many;
+--   the star case is impossible).
+-- Used by: mgp? (§3), its correctness proofs.
+allTrees : (r : RE) → (sf : StarFree r) → List (U r)
+allTrees RE.ε sf-ε = EmptyU ∷ []
+allTrees ( $ c ` loc ) sf-$ = LetterU c ∷ []
+allTrees ( l + s ` loc ) (sf-+ sfl sfs)
+  = map LeftU (allTrees l sfl) ++ map RightU (allTrees s sfs)
+allTrees ( l ● s ` loc ) (sf-● sfl sfs)
+  = concatMap (λ u → map (PairU {l} {s} {loc} u) (allTrees s sfs))
+      (allTrees l sfl)
+allTrees ( m * nε ` loc ) ()
+
+allTrees∈ : (r : RE) → (sf : StarFree r) → (u : U r) → u ∈l allTrees r sf
+allTrees∈ RE.ε sf-ε EmptyU = ∈l-ˡ
+allTrees∈ ( $ c ` loc ) sf-$ (LetterU .c) = ∈l-ˡ
+allTrees∈ ( l + s ` loc ) (sf-+ sfl sfs) (LeftU x)
+  = ∈l-++ˡ (map LeftU (allTrees l sfl)) (map RightU (allTrees s sfs))
+      (∈l-map LeftU (allTrees l sfl) (allTrees∈ l sfl x))
+allTrees∈ ( l + s ` loc ) (sf-+ sfl sfs) (RightU x)
+  = ∈l-++ʳ (map LeftU (allTrees l sfl)) (map RightU (allTrees s sfs))
+      (∈l-map RightU (allTrees s sfs) (allTrees∈ s sfs x))
+allTrees∈ ( l ● s ` loc ) (sf-● sfl sfs) (PairU x y)
+  = ∈l-concatMap (λ u → map (PairU {l} {s} {loc} u) (allTrees s sfs))
+      (allTrees l sfl)
+      (∈l-map (PairU {l} {s} {loc} x) (allTrees s sfs)
+         (allTrees∈ s sfs y))
+      (allTrees∈ l sfl x)
+allTrees∈ ( m * nε ` loc ) ()
+
+allPairs : {A : Set} → (ts : List A) → List (A × A)
+allPairs ts = concatMap (λ u → map (λ v → (u , v)) ts) ts
+
+allPairs∈ : {A : Set} (ts : List A) → {u v : A}
+  → u ∈l ts → v ∈l ts → (u , v) ∈l allPairs ts
+allPairs∈ [] () v∈
+allPairs∈ (x ∷ ts) ∈l-ˡ v∈
+  = ∈l-++ˡ (map (λ v → (x , v)) (x ∷ ts))
+      (concatMap (λ u → map (λ v → (u , v)) (x ∷ ts)) ts)
+      (∈l-map (λ v → (x , v)) (x ∷ ts) v∈)
+allPairs∈ (x ∷ ts) {u = u} {v = v} (∈l-ʳ u∈) v∈
+  = ∈l-++ʳ (map (λ v → (x , v)) (x ∷ ts))
+      (concatMap (λ u → map (λ v → (u , v)) (x ∷ ts)) ts)
+      (∈l-concatMap (λ u → map (λ v → (u , v)) (x ∷ ts)) ts
+         (∈l-map (λ v → (u , v)) (x ∷ ts) v∈) u∈)
+```
+
+## 3. Deciding ordered pairs and picking the minimal gap
+
+The predicate "this tree pair is ordered" is made DECIDABLE for
+star-free regexes (`dec-ᵍ` for the derivation, `tri` for the lengths),
+and the search below CARRIES ITS OWN EVIDENCE: a winner with its
+proofs, or the function witnessing that no element passes. Every
+evidence object is passed as a VALUE. No proof about the search's own
+output is ever stated: for search functions defined with `with`, such
+equations do not reduce at open arguments (verified against Agda
+2.7.0.1 — the `no`-verdict can only ever be consumed by pattern
+matching the decision VALUE, never an equation about it).
+
+```agda
+-- Purpose: the proposition "this tree pair is ordered at r": the two
+--   data fields of an NRP record, as a predicate on the pair.
+-- Used by: ordD, srch (as P).
+OrdP : (r : RE) → (sf : StarFree r) → (U r × U r) → Set
+OrdP r sf ( u , v ) = Σ[ d ∈ ( r ⊢ u >ᵍ v ) ]
+  ( length (proj₁ (flat {r} v)) Nat.≤ length (proj₁ (flat {r} u)) )
+
+-- Purpose: decide OrdP: derivation decision + length trichotomy.
+-- Used by: srch (as the decision procedure).
+ordD : (r : RE) → (sf : StarFree r) → (u v : U r)
+  → Dec (OrdP r sf ( u , v ))
+ordD r sf u v with dec-ᵍ r sf u v | tri (length (proj₁ (flat {r} v)))
+                                     (length (proj₁ (flat {r} u)))
+... | no ¬d | _ = no (λ ( d , le ) → ¬d d)
+... | yes d | inj₁ lt = yes ( d , <⇒≤ lt )
+... | yes d | inj₂ (inj₁ eq)
+    = yes ( d , subst (length (proj₁ (flat {r} v)) Nat.≤_) eq
+                  ≤-refl )
+... | yes d | inj₂ (inj₂ lt)
+    = no (λ ( _ , le ) → ⊥-elim (<-irrefl refl (<-≤-trans lt le)))
+
+-- The search result, as evidence: a winner with membership, its
+-- OrdP-proof, and the minimality function; or the function witnessing
+-- that no element of the list passes OrdP.
+data SR {A : Set} (key : A → ℕ) (P : A → Set) : List A → Set where
+  found : ∀ {ps} (m : A) → m ∈l ps → P m
+    → ((q : A) → q ∈l ps → P q → key m Nat.≤ key q)
+    → SR key P ps
+  none : ∀ {ps} → ((q : A) → q ∈l ps → P q → ⊥) → SR key P ps
+
+-- helpers: the step cases, all arguments VALUES (no equations)
+not-in-nil : (A : Set) → (P : A → Set) → (q : A) → q ∈l [] → P q → ⊥
+not-in-nil A P q () q✓
+
+not-pass : (A : Set) → (P : A → Set) → (x : A) → (xs : List A)
+  → ((q : A) → q ∈l xs → P q → ⊥) → ¬ (P x)
+  → (q : A) → q ∈l (x ∷ xs) → P q → ⊥
+not-pass A P x xs noq ¬px q (∈l-ˡ {x = .q}) q✓ = ⊥-elim (¬px q✓)
+not-pass A P x xs noq ¬px q (∈l-ʳ q∈) q✓ = noq q q∈ q✓
+
+head-min : (A : Set) → (key : A → ℕ) → (P : A → Set) → (x : A)
+  → (xs : List A)
+  → ((q : A) → q ∈l xs → P q → ⊥)
+  → (q : A) → q ∈l (x ∷ xs) → P q → key x Nat.≤ key q
+head-min A key P x xs noq q (∈l-ˡ {x = .q}) q✓ = ≤-refl
+head-min A key P x xs noq q (∈l-ʳ q∈) q✓ = ⊥-elim (noq q q∈ q✓)
+
+keep-min : (A : Set) → (key : A → ℕ) → (P : A → Set) → (x : A)
+  → (xs : List A) → (m : A)
+  → ((q : A) → q ∈l xs → P q → key m Nat.≤ key q) → ¬ (P x)
+  → (q : A) → q ∈l (x ∷ xs) → P q → key m Nat.≤ key q
+keep-min A key P x xs m best ¬px q (∈l-ˡ {x = .q}) q✓
+  = ⊥-elim (¬px q✓)
+keep-min A key P x xs m best ¬px q (∈l-ʳ q∈) q✓ = best q q∈ q✓
+
+beat-min : (A : Set) → (key : A → ℕ) → (P : A → Set) → (x : A)
+  → (xs : List A) → (m : A)
+  → ((q : A) → q ∈l xs → P q → key m Nat.≤ key q)
+  → key x Nat.< key m
+  → (q : A) → q ∈l (x ∷ xs) → P q → key x Nat.≤ key q
+beat-min A key P x xs m best lt q (∈l-ˡ {x = .q}) q✓ = ≤-refl
+beat-min A key P x xs m best lt q (∈l-ʳ q∈) q✓
+  = ≤-trans (<⇒≤ lt) (best q q∈ q✓)
+
+beat-eq : (A : Set) → (key : A → ℕ) → (P : A → Set) → (x : A)
+  → (xs : List A) → (m : A)
+  → ((q : A) → q ∈l xs → P q → key m Nat.≤ key q)
+  → key x ≡ key m
+  → (q : A) → q ∈l (x ∷ xs) → P q → key x Nat.≤ key q
+beat-eq A key P x xs m best eq q (∈l-ˡ {x = .q}) q✓ = ≤-refl
+beat-eq A key P x xs m best eq q (∈l-ʳ q∈) q✓
+  = subst (λ z → z Nat.≤ key q) (sym eq) (best q q∈ q✓)
+
+keep-2 : (A : Set) → (key : A → ℕ) → (P : A → Set) → (x : A)
+  → (xs : List A) → (m : A)
+  → ((q : A) → q ∈l xs → P q → key m Nat.≤ key q)
+  → key m Nat.< key x
+  → (q : A) → q ∈l (x ∷ xs) → P q → key m Nat.≤ key q
+keep-2 A key P x xs m best lt q (∈l-ˡ {x = .q}) q✓ = <⇒≤ lt
+keep-2 A key P x xs m best lt q (∈l-ʳ q∈) q✓ = best q q∈ q✓
+
+-- the one list step, pattern matching the recursive result and the
+-- decision at the head — all decisions consumed AS VALUES
+combine : (A : Set) → (key : A → ℕ) → (P : A → Set)
+  → ((a : A) → Dec (P a))
+  → (x : A) → (xs : List A) → SR key P xs → SR key P (x ∷ xs)
+combine A key P dec x xs (none noq) with dec x
+... | yes px = found x ∈l-ˡ px (head-min A key P x xs noq)
+... | no ¬px = none (not-pass A P x xs noq ¬px)
+combine A key P dec x xs (found m m∈ mP best) with dec x
+                                            | tri (key x) (key m)
+... | no ¬px | _
+    = found m (∈l-ʳ m∈) mP (keep-min A key P x xs m best ¬px)
+... | yes px | inj₁ lt
+    = found x ∈l-ˡ px (beat-min A key P x xs m best lt)
+... | yes px | inj₂ (inj₁ eq)
+    = found x ∈l-ˡ px (beat-eq A key P x xs m best eq)
+... | yes px | inj₂ (inj₂ lt)
+    = found m (∈l-ʳ m∈) mP (keep-2 A key P x xs m best lt)
+
+-- Purpose: the min-gap ordered pair of a star-free regex: a winner of
+--   MINIMAL key (with proofs) when one exists, `none` exactly when no
+--   ordered pair exists. Structural recursion; `dec` supplies every
+--   decision as a value.
+-- Used by: mgp?, the §5 checks.
+srch : (A : Set) → (key : A → ℕ) → (P : A → Set)
+  → ((a : A) → Dec (P a)) → (ps : List A) → SR key P ps
+srch A key P dec [] = none (not-in-nil A P)
+srch A key P dec (x ∷ xs) = combine A key P dec x xs (srch A key P dec xs)
+
+-- Purpose: the min-gap ordered pair of a star-free regex, as Maybe:
+--   the none-evidence of `srch` is exactly the no-verdict, so nothing
+--   further is claimed about this function's output.
+-- Used by: the §5 checks; the ● node of the Descend search (next).
+mgp? : (r : RE) → (sf : StarFree r) → Maybe (MGP r)
+mgp? r sf with srch (U r × U r) (gapP r) (OrdP r sf)
+                    ((λ ( u , v ) → ordD r sf u v))
+                    (allPairs (allTrees r sf))
+... | none noq = nothing
+... | found ( u , v ) m∈ ( d , le ) best
+    = just ( ( u , ( v , ( d , le ) ) )
+           , ( λ q → best ( proj₁ q , proj₁ (proj₂ q) )
+                 (allPairs∈ (allTrees r sf)
+                    (allTrees∈ r sf (proj₁ q))
+                    (allTrees∈ r sf (proj₁ (proj₂ q))))
+                 (proj₂ (proj₂ q)) ) )
+```
+
+## 4. The complete residual decider
+
+```agda
+-- helper: at bounded s the difference |v| ∸ |u| of ANY pair is at most
+--   maxLen ∸ minLen (the achieved extremes bound every difference).
+-- Used by: resid-no.
+max-diff≤ : ∀ { s : RE } { j i : ℕ } → MaxLen s j → MinLen s i
+  → (u v : U s)
+  → (length (proj₁ (flat {s} v)) ∸ length (proj₁ (flat {s} u)))
+      Nat.≤ (j Nat.∸ i)
+max-diff≤ {s} {j} {i} mj mi u v
+  = ≤-trans (∸-monoˡ-≤ (length (proj₁ (flat {s} u))) (len-MaxLen mj v))
+            (∸-monoʳ-≤ j (len-MinLen mi u))
+
+-- helper: the no-case arithmetic. Any residual head pair has gap at
+--   least the minimal one; no pair of s beats maxLen ∸ minLen; so the
+--   residual's length deficit can never be produced.
+-- Used by: resid-●? (the two no-branches).
+resid-no : ∀ { l s : RE } { j i : ℕ }
+  → ( u₁ v₁ : U l )
+  → ( best : (q : NRP l) → gapP l ( u₁ , v₁ ) Nat.≤
+                              gapP l ( proj₁ q , proj₁ (proj₂ q) ) )
+  → MaxLen s j → MinLen s i
+  → ( j Nat.∸ i ) Nat.≤ gapP l ( u₁ , v₁ )
+  → TopShort● l s → ⊥
+resid-no {l} {s} {j} {i} u₁ v₁ best mj mi hge
+  ( u₁′ , ( v₁′ , ( d′ , ( le′ , ( u₂ , ( v₂ , hraw ) ) ) ) ) )
+  = let lv₁′ = length (proj₁ (flat {l} v₁′))
+        lu₂  = length (proj₁ (flat {s} u₂))
+        lv₂  = length (proj₁ (flat {s} v₂))
+        g′   = gapP l ( u₁′ , v₁′ )
+        X    = g′ Nat.+ lu₂
+        h₁ : X Nat.< lv₂
+        h₁ = +-cancelˡ-< lv₁′ X lv₂
+               (subst₂ _<_ (+-assoc lv₁′ g′ lu₂) refl
+                 (subst₂ _<_ (cong₂ _+_ (sym (m+[n∸m]≡n le′)) refl) refl
+                    hraw))
+        h₄ : lv₂ Nat.≤ X
+        h₄ = subst (λ z → lv₂ Nat.≤ z) (+-comm lu₂ g′)
+               (≤-trans (≤-trans (m≤n+m∸n lv₂ lu₂)
+                          (+-mono-≤ (≤-refl {lu₂}) (max-diff≤ mj mi u₂ v₂)))
+                 (+-mono-≤ (≤-refl {lu₂})
+                    (≤-trans hge (best ( u₁′ , ( v₁′ , ( d′ , le′ ) ) )))))
+    in ⊥-elim (<-irrefl refl (<-≤-trans h₁ h₄))
+
+-- Purpose: THE RESIDUAL, DECIDED. Given an NRP pair of MINIMAL gap at
+--   l and the bounds of s: TopShort● l s exists exactly when the min
+--   gap is below the right side's maximum difference (at unbounded s:
+--   always). The yes side realises the record with the minimal pair and
+--   the achieved extremes (or bigTree); the no side puts minimality
+--   against max-diff≤. The coupled difference-set question of
+--   IsoCheck §4 item 1 is thus closed at this shape by ONE number.
+-- Used by: the §5 checks; the ● node of the Descend search (next).
+resid-●? : ∀ { l s : RE }
+  → ( mgp : MGP l )
+  → ( bs : Unbounded s
+         ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+               ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → Dec (TopShort● l s)
+resid-●? {l} {s} mgp (inj₁ uS) = yes (unbounded-witness mgp uS)
+  where
+  unbounded-witness : ( mgp : MGP l ) → Unbounded s → TopShort● l s
+  unbounded-witness ( ( u₁ , ( v₁ , ( d₁ , le ) ) ) , best ) uS
+    = let w = anyTree s
+          k = length (proj₁ (flat {l} u₁)) Nat.+ length (proj₁ (flat {s} w))
+          big , b≥ = bigTree s uS k
+          hlow : k Nat.< length (proj₁ (flat {l} v₁))
+                            Nat.+ length (proj₁ (flat {s} big))
+          hlow = <-≤-trans (<-≤-trans (n<1+n k) b≥)
+                   (m≤n+m (length (proj₁ (flat {s} big)))
+                          (length (proj₁ (flat {l} v₁))))
+      in u₁ , ( v₁ , ( d₁ , ( le , ( w , ( big , hlow ) ) ) ) )
+resid-●? {l} {s} ( ( u₁ , ( v₁ , ( d₁ , le ) ) ) , best )
+  (inj₂ ( j , ( vbig , ( mj , ev ) ) )) with minTree s
+... | ( i , ( vmin , ( mi , ei ) ) )
+    with tri (gapP l ( u₁ , v₁ )) (j Nat.∸ i)
+...   | inj₁ lt = yes (below-witness lt)
+    where
+    i≤j : i Nat.≤ j
+    i≤j = ≤-trans (len-MinLen mi vbig) (len-MaxLen mj vbig)
+    g : ℕ
+    g = gapP l ( u₁ , v₁ )
+    lv₁ : ℕ
+    lv₁ = length (proj₁ (flat {l} v₁))
+    g+i<j : g Nat.+ i Nat.< j
+    g+i<j = subst (λ z → g Nat.+ i Nat.< z)
+              (trans (+-comm (j Nat.∸ i) i) (m+[n∸m]≡n i≤j))
+              (+-monoˡ-< i lt)
+    core : (lv₁ Nat.+ g) Nat.+ i Nat.< lv₁ Nat.+ j
+    core = subst₂ _<_ (sym (+-assoc lv₁ g i)) refl (+-monoʳ-< lv₁ g+i<j)
+    eq₁ : (lv₁ Nat.+ g) Nat.+ i ≡ length (proj₁ (flat {l} u₁))
+                                Nat.+ length (proj₁ (flat {s} vmin))
+    eq₁ = trans (cong₂ _+_ (m+[n∸m]≡n le) refl)
+                (cong₂ _+_ refl (sym ei))
+    eq₂ : lv₁ Nat.+ j ≡ length (proj₁ (flat {l} v₁))
+                          Nat.+ length (proj₁ (flat {s} vbig))
+    eq₂ = cong₂ _+_ refl (sym ev)
+    below-witness : g Nat.< j Nat.∸ i → TopShort● l s
+    below-witness lt
+      = u₁ , ( v₁ , ( d₁ , ( le , ( vmin , ( vbig , hgap lt ) ) ) ) )
+      where
+      hgap : g Nat.< j Nat.∸ i
+             → length (proj₁ (flat {l} u₁)) Nat.+ length (proj₁ (flat {s} vmin))
+             Nat.< length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} vbig))
+      hgap lt = subst₂ _<_ eq₁ eq₂ core
+...   | inj₂ (inj₁ eq)
+      = no (λ p → ⊥-elim (resid-no {l} {s} u₁ v₁ best mj mi
+              (subst (λ z → (j Nat.∸ i) Nat.≤ z) (sym eq) ≤-refl) p))
+...   | inj₂ (inj₂ gt)
+      = no (λ p → ⊥-elim (resid-no {l} {s} u₁ v₁ best mj mi (<⇒≤ gt) p))
+
+
+```
+
+## 5. Checks
+
+```agda
+-- ===== the demonstration: min-gap decides what the sampled search
+-- misses. Xl = b2b + mb2: the sampled NRP (the mb2 summand, gap 1) is
+-- NOT minimal — the cross pair of two length-2 trees (related by
+-- choice-lr) has gap 0. With the right side mb2 (maxLen 2 ∸ minLen 1 =
+-- 1) the residual is inhabited, so X = Xl ● mb2 carries a real
+-- ShortPair that the sampled search does not find. =====
+
+Xl : RE
+Xl = b2b + mb2 ` 97
+
+X : RE
+X = Xl ● mb2 ` 98
+
+sf-mb2 : StarFree mb2
+sf-mb2 = sf-+ (sf-● sf-$ sf-$) sf-$
+
+sf-Xl : StarFree Xl
+sf-Xl = sf-+ (sf-● sf-$ sf-$) sf-mb2
+
+-- helpers: extract from a computed decision
+from-just : {A : Set} → (m : Maybe A) → is-just m ≡ true → A
+from-just (just x) _ = x
+from-just nothing ()
+
+from-yes : {A : Set} → (d : Dec A) → is-yes d ≡ true → A
+from-yes (yes x) _ = x
+from-yes (no ¬p) ()
+
+-- the enumeration decides MGP existence at star-free regexes
+mgp-Xl : is-just (mgp? Xl sf-Xl) ≡ true
+mgp-Xl = refl
+
+-- the current Descend §7 search answers `true` at X: both ● legs
+-- sample one pair and both tests fail by exact equality — the witness
+-- below is genuinely missed
+old-misses-X : dec-Iso★ X ≡ true
+old-misses-X = refl
+
+-- the min-gap decider says YES (0 < 1 = the spread of mb2)…
+resid-X : is-yes (resid-●? (from-just (mgp? Xl sf-Xl) refl) (bounds mb2))
+             ≡ true
+resid-X = refl
+
+-- …and rebuilds the real ShortPair at X
+sp-X : ShortPair X
+sp-X = TopShort-●→
+         (from-yes (resid-●? (from-just (mgp? Xl sf-Xl) refl) (bounds mb2))
+            refl)
+
+-- a NO verdict: min gap of mb2 is 1, the right side (a + a) has spread
+-- 0 (min = max = 1)
+ax : RE
+ax = ( $ 'a' ` 120 ) + ( $ 'a' ` 121 ) ` 122
+
+resid-ax : is-no (resid-●? (from-just (mgp? mb2 sf-mb2) refl) (bounds ax))
+             ≡ true
+resid-ax = refl
+
+-- an unbounded right side always realises the right factor (bigTree)
+resid-★ : is-yes (resid-●? (from-just (mgp? mb2 sf-mb2) refl)
+                              (bounds star-★-mb2)) ≡ true
+resid-★ = refl
+```
+
+## 6. Status
+
+Closed here:
+
+* `MGP r` — the minimal-gap ordered pair — is COMPUTED for star-free
+  `r` by finite enumeration (`mgp?`). Completeness is CARRIED, not
+  stated as an equation: `srch` returns either a winner with its
+  membership, its proof and its minimality function, or a function
+  witnessing that no listed pair passes — which IS the `nothing` verdict
+  (no ordered pair exists then);
+* `resid-●?`: given `MGP l`, the residual `TopShort● l s` is DECIDED
+  for EVERY `s` (bounded: min gap versus `maxLen ∸ minLen`; unbounded:
+  always realisable). The coupled difference-set question of IsoCheck
+  §4 item 1 is reduced, at this shape, to the single number `minGapᵍ`.
+
+Open:
+
+1. `MGP` for regexes CONTAINING stars. Every star carries an ordered
+   pair anyway (`star-cons-nil` relates `(w ∷ [])` to `[]`), so the
+   minimum exists; computing it needs the minimum non-negative element
+   of the star gap-monoid (the forest gap-set is generated by the body
+   gap-set under addition) — the semilinear case of the difference-set
+   arithmetic, IsoCheck §4 item 1. The enumeration here does not reach
+   stars (`U r` is infinite).
+2. Wiring into the Descend search: replace the sampled test in
+   `sp-●-right` by `resid-●?` whenever the left subterm is star-free
+   (`mgp?` supplies the witness), which makes the ● node of `sp?`
+   COMPLETE for those inputs; dually for `lp-●-right` with a maximal-gap
+   `DNP` variant (same `srch`/`combine` stepping, comparison flipped in
+   the `tri` call, the ordered-pair predicate replaced by DNP).

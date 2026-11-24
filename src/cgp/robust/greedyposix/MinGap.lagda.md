@@ -44,19 +44,22 @@ import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
 import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck using ( ShortPair; tri)
+open IsoCheck using ( ShortPair; LongPair; tri)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
-  using ( NRP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
+  using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
         ; bounds; minTree; bigTree; anyTree
         ; mb2; b2b; star-★-mb2 )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf-ε; sf-$; sf-+; sf-●; dec-ᵍ; sf?)
+open StarFreeDecide
+  using ( StarFree; sf-ε; sf-$; sf-+; sf-●; dec-ᵍ; sf?; U≟)
 
 import cgp.robust.greedyposix.Descend as Descend
-open Descend using ( TopShort●; TopShort-●→; dec-Iso★; sp-●-right; nrp?)
+open Descend
+  using ( TopShort●; TopShort-●→; dec-Iso★; sp-●-right; nrp?
+        ; lp-●-right; dnp?)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -560,6 +563,98 @@ full-X = refl
 -- completeness above this is the exact residual verdict.
 full-no : is-just (sp-●-full {mb2} {ax} { 123 }) ≡ false
 full-no = refl
+
+-- ===== the DUAL: the LongPair residual at ●. A witness there needs a
+-- DNP pair (u, v) of the left factor with |v| + minLen s < |u| +
+-- maxLen s, i.e. gapᴸ = |v| ∸ |u| BELOW the spread (unbounded s: any
+-- DNP pair realises). So the left factor's data is the MINIMUM-gapᴸ
+-- DNP pair — the same srch/combine stepping with the key flipped. =====
+
+-- Purpose: the DNP proposition at a tree pair (the two data fields of
+--   DNP as a predicate on the pair).
+-- Used by: dnpD, dgp?.
+DNPP : (r : RE) → (sf : StarFree r) → (U r × U r) → Set
+DNPP r sf ( u , v ) = ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v )
+
+-- Purpose: decide DNPP: tree-equality decision (U≟) + derivation
+--   decision (dec-ᵍ); each positive answer refutes half of the goal.
+-- Used by: dgp?.
+dnpD : (r : RE) → (sf : StarFree r) → (u v : U r) → Dec ( DNPP r sf ( u , v ) )
+dnpD r sf u v with U≟ r sf u v | dec-ᵍ r sf u v
+... | yes eq | _ = no ( λ ( ¬e , _ ) → ¬e eq )
+... | no ¬e | yes d = no ( λ ( _ , ¬d ) → ¬d d )
+... | no ¬e | no ¬d = yes ( ¬e , ¬d )
+
+-- Purpose: the gap of a DNP pair in the LONG orientation: |v| ∸ |u|.
+-- Used by: DGP, dgp?, lp-●-full.
+dgapP : (r : RE) → (U r × U r) → ℕ
+dgapP r ( u , v ) = length (proj₁ (flat {r} v)) ∸ length (proj₁ (flat {r} u))
+
+-- Purpose: the DNP pair of MINIMAL long-gap: the one number the ●
+--   LongPair residual needs from a star-free left factor.
+-- Used by: dgp?, lp-●-full.
+DGP : RE → Set
+DGP r = Σ[ p ∈ DNP r ]
+  ( (q : DNP r) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
+                  Nat.≤ dgapP r ( proj₁ q , proj₁ (proj₂ q) ) )
+
+-- Purpose: compute the min-diff DGP of a star-free regex with the §3
+--   search (P := DNPP, key := dgapP); none IS the no-verdict.
+-- Used by: lp-●-full, the §6 checks.
+dgp? : ( r : RE ) → ( sf : StarFree r ) → Maybe ( DGP r )
+dgp? r sf with srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
+                     ( (λ ( u , v ) → dnpD r sf u v ) )
+                     ( allPairs (allTrees r sf) )
+... | none noq = nothing
+... | found ( u , v ) m∈ ( ¬e , ¬d ) best
+    = just ( ( u , ( v , ( ¬e , ¬d ) ) )
+           , ( λ q → best ( proj₁ q , proj₁ (proj₂ q) )
+                 (allPairs∈ (allTrees r sf)
+                    (allTrees∈ r sf (proj₁ q))
+                    (allTrees∈ r sf (proj₁ (proj₂ q))))
+                 (proj₂ (proj₂ q)) ) )
+
+-- Purpose: the ● LongPair fallback, COMPLETE when the left factor is
+--   star-free: a DNP witness of the residual needs gapᴸ below the
+--   spread, so the MINIMAL-gapᴸ pair realises it exactly when ANY
+--   pair does (if the minimum fails the bounds test, gapᴸ ≥ j ∸ i for
+--   every pair and none can carry |v| + i < |u| + j); dgp? = nothing
+--   IS "l has no DNP pair" (§3 completeness), and the residual needs
+--   one. Starful left: sampled fallback.
+-- Used by: the headline Dec (open); replaces lp-●-right of Descend §7
+--   whenever the left factor is star-free.
+lp-●-full : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( LongPair ( l ● s ` loc ) )
+lp-●-full {l} {s} {loc} with sf? l
+... | no ¬sf = lp-●-right {l} {s} {loc} (dnp? l)
+... | yes sf with dgp? l sf
+...   | nothing = nothing
+...   | just ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
+...     | nothing = nothing
+...     | just w = just w
+
+-- Xl HAS a minimal-diff DNP pair: the two length-2 trees (diff 0)
+dgp-Xl : is-just (dgp? Xl sf-Xl) ≡ true
+dgp-Xl = refl
+
+-- s1: minLen 2, maxLen 3 — spread 1. The SAMPLED dnp? at Xl picks the
+-- shortest-tree pair (diff 1): 1 is not below the spread, so the
+-- sampled fallback says nothing; the length-2/length-2 pair (diff 0)
+-- realises the LongPair — the complete search computes it.
+s1 : RE
+s1 = ( ( $ 'p' ` 130 ) ● ( $ 'q' ` 131 ) ` 132 )
+     + ( ( $ 'r' ` 133 ) ● ( ( $ 's' ` 134 ) ● ( $ 't' ` 135 ) ` 140 ) ` 136 )
+     ` 137
+
+fulllp-X : is-just (lp-●-full {Xl} {s1} { 138 }) ≡ true
+fulllp-X = refl
+
+old-misses-lp : is-just (lp-●-right {Xl} {s1} { 138 } (dnp? Xl)) ≡ false
+old-misses-lp = refl
+
+-- spread 0 (ax): min diff 0 is not below 0 — nothing, exactly
+fulllp-no : is-just (lp-●-full {Xl} {ax} { 139 }) ≡ false
+fulllp-no = refl
 ```
 
 ## 7. Status
@@ -577,21 +672,23 @@ Closed here:
   always realisable). The coupled difference-set question of IsoCheck
   §4 item 1 is reduced, at this shape, to the single number `minGapᵍ`;
 * `sp-●-full`: the ● fallback search is COMPLETE for star-free left
-  factors (computed witness at the §5 demonstration; `nothing` exact).
+  factors (computed witness at the §5 demonstration; `nothing` exact);
+* the DUAL: `DGP r` (min-diff DNP pair) is COMPUTED for star-free `r`
+  by the SAME search (`dgp?`: `srch` with `P := DNPP` decided by
+  `U≟`/`dec-ᵍ`, key flipped), and `lp-●-full` decides the ● LongPair
+  residual completely for star-free left factors — the §6 demo shows
+  the sampled `lp-●-right` missing a real LongPair that `lp-●-full`
+  computes.
 
 Open:
 
-1. `MGP` for regexes CONTAINING stars. Every star carries an ordered
-   pair anyway (`star-cons-nil` relates `(w ∷ [])` to `[]`), so the
-   minimum exists; computing it needs the minimum non-negative element
-   of the star gap-monoid (the forest gap-set is generated by the body
-   gap-set under addition) — the semilinear case of the difference-set
-   arithmetic, IsoCheck §4 item 1. The enumeration here does not reach
-   stars (`U r` is infinite).
-2. The DUAL for `lp-●-right`: a maximal-gap `DNP` variant (same
-   `srch`/`combine` stepping, comparison flipped in the `tri` call, the
-   ordered-pair predicate replaced by DNP) and a complete `lp-●-full`;
-3. The HEADLINE `Dec (Iso r)` / `dec-Iso`: a mutual recursion over the
-   regex using `sp-●-full`/`lp-●-full` at ● and `dec-Iso` (StarFreeDecide
-   §5) at star-free roots — it needs item 1 to cover starful left
-   factors.
+1. `MGP`/`DGP` for regexes CONTAINING stars. Every star carries an
+   ordered pair anyway (`star-cons-nil` relates `(w ∷ [])` to `[]`), so
+   the minimum exists; computing it needs the minimum non-negative
+   element of the star gap-monoid (the forest gap-set is generated by
+   the body gap-set under addition) — the semilinear case of the
+   difference-set arithmetic, IsoCheck §4 item 1. The enumeration here
+   does not reach stars (`U r` is infinite).
+2. The HEADLINE `Dec (Iso r)`: a recursion over the regex using
+   `sp-●-full`/`lp-●-full` at ● and `dec-Iso` (StarFreeDecide §5) at
+   star-free roots — it needs item 1 to cover starful left factors.

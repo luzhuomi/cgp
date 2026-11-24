@@ -514,3 +514,36 @@ chk-b₁ = refl
 chk-b+b : check-Iso? b+b sf-b+b ≡ true
 chk-b+b = refl
 ```
+
+## 7. Deciding `StarFree` itself
+
+```agda
+-- Purpose: is this regex star-free? A pure SYNTAX walk: every node
+--   type except _*_ inherits from its children; the star node has no
+--   StarFree constructor at a neutral index, so its branch is absurd.
+-- Used by: MinGap §6 (sp-●-full chooses the exact search per left factor).
+sf? : ( r : RE ) → Dec ( StarFree r )
+sf? ε = yes sf-ε
+sf? ( $ c ` loc ) = yes sf-$
+sf? ( l + s ` loc ) with sf? l | sf? s
+... | yes l′ | yes s′ = yes ( sf-+ l′ s′ )
+... | no ¬l′ | _ = no ( λ { ( sf-+ x _ ) → ¬l′ x } )
+... | yes l′ | no ¬s′ = no ( λ { ( sf-+ _ x ) → ¬s′ x } )
+sf? ( l ● s ` loc ) with sf? l | sf? s
+... | yes l′ | yes s′ = yes ( sf-● l′ s′ )
+... | no ¬l′ | _ = no ( λ { ( sf-● x _ ) → ¬l′ x } )
+... | yes l′ | no ¬s′ = no ( λ { ( sf-● _ x ) → ¬s′ x } )
+sf? ( m * nε ` loc ) = no ( λ () )
+
+-- observable verdict of a decision (the §6 calibration style)
+is-yes? : {A : Set} → Dec A → Bool
+is-yes? (yes _) = true
+is-yes? (no _) = false
+
+-- the syntax walk agrees with the handed proofs (refl)
+sf-aa? : is-yes? (sf? aa) ≡ true
+sf-aa? = refl
+
+sf-$★ : is-yes? (sf? ( ( $ 'x' ` 130 ) * ε∉$ ` 124 )) ≡ false
+sf-$★ = refl
+```

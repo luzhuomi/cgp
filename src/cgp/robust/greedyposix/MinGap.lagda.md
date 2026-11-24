@@ -53,10 +53,10 @@ open StarBound
         ; mb2; b2b; star-★-mb2 )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf-ε; sf-$; sf-+; sf-●; dec-ᵍ )
+open StarFreeDecide using ( StarFree; sf-ε; sf-$; sf-+; sf-●; dec-ᵍ; sf?)
 
 import cgp.robust.greedyposix.Descend as Descend
-open Descend using ( TopShort●; TopShort-●→; dec-Iso★ )
+open Descend using ( TopShort●; TopShort-●→; dec-Iso★; sp-●-right; nrp?)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -332,7 +332,7 @@ srch A key P dec (x ∷ xs) = combine A key P dec x xs (srch A key P dec xs)
 -- Purpose: the min-gap ordered pair of a star-free regex, as Maybe:
 --   the none-evidence of `srch` is exactly the no-verdict, so nothing
 --   further is claimed about this function's output.
--- Used by: the §5 checks; the ● node of the Descend search (next).
+-- Used by: the §5 checks and sp-●-full (§6).
 mgp? : (r : RE) → (sf : StarFree r) → Maybe (MGP r)
 mgp? r sf with srch (U r × U r) (gapP r) (OrdP r sf)
                     ((λ ( u , v ) → ordD r sf u v))
@@ -399,7 +399,7 @@ resid-no {l} {s} {j} {i} u₁ v₁ best mj mi hge
 --   the achieved extremes (or bigTree); the no side puts minimality
 --   against max-diff≤. The coupled difference-set question of
 --   IsoCheck §4 item 1 is thus closed at this shape by ONE number.
--- Used by: the §5 checks; the ● node of the Descend search (next).
+-- Used by: the §5 checks and sp-●-full (§6).
 resid-●? : ∀ { l s : RE }
   → ( mgp : MGP l )
   → ( bs : Unbounded s
@@ -528,7 +528,41 @@ resid-★ : is-yes (resid-●? (from-just (mgp? mb2 sf-mb2) refl)
 resid-★ = refl
 ```
 
-## 6. Status
+## 6. The complete ● residual search
+
+```agda
+-- Purpose: the ● node's fallback search, COMPLETE when the left factor
+--   is star-free. descend-● (Descend §4) splits every ShortPair at
+--   (l ● s ` loc) into a lift from one subterm or a TopShort● record;
+--   resid-●? decides those records completely from MGP l and the
+--   bounds of s; and MGP l exists exactly when NRP l does (the
+--   enumeration of §3 is complete, so mgp? l sf = nothing IS the
+--   no-verdict). A star-free left factor therefore admits no further
+--   residual witness; a starful left falls back to the sampled test.
+-- Used by: the headline Dec (open); replaces the sampled sp-●-right
+--   of Descend §7 whenever the left factor is star-free.
+sp-●-full : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( ShortPair ( l ● s ` loc ) )
+sp-●-full {l} {s} {loc} with sf? l
+... | no ¬sf = sp-●-right {l} {s} {loc} (nrp? l)
+... | yes sf with mgp? l sf
+...   | nothing = nothing
+...   | just mgp with resid-●? mgp (bounds s)
+...     | yes ts = just ( TopShort-●→ {l} {s} {loc} ts )
+...     | no ¬ts = nothing
+
+-- the witness the SAMPLED search misses, now COMPUTED (X = Xl ● mb2,
+-- the §5 demonstration): the complete fallback finds it.
+full-X : is-just (sp-●-full {Xl} {mb2} { 98 }) ≡ true
+full-X = refl
+
+-- mb2 ● ax: min gap 1 is not below the spread 0 — nothing, and by the
+-- completeness above this is the exact residual verdict.
+full-no : is-just (sp-●-full {mb2} {ax} { 123 }) ≡ false
+full-no = refl
+```
+
+## 7. Status
 
 Closed here:
 
@@ -541,7 +575,9 @@ Closed here:
 * `resid-●?`: given `MGP l`, the residual `TopShort● l s` is DECIDED
   for EVERY `s` (bounded: min gap versus `maxLen ∸ minLen`; unbounded:
   always realisable). The coupled difference-set question of IsoCheck
-  §4 item 1 is reduced, at this shape, to the single number `minGapᵍ`.
+  §4 item 1 is reduced, at this shape, to the single number `minGapᵍ`;
+* `sp-●-full`: the ● fallback search is COMPLETE for star-free left
+  factors (computed witness at the §5 demonstration; `nothing` exact).
 
 Open:
 
@@ -552,9 +588,10 @@ Open:
    gap-set under addition) — the semilinear case of the difference-set
    arithmetic, IsoCheck §4 item 1. The enumeration here does not reach
    stars (`U r` is infinite).
-2. Wiring into the Descend search: replace the sampled test in
-   `sp-●-right` by `resid-●?` whenever the left subterm is star-free
-   (`mgp?` supplies the witness), which makes the ● node of `sp?`
-   COMPLETE for those inputs; dually for `lp-●-right` with a maximal-gap
-   `DNP` variant (same `srch`/`combine` stepping, comparison flipped in
-   the `tri` call, the ordered-pair predicate replaced by DNP).
+2. The DUAL for `lp-●-right`: a maximal-gap `DNP` variant (same
+   `srch`/`combine` stepping, comparison flipped in the `tri` call, the
+   ordered-pair predicate replaced by DNP) and a complete `lp-●-full`;
+3. The HEADLINE `Dec (Iso r)` / `dec-Iso`: a mutual recursion over the
+   regex using `sp-●-full`/`lp-●-full` at ● and `dec-Iso` (StarFreeDecide
+   §5) at star-free roots — it needs item 1 to cover starful left
+   factors.

@@ -30,12 +30,14 @@ the regex alone; its "Achieved bounds" subsection adds the total
 `bounds` dichotomy (achieved maximum for star-free, unbounded through
 stars).
 
-Still open: the composition of these layers through `●` (the residual
-`TopShort●` of `cgp.robust.greedyposix.Descend` §4); at `+` that
-composition is now CLOSED there (exact decomposition + arithmetic
-cross decider from this module's `minTree`/`bounds`). Also open: the
+Still open: the residual inhabitation at `●` (both halves,
+`cgp.robust.greedyposix.Descend` §4: related/unrelated non-short or
+non-long head pairs at `l`, coupled with exact mixed length
+inequalities) — the `+` composition and the narrow cases there are
+CLOSED, and the residuals' right factors are decidable
+`CrossShort s s` facts. Also open: the
 per-subterm semilinear difference sets (IsoCheck §5 item 3), which the
-`●` residual reduces to. The star-free decision procedure is
+residuals' left factors reduce to. The star-free decision procedure is
 `cgp.robust.greedyposix.StarFreeDecide`. The `flat` transport lemmas
 mirror `cgp.robust.greedylne.GreedyLNEUtils` and are re-proved here so
 this module stays postulate-free.
@@ -1168,7 +1170,154 @@ star-mb2-unbounded : which-⊎ (bounds star-★-mb2) ≡ false
 star-mb2-unbounded = refl
 ```
 
-## 9. Status of the bounded-witness problem
+## 9. Witness builders from regex-level pair data
+
+The witness search of `cgp.robust.greedyposix.Descend` §7 does not
+hand the star layer finished witnesses but PAIR DATA: a related pair
+carrying a non-positive length slack (`NRP`) feeds the `ShortPair`
+normal form of §4; a pair of distinct unrelated trees (`DNP`) feeds the
+`LongPair` normal form of §7. Both builders are direct instantiations
+of `mk-norm` / `mk-normL` / `mk-normL0` with a REPLICATED tail forest
+(weight bound `rep-≥`, the list-length bound is `length-replicate`).
+
+```agda
+-- Purpose: a related pair with the length slack on the WRONG side
+--   (the winner at least as long as the loser). The star-head branch
+--   of head-case (§4) always carries one; it is also the left factor
+--   of the ● residual TopShort● (Descend §4).
+-- Used by: sp-★-nrp (here), Descend §7 (nrp?, sp? at stars and ●).
+NRP : RE → Set
+NRP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ]
+          ( ( r ⊢ u >ᵍ v )
+          × length (proj₁ (flat {r} v)) Nat.≤ length (proj₁ (flat {r} u)) )
+
+-- Purpose: two DIFFERENT trees with NO derivation between them: the
+--   exact hypothesis of the star LongPair normal form (¬der-★, §7).
+-- Used by: lp-★-dnp (here), Descend §7 (dnp?, lp? at stars and ●).
+DNP : RE → Set
+DNP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ] ( ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v ) )
+
+-- helper: the replicated tail forest carrying the ∸ weight (the two
+--   normal forms take the ∸ in opposite directions).
+rep-tailS : ∀ { m : RE } (w₁ w₂ : U m) → List (U m)
+rep-tailS {m} w₁ w₂ = List.replicate
+  (suc (length (proj₁ (flat {m} w₁)) Nat.∸ length (proj₁ (flat {m} w₂))))
+  (anyTree m)
+
+rep-tailL : ∀ { m : RE } (w₁ w₂ : U m) → List (U m)
+rep-tailL {m} w₁ w₂ = List.replicate
+  (suc (length (proj₁ (flat {m} w₂)) Nat.∸ length (proj₁ (flat {m} w₁))))
+  (anyTree m)
+
+-- helper: both bounds for a replicated forest of suc k nonempty trees.
+-- Proof idea: weight by rep-≥ (each copy has length ≥ 1, len≥1); the
+--   list length is suc k exactly (length-replicate).
+rep-tail-wt : ∀ { m : RE } { nε : ε∉ m } (k : ℕ)
+  → suc k Nat.≤ wlen (List.replicate (suc k) (anyTree m))
+rep-tail-wt {m} {nε} k = rep-≥ (suc k) (anyTree m) (len≥1 {m} nε (anyTree m))
+
+-- helper: the list-length bound for a replicated forest, by direct
+--   induction (replicate computes, no stdlib transport lemma needed).
+rep-tail-len : ∀ { m : RE } (k : ℕ)
+  → length (List.replicate (suc k) (anyTree m)) Nat.≤ suc k
+rep-tail-len zero = s≤s z≤n
+rep-tail-len (suc k) = s≤s (rep-tail-len k)
+
+-- Purpose: the ShortPair normal form (§4) from NRP data: the ∸ slack
+--   is nonnegative by the length evidence, the replicated tail carries
+--   exactly that weight.
+-- Used by: sp-★-nrp.
+norm-short-nrp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → NRP m → NormShort m nε loc
+norm-short-nrp {m} {nε} {loc} ( w₁ , ( w₂ , ( d₀ , lte ) ) )
+  = mk-norm {m} {nε} {loc} {w₁} {w₂} d₀ lte (rep-tailS w₁ w₂)
+      (rep-tail-wt {m} {nε} (length (proj₁ (flat {m} w₁))
+                        Nat.∸ length (proj₁ (flat {m} w₂))))
+      (rep-tail-len (length (proj₁ (flat {m} w₁))
+                      Nat.∸ length (proj₁ (flat {m} w₂))))
+
+-- Purpose: a real ShortPair at the star from NRP data (a NormShort is
+--   a forest pair at the star; only the derivation and the raw length
+--   inequality are needed).
+-- Used by: Descend §7 (sp? at a star — the second disjunct of the
+--   star normalization is realized, not just bounded).
+sp-★-nrp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → NRP m → ShortPair ( m * nε ` loc )
+sp-★-nrp {m} {nε} {loc} nrp
+  with norm-short-nrp {m} {nε} {loc} nrp
+... | ( w₁ , ( w₂ , ( t , ( _ , ( dᵍ , ( h , _ ) ) ) ) ) )
+    = ListU {m} {nε} {loc} (w₁ ∷ []) , ( ListU {m} {nε} {loc} (w₂ ∷ t)
+      , ( dᵍ , h ) )
+
+-- helper: the NormLong from DNP data, split by the head-length
+--   trichotomy (mirrors normL-tri but the forest is built by
+--   replication, no prefix extraction needed).
+-- Used by: lp-★-dnp.
+norm-long-dnp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( dnp : DNP m )
+  → ( ¬e : ¬ ( proj₁ dnp ≡ proj₁ (proj₂ dnp) ) )
+  → ( ¬d₀ : ¬ ( m ⊢ proj₁ dnp >ᵍ proj₁ (proj₂ dnp) ) )
+  → NormLong m nε loc
+norm-long-dnp {m} {nε} {loc} dnp ¬e ¬d₀
+  with tri (length (proj₁ (flat {m} (proj₁ (proj₂ dnp)))))
+           (length (proj₁ (flat {m} (proj₁ dnp))))
+... | inj₁ lt = mk-normL0 {m} {nε} {loc} {proj₁ dnp} {proj₁ (proj₂ dnp)} ¬e ¬d₀ lt
+... | inj₂ (inj₁ eq)
+    = mk-normL {m} {nε} {loc} {proj₁ dnp} {proj₁ (proj₂ dnp)} ¬e ¬d₀
+        (subst (length (proj₁ (flat {m} (proj₁ dnp))) Nat.≤_) (sym eq) ≤-refl)
+        (rep-tailL (proj₁ dnp) (proj₁ (proj₂ dnp)))
+        (rep-tail-wt {m} {nε} (length (proj₁ (flat {m} (proj₁ (proj₂ dnp))))
+                          Nat.∸ length (proj₁ (flat {m} (proj₁ dnp)))))
+        (rep-tail-len (length (proj₁ (flat {m} (proj₁ (proj₂ dnp))))
+                        Nat.∸ length (proj₁ (flat {m} (proj₁ dnp)))))
+... | inj₂ (inj₂ lt)
+    = mk-normL {m} {nε} {loc} {proj₁ dnp} {proj₁ (proj₂ dnp)} ¬e ¬d₀ (<⇒≤ lt)
+        (rep-tailL (proj₁ dnp) (proj₁ (proj₂ dnp)))
+        (rep-tail-wt {m} {nε} (length (proj₁ (flat {m} (proj₁ (proj₂ dnp))))
+                          Nat.∸ length (proj₁ (flat {m} (proj₁ dnp)))))
+        (rep-tail-len (length (proj₁ (flat {m} (proj₁ (proj₂ dnp))))
+                        Nat.∸ length (proj₁ (flat {m} (proj₁ dnp)))))
+
+-- helper: the two negative projections of a DNP record (rigid args).
+dnp→¬≡ : ∀ { r : RE } (dnp : DNP r) → ¬ ( proj₁ dnp ≡ proj₁ (proj₂ dnp) )
+dnp→¬≡ dnp = proj₁ (proj₂ (proj₂ dnp))
+
+dnp→¬ᵍ : ∀ { r : RE } (dnp : DNP r) → ¬ ( r ⊢ proj₁ dnp >ᵍ proj₁ (proj₂ dnp) )
+dnp→¬ᵍ dnp = proj₂ (proj₂ (proj₂ dnp))
+
+-- Purpose: a real LongPair at the star from DNP data.
+-- Used by: Descend §7 (lp? at a star).
+lp-★-dnp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → DNP m → LongPair ( m * nε ` loc )
+lp-★-dnp {m} {nε} {loc} dnp
+  with norm-long-dnp {m} {nε} {loc} dnp (dnp→¬≡ dnp) (dnp→¬ᵍ dnp)
+... | ( w₁ , ( w₂ , ( t , ( ¬der , ( h , _ ) ) ) ) )
+    = ListU {m} {nε} {loc} (w₁ ∷ t) , ( ListU {m} {nε} {loc} (w₂ ∷ [])
+      , ( ¬der , h ) )
+```
+
+```agda
+-- checks: both builders compute on the §5 example data (the NRP is
+-- (L-★, R-★): related by choice-lr with slack 2 ≥ 1; the DNP is the
+-- reversed pair, unrelated and distinct).
+nrp-★-mb2 : NRP mb2
+nrp-★-mb2 = L-★ , ( R-★ , ( d₀-★ , s≤s z≤n ) )  -- 1 < 2
+
+dnp-★-mb2 : DNP mb2
+dnp-★-mb2 = R-★ , ( L-★ , ( ( λ e → RightU≢LeftU {b2b} { $ 'b' ` 94 } { 95 }
+                                (LetterU 'b')
+                                (PairU { $ 'b' ` 91 } { $ 'b' ` 92 } { 93 }
+                                   (LetterU 'b') (LetterU 'b')) e)
+                          , no-ᵍ-rl ) )
+
+sp-★-mb2 : ShortPair star-★-mb2
+sp-★-mb2 = sp-★-nrp nrp-★-mb2
+
+lp-★-dnp-mb2 : LongPair star-★-mb2
+lp-★-dnp-mb2 = lp-★-dnp dnp-★-mb2
+```
+
+## 10. Status of the bounded-witness problem
 
 Proved here (star layer, BOTH halves + regex bounds):
 
@@ -1183,18 +1332,35 @@ Proved here (star layer, BOTH halves + regex bounds):
   (`len-MaxLen`). `mb2` shows both star layers genuinely firing (its
   body has neither a `ShortPair` nor a `LongPair`), the per-list bound
   of 1 being impossible, and the regex bound being TIGHT (`k = 2`).
-* tree equality at the star head is decidable (`tree-≟`, §6).
+* tree equality at the star head is decidable (`tree-≟`, §6);
+* both normal forms are REALIZED from pure pair data: `NRP m` (a
+  related pair with non-positive slack) yields a real
+  `ShortPair (m * nε ` loc)` (`sp-★-nrp`), and `DNP m` (two distinct
+  unrelated trees) yields a `LongPair` (`lp-★-dnp`) — the fuel of the
+  §7 witness search of Descend (§9).
 
 Still open:
 1. the DESCEND lemmas through `●` — at a `+` node the pair witnesses
    decompose EXACTLY into (descend left ⊎ descend right ⊎ cross), and
    the cross predicate is decidable from exactly these bounds
    (`cgp.robust.greedyposix.Descend` §2–§3): the `+` case is CLOSED.
-   At `●` only two lifting lemmas and a partial descent are sound; its
-   residual (`TopShort●`) provably cannot be eliminated (the `a2 ● mb2`
-   counterexample in Descend §4–§5);
+   At `●` Descend carries the FULL diagram for both halves (lifts
+   `sp-●-lift*`/`lp-●-lift*`, descents `descend-●`/`descendLP-●`,
+   sound residual re-constructions, and narrow lemmas: when
+   `crossShort? {s} {s} = no` every `●`-witness descends into a
+   subterm). The equal-left-heads split on the `LongPair` side uses
+   `tree-≟` here (§6). Assembled in Descend §7 (`dec-Iso★`): the `+`
+   and `★` cases of the search are COMPLETE (the star normal forms
+   above, realized by `sp-★-nrp`/`lp-★-dnp`), and the `●` residual is
+   CONSTRUCTED forward (`sp-●-right`, `lp-●-right`) whenever the
+   bounds data witness the mixed inequality (unbounded `s` via
+   `bigTree`, or `min < max` at the achieved extremes). What remains
+   is inhabiting the residual when no subterm witness exists and that
+   extreme test FAILS: the left factor of `TopShort●`/`TopLong●` —
+   provably not eliminable in general (the `a2 ● mb2` witnesses on
+   both sides, Descend §4–§5);
 2. the per-subterm semilinear difference sets (IsoCheck §5 item 3):
-   this is exactly what the `●` residual reduces to;
+   this is exactly the arithmetic of that residual test;
 3. `MaxLen` DECIDABILITY is done here: `bounds` produces achieved
    maximum + evidence for star-free regexes, or structural
    unboundedness (`Unbounded`, realized by `bigTree`) through stars;

@@ -919,12 +919,18 @@ Consequences for the static criterion (updating §4):
   (descend left ⊎ descend right ⊎ cross), and the cross predicate
   “some tree of l shorter than some tree of s” is decidable from the
   StarBound bounds alone. At `●` simple descent is FALSE —
-  `Descend` §4 formalizes the counterexample `((a+a) ● mb2)`: a
-  witness exists at the node while neither subterm has one (the
-  strictness rides in the FREE right components of a `seq₁` head pair
-  of equal length) — and what remains open there is exactly the
-  residual `TopShort●`, i.e. the exact per-subterm difference-set
-  computation (former §4 item 1).
+  `Descend` §4–§5 formalize the counterexamples `((a+a) ● mb2)` on
+  BOTH sides (a witness exists at the node while neither subterm has
+  one) — but the full diagram is now built there: lifts, descents,
+  sound re-constructions of the residuals, and NARROW lemmas (when
+  `crossShort? {s} {s}` proves no two trees of `s` have ordered
+  lengths, every `●`-witness of either kind descends into a subterm);
+  the `LongPair` side splits equal left heads with the parse-tree
+  decision `tree-≟` (a non-derivation cannot be inverted, `seq₂` must
+  be recognized from the trees). What remains open there is exactly
+  inhabiting the residuals (`TopShort●`/`TopLong●`): right factors are
+  decidable, the left factors are the exact per-subterm
+  difference-set computation (former §4 item 1).
 - The `a + a` calibration is unchanged and lands on the right side:
   its only cross pair has difference 0 — neither a `ShortPair` nor a
   `LongPair` exists, matching `iso-b+b` of §3.

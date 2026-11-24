@@ -60,7 +60,7 @@ open StarFreeDecide
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
   using ( TopShort●; TopShort-●→; dec-Iso★; sp-●-right; nrp?
-        ; lp-●-right; dnp?; rp?)
+        ; lp-●-right; dnp?; rp?; RP)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -82,8 +82,8 @@ open NatProperties
   using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-irrefl
         ; +-mono-≤; +-monoˡ-<; +-monoʳ-<; +-cancelˡ-<
         ; +-assoc; +-comm; +-identityʳ; m≤m+n; m≤n+m; n≤1+n; n<1+n
-        ; m≤n+m∸n; m∸n+n≡m; m+[n∸m]≡n; n∸n≡0
-        ; ∸-monoˡ-≤; ∸-monoʳ-≤
+        ; m≤n+m∸n; m∸n+n≡m; m+[n∸m]≡n; n∸n≡0; m+n∸m≡n
+        ; ∸-monoˡ-≤; ∸-monoʳ-≤; +-monoʳ-≤
         ; <-≤-trans; ≤-<-trans )
 
 import Data.Sum as Sum
@@ -393,12 +393,84 @@ lift-swap m nε loc u v d
                                 ( proj₁ q , proj₁ (proj₂ q) ))
               (sym eq-gap) z≤n
 
+-- helper: the star-tail step (the SAME head on both sides cancels).
+tail-step : ∀ { m : RE } { i : ℕ } { x : U m } { xs ys : List ( U m ) }
+  → wlen {m} ys Nat.+ i Nat.≤ wlen {m} xs
+  → wlen {m} (x ∷ ys) Nat.+ i Nat.≤ wlen {m} (x ∷ xs)
+tail-step {m} {i} {x} {xs} {ys} h
+  = subst₂ _≤_ (sym (+-assoc (length (proj₁ (flat {m} x))) (wlen {m} ys) i))
+      refl (+-monoʳ-≤ (length (proj₁ (flat {m} x))) h)
+
+-- Purpose: the star derivation INVERSION, in the useful form: when the
+--   BODY has no derivation at all, every star derivation is a
+--   star-tail spine ending in star-cons-nil, so the difference is a
+--   non-empty forest sum — always at least minLen of the body.
+-- Used by: lift-min.
+-- Proof idea: induction through sub over the >ⁱ data; only the star
+--   rules can match at a star index (an empty left forest fits none,
+--   hence the absurd pattern); star-head is contradicted by ¬rp, and
+--   star-tail uses the IH plus tail-step.
+★-min-bound : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } { i : ℕ }
+  → ( mi : MinLen m i ) → ( ¬rp : ¬ RP m )
+  → ( xs ys : List ( U m ) )
+  → ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} xs
+      >ᵍ ListU {m} {nε} {loc} ys )
+  → wlen {m} ys Nat.+ i Nat.≤ wlen {m} xs
+★-min-bound {m} {nε} {loc} mi ¬rp [] ys (GreedyOrder.sub ())
+★-min-bound {m} {nε} {loc} {i} mi ¬rp (v₁ ∷ xs) (.v₁ ∷ ys)
+  (GreedyOrder.sub (GreedyOrder.star-tail refl d₂))
+  = tail-step {m} {i} {v₁} {xs} {ys}
+      (★-min-bound {m = m} {i = i} mi ¬rp xs ys d₂)
+★-min-bound {m} {nε} {loc} mi ¬rp (v₁ ∷ xs) (v₂ ∷ ys)
+  (GreedyOrder.sub (GreedyOrder.star-head d₀))
+  = ⊥-elim (¬rp ( v₁ , ( v₂ , d₀ ) ))
+★-min-bound {m} {nε} {loc} mi ¬rp (v₁ ∷ xs) []
+  (GreedyOrder.sub GreedyOrder.star-cons-nil)
+  = ≤-trans (len-MinLen mi v₁)
+      (m≤m+n (length (proj₁ (flat {m} v₁))) (wlen {m} xs))
+
+-- Purpose: MGP of a star whose body has NO derivation: the minimum is
+--   minLen, realised by ( [minTree] , [] ) through star-cons-nil, and
+--   minimal by the inversion above.
+-- Used by: mgpZ? (the no-branch of rp?).
+lift-min : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
+  → ( ¬rp : ¬ RP m )
+  → MGP ( m * nε ` loc )
+lift-min m nε loc ¬rp with minTree m
+... | ( i , ( v , ( mi , ev ) ) )
+    = ( ( ListU {m} {nε} {loc} ( v ∷ [] )
+        , ( ListU {m} {nε} {loc} []
+          , ( GreedyOrder.sub
+                (GreedyOrder.star-cons-nil {m} {loc} {nε} {v} {[]})
+            , z≤n ) ) )
+      , min-q )
+  where
+  eqw : gapP ( m * nε ` loc ) ( ListU {m} {nε} {loc} ( v ∷ [] )
+                              , ListU {m} {nε} {loc} [] )
+        ≡ i
+  eqw = trans (cong₂ _∸_ (len-ListU {m} {nε} {loc} (v ∷ []))
+                         (len-ListU {m} {nε} {loc} []))
+          (trans (+-identityʳ (length (proj₁ (flat {m} v)))) ev)
+  min-q : ( q : NRP ( m * nε ` loc ) )
+    → gapP ( m * nε ` loc ) ( ListU {m} {nε} {loc} ( v ∷ [] )
+                             , ListU {m} {nε} {loc} [] )
+       Nat.≤ gapP ( m * nε ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  min-q ( ListU us , ( ListU vs , ( d , _ ) ) )
+    = subst (λ z → z Nat.≤ gapP ( m * nε ` loc ) ( ListU us , ListU vs ))
+        (sym eqw)
+        ( subst (λ z → i Nat.≤ z)
+            (sym (cong₂ _∸_ (len-ListU {m} {nε} {loc} us)
+                            (len-ListU {m} {nε} {loc} vs)))
+            ( subst (λ z → z Nat.≤ wlen {m} us Nat.∸ wlen {m} vs)
+                (m+n∸m≡n (wlen {m} vs) i)
+                (∸-monoˡ-≤ (wlen {m} vs)
+                  (★-min-bound {m} {nε} {loc} mi ¬rp us vs d)) ) )
+
 -- Purpose: MGP of a STAR whose body carries ANY derivation (rp? m,
 --   decided COMPLETELY in Descend §7): the swap-tail pair is gap-0 and
---   gap 0 is trivially minimal. Returns nothing only when the body has
---   NO derivation (bodies ε, $, and ● over such) — there the minimum
---   is minLen via star-cons-nil, and its minimality needs the star
---   derivation inversion, open in §7.
+--   gap 0 is trivially minimal. When the body has NO derivation (bodies
+--   ε, $, and ● over such) the minimum is minLen via star-cons-nil
+--   (lift-min). So the star MGP is COMPUTED for every body.
 -- Used by: sp-●-full (starful left), the §6 checks.
 mgpZ? : ( l : RE ) → Maybe ( MGP l )
 mgpZ? ε = nothing
@@ -406,7 +478,7 @@ mgpZ? ( $ c ` loc ) = nothing
 mgpZ? ( l + s ` loc ) = nothing
 mgpZ? ( l ● s ` loc ) = nothing
 mgpZ? ( m * nε ` loc ) with rp? m
-... | no ¬rp = nothing
+... | no ¬rp = just ( lift-min m nε loc ¬rp )
 ... | yes ( u , ( v , d ) ) = just ( lift-swap m nε loc u v d )
 ```
 
@@ -601,7 +673,9 @@ resid-★ = refl
 --   bounds of s; and MGP l exists exactly when NRP l does (the
 --   enumeration of §3 is complete, so mgp? l sf = nothing IS the
 --   no-verdict). A star-free left factor therefore admits no further
---   residual witness; a starful left falls back to the sampled test.
+--   residual witness; a star ROOT left is exact too (mgpZ? computes an
+--   MGP for every star body); other starful lefts fall back to the
+--   sampled test.
 -- Used by: the headline Dec (open); replaces the sampled sp-●-right
 --   of Descend §7 whenever the left factor is star-free.
 -- the decision value of sf? is consumed by PLAIN clauses (with-splits
@@ -759,6 +833,35 @@ full-★ = refl
 old-misses-★ : is-just ( sp-●-right {star-★-mb2} {mb2} { 142 }
                            (nrp? star-★-mb2) ) ≡ false
 old-misses-★ = refl
+
+-- ===== the minLen case: a body with NO derivation (b2b: two letters in
+--   series — neither factor has one, so rp? says no). The star minimum
+--   is minLen b2b = 2, realised by ([minTree] , []), and the
+--   minimality is carried by ★-min-bound. =====
+
+nε-b2b : ε∉ b2b
+nε-b2b = ε∉fst ε∉$
+
+b2b★ : RE
+b2b★ = b2b * nε-b2b ` 145
+
+-- the computed minimum GAP is exactly minLen b2b
+gapOf : ( r : RE ) → MGP r → ℕ
+gapOf r p = gapP r ( proj₁ (proj₁ p) , proj₁ (proj₂ (proj₁ p)) )
+
+mgapZ : ( l : RE ) → Maybe ℕ
+mgapZ l with mgpZ? l
+... | nothing = nothing
+... | just p  = just ( gapOf l p )
+
+mgap-b2b★ : mgapZ b2b★ ≡ just 2
+mgap-b2b★ = refl
+
+-- s1 ● over it: min gap 2 is not below the spread 1 of s1 — nothing,
+-- and this time the verdict is EXACT (the minimality proof rules out
+-- every other pair, not just the ones the search sampled).
+full-b2b★ : is-just (sp-●-full {b2b★} {s1} { 148 }) ≡ false
+full-b2b★ = refl
 ```
 
 ## 7. Status
@@ -776,37 +879,55 @@ Closed here:
   always realisable). The coupled difference-set question of IsoCheck
   §4 item 1 is reduced, at this shape, to the single number `minGapᵍ`;
 * `sp-●-full`: the ● fallback search is COMPLETE for star-free left
-  factors (computed witness at the §5 demonstration; `nothing` exact),
-  and ALSO exact at every star whose body carries ANY derivation —
-  see the next bullet (the §6 demonstrations `XS` and `star-★-mb2`
-  show the sampled `sp-●-right` missing real witnesses at both);
+  factors (computed witness at the §5 demonstration; `nothing` exact)
+  and for left factors that are STAR roots (the next bullet; the §6
+  demonstrations `XS` and `star-★-mb2` show the sampled `sp-●-right`
+  missing real witnesses at both);
 * the DUAL: `DGP r` (min-diff DNP pair) is COMPUTED for star-free `r`
   by the SAME search (`dgp?`: `srch` with `P := DNPP` decided by
   `U≟`/`dec-ᵍ`, key flipped), and `lp-●-full` decides the ● LongPair
   residual completely for star-free left factors — the §6 demo shows
   the sampled `lp-●-right` missing a real LongPair that `lp-●-full`
   computes;
-* the STAR `MGP`, except over derivation-free bodies: `lift-swap`
-  turns ANY body derivation `u >ᵍ v` (found by the complete `rp?`)
-  into the forest pair `([u , v] , [v , u])` — `star-head` takes
+* the STAR `MGP` at the root, for EVERY body: the star min NRP gap is
+  `0` when the body has a derivation and `minLen` when it has none.
+  `lift-swap` turns ANY body derivation `u >ᵍ v` (found by the complete
+  `rp?`) into the forest pair `([u , v] , [v , u])` — `star-head` takes
   INDEPENDENT tails, so the lengths cancel and the gap is exactly 0,
-  whose minimality is free. The earlier "gap-monoid modulo the
-  length-gcd" minimisation is thereby COLLAPSED: the star min NRP gap
-  is 0 whenever the body has a derivation, and `minLen` otherwise
-  (`star-cons-nil` realises `([t] , [])`).
+  whose minimality is free; `lift-min` realises the other case with
+  `([minTree] , [])` through `star-cons-nil`, and its minimality is
+  `★-min-bound`: with no body rule usable, a star derivation is a
+  `star-tail` spine ending in `star-cons-nil`, so every difference is a
+  NON-EMPTY forest sum, at least `minLen` (the §6 check `mgap-b2b★`
+  reads the computed number back: `2 = minLen b2b`). The earlier
+  "gap-monoid modulo the length-gcd" minimisation is thereby COLLAPSED.
 
 Open:
 
-1. Star `MGP` over a body with NO derivation (bodies `ε`, `$` and
-   `●` over such — e.g. `b2b`): the value is `minLen` and the witness
-   is `([minTree] , [])`; the minimality needs the INVERSION of star
-   derivations — with no body rule usable, any derivation
-   `star ⊢ ListU xs >ᵍ ListU ys` is a `star-tail` spine ending in
-   `star-cons-nil`, forcing `ys = []`, so every difference is a
-   non-empty forest sum ≥ `minLen`.
-2. The star `DGP` (the `lp-●-full` dual): needs the same inversion
-   plus the non-derivability facts for forest pairs.
+1. `MGP`/`DGP` at `+` and `●` nodes whose CHILDREN contain stars. At the
+   root the star case is settled, but the values do not compose through
+   `+`/`●` from min/max alone: the extra families are
+   `min { |u| ∸ |v| : u ∈ l , v ∈ s , |v| ≤ |u| }` (the `choice-lr`
+   cross pairs) and the `seq₂` family at `●` — difference sets of the
+   LENGTH SETS, which are semilinear once a star occurs. Star-free
+   children need no such machinery (finite enumeration, §3).
+2. The star `DGP` (the `lp-●-full` dual) — the dichotomy is already
+   visible, only the proofs are left:
+   * if `DNP m` is inhabited (complete `dnp?`), the minimum is `0`:
+     `([w₁ , w₂] , [w₂])` has `wlen ys ≤ wlen xs`, and it is NOT
+     derivable because `inv-★-der` offers only `star-head` (needs
+     `w₁ >ᵍ w₂`) and `star-tail` (needs `w₁ ≡ w₂`), both refuted by
+     the body DNP pair; minimality is then free;
+   * otherwise the minimum is `minLen m`, realised by
+     `([], [minTree])` (`no-ᵍ-nilL`), and the bound is the forest-spine
+     induction: at a non-derivable forest pair the heads are never
+     ordered (else `star-head` derives it), so under `¬ DNP m` they must
+     be EQUAL and the pair reduces through `star-tail`; the endpoint is
+     the empty-left forest. One new ingredient: that last step needs a
+     DECIDED tree equality `u ≡ v` at starful bodies (`U≟`/`dec-ᵍ` of
+     StarFreeDecide are star-free only) — a structural `U≟` with a
+     forest case is also what a pair-level `Dec (r ⊢ u >ᵍ v)` for
+     starful `r` would need.
 3. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
-   `sp-●-full`/`lp-●-full` at ● and `dec-Iso` (StarFreeDecide §5) at
-   star-free roots — blocked only on items 1–2 (all other MGP/DGP
-   cases are computed above).
+   `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
+   star-free roots — blocked on items 1–2.

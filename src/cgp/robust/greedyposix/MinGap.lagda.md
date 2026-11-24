@@ -51,7 +51,7 @@ import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
         ; bounds; minTree; bigTree; anyTree; len-ListU; wlen
-        ; mb2; b2b; star-★-mb2; nε-mb2 )
+        ; inv-★-der; mb2; b2b; star-★-mb2; nε-mb2 )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide
@@ -757,25 +757,94 @@ dgp? r sf with srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
                     (allTrees∈ r sf (proj₁ (proj₂ q))))
                  (proj₂ (proj₂ q)) ) )
 
+-- Purpose: the star DGP when the BODY has a DNP pair (the complete
+--   dnp? of Descend §7 decides that): the SWAP forest pair
+--   ([w₁ , w₂] , [w₂ , w₁]) has EQUAL total weight, so its long-gap
+--   |v| ∸ |u| is 0 — the least possible — and it is NOT derivable,
+--   because inv-★-der offers only star-head (needs w₁ >ᵍ w₂, refuted)
+--   and star-tail (needs w₁ ≡ w₂, refuted).
+-- Used by: dgpZ? (the yes-branch of dnp?), the §6 checks.
+lift-d0 : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
+  → ( w₁ w₂ : U m ) → ¬ ( w₁ ≡ w₂ ) → ¬ ( m ⊢ w₁ >ᵍ w₂ )
+  → DGP ( m * nε ` loc )
+lift-d0 m nε loc w₁ w₂ ¬e ¬d
+  = ( ( xs , ( ys , ( ¬xy , ¬der ) ) ) , min-q )
+  where
+  xs : U ( m * nε ` loc )
+  xs = ListU {m} {nε} {loc} ( w₁ ∷ w₂ ∷ [] )
+  ys : U ( m * nε ` loc )
+  ys = ListU {m} {nε} {loc} ( w₂ ∷ w₁ ∷ [] )
+  -- the swap is a different forest: its heads differ
+  ¬xy : ¬ ( xs ≡ ys )
+  ¬xy e = ¬e (proj₁ (ParseTree.inv-listU {m} {nε} {loc}
+                       w₁ (w₂ ∷ []) w₂ (w₁ ∷ []) e))
+  ¬der : ¬ ( ( m * nε ` loc ) ⊢ xs >ᵍ ys )
+  ¬der d with inv-★-der {m} {nε} {loc} {w₁} {w₂} {w₂ ∷ []} {w₁ ∷ []} d
+  ... | inj₁ d₀ = ¬d d₀
+  ... | inj₂ ( e , _ ) = ¬e e
+  -- equal forest weights (the same bookkeeping as lift-swap)
+  wl2 : ( t s : U m )
+    → wlen {m} (t ∷ s ∷ [])
+      ≡ length (proj₁ (flat {m} t)) + length (proj₁ (flat {m} s))
+  wl2 t s = cong (length (proj₁ (flat {m} t)) +_)
+             (+-identityʳ (length (proj₁ (flat {m} s))))
+  eq-wl : wlen {m} ( w₁ ∷ w₂ ∷ [] ) ≡ wlen {m} ( w₂ ∷ w₁ ∷ [] )
+  eq-wl = trans (wl2 w₁ w₂)
+          (trans (sym (+-comm (length (proj₁ (flat {m} w₂)))
+                              (length (proj₁ (flat {m} w₁)))))
+                 (sym (wl2 w₂ w₁)))
+  eq2 : length (proj₁ (flat xs)) ≡ length (proj₁ (flat ys))
+  eq2 = trans (len-ListU {m} {nε} {loc} (w₁ ∷ w₂ ∷ []))
+          (trans eq-wl (sym (len-ListU {m} {nε} {loc} (w₂ ∷ w₁ ∷ []))))
+  eq-gap : dgapP ( m * nε ` loc ) ( xs , ys ) ≡ zero
+  eq-gap = trans (cong₂ _∸_ (refl {x = length (proj₁ (flat {m * nε ` loc} ys))})
+                            eq2)
+             (n∸n≡0 (length (proj₁ (flat {m * nε ` loc} ys))))
+  min-q : ( q : DNP ( m * nε ` loc ) )
+    → dgapP ( m * nε ` loc ) ( xs , ys )
+       Nat.≤ dgapP ( m * nε ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  min-q q = subst (λ z → z Nat.≤ dgapP ( m * nε ` loc )
+                                  ( proj₁ q , proj₁ (proj₂ q) ))
+              (sym eq-gap) z≤n
+
+-- Purpose: DGP of a star. With a body DNP pair (dnp? m = just) the
+--   minimum long-gap is 0 (lift-d0). Without one the star still has DNP
+--   pairs — ( [] , [minTree] ) always is one — and its minimum is
+--   minLen; that case is NOT computed here (§7: it needs a decided tree
+--   equality at starful bodies), so nothing means "not computed" and the
+--   caller falls back to the sampled search.
+-- Used by: lp-●-full (star root left), the §6 checks.
+dgpZ? : ( l : RE ) → Maybe ( DGP l )
+dgpZ? ε = nothing
+dgpZ? ( $ c ` loc ) = nothing
+dgpZ? ( l + s ` loc ) = nothing
+dgpZ? ( l ● s ` loc ) = nothing
+dgpZ? ( m * nε ` loc ) with dnp? m
+... | nothing = nothing
+... | just ( w₁ , ( w₂ , ( ¬e , ¬d ) ) ) = just ( lift-d0 m nε loc w₁ w₂ ¬e ¬d )
+
 -- Purpose: the ● LongPair fallback, COMPLETE when the left factor is
---   star-free: a DNP witness of the residual needs gapᴸ below the
---   spread, so the MINIMAL-gapᴸ pair realises it exactly when ANY
---   pair does (if the minimum fails the bounds test, gapᴸ ≥ j ∸ i for
---   every pair and none can carry |v| + i < |u| + j); dgp? = nothing
---   IS "l has no DNP pair" (§3 completeness), and the residual needs
---   one. Starful left: EXACT when mgpZ? computes the gap-0 MGP, else
---   sampled fallback.
+--   star-free OR a star root with a body DNP pair: the MINIMAL-gapᴸ
+--   pair realises the residual exactly when any pair does.
 -- Used by: the headline Dec (open); replaces lp-●-right of Descend §7
---   whenever the left factor is star-free.
+--   at those left factors.
+-- the decision value of sf? is consumed by PLAIN clauses (as in §6).
+lp-●-go : ∀ { l s : RE } { loc : ℕ }
+  → Dec ( StarFree l ) → Maybe ( LongPair ( l ● s ` loc ) )
+lp-●-go {l} {s} {loc} (yes sf) with dgp? l sf
+... | nothing = nothing
+... | just ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
+...   | nothing = nothing
+...   | just w = just w
+lp-●-go {l} {s} {loc} (no ¬sf) with dgpZ? l
+... | nothing = lp-●-right {l} {s} {loc} (dnp? l)
+... | just ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
+...   | nothing = nothing
+...   | just w = just w
+
 lp-●-full : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( LongPair ( l ● s ` loc ) )
-lp-●-full {l} {s} {loc} with sf? l
-... | no ¬sf = lp-●-right {l} {s} {loc} (dnp? l)
-... | yes sf with dgp? l sf
-...   | nothing = nothing
-...   | just ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
-...     | nothing = nothing
-...     | just w = just w
+lp-●-full {l} {s} {loc} = lp-●-go {l} {s} {loc} (sf? l)
 
 -- Xl HAS a minimal-diff DNP pair: the two length-2 trees (diff 0)
 dgp-Xl : is-just (dgp? Xl sf-Xl) ≡ true
@@ -799,6 +868,27 @@ old-misses-lp = refl
 -- spread 0 (ax): min diff 0 is not below 0 — nothing, exactly
 fulllp-no : is-just (lp-●-full {Xl} {ax} { 139 }) ≡ false
 fulllp-no = refl
+
+-- ===== the star DGP: star-★-mb2 has a body (mb2, a choice) with a DNP
+--   pair, so its minimum long-gap is 0 (the swap forests). The sampled
+--   dnp? at the star lifts the BODY pair ([u] , [v]) whose diff is 1 —
+--   not below the spread 1 of s1 — while the exact value realises the
+--   LongPair. =====
+
+dgpZ-★ : is-just (dgpZ? star-★-mb2) ≡ true
+dgpZ-★ = refl
+
+fulllp-★ : is-just (lp-●-full {star-★-mb2} {s1} { 149 }) ≡ true
+fulllp-★ = refl
+
+old-misses-lp-★ : is-just ( lp-●-right {star-★-mb2} {s1} { 149 }
+                              (dnp? star-★-mb2) ) ≡ false
+old-misses-lp-★ = refl
+
+-- spread 0 (ax): the diff-0 minimum is not below 0 — nothing, and now
+-- by the minimality of the computed DGP, not by a failed sample.
+fulllp-★-no : is-just (lp-●-full {star-★-mb2} {ax} { 150 }) ≡ false
+fulllp-★-no = refl
 
 -- ===== one star layer, exactly: XS = Xl * nε. The body Xl HAS a gap-0
 -- ordered pair (the cross pair of §5), so the star's MGP is gap-0 by
@@ -888,7 +978,10 @@ Closed here:
   `U≟`/`dec-ᵍ`, key flipped), and `lp-●-full` decides the ● LongPair
   residual completely for star-free left factors — the §6 demo shows
   the sampled `lp-●-right` missing a real LongPair that `lp-●-full`
-  computes;
+  computes; at a STAR root over a body with a DNP pair the minimum
+  long-gap is `0` (`lift-d0`: the swap forests `([w₁ , w₂] , [w₂ , w₁])`
+  have equal weight, and `inv-★-der` cannot derive them — the §6 demo
+  `fulllp-★` vs `old-misses-lp-★`), so `lp-●-full` is exact there too;
 * the STAR `MGP` at the root, for EVERY body: the star min NRP gap is
   `0` when the body has a derivation and `minLen` when it has none.
   `lift-swap` turns ANY body derivation `u >ᵍ v` (found by the complete
@@ -911,23 +1004,19 @@ Open:
    cross pairs) and the `seq₂` family at `●` — difference sets of the
    LENGTH SETS, which are semilinear once a star occurs. Star-free
    children need no such machinery (finite enumeration, §3).
-2. The star `DGP` (the `lp-●-full` dual) — the dichotomy is already
-   visible, only the proofs are left:
-   * if `DNP m` is inhabited (complete `dnp?`), the minimum is `0`:
-     `([w₁ , w₂] , [w₂])` has `wlen ys ≤ wlen xs`, and it is NOT
-     derivable because `inv-★-der` offers only `star-head` (needs
-     `w₁ >ᵍ w₂`) and `star-tail` (needs `w₁ ≡ w₂`), both refuted by
-     the body DNP pair; minimality is then free;
-   * otherwise the minimum is `minLen m`, realised by
-     `([], [minTree])` (`no-ᵍ-nilL`), and the bound is the forest-spine
-     induction: at a non-derivable forest pair the heads are never
-     ordered (else `star-head` derives it), so under `¬ DNP m` they must
-     be EQUAL and the pair reduces through `star-tail`; the endpoint is
-     the empty-left forest. One new ingredient: that last step needs a
-     DECIDED tree equality `u ≡ v` at starful bodies (`U≟`/`dec-ᵍ` of
-     StarFreeDecide are star-free only) — a structural `U≟` with a
-     forest case is also what a pair-level `Dec (r ⊢ u >ᵍ v)` for
-     starful `r` would need.
+2. The star `DGP` over a body WITHOUT a DNP pair (`dnp? m = nothing`,
+   e.g. `b2b`): the value is `minLen m` — realised by
+   `([], [minTree])` (`no-ᵍ-nilL`) — and the bound is the forest-spine
+   induction: at a non-derivable forest pair the heads are never ordered
+   (else `star-head` derives it), so under `¬ DNP m` they must be equal
+   and the pair reduces through `star-tail`; the endpoint is the
+   empty-left forest. The evidence `¬ DNP m` is CARRIED for star-free
+   bodies (the `none` result of `dgp? m sf` refutes any pair, since
+   `allTrees∈` lists every tree), and `U≟ m sf` decides the head
+   equality there — so the case is within reach; what is missing is a
+   DECIDED tree equality at starful bodies (a structural `U≟` with a
+   forest case), which is also what a pair-level
+   `Dec ( r ⊢ u >ᵍ v )` for starful `r` would need.
 3. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
    `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
    star-free roots — blocked on items 1–2.

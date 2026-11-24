@@ -240,6 +240,20 @@ no-ᵍ-nilL : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } { vs : List (U m) }
         >ᵍ ListU {m} {nε} {loc} vs )
 no-ᵍ-nilL (GreedyOrder.sub ())
 
+-- helper: a forest and a REPLICATION of its own head are unordered at a
+--   star: star-head would relate the head to ITSELF (excluded by
+--   GreedyOrder.>→¬≡), star-tail leaves a pair with an EMPTY left
+--   forest (excluded by no-ᵍ-nilL).
+-- Used by: dnp-★ (§9).
+¬der-★-rep : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } { w : U m }
+  { t : List ( U m ) }
+  → ¬ ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} (w ∷ [])
+        >ᵍ ListU {m} {nε} {loc} (w ∷ t) )
+¬der-★-rep {m} {nε} {loc} {w} {t} d
+  with inv-★-der {m} {nε} {loc} {w} {w} {[]} {t} d
+... | inj₁ d₀ = GreedyOrder.>→¬≡ d₀ refl
+... | inj₂ (_ , d₂) = no-ᵍ-nilL {m = m} {nε = nε} {loc = loc} {vs = t} d₂
+
 -- Purpose: cancel equal heads from a raw length inequality.
 -- Used by: short-★-normalize (the star-tail recursion).
 -- Proof idea: len-ListU turns raw lengths into wlen, the (equal) head
@@ -1197,6 +1211,21 @@ NRP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ]
 DNP : RE → Set
 DNP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ] ( ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v ) )
 
+-- Purpose: EVERY star has a DNP pair: a one-tree forest and the same
+--   forest with the head repeated. They differ (different lengths); no
+--   derivation relates them (¬der-★-rep, §3). So the star case of the
+--   DNP search is never a dead end.
+-- Used by: Descend §7 (dnp-★?, the complete star case).
+dnp-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } → DNP ( m * nε ` loc )
+dnp-★ {m} {nε} {loc} = let w = anyTree m
+  in ListU {m} {nε} {loc} (w ∷ []) , ( ListU {m} {nε} {loc} (w ∷ w ∷ [])
+    , ( ( λ eq → len1≢2 (cong length
+             (ParseTree.inv-listU1 {m} {nε} {loc} (w ∷ []) (w ∷ w ∷ []) eq)))
+      , ¬der-★-rep {m} {nε} {loc} {w} {w ∷ []} ) )
+  where
+  len1≢2 : ¬ ( suc zero ≡ suc ( suc zero ) )
+  len1≢2 ()
+
 -- helper: the replicated tail forest carrying the ∸ weight (the two
 --   normal forms take the ∸ in opposite directions).
 rep-tailS : ∀ { m : RE } (w₁ w₂ : U m) → List (U m)
@@ -1333,6 +1362,10 @@ Proved here (star layer, BOTH halves + regex bounds):
   body has neither a `ShortPair` nor a `LongPair`), the per-list bound
   of 1 being impossible, and the regex bound being TIGHT (`k = 2`).
 * tree equality at the star head is decidable (`tree-≟`, §6);
+* EVERY star has a DNP pair (`dnp-★`, §9): a one-tree forest and the
+  same head repeated — unequal, and unordered (`¬der-★-rep`: `star-head`
+  would relate a tree to itself, `star-tail` leaves an empty left
+  forest). So the DNP data of Descend §7 never fails at a star.
 * both normal forms are REALIZED from pure pair data: `NRP m` (a
   related pair with non-positive slack) yields a real
   `ShortPair (m * nε ` loc)` (`sp-★-nrp`), and `DNP m` (two distinct

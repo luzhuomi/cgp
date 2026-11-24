@@ -61,7 +61,7 @@ import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( minTree; bounds; bigTree; anyTree; Unbounded
         ; len-MaxLen; len-MinLen; which-⊎; tree-≟; len-ListU
-        ; inv-★-der; NRP; sp-★-nrp; DNP; lp-★-dnp; ¬der-★; len≥1
+        ; inv-★-der; NRP; sp-★-nrp; DNP; lp-★-dnp; dnp-★; ¬der-★; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; mb2; b2b; L-★; R-★; ¬1<1 ; no-sp-mb2; star-★-mb2 )
 
@@ -1059,7 +1059,7 @@ dnp-★? {m} {nε} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
   = just ( ListU {m} {nε} {loc} (u ∷ []) , ( ListU {m} {nε} {loc} (v ∷ [])
       , ( ( λ eq → ¬e (proj₁ (ParseTree.inv-listU {m} {nε} {loc} u [] v [] eq)) )
       , ¬der-★ {m} {nε} {loc} {u} {v} {[]} ¬d ¬e ) ) )
-dnp-★? nothing = nothing
+dnp-★? {m} {nε} {loc} nothing = just (dnp-★ {m} {nε} {loc})
 
 -- Purpose: the search for two DISTINCT UNRELATED trees (DNP: the fuel
 --   of lp-★-dnp and of the ● LongPair residual). COMPLETE at ε, $, +
@@ -1067,7 +1067,8 @@ dnp-★? nothing = nothing
 --   constructors, unrelated by no-ᵍ-rl) and ● (exactly when a side
 --   has one: same-tree padding on the free side is sound by the §4
 --   pad lemmas, and ParseTree injectivity inverts any counterexample);
---   at ★ only from the body (the open side).
+--   at ★ ALWAYS: the body pair when one exists, else the repetition
+--   pair dnp-★ of StarBound §9 (a forest and its own head repeated).
 -- Used by: lp?.
 dnp? : (r : RE) → Maybe (DNP r)
 dnp? ε = nothing

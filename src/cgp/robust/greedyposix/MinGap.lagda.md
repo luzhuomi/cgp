@@ -35,10 +35,11 @@ module cgp.robust.greedyposix.MinGap where
 
 ```agda
 import cgp.RE as RE
-open RE using (RE; $_`_; _●_`_; _+_`_; _*_`_)
+open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∉$; ε∉_+_; ε∉fst)
 
 import cgp.ParseTree as ParseTree
-open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; flat)
+open ParseTree
+  using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat)
 
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
@@ -49,8 +50,8 @@ open IsoCheck using ( ShortPair; LongPair; tri)
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
-        ; bounds; minTree; bigTree; anyTree
-        ; mb2; b2b; star-★-mb2 )
+        ; bounds; minTree; bigTree; anyTree; len-ListU
+        ; mb2; b2b; star-★-mb2; nε-mb2 )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide
@@ -80,7 +81,7 @@ import Data.Nat.Properties as NatProperties
 open NatProperties
   using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-irrefl
         ; +-mono-≤; +-monoˡ-<; +-monoʳ-<; +-cancelˡ-<
-        ; +-assoc; +-comm; m≤m+n; m≤n+m; n≤1+n; n<1+n
+        ; +-assoc; +-comm; +-identityʳ; m≤m+n; m≤n+m; n≤1+n; n<1+n
         ; m≤n+m∸n; m∸n+n≡m; m+[n∸m]≡n
         ; ∸-monoˡ-≤; ∸-monoʳ-≤
         ; <-≤-trans; ≤-<-trans )
@@ -348,6 +349,58 @@ mgp? r sf with srch (U r × U r) (gapP r) (OrdP r sf)
                     (allTrees∈ r sf (proj₁ q))
                     (allTrees∈ r sf (proj₁ (proj₂ q))))
                  (proj₂ (proj₂ q)) ) )
+
+-- helper: the gap-0 lift (the equation comes as a VALUE, from tri).
+lift-0 : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
+  → ( p : NRP m ) → gapP m ( proj₁ p , proj₁ (proj₂ p) ) ≡ zero
+  → MGP ( m * nε ` loc )
+lift-0 m nε loc ( u , ( v , ( d , le ) ) ) eqz
+  = ( ( ListU {m} {nε} {loc} ( u ∷ [] )
+      , ( ListU {m} {nε} {loc} ( v ∷ [] )
+        , ( GreedyOrder.sub (GreedyOrder.star-head d)
+          , subst₂ _≤_ (sym (lens v)) (sym (lens u)) le ) ) )
+    , min-q )
+  where
+  -- singleton-forest length: wlen (t ∷ []) = |t| + wlen [] = |t| + 0,
+  -- and the trailing +0 is only removable propositionally (defined _+_
+  -- recurses on the LEFT argument)
+  lens : ( t : U m )
+    → length (proj₁ (flat (ListU {m} {nε} {loc} (t ∷ []))))
+      ≡ length (proj₁ (flat {m} t))
+  lens t = trans (len-ListU {m} {nε} {loc} (t ∷ []))
+             (+-identityʳ (length (proj₁ (flat {m} t))))
+  eqs : gapP ( m * nε ` loc ) ( ListU {m} {nε} {loc} ( u ∷ [] )
+                              , ListU {m} {nε} {loc} ( v ∷ [] ) )
+        ≡ zero
+  eqs = trans (cong₂ _∸_ (lens u) (lens v)) eqz
+  min-q : ( q : NRP ( m * nε ` loc ) )
+    → gapP ( m * nε ` loc ) ( ListU {m} {nε} {loc} ( u ∷ [] )
+                             , ListU {m} {nε} {loc} ( v ∷ [] ) )
+       Nat.≤ gapP ( m * nε ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  min-q q = subst (λ z → z Nat.≤ gapP ( m * nε ` loc )
+                                ( proj₁ q , proj₁ (proj₂ q) ))
+              (sym eqs) z≤n
+
+-- Purpose: MGP of a star over a STAR-FREE body when the body has a
+--   gap-0 ordered pair: star-head lifts it to a gap-0 forest pair, and
+--   gap 0 is trivially minimal (every gap is ≥ 0), so the minimality
+--   is z≤n transported through len-ListU. Returns nothing otherwise
+--   (the tail-adjustment case — minimising the star gap-monoid modulo
+--   the body-length gcd — stays open, §7).
+-- Used by: sp-●-full (starful left), the §6 checks.
+mgpZ? : ( l : RE ) → Maybe ( MGP l )
+mgpZ? ε = nothing
+mgpZ? ( $ c ` loc ) = nothing
+mgpZ? ( l + s ` loc ) = nothing
+mgpZ? ( l ● s ` loc ) = nothing
+mgpZ? ( m * nε ` loc ) with sf? m
+... | no ¬sf = nothing
+... | yes sf with mgp? m sf
+...   | nothing = nothing
+...   | just ( p , _ ) with tri (gapP m ( proj₁ p , proj₁ (proj₂ p) )) zero
+...     | inj₁ ()
+...     | inj₂ (inj₁ eq) = just ( lift-0 m nε loc p eq )
+...     | inj₂ (inj₂ lt) = nothing
 ```
 
 ## 4. The complete residual decider
@@ -544,15 +597,24 @@ resid-★ = refl
 --   residual witness; a starful left falls back to the sampled test.
 -- Used by: the headline Dec (open); replaces the sampled sp-●-right
 --   of Descend §7 whenever the left factor is star-free.
+-- the decision value of sf? is consumed by PLAIN clauses (with-splits
+-- on the new Reflects-shaped Dec alias the no-constructor awkwardly).
+sp-●-go : ∀ { l s : RE } { loc : ℕ }
+  → Dec ( StarFree l ) → Maybe ( ShortPair ( l ● s ` loc ) )
+sp-●-go {l} {s} {loc} (yes sf) with mgp? l sf
+... | nothing = nothing
+... | just mgp with resid-●? mgp (bounds s)
+...   | yes ts = just ( TopShort-●→ {l} {s} {loc} ts )
+...   | no ¬ts = nothing
+sp-●-go {l} {s} {loc} (no ¬sf) with mgpZ? l
+... | nothing = sp-●-right {l} {s} {loc} (nrp? l)
+... | just mgp with resid-●? mgp (bounds s)
+...   | yes ts = just ( TopShort-●→ {l} {s} {loc} ts )
+...   | no ¬ts = nothing
+
 sp-●-full : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( ShortPair ( l ● s ` loc ) )
-sp-●-full {l} {s} {loc} with sf? l
-... | no ¬sf = sp-●-right {l} {s} {loc} (nrp? l)
-... | yes sf with mgp? l sf
-...   | nothing = nothing
-...   | just mgp with resid-●? mgp (bounds s)
-...     | yes ts = just ( TopShort-●→ {l} {s} {loc} ts )
-...     | no ¬ts = nothing
+sp-●-full {l} {s} {loc} = sp-●-go {l} {s} {loc} (sf? l)
 
 -- the witness the SAMPLED search misses, now COMPUTED (X = Xl ● mb2,
 -- the §5 demonstration): the complete fallback finds it.
@@ -620,7 +682,8 @@ dgp? r sf with srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
 --   pair does (if the minimum fails the bounds test, gapᴸ ≥ j ∸ i for
 --   every pair and none can carry |v| + i < |u| + j); dgp? = nothing
 --   IS "l has no DNP pair" (§3 completeness), and the residual needs
---   one. Starful left: sampled fallback.
+--   one. Starful left: EXACT when mgpZ? computes the gap-0 MGP, else
+--   sampled fallback.
 -- Used by: the headline Dec (open); replaces lp-●-right of Descend §7
 --   whenever the left factor is star-free.
 lp-●-full : ∀ { l s : RE } { loc : ℕ }
@@ -655,6 +718,26 @@ old-misses-lp = refl
 -- spread 0 (ax): min diff 0 is not below 0 — nothing, exactly
 fulllp-no : is-just (lp-●-full {Xl} {ax} { 139 }) ≡ false
 fulllp-no = refl
+
+-- ===== one star layer, exactly: XS = Xl * nε. The body Xl HAS a gap-0
+-- ordered pair (the cross pair of §5), so the star's MGP is gap-0 by
+-- lift-0; the sampled NRP at XS (star-cons-nil on the shortest tree)
+-- has gap 1 and misses the residual against mb2 (spread 1). =====
+
+nε-Xl : ε∉ Xl
+nε-Xl = ε∉_+_ (ε∉fst ε∉$) nε-mb2
+
+XS : RE
+XS = Xl * nε-Xl ` 140
+
+mgpZ-XS : is-just (mgpZ? XS) ≡ true
+mgpZ-XS = refl
+
+full-ZX : is-just (sp-●-full {XS} {mb2} { 141 }) ≡ true
+full-ZX = refl
+
+old-misses-ZX : is-just (sp-●-right {XS} {mb2} { 141 } (nrp? XS)) ≡ false
+old-misses-ZX = refl
 ```
 
 ## 7. Status
@@ -672,7 +755,11 @@ Closed here:
   always realisable). The coupled difference-set question of IsoCheck
   §4 item 1 is reduced, at this shape, to the single number `minGapᵍ`;
 * `sp-●-full`: the ● fallback search is COMPLETE for star-free left
-  factors (computed witness at the §5 demonstration; `nothing` exact);
+  factors (computed witness at the §5 demonstration; `nothing` exact),
+  and ALSO exact for one star layer over a star-free body whose min gap
+  is 0 (`mgpZ?`/`lift-0`: `star-head` lifts the gap-0 pair to the
+  forests, and gap 0 is trivially minimal — the §6 demonstration `XS`
+  shows the sampled `sp-●-right` missing a real witness there);
 * the DUAL: `DGP r` (min-diff DNP pair) is COMPUTED for star-free `r`
   by the SAME search (`dgp?`: `srch` with `P := DNPP` decided by
   `U≟`/`dec-ᵍ`, key flipped), and `lp-●-full` decides the ● LongPair
@@ -682,13 +769,23 @@ Closed here:
 
 Open:
 
-1. `MGP`/`DGP` for regexes CONTAINING stars. Every star carries an
-   ordered pair anyway (`star-cons-nil` relates `(w ∷ [])` to `[]`), so
-   the minimum exists; computing it needs the minimum non-negative
-   element of the star gap-monoid (the forest gap-set is generated by
-   the body gap-set under addition) — the semilinear case of the
-   difference-set arithmetic, IsoCheck §4 item 1. The enumeration here
-   does not reach stars (`U r` is infinite).
+1. `MGP`/`DGP` for regexes CONTAINING stars, BEYOND the gap-0 case.
+   The star rules make the exact shape visible: `star-head` derives
+   `(v₁ ∷ vs₁) >ᵍ (v₂ ∷ vs₂)` from a body pair with INDEPENDENT tails,
+   and `star-cons-nil` collapses any non-empty forest to `[]`. So the
+   realisable differences at `m * nε · loc` are the body-pair
+   differences shifted by differences of forest sums — which range over
+   the multiples of `d`, the gcd of the body tree lengths — plus whole
+   forest sums. Hence star min NRP gap =
+   `min( minLen m , min over m-derivable pairs of (g mod d) )`.
+   `lift-0` computes the case where that minimum is 0 from a body
+   witness; the general case needs the MINIMUM RESIDUE of the body
+   gap-set modulo `d` (a finite computation — residues mod `d` — done
+   inductively with witnesses; `d` itself from the finite length set)
+   — the semilinear case of the difference-set arithmetic, IsoCheck §4
+   item 1. `mgpZ?` returns nothing exactly for the cases this covers
+   (positive body min, or starful body).
 2. The HEADLINE `Dec (Iso r)`: a recursion over the regex using
    `sp-●-full`/`lp-●-full` at ● and `dec-Iso` (StarFreeDecide §5) at
-   star-free roots — it needs item 1 to cover starful left factors.
+   star-free roots — blocked on item 1 only for starful left factors
+   whose gap-0 case `mgpZ?` does not cover.

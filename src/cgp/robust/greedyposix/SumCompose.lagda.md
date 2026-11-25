@@ -67,7 +67,7 @@ import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
   using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
-        ; inv-NRP-●; dgp-●ʳ; inv-DNP-●; uniq?)
+        ; inv-NRP-●; dgp-●ʳ; inv-DNP-●; uniq?; gapP)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -75,7 +75,7 @@ open WindowDecide
         ; minDiff⊎-lb?; minDiff⊎-rb?)
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
-open LenSearch using (lenU)
+open LenSearch using (lenU; at-dec)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -873,13 +873,40 @@ dgp-+ {l} {s} {loc} kl ks =
 ...   | inj₂ ( js , ( _ , ( m₂ , _ ) ) ) = +-rb {l} {s} {loc} kl ks m₂
 ...   | inj₁ hs = nothing                 -- open item (a)
 
+-- Purpose: a `+` node whose BOTH sides have an ε-length tree: the cross
+--   pair (LeftU u₀ , RightU v₀) is related (choice-lr is unguarded) and
+--   both lengths are 0, so its gap is 0 — the least a gap can be, hence
+--   the MGP of the node, with NO window question. Every star has such a
+--   tree (the empty forest, `minTree`), so this is the first closed
+--   family of both-unbounded sums.
+-- Used by: +-goM.
+mgp-+-0 : ∀ { l s : RE } { loc : ℕ }
+  → ( u₀ : LenSearch.At l zero ) → ( v₀ : LenSearch.At s zero )
+  → MGP ( l + s ` loc )
+mgp-+-0 {l} {s} {loc} ( u₀ , eu ) ( v₀ , ev )
+  = ( nrp-+× {l} {s} {loc} ( u₀ , ( v₀ , len≤ ) ) )
+    , ( λ q → subst ( λ z → z Nat.≤ gapP ( l + s ` loc )
+                              ( proj₁ q , proj₁ (proj₂ q) ) )
+              (sym (g0 u₀ v₀ eu ev)) z≤n )
+  where
+  len≤ : lenU {s} v₀ Nat.≤ lenU {l} u₀
+  len≤ = subst₂ _≤_ (sym ev) (sym eu) ≤-refl
+  g0 : ( u : U l ) ( v : U s ) → lenU {l} u ≡ zero → lenU {s} v ≡ zero
+     → gapP ( l + s ` loc ) ( LeftU u , RightU v ) ≡ zero
+  g0 u v eu ev = trans (sym (cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {u})
+                                       (flat-RightU-len {l} {s} {loc} {v})))
+                       (cong₂ _∸_ eu ev)
+
 -- the Maybe-lifting of the dispatch (the node is KNOWN only when both
---   children are).
+--   children are). The ε-length test comes FIRST: it settles the
+--   both-unbounded cross minimum without any window.
 -- Used by: KnownM?.
 +-goM : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( KGap l ) → Maybe ( KGap s )
   → Maybe ( KGap ( l + s ` loc ) )
-+-goM {l} {s} {loc} (just kl) (just ks) = +-go {l} {s} {loc} kl ks
++-goM {l} {s} {loc} (just kl) (just ks) with at-dec l zero | at-dec s zero
+... | yes u₀ | yes v₀ = just ( inj₁ ( mgp-+-0 {l} {s} {loc} u₀ v₀ ) )
+... | _ | _ = +-go {l} {s} {loc} kl ks
 +-goM _ _ = nothing
 
 -- Purpose: ● with a derivation-free LEFT factor: the right status composes when
@@ -965,10 +992,11 @@ sfD-go r with sf? r
 --   composes in BOTH right directions (this module's ●-go), and ● with
 --   a RELATED left factor falls back to the exact star-free search when
 --   the node is star-free; + composes through the cross decision when
---   either side is bounded (this module). nothing = DON'T-KNOW (the
---   both-unbounded cross window at +, or a ● whose left factor has a
---   related pair and whose node is not star-free, or an unknown right
---   status at ●).
+--   either side is bounded (this module), and takes gap 0 through the
+--   ε-cross pair when BOTH sides have an ε-tree (mgp-+-0). nothing =
+--   DON'T-KNOW (the both-unbounded cross window at + when no ε-cross
+--   is available, a ● whose left factor has a related pair and whose
+--   node is not star-free, or an unknown right status at ●).
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
 KnownM? : ( r : RE ) → Maybe ( KGap r )
 KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
@@ -1089,6 +1117,20 @@ dgap-●-none = refl
 --   (5-letter tree, 4-letter tree) — MGP = 1.
 mgap-●-sf : mgapSC ( StarBound.mb2 ● b3 ` 193 ) ≡ just 1
 mgap-●-sf = refl
+
+-- BOTH sides unbounded, and both have an ε-tree (two star roots): the
+--   cross pair of the two empty forests has gap 0, which is minimal —
+--   no window question (the first closed family of item 1(a)).
+mgap-+-both★ : mgapSC ( b2b★ + StarBound.star-★-mb2 ` 196 ) ≡ just 0
+mgap-+-both★ = refl
+
+-- the same node with a left factor that has NO ε-tree ((b●b)★ ● b,
+--   lengths 1, 3, 5, …): the ε-test does not fire, both sides are
+--   unbounded, and the answer is still the don't-know — the remaining
+--   shape of item 1(a).
+mgap-+-noε : mgapSC ( StarBound.star-●-b1 + StarBound.star-★-mb2 ` 197 )
+  ≡ nothing
+mgap-+-noε = refl
 ```
 
 ## 8. Status
@@ -1118,10 +1160,15 @@ Closed here:
   the right minimum composes (`mgp-●ʳ`) and a right `¬ NRP` verdict
   composes to a node `¬ NRP` (`inv-NRP-●` re-reads any node pair as a
   pair of the right factor);
+* `mgp-+-0` / `+-goM`: a `+` node whose sides BOTH have an ε-tree
+  (every star does — the empty forest): the `choice-lr` cross pair of
+  the two length-0 trees has gap `0 ∸ 0 = 0`, the least a gap can be,
+  so the node minimum needs NO window question — the first closed
+  family of both-unbounded sums (`at-dec r zero` decides the test);
 * the computed statuses `KnownM?`/`KnownD?` (star-free exact both
   verdicts, star roots always, the `●` shapes above, `+` through
-  `+-go`/`+-lb`/`+-rb` whenever either side is bounded) and their
-  readbacks §7;
+  `+-go`/`+-lb`/`+-rb` whenever either side is bounded, and the
+  ε-cross rule above) and their readbacks §7;
 * `●-goD` + `uniq?` (MinGap): the DGP side of `●` over a
   derivation-free LEFT is COMPUTED — both hypotheses of `dgp-●ʳ`
   (`¬ RP l` from the complete `rp?`, and `Uniq l` from `uniq?`, decided
@@ -1136,13 +1183,14 @@ Closed here:
 
 Open:
 
-* `KnownM?` at `+` with BOTH sides unbounded: the cross family is
-  REALISED there (`pair₂-uu` of WindowDecide §4, from the StarBound §8
-  pump), so a witness and a legal scan bound are available — what is
-  missing is `Dec (Window r₁ r₂ k)` itself, i.e. the semilinear length
-  sets of the two sides (MinGap §7 item 1(a)). `KnownD?` needs no
-  window — the RL family is unconditional — so the DGP side of `+` is
-  complete.
+* `KnownM?` at `+` with BOTH sides unbounded AND no ε-tree on either
+  side (the `mgp-+-0` rule fires whenever both sides have one): the
+  cross family is REALISED there (`pair₂-uu` of WindowDecide §4, from
+  the StarBound §8 pump), so a witness and a legal scan bound are
+  available — what is missing is `Dec (Window r₁ r₂ k)` itself, i.e.
+  the semilinear length sets of the two sides (MinGap §7 item 1(a)).
+  `KnownD?` needs no window — the RL family is unconditional — so the
+  DGP side of `+` is complete.
 * `KnownM?` at `●` over an `rp? = yes` left whose NODE is not
   star-free (the `seq₁` family is alive and the finite enumeration no
   longer applies); on the DGP side the same shape is closed when the

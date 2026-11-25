@@ -1355,7 +1355,9 @@ Open:
   available — what is missing is `Dec (Window r₁ r₂ k)` itself, i.e.
   the semilinear length sets of the two sides (MinGap §7 item 1(a)):
   the description of those sets is built in `Semilinear` (`lenSL`,
-  `len∈`, `realize`), its membership/minimisation engine is not.
+  `len∈`, `realize`) and its membership decider is built too
+  (`Sem-dec`, Semilinear §6); what is missing is the minimum-DISTANCE
+  lemma that bounds the window scan over the two descriptions.
   As SOON as one side has a zero minimum the node is settled without
   any window (`mgp-+ʳ0`, read back at locs 205–206). `KnownD?` needs
   no window — the RL family is unconditional — so the DGP side of `+`

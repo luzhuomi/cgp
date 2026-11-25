@@ -1635,10 +1635,12 @@ Open:
    a generator need not be a realizable body length), `len∈` for the
    universal half (every tree has a described length — what a lower
    bound ranges over) and `realize` for the witness half (a described
-   value yields a real tree, checked to measure what it claims). What
-   is missing is the ARITHMETIC ENGINE: membership at `mon` (the
-   numerical-semigroup problem, decidable by a bounded search) and the
-   minimum DISTANCE between two descriptions.
+   value yields a real tree, checked to measure what it claims), and
+   the membership engine `Sem-dec` (Semilinear §6: membership at `mon`
+   decided by a gas-bounded search, with the parity of `(b●b)★` as a
+   machine check). What is missing is the minimum DISTANCE between two
+   descriptions — the bounded-witness lemma for a window scan over
+   `Sem`-decidable sets.
    (b) `KnownM?` at `●`
    over an `RP` LEFT whose own minimum is NON-zero and whose node is
    NOT star-free (the `seq₁` family is alive there). Closed sub-shapes:

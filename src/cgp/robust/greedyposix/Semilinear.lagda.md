@@ -28,6 +28,11 @@ This module supplies the description:
   real parse tree of that length).
 * `Sem-dec` (§6) — the membership engine: an exact YES/NO for every
   described value, computed.
+* `minVal`, `posVal`, `Sem-pump` (§7) — the PERIODIC data of a
+  description: its minimum element, a positive element, and a shift
+  period (`mon` appends, `⊕` passes periods through, `∪` multiplies,
+  `pt` has none — a bounded set, where `WindowDecide` already scans
+  completely). These are the anchors a complete window scan needs.
 * §5 runs both directions on the standing examples: the description of
   `(b●b)★` accepts 6, the tree `realize` builds from that description
   measures 6, and 3 is rejected at the body.
@@ -37,7 +42,7 @@ description and every number — the `mon` case runs the search under a
 GAS (a bound on the length of the witness list), the same fuel
 pattern as `LenSearch`'s `AtF`, and its completeness is the trimming
 lemma (`MonF-trim`: zeros drop, positives are worth at least one).
-NOT here yet (§7): the minimum of `p ∸ q` over TWO descriptions,
+NOT here yet (§8): the minimum of `p ∸ q` over TWO descriptions,
 which is what turns a description into `Dec (Window r₁ r₂ k)` and
 into the spectra.
 
@@ -74,15 +79,23 @@ open MinGap using (is-yes; is-no)
 import Data.Bool as Bool
 open Bool using (true)
 
+import Data.Maybe as Maybe
+open Maybe using (Maybe; just; nothing)
+
 import Data.List as List
-open List using (List; _∷_; []; map; length)
+open List using (List; _∷_; []; map; length; _++_)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _+_; _∸_; suc; zero; z≤n; s≤s)
+open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s)
 
 import Data.Nat.Properties as NP
-open NP using ( _≟_; ≤-trans; m≤m+n; m≤n+m
-              ; m+n∸m≡n; m+[n∸m]≡n)
+open NP using ( _≟_; _≤?_; ≤-refl; ≤-trans; <-≤-trans; n<1+n
+              ; m≤m+n; m≤n+m; m+n∸m≡n; m+[n∸m]≡n
+              ; +-assoc; +-comm; +-identityʳ; *-zeroʳ; *-suc; *-comm
+              ; +-monoˡ-≤; +-monoʳ-≤)
+
+import Data.Empty as Empty
+open Empty using (⊥-elim)
 
 import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
@@ -380,7 +393,7 @@ MonF-dec A (suc ℓ)   m A? with MonF-dec A ℓ m A? | srch-list (upto m) (λ g 
 
 -- Purpose: THE ENGINE, membership half: membership in the length
 --   description of EVERY semilinear expression is decidable.
--- Used by: the §6 checks; the window/spectrum decisions (§7, open).
+-- Used by: the §6 checks; the window/spectrum decisions (§8, open).
 Sem-dec : ( A : SL ) → ( m : ℕ ) → Dec ( Sem A m )
 Sem-dec (pt p)     m with p ≟ m
 ...   | yes eq = yes eq
@@ -434,7 +447,228 @@ mb2★-3 = refl
 ●-odd-4 = refl
 ```
 
-## 7. Status
+## 7. Periodic data: minima and periods
+
+`Sem-dec` answers membership at ONE number. A window scan over two
+descriptions needs data about the SETS: an anchor below every value
+(the minimum) and a shift period (a positive `p` with `n ∈ A ⟹
+n + p ∈ A`, which makes any witness pair shiftable). Both are
+computable from the description. The minimum is structural: `mon`
+always attains `0` (the empty multiset). A period comes from `mon`
+— appending one positive body value is a closure — passes through
+`⊕`, and combines across `∪` by multiplying the two periods. `pt`
+has no period: it is a single point, and a set built from points
+alone is BOUNDED — exactly the case `WindowDecide` already scans
+completely via `MaxLen`.
+
+```agda
+-- Purpose: the minimum of a described set, with the lower-bound proof.
+-- Used by: posVal, the window scan anchors (§8, open).
+MinVal : (A : SL) → Set
+MinVal A = Σ[ n ∈ ℕ ] ( Sem A n × ( ( m : ℕ ) → Sem A m → n ≤ m ) )
+
+-- helper: a non-zero number is positive.
+-- Used by: posVal (the pt case).
+0p< : ( p : ℕ ) → ¬ ( p ≡ zero ) → zero < p
+0p< zero     ¬p0 = ⊥-elim (¬p0 refl)
+0p< (suc p)  ¬p0 = s≤s z≤n
+
+-- helper: the contrapositive direction of ≤.
+-- Used by: minVal (the ∪ case).
+¬≤→≥ : ∀ { a b : ℕ } → ¬ ( a ≤ b ) → b ≤ a
+¬≤→≥ {zero}     {zero}     ¬le = ≤-refl
+¬≤→≥ {zero}     {suc b}    ¬le = ⊥-elim (¬le z≤n)
+¬≤→≥ {suc a}    {zero}     ¬le = z≤n
+¬≤→≥ {suc a}    {suc b}    ¬le = s≤s (¬≤→≥ (λ le → ¬le (s≤s le)))
+
+-- helper: a one-element multiset sums to its value (the + 0 step is
+--   NOT definitional at a variable).
+-- Used by: posVal (the mon case), closed-mon.
+one-Tot : ( q : ℕ ) → Tot ( q ∷ [] ) q
+one-Tot q = subst (λ z → Tot ( q ∷ [] ) z) (+-identityʳ q) (cons nil)
+
+minVal : ( A : SL ) → MinVal A
+minVal (pt p)      = p , ( refl , λ m eq → subst (p ≤_) eq ≤-refl )
+minVal (A ∪ B)     with minVal A | minVal B
+...   | nA , ( hA , lA ) | nB , ( hB , lB ) with nA ≤? nB
+...   | yes nA≤nB = nA , ( inj₁ hA
+      , λ { m (inj₁ x) → lA m x ; m (inj₂ y) → ≤-trans nA≤nB (lB m y) } )
+...   | no ¬le    = nB , ( inj₂ hB
+      , λ { m (inj₁ x) → ≤-trans (¬≤→≥ ¬le) (lA m x) ; m (inj₂ y) → lB m y } )
+minVal (A ⊕ B)     with minVal A | minVal B
+...   | nA , ( hA , lA ) | nB , ( hB , lB )
+    = nA + nB , ( ( nA , ( nB , ( hA , ( hB , refl ) ) ) )
+                , λ { m ( p , ( q , ( pa , ( qb , eq ) ) ) ) →
+                    subst (nA + nB ≤_) eq
+          (≤-trans (+-monoˡ-≤ nB (lA p pa)) (+-monoʳ-≤ p (lB q qb))) } )
+minVal (mon A)     = zero , ( ([] , ([] , nil)) , λ m _ → z≤n )
+
+
+-- Purpose: a POSITIVE value of the described set, if one exists (a
+--   set with no positive value is {0}).
+-- Used by: Sem-pump (the mon case), the §7 checks.
+posVal : ( A : SL ) → Maybe ( Σ[ p ∈ ℕ ] ( Sem A p × zero < p ) )
+posVal (pt p)      with p ≟ zero
+...   | yes eq     = nothing
+...   | no ¬eq     = just ( p , ( refl , 0p< p ¬eq ) )
+posVal (A ∪ B)     with posVal A | posVal B
+...   | just ( p , ( hp , p+ ) ) | _
+    = just ( p , ( inj₁ hp , p+ ) )
+...   | nothing | just ( q , ( hq , q+ ) )
+    = just ( q , ( inj₂ hq , q+ ) )
+...   | nothing    | nothing = nothing
+posVal (A ⊕ B)     with posVal A | minVal A | posVal B | minVal B
+...   | just ( p , ( hp , p+ ) ) | _ | _ | nB , ( hB , _ )
+    = just ( p + nB , ( ( p , ( nB , ( hp , ( hB , refl ) ) ) )
+                      , <-≤-trans p+ (m≤m+n p nB) ) )
+...   | nothing | nA , ( hA , _ ) | just ( q , ( hq , q+ ) ) | _
+    = just ( nA + q , ( ( nA , ( q , ( hA , ( hq , refl ) ) ) )
+                      , <-≤-trans q+ (m≤n+m q nA) ) )
+...   | nothing | _ | nothing | _ = nothing
+posVal (mon A)     with posVal A
+...   | just ( p , ( hp , p+ ) )
+    = just ( p , ( ( p ∷ [] , ( hp ∷ [] , one-Tot p ) ) , p+ ) )
+...   | nothing  = nothing
+
+-- Purpose: a shift period: a POSITIVE p closed under adding.
+-- Used by: Sem-pump, the window scan bounds (§8, open).
+Closed : (A : SL) → ( p : ℕ ) → Set
+Closed A p = ( n : ℕ ) → Sem A n → Sem A ( n + p )
+
+PumpCert : (A : SL) → Set
+PumpCert A = Σ[ p ∈ ℕ ] ( zero < p × Closed A p )
+
+-- helper: multisets and their sums append.
+-- Used by: closed-mon.
+AllP-app : { P : ℕ → Set } → ( xs ys : List ℕ )
+  → ( ap : AllP P xs ) → ( aq : AllP P ys ) → AllP P ( xs ++ ys )
+AllP-app []       ys []            aq = aq
+AllP-app (x ∷ xs) ys (p ∷ ap₁) aq = p ∷ AllP-app xs ys ap₁ aq
+
+Tot-app : ( xs ys : List ℕ ) { m n : ℕ }
+  → ( ts : Tot xs m ) → ( tu : Tot ys n )
+  → Tot ( xs ++ ys ) ( m + n )
+Tot-app []       ys nil         tu = tu
+Tot-app (x ∷ xs) ys {n = n} (cons {n = m₂} ts) tu
+  = subst (λ z → Tot ( x ∷ (xs ++ ys) ) z) (sym (+-assoc x m₂ n))
+          (cons (Tot-app xs ys ts tu))
+
+-- helper: the closure of appending one body value to the multiset.
+-- Used by: Sem-pump (the mon case).
+closed-mon : ( A : SL ) → ( p : ℕ ) → Sem A p → Closed ( mon A ) p
+closed-mon A p hp m ( xs , ( ap , tot ) )
+  = ( xs ++ ( p ∷ [] )
+    , ( AllP-app xs ( p ∷ [] ) ap ( hp ∷ [] )
+      , Tot-app xs ( p ∷ [] ) tot ( one-Tot p ) ) )
+
+-- helper: a closure under p iterates to a closure under p * k
+--   (the multiplication steps are propositional: _*_ reduces only
+--   at constructor forms).
+-- Used by: Sem-pump (the ∪ case).
+closed-*ˡ : ( A : SL ) → ( p : ℕ ) → Closed A p
+  → ( k : ℕ ) → Closed A ( p * k )
+closed-*ˡ A p cl zero    n x
+  = subst (Sem A) (sym (trans (cong (n +_) (*-zeroʳ p)) (+-identityʳ n))) x
+closed-*ˡ A p cl (suc k) n x
+  = subst (Sem A)
+      (trans (trans (+-assoc n (p * k) p) (cong (n +_) (+-comm (p * k) p)))
+             (sym (cong (n +_) (*-suc p k))))
+      (cl (n + p * k) (closed-*ˡ A p cl k n x))
+
+-- helpers: a period of ONE factor periods the Minkowski sum.
+-- Used by: Sem-pump (the ⊕ case).
+closed-⊕ˡ : ( A B : SL ) → ( p : ℕ ) → Closed A p → Closed ( A ⊕ B ) p
+closed-⊕ˡ A B p clA m ( a , ( b , ( pa , ( pb , eq ) ) ) )
+  = ( a + p , ( b , ( clA a pa , pb , eq′ ) ) )
+  where
+  eq′ : ( a + p ) + b ≡ m + p
+  eq′ = trans (+-assoc a p b)
+          (trans (cong (a +_) (+-comm p b))
+                 (trans (sym (+-assoc a b p)) (cong (λ z → z + p) eq)))
+
+closed-⊕ʳ : ( A B : SL ) → ( p : ℕ ) → Closed B p → Closed ( A ⊕ B ) p
+closed-⊕ʳ A B p clB m ( a , ( b , ( pa , ( pb , eq ) ) ) )
+  = ( a , ( b + p , ( pa , clB b pb , eq′ ) ) )
+  where
+  eq′ : a + ( b + p ) ≡ m + p
+  eq′ = trans (sym (+-assoc a b p)) (cong (λ z → z + p) eq)
+
+-- helper: the product of two positive numbers is positive.
+-- Used by: Sem-pump (the ∪ case).
+0<*′ : ( a b : ℕ ) → zero < a → zero < b → zero < a * b
+0<*′ a (suc b) a+ b+
+  = subst (zero <_) (sym (*-suc a b)) (<-≤-trans a+ (m≤m+n a (a * b)))
+
+-- Purpose: the PERIOD of a described set, if it has one: the mon
+--   case periods by appending its own positive value, ⊕ passes a
+--   period of either factor through, ∪ multiplies two periods (the
+--   product is in the period group of both sides), and pt has none.
+-- Used by: the §7 checks; the window scan bounds (§8, open).
+Sem-pump : ( A : SL ) → Maybe ( PumpCert A )
+Sem-pump (pt p)      = nothing
+Sem-pump (A ∪ B)     with Sem-pump A | Sem-pump B
+...   | just ( pA , ( pA+ , clA ) ) | just ( pB , ( pB+ , clB ) )
+    = just ( pA * pB
+           , ( 0<*′ pA pB pA+ pB+
+           , λ { m (inj₁ x) → inj₁ (closed-*ˡ A pA clA pB m x)
+               ; m (inj₂ y) → inj₂ (subst (Sem B) (cong (m +_) (*-comm pB pA))
+                 (closed-*ˡ B pB clB pA m y)) } ) )
+...   | _ | _ = nothing
+Sem-pump (A ⊕ B)     with Sem-pump A | Sem-pump B
+...   | just ( pA , ( pA+ , clA ) ) | _
+    = just ( pA , ( pA+ , closed-⊕ˡ A B pA clA ) )
+...   | nothing | just ( pB , ( pB+ , clB ) )
+    = just ( pB , ( pB+ , closed-⊕ʳ A B pB clB ) )
+...   | _ | _ = nothing
+Sem-pump (mon A)     with posVal A
+...   | just ( p , ( hp , p+ ) ) = just ( p , ( p+ , closed-mon A p hp ) )
+...   | nothing                  = nothing
+```
+
+Read-outs (the number is all a scan needs to ANCHOR itself; the
+proofs ride inside the value), and the standing examples:
+
+```agda
+min-of : ( A : SL ) → ℕ
+min-of A = proj₁ (minVal A)
+
+pos-of : ( A : SL ) → Maybe ℕ
+pos-of A with posVal A
+...   | just ( p , _ ) = just p
+...   | nothing        = nothing
+
+pump-of : ( A : SL ) → Maybe ℕ
+pump-of A with Sem-pump A
+...   | just ( p , _ ) = just p
+...   | nothing        = nothing
+
+-- (b●b)★ has minimum 0 (the empty forest), no other minimum matters;
+--   the BOUNDED (b●b) has none of its own beyond the point 2.
+min-★b2b : min-of (lenSL star-b2b) ≡ zero
+min-★b2b = refl
+min-●    : min-of (lenSL ( b2b ● star-b2b ` 207 )) ≡ suc (suc zero)
+min-●    = refl
+min-●★   : min-of (lenSL star-●-b1) ≡ suc zero
+min-●★   = refl
+
+-- the periods as computation: (b●b)★ shifts by 2 (the body value
+--   2 ∷ []), (b●b) ● (b●b)★ shifts by 2 through the right factor,
+--   and the BOUNDED (b●b) has no period at all.
+pump-★b2b : pump-of (lenSL star-b2b) ≡ just 2
+pump-★b2b = refl
+pump-●    : pump-of (lenSL ( b2b ● star-b2b ` 207 )) ≡ just 2
+pump-●    = refl
+pump-none : pump-of (lenSL b2b) ≡ nothing
+pump-none = refl
+
+-- a star over a UNION body: the first positive value found through
+--   (b●b) + b is 2 (as a two-element forest of the letter!) and it
+--   really is a body value — this is the exact (mb2)★ of §6.
+pos-mb2★ : pos-of (lenSL star-★-mb2) ≡ just 2
+pos-mb2★ = refl
+```
+
+## 8. Status
 
 Closed here:
 
@@ -451,17 +685,30 @@ Closed here:
   every description and every number, with the `mon` case searched
   under a gas bound whose completeness is the trimming lemma. The
   parity of `(b●b)★`, the odd-only spectrum of `(b●b)★ ● b` and the
-  `{2,4,6,…}` of the item-1(a) shape `(b●b) ● (b●b)★` are computations.
+  `{2,4,6,…}` of the item-1(a) shape `(b●b) ● (b●b)★` are computations;
+* the periodic data (§7): `minVal` (the exact minimum of every
+  description), `posVal` (a positive value when one exists) and
+  `Sem-pump` (a shift period with its closure proof — none exactly
+  for the bounded descriptions, which `WindowDecide` already scans
+  completely). The minima and periods of the standing examples are
+  machine-checked numbers.
 
 Open (the rest of the arithmetic engine):
 
 * `min { p ∸ q : Sem A p × Sem B q }` and hence `Dec (Window r₁ r₂ k)`:
-  the minimum DISTANCE between two descriptions. Every description is
-  ultimately periodic — a `mon` is upward closed along each of its
-  generators — so the search is bounded by the periods plus the
-  thresholds, and that bound is the content of the lemma. With the
-  membership decider now available the only missing piece is that
-  bounded-witness lemma. This is MinGap §7 item 1(a).
+  the minimum DISTANCE between two descriptions. Membership (§6) and
+  single anchors (§7) are computable; what remains is the
+  BOUNDED-WITNESS lemma: a scan bound — computable from the
+  description — below which the minimum of `p ∸ q` is attained when
+  it is attained at all. One honest subtlety, recorded here so the
+  next attempt does not miss it: a description with an `∪` can be a
+  union of SEVERAL progressions whose heads sit far above the minimum
+  (e.g. `(3 + 6ℕ) ∪ (52 + 10ℕ)` vs `7 + 15ℕ`: the minimum distance 0
+  is attained only at 52), so anchors from `minVal`/`Sem-pump` alone
+  do not bound the scan — the bound must come from a normal form of
+  the description as a FINITE union of progressions (heads and
+  periods), i.e. an Apéry-style computation over `mon`. This is
+  MinGap §7 item 1(a).
 * the gap and difference spectra for item 1(b): the same construction on
   the PAIR sets `{ ( |u| , |v| ) : u >ᵍ v }` instead of the length sets,
   so `SL` needs a two-dimensional version (`NRP` at `+`, `●` and `★`

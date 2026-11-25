@@ -67,7 +67,7 @@ import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
   using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
-        ; inv-NRP-●)
+        ; inv-NRP-●; dgp-●ʳ; inv-DNP-●; uniq?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -897,6 +897,29 @@ dgp-+ {l} {s} {loc} kl ks =
     = just ( inj₂ ( λ q₂ → ¬ns ( proj₁ (inv-NRP-● ¬rl q₂) ) ) )
 ●-go ¬rl _ = nothing
 
+-- Purpose: ● with a derivation-free LEFT factor, DGP side: the right
+--   status composes through the seq₂-lift (`dgp-●ʳ`, MinGap) and a
+--   right EMPTY verdict composes to a node EMPTY verdict (`inv-DNP-●`).
+--   Both hypotheses the composition asks for — `¬ RP l` (the complete
+--   `rp?`) and `Uniq l` (MinGap `uniq?`) — are computed data, so the
+--   only remaining don't-know here is an unknown right status.
+-- Used by: KnownD?.
+●-goD-go : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ ( RP l ) ) → ( ul : MinGap.Uniq l )
+  → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-go {l} {s} {loc} ¬rl ul (just (inj₁ pS))
+    = just ( inj₁ ( dgp-●ʳ {l} {s} {loc} ¬rl ul pS ) )
+●-goD-go {l} {s} {loc} ¬rl ul (just (inj₂ ¬ns))
+    = just ( inj₂ ( λ q₂ → ¬ns ( proj₁ (inv-DNP-● {l} {s} {loc} ¬rl ul q₂) ) ) )
+●-goD-go _ _ _ = nothing
+
+●-goD : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ ( RP l ) ) → ( ks : Maybe ( KLong s ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD {l} {s} {loc} ¬rl ks with uniq? l
+... | yes ul = ●-goD-go {l} {s} {loc} ¬rl ul ks
+... | no ¬ul = nothing
+
 -- Purpose: the star-free exact search, in status form (both verdicts).
 -- Used by: KnownM?, KnownD?.
 sfM : ( r : RE ) → ( sf : StarFree r ) → Maybe ( KGap r )
@@ -922,13 +945,30 @@ sfD r sf with dgpSR r sf
                         (allTrees∈ r sf (proj₁ (proj₂ q'))))
                      (proj₂ (proj₂ q')) ) ) )
 
+-- Purpose: the exact star-free searches as a FALLBACK for the
+--   structural clauses: a ● whose left factor HAS a related pair is
+--   still decidable exactly when the whole node is star-free.
+-- Used by: KnownM?, KnownD?.
+sfM-go : ( r : RE ) → Maybe ( KGap r )
+sfM-go r with sf? r
+... | yes sf = sfM r sf
+... | no ¬sf = nothing
+
+sfD-go : ( r : RE ) → Maybe ( KLong r )
+sfD-go r with sf? r
+... | yes sf = sfD r sf
+... | no ¬sf = nothing
+
 -- Purpose: the KNOWN MGP status of a regex, computed: star-free gets
 --   the exact finite search (both verdicts); a star root always HAS
 --   the star minimum (MinGap §6); ● over a derivation-free left
---   composes in BOTH right directions (this module's ●-go); + composes
---   through the cross decision when either side is bounded (this
---   module). nothing = DON'T-KNOW (the both-unbounded cross window, an
---   RP left at ●, or an unknown right status at ●).
+--   composes in BOTH right directions (this module's ●-go), and ● with
+--   a RELATED left factor falls back to the exact star-free search when
+--   the node is star-free; + composes through the cross decision when
+--   either side is bounded (this module). nothing = DON'T-KNOW (the
+--   both-unbounded cross window at +, or a ● whose left factor has a
+--   related pair and whose node is not star-free, or an unknown right
+--   status at ●).
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
 KnownM? : ( r : RE ) → Maybe ( KGap r )
 KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
@@ -936,7 +976,7 @@ KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
 ... | nothing = nothing
 KnownM? ( l ● s ` loc ) with rp? l
 ... | no ¬rl = ●-go {l} {s} {loc} ¬rl (KnownM? s)
-... | yes rp = nothing
+... | yes rp = sfM-go ( l ● s ` loc )
 KnownM? ( l + s ` loc ) = +-goM (KnownM? l) (KnownM? s)
 KnownM? r with sf? r
 ... | yes sf = sfM r sf
@@ -944,8 +984,14 @@ KnownM? r with sf? r
 
 -- Purpose: the KNOWN DGP status: star-free exact (both verdicts,
 --   MinGap §7), star roots always a DGP (MinGap §6), + unconditionally
---   a DGP once both statuses are known (dgp-+). nothing = DON'T-KNOW
---   at ● (the uniqueness hypothesis is not computed).
+--   a DGP once both statuses are known (dgp-+), and ● over a
+--   derivation-free LEFT factor through the seq₂-lift (dgp-●ʳ — both
+--   of its hypotheses, ¬ RP l and Uniq l, are decided by rp?/uniq?),
+--   with the exact star-free search as fallback at a RELATED left.
+--   nothing = DON'T-KNOW at a ● over a NON-unique left factor (only a
+--   star-containing left can be derivation-free and non-unique), at a
+--   related-left ● that is not star-free, or when the right status is
+--   unknown.
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
 KnownD? : ( r : RE ) → Maybe ( KLong r )
 KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
@@ -954,6 +1000,9 @@ KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
 KnownD? ( l + s ` loc ) with KnownD? l | KnownD? s
 ... | just kl | just ks = just ( inj₁ ( dgp-+ {l} {s} {loc} kl ks ) )
 ... | _ | _ = nothing
+KnownD? ( l ● s ` loc ) with rp? l
+... | no ¬rl = ●-goD {l} {s} {loc} ¬rl (KnownD? s)
+... | yes rp = sfD-go ( l ● s ` loc )
 KnownD? r with sf? r
 ... | yes sf = sfD r sf
 ... | no ¬sf = nothing
@@ -1017,6 +1066,29 @@ dgap-sum₁ = refl
 dgap-sum₂ : dgapSC ( ( $ 'b' ` 182 ) + ( $ 'c' ` 183 ) ` 184 )
   ≡ just 0
 dgap-sum₂ = refl
+
+-- ● OVER A DERIVATION-FREE, UNIQUE LEFT (the computed uniqueness of
+--   MinGap uniq? — the m2 shape, previously only reachable with a
+--   hand-written uniq-b2b): the DGP is the right factor's star DGP
+--   (minLen b2b = 2), the seq₂-lift preserves the long-gap.
+dgap-●-m2 : dgapSC ( b2b ● b2b★ ` 190 ) ≡ just 2
+dgap-●-m2 = refl
+
+-- the same shape over a right factor with NO DNP pair (a single
+--   letter): the node has no DNP pair either — a VERDICT is published
+--   (is-just distinguishes it from the don't-know), and it is the
+--   empty-family one, so no number comes out.
+dgap-●-none? : is-just (KnownD? ( b2b ● ( $ 'c' ` 191 ) ` 192 )) ≡ true
+dgap-●-none? = refl
+dgap-●-none : dgapSC ( b2b ● ( $ 'c' ` 191 ) ` 192 ) ≡ nothing
+dgap-●-none = refl
+
+-- ● with a RELATED left factor is now answered by the exact star-free
+--   search as fallback: mb2 = (b●b) + b has the derivation
+--   (b●b) >ᵍ b (choice-lr), so the node's only ordered pairs are
+--   (5-letter tree, 4-letter tree) — MGP = 1.
+mgap-●-sf : mgapSC ( StarBound.mb2 ● b3 ` 193 ) ≡ just 1
+mgap-●-sf = refl
 ```
 
 ## 8. Status
@@ -1049,7 +1121,18 @@ Closed here:
 * the computed statuses `KnownM?`/`KnownD?` (star-free exact both
   verdicts, star roots always, the `●` shapes above, `+` through
   `+-go`/`+-lb`/`+-rb` whenever either side is bounded) and their
-  readbacks §7.
+  readbacks §7;
+* `●-goD` + `uniq?` (MinGap): the DGP side of `●` over a
+  derivation-free LEFT is COMPUTED — both hypotheses of `dgp-●ʳ`
+  (`¬ RP l` from the complete `rp?`, and `Uniq l` from `uniq?`, decided
+  structurally: yes exactly at ε, letters and `●` of unique factors)
+  are data, so no hand-written uniqueness proof is needed any more;
+  §7 reads `dgapSC (b2b ● b2b★) = 2` and the published EMPTY verdict
+  at `b2b ● c`;
+* `sfM-go`/`sfD-go`: `●` whose left factor HAS a related pair falls
+  back to the exact finite search whenever the node is star-free
+  (`mgapSC (mb2 ● b3) = 1`, §7 — `mb2` has the `choice-lr` derivation,
+  so the node's only ordered pairs are the 5/4-letter trees).
 
 Open:
 
@@ -1060,9 +1143,11 @@ Open:
   sets of the two sides (MinGap §7 item 1(a)). `KnownD?` needs no
   window — the RL family is unconditional — so the DGP side of `+` is
   complete.
-* `●` over an `rp? = yes` left at `KnownM?` (the `seq₁` family is
-  alive there), and the DGP side of ANY `●` composition (the
-  uniqueness hypothesis, MinGap §7 item 1);
+* `KnownM?` at `●` over an `rp? = yes` left whose NODE is not
+  star-free (the `seq₁` family is alive and the finite enumeration no
+  longer applies); on the DGP side the same shape is closed when the
+  node is star-free, and a derivation-free-but-non-unique left (only
+  star-containing lefts are) is a don't-know.
 * the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
   `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
   and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),

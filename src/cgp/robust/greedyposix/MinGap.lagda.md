@@ -1286,6 +1286,72 @@ dgap-●-pad {l} {s} {loc} {e} ¬rl ( u , ( v , _ ) )
           ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {l} e)))
              (length (proj₁ (flat {s} v))) (length (proj₁ (flat {s} u))))
 
+-- ===== The uniqueness hypothesis of inv-DNP-●, COMPUTED. =====
+
+-- Purpose: r has AT MOST ONE parse tree. Decided structurally: YES at
+--   ε, at a letter and at ● over unique factors; NO at `+` (the two
+--   injections are distinct) and at ★ (the empty forest against a
+--   one-tree forest). Together with the complete `rp?` this makes the
+--   hypothesis of `inv-DNP-●`/`dgp-●ʳ` computed data, so the DGP side
+--   of a `●` composition is no longer an open item.
+-- Used by: ●-goD (SumCompose), the §6 checks.
+Uniq : RE → Set
+Uniq r = ( u v : U r ) → u ≡ v
+
+-- helper: left-injectivity of PairU (matching refl unifies the right
+--   arguments too).
+-- Used by: uniq?.
+PairU-injˡ : ∀ { l s : RE } { loc : ℕ } { u v : U l } { w z : U s }
+  → PairU {l} {s} {loc} u w ≡ PairU {l} {s} {loc} v z → u ≡ v
+PairU-injˡ refl = refl
+
+-- helper: the sum injections are distinct; a star forest is distinct
+--   from its own extension (no-confusion at the index).
+-- Used by: uniq?.
+LeftU≢RightU : ∀ { l s : RE } { loc : ℕ } { u : U l } { v : U s }
+  → ¬ ( LeftU {l} {s} {loc} u ≡ RightU {l} {s} {loc} v )
+LeftU≢RightU ()
+
+ListU-≢ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( w : U m )
+  → ¬ ( ListU {m} {nε} {loc} [] ≡ ListU {m} {nε} {loc} (w ∷ []) )
+ListU-≢ {m} {nε} {loc} w ()
+
+-- helper: the YES cases, one per shape (constructor patterns need a
+--   known index, so they are stated as top-level clauses, not as
+--   lambda patterns).
+-- Used by: uniq?.
+uniq-ε : Uniq ε
+uniq-ε EmptyU EmptyU = refl
+
+uniq-$ : ∀ { c loc } → Uniq ( $ c ` loc )
+uniq-$ (LetterU c) (LetterU c) = refl
+
+uniq-● : ∀ { l s : RE } { loc : ℕ } → Uniq l → Uniq s → Uniq ( l ● s ` loc )
+uniq-● {l} {s} {loc} ul us (PairU u₁ u₂) (PairU v₁ v₂)
+  = cong₂ (PairU {l} {s} {loc}) (ul u₁ v₁) (us u₂ v₂)
+
+uniq? : ( r : RE ) → Dec ( Uniq r )
+uniq? ε = yes uniq-ε
+uniq? ( $ c ` loc ) = yes uniq-$
+uniq? ( l ● s ` loc ) with uniq? l | uniq? s
+... | yes ul | yes us = yes (uniq-● {l} {s} {loc} ul us)
+... | no ¬ul | _
+    = no ( λ uq → ¬ul ( λ a b → PairU-injˡ
+             (uq (PairU {l} {s} {loc} a (anyTree s))
+                 (PairU {l} {s} {loc} b (anyTree s))) ) )
+... | yes _ | no ¬us
+    = no ( λ uq → ¬us ( λ a b → PairU-injʳ
+             (uq (PairU {l} {s} {loc} (anyTree l) a)
+                 (PairU {l} {s} {loc} (anyTree l) b))) )
+uniq? ( l + s ` loc )
+  = no ( λ uq → LeftU≢RightU
+          (uq (LeftU {l} {s} {loc} (anyTree l))
+              (RightU {l} {s} {loc} (anyTree s))) )
+uniq? ( m * nε ` loc )
+  = no ( λ uq → ListU-≢ {m} {nε} {loc} (anyTree m)
+          (uq (ListU {m} {nε} {loc} [])
+              (ListU {m} {nε} {loc} (anyTree m ∷ []))) )
+
 -- helper: inversion of a long-gap pair at ● under ¬ RP l AND a
 --   uniqueness hypothesis on the left trees (every left pair is
 --   equal, so the components of the pair descend to the right factor
@@ -1324,11 +1390,11 @@ inv-DNP-● {l} {s} {loc} ¬rl uniq ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
            (length (proj₁ (flat {s} u₂)))))
 
 -- Purpose: the DGP of a concatenation whose left factor has NO
---   related pair AND at most one tree (a uniqueness hypothesis): the
---   seq₂-lift of the DGP of the right factor. (Computing the
---   uniqueness hypothesis generally is the case-∀ stepping of
---   StarFreeDecide §5 — not built here; b2b proves it directly.)
--- Used by: the m2 check below.
+--   related pair AND at most one tree: the seq₂-lift of the DGP of
+--   the right factor. Both hypotheses are DECIDED (rp? is complete at
+--   ●, and `uniq?` above computes the uniqueness) — the §6 demo gives
+--   the direct proof at b2b.
+-- Used by: ●-goD (SumCompose), the m2 check below.
 dgp-●ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ RP l ) → ( uniq : ( u v : U l ) → u ≡ v )
   → ( p : DGP s ) → DGP ( l ● s ` loc )
@@ -1506,9 +1572,14 @@ Closed here:
   `mgp-●ʳ : MGP s → MGP (l ● s)` (the padded pair, gap preserved by
   `gap-●-pad`). The DUAL needs `¬ RP l` plus a uniqueness hypothesis
   on the left trees (`inv-DNP-●`; DNP carries no length field, so the
-  left components must be EQUAL to transport the pair) — `uniq-b2b`
-  proves it directly at `b2b`; computing it generally is the `case-∀`
-  stepping of StarFreeDecide §5 (not built). `mgpAny?` computes the
+  left components must be EQUAL to transport the pair) — that hypothesis
+  is now DECIDED: `Uniq r` = `( u v : U r ) → u ≡ v` with `uniq?`, a
+  structural decision that says YES exactly at `ε`, at a letter and at
+  `●` over unique factors, and NO at `+` (the two injections,
+  `LeftU≢RightU`) and at `★` (the empty forest against a one-tree
+  forest, `ListU-≢`); for star-free `r` one has `¬ RP r → Uniq r`, so
+  the NO cases are exactly the star-containing lefts. `uniq-b2b`
+  remains the direct proof at `b2b`. `mgpAny?` computes the
   MGP for every regex of the COMPOSED shape (star roots via `mgpZ?`;
   `●` over an `rp? = no` left, recursively) — its `nothing` is a
   don't-know, NOT the exact no-verdict of `mgp?`. The flagged case
@@ -1554,10 +1625,16 @@ Open:
    one pump progression is only a SUBSET of a regex's lengths (a star
    body generates the whole additive monoid of its word lengths), so
    the semilinear length sets enter HERE (only the MGP side of `+`
-   needs a window); `●` over an `RP` LEFT (the `seq₁` family is alive);
-   and the DGP side of ANY `●` composition needs the uniqueness
-   hypothesis COMPUTED (the `case-∀` stepping of StarFreeDecide §5).
-   Star-free children need no such machinery (finite enumeration, §3).
+   needs a window); (b) `KnownM?` at `●` over an `RP` LEFT whose node
+   is NOT star-free (the `seq₁` family is alive there; when the node IS
+   star-free the exact finite enumeration answers it — the `sfM-go`
+   fallback, `mgapSC (mb2 ● b3) = 1`).
+   The DGP side of `●` is CLOSED: both hypotheses of `dgp-●ʳ` are
+   computed data (`rp?`, and `uniq?` for the uniqueness), read back in
+   SumCompose §7 as `dgapSC (b2b ● b2b★) = 2` and as a published
+   EMPTY verdict at `b2b ● c`. Star-free children need no such
+   machinery (finite enumeration, §3).
 2. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
    `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
-   star-free roots — blocked on item 1(a)+(b).
+   star-free roots — blocked on item 1(a) and on the starful
+   `RP`-left `●` of item 1(b).

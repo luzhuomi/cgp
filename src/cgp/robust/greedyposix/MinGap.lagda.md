@@ -352,6 +352,26 @@ mgp? r sf with srch (U r × U r) (gapP r) (OrdP r sf)
                     (allTrees∈ r sf (proj₁ (proj₂ q))))
                  (proj₂ (proj₂ q)) ) )
 
+-- Purpose: the search over the ORDERED pairs of a star-free regex, as
+--   its SR value, so that the none-evidence stays USABLE: it says no
+--   pair of the listed trees is ordered, i.e. ¬ NRP for a star-free
+--   regex (allTrees∈ lists every tree).
+-- Used by: ¬nrp, the + composition of MGP (SumCompose).
+mgpSR : ( r : RE ) → ( sf : StarFree r )
+  → SR ( gapP r ) ( OrdP r sf ) ( allPairs (allTrees r sf) )
+mgpSR r sf = srch ( U r × U r ) ( gapP r ) ( OrdP r sf )
+               ( (λ ( u , v ) → ordD r sf u v) ) ( allPairs (allTrees r sf) )
+
+-- helper: the none-evidence of the ordered-pair search IS ¬ NRP at a
+--   star-free regex (every tree of it is listed).
+-- Used by: the + composition of MGP (SumCompose).
+¬nrp : ( r : RE ) → ( sf : StarFree r )
+  → ( ( q : U r × U r ) → q ∈l allPairs (allTrees r sf) → OrdP r sf q → ⊥ )
+  → ¬ NRP r
+¬nrp r sf noq ( u , ( v , q ) )
+  = noq ( u , v ) (allPairs∈ (allTrees r sf) (allTrees∈ r sf u) (allTrees∈ r sf v))
+       q
+
 -- helper: the SWAP-TAIL lift. Any body derivation u >ᵍ v gives a
 --   gap-0 forest pair at the star: star-head takes INDEPENDENT tails,
 --   so ([u , v] , [v , u]) has equal lengths. Gap 0 is trivially
@@ -1510,20 +1530,27 @@ Open:
    a `MaxLen` witness (bounded scan ranges derived from the window
    itself; `at-dec` as the atom; the `b2b ● b2b★` cross window —
    `m2★`'s body — has a BOUNDED left factor, so it is decided there).
-   The COMPOSITION part is partially closed: `●` over an `rp? = no`
-   left is exactly the `seq₂`-only case and is settled (previous
-   bullet; the residuals `sp-●-goM`/`lp-●-dgp` are EXACT there).
+   The COMPOSITION part is CLOSED at `+` for one bounded side and for
+   the whole DGP side (`cgp.robust.greedyposix.SumCompose`): with both
+   child statuses KNOWN, the three NRP families are folded over the
+   cross minimum — `mgp-3f` when `minDiff⊎-lb?`/`minDiff⊎-rb?`
+   REALIZES it, `mgp-noL`/`mgp-noR` when the same scan says NO pair
+   reaches that bound; `dgp-+` needs no window at all, because the
+   reversed pair `(RightU u , LeftU v)` is never ordered
+   (`no-ᵍ-+RL`) and is minimized by the `maxLen` witness of the right
+   factor against the `minTree` of the left (`rl-cand`, value `0` at
+   an unbounded right). The `●` composition over an `rp? = no` left is
+   exactly the `seq₂`-only case and is settled (previous bullet; the
+   residuals `sp-●-goM`/`lp-●-dgp` are EXACT there, and the right
+   `¬ NRP` verdict composes through `inv-NRP-●`).
    Still open: (a) windows with BOTH sides unbounded — needs the
    bounded-witness (growth/period) lemma of WindowDecide §6, the
-   semilinear length sets enter ONLY through that lemma; (b) the
-   remaining composition — comparing the cross minima against the
-   children's minima into the node's `MGP`/`DGP` at `+` and at `●`
-   over an `RP` left (the `choice-lr` derivations are free; at a
-   bounded side the comparison is the `minDiff-rb?` reading of
-   WindowDecide §4, for two starful sides it needs (a)); and the
-   DGP side of ANY `●` composition needs the uniqueness hypothesis
-   COMPUTED (the `case-∀` stepping of StarFreeDecide §5). Star-free
-   children need no such machinery (finite enumeration, §3).
+   semilinear length sets enter ONLY through that lemma (only the MGP
+   side of `+` needs a window); `●` over an `RP` LEFT (the `seq₁`
+   family is alive); and the DGP side of ANY `●` composition needs the
+   uniqueness hypothesis COMPUTED (the `case-∀` stepping of
+   StarFreeDecide §5). Star-free children need no such machinery
+   (finite enumeration, §3).
 2. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
    `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
    star-free roots — blocked on item 1(a)+(b).

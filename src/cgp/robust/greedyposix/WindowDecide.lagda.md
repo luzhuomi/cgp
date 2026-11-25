@@ -63,6 +63,12 @@ open Eq using (_≡_; refl; sym; subst; subst₂; cong₂)
 import Relation.Nullary as Nullary
 open Nullary using (¬_; Dec; yes; no)
 
+import Data.Sum as Sum
+open Sum using (_⊎_; inj₁; inj₂)
+
+import Data.Empty as Empty
+open Empty using (⊥; ⊥-elim)
+
 import Data.Unit as Unit
 open Unit using (tt)
 ```
@@ -306,6 +312,39 @@ minDiff? {r₁} {r₂} w? K with srch ℕ (λ d → d) (λ d → Window r₁ r�
                                        (win-of-pair p) ) ) ) )
 ... | MinGap.none noq
     = no (λ { ( g , ( g≤K , ( W , _ ) ) ) → noq g (∈l-cast (∈-upto g≤K)) W })
+
+-- Purpose: the same scan in the verdict form the + COMPOSITION needs:
+--   either the MinD record, or the exact statement that no pair of
+--   either list reaches the scan bound (the none-evidence re-applied
+--   through win-of-pair — the MinD negation alone carries no
+--   pair-level fact).
+-- Used by: minDiff⊎-lb?, minDiff⊎-rb?, SumCompose.
+minDiff⊎? : ∀ { r₁ r₂ } → ( w? : ( k : ℕ ) → Dec ( Window r₁ r₂ k ) )
+  → ( K : ℕ )
+  → MinD r₁ r₂ K
+  ⊎ ( ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ K → ⊥ )
+minDiff⊎? {r₁} {r₂} w? K with srch ℕ (λ d → d) (λ d → Window r₁ r₂ (suc d))
+  (λ d → w? (suc d)) (upto K)
+... | MinGap.found g g∈ W best
+    = inj₁ ( g , ( ∈l-upto≤ (∈l-cast# g∈)
+        , ( W , ( λ p p≤K → best (gapped p) (∈l-cast (∈-upto p≤K))
+                                       (win-of-pair p) ) ) ) )
+... | MinGap.none noq
+    = inj₂ (λ p p≤K → noq (gapped p) (∈l-cast (∈-upto p≤K)) (win-of-pair p))
+
+-- the bounded-side wrappers, as for minDiff?.
+-- Used by: SumCompose.
+minDiff⊎-lb? : ∀ { r₁ r₂ jl } → ( m₁ : MaxLen r₁ jl )
+  → MinD r₁ r₂ jl
+  ⊎ ( ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ jl → ⊥ )
+minDiff⊎-lb? {r₁} {r₂} {jl} m₁
+  = minDiff⊎? {r₁} {r₂} (λ k → win-lb? {r₁} {r₂} {k = k} m₁) jl
+
+minDiff⊎-rb? : ∀ { r₁ r₂ js } → ( m₂ : MaxLen r₂ js ) → ( K : ℕ )
+  → MinD r₁ r₂ K
+  ⊎ ( ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ K → ⊥ )
+minDiff⊎-rb? {r₁} {r₂} {js} m₂ K
+  = minDiff⊎? {r₁} {r₂} (λ k → win-rb? {r₁} {r₂} {k = k} m₂) K
 
 -- Purpose: the full min-gap decision when the LEFT side is bounded:
 --   every pair gap is at most jl, so the range clause is unrestricted.

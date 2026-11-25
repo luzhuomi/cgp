@@ -1,0 +1,1066 @@
+# SumCompose: MGP/DGP composition at `+` nodes
+
+MinGap computes `MGP`/`DGP` at star-free regexes (§3), at star roots
+and at `●` over a derivation-free left factor (§6). This module adds
+the remaining composition it can close: the `+` node, plus the missing
+`●` case where the right factor has NO ordered pair at all. MinGap
+cannot host either — `WindowDecide` (the window/min-diff decisions)
+already depends on MinGap — so they live here, on top of both.
+
+At `(l + s)` the NRP families are complete by head shape
+(`der-+LL`/`der-+RR`/`choice-lr`/`no-ᵍ-+RL`, Descend §2):
+
+    NRP (l + s)  =  liftₗ(NRP l)  ⊎  liftᵣ(NRP s)  ⊎  Pair₂ l s
+
+so with each child's status KNOWN (`KGap r = MGP r ⊎ ¬ NRP r`) the
+node value needs one more number: the cross minimum `min { |u| ∸ |v| :
+u ∈ l , v ∈ s , |v| ≤ |u| }` — exactly `WindowDecide`'s `MinD`,
+decidable whenever either side is bounded (`minDiff⊎-lb?` /
+`minDiff⊎-rb?`). The DNP families differ in one point: the `choice-lr`
+cross is ALWAYS ordered (so it never feeds DNP), but the reversed
+`RightU/LeftU` pair is NEVER ordered (`no-ᵍ-+RL`) — an unconditional
+DNP family, whose minimum is realized by the `maxLen`-witness of `s`
+against the `minTree` of `l` (0 when `s` is unbounded). Hence
+`DGP (l + s)` exists UNCONDITIONALLY once both child statuses are
+known.
+
+`nothing` from `KnownM?`/`KnownD?` below is a DON'T-KNOW (two
+unbounded sides at `+` on the MGP side — the DGP side needs no window
+—, a `●` left with `rp? = yes`, a `●` whose right status is unknown,
+or a `●` DGP — the uniqueness hypothesis is not computed); it is never
+claimed to be the exact no-verdict.
+
+```agda
+{-# OPTIONS --rewriting #-}
+
+module cgp.robust.greedyposix.SumCompose where
+```
+
+```agda
+import cgp.RE as RE
+open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉)
+
+import cgp.ParseTree as ParseTree
+open ParseTree
+  using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat)
+
+import cgp.greedy.Order as GreedyOrder
+open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
+
+import cgp.robust.greedyposix.IsoCheck as IsoCheck
+open IsoCheck using ( tri)
+
+import cgp.robust.greedyposix.StarBound as StarBound
+open StarBound
+  using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
+        ; bounds; minTree; bigTree; b2b
+        ; flat-LeftU-len; flat-RightU-len )
+
+import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
+open StarFreeDecide using ( StarFree; sf?)
+
+import cgp.robust.greedyposix.Descend as Descend
+open Descend
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP)
+
+import cgp.robust.greedyposix.MinGap as MinGap
+open MinGap
+  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
+        ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
+        ; inv-NRP-●)
+
+import cgp.robust.greedyposix.WindowDecide as WindowDecide
+open WindowDecide
+  using ( Window; Pair₂; gapped; MinD; pair-of-win
+        ; minDiff⊎-lb?; minDiff⊎-rb?)
+
+import cgp.robust.greedyposix.LenSearch as LenSearch
+open LenSearch using (lenU)
+
+import Data.Bool as Bool
+open Bool using (Bool; true; false)
+
+import Data.List as List
+open List using (length)
+
+import Data.Maybe as Maybe
+open Maybe using (Maybe; just; nothing; is-just)
+
+import Data.Nat as Nat
+open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_)
+
+import Data.Nat.Properties as NatProperties
+open NatProperties
+  using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-≤-trans; <-irrefl
+        ; ∸-monoˡ-≤; ∸-monoʳ-≤; m∸n≤m; ≤-antisym
+        ; ≤-<-trans; ≰⇒>; _≤?_
+        ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0)
+
+import Data.Sum as Sum
+open Sum using (_⊎_; inj₁; inj₂)
+
+import Data.Product as Product
+open Product using (Σ; _×_; _,_; proj₁; proj₂; Σ-syntax)
+
+import Relation.Nullary as Nullary
+open Nullary using (¬_; Dec; yes; no)
+
+import Relation.Binary.PropositionalEquality as Eq
+open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂; inspect)
+
+import Data.Empty as Empty
+open Empty using (⊥; ⊥-elim)
+
+import Data.Unit as Unit
+open Unit using (⊤; tt)
+```
+
+## 1. Known statuses and candidate pools
+
+```agda
+-- Purpose: the KNOWN status of one child factor for the MGP-side
+--   composition: a minimal-gap ordered pair, or the exact statement
+--   that no ordered pair exists.
+-- Used by: mgp-3f, mgp-noL, mgp-noR, KnownM?.
+KGap : RE → Set
+KGap r = MGP r ⊎ ( ¬ NRP r )
+
+-- the DGP-side dual (both verdicts are computable for star-free
+--   regexes, MinGap §7; every star HAS a DGP pair, so the no-case
+--   only arises star-free).
+-- Used by: dgp-+, KnownD?.
+KLong : RE → Set
+KLong r = DGP r ⊎ ( ¬ DNP r )
+
+-- the key functionals of MinGap §2/§7, on PAIR records (the MGP/DGP
+--   minimality fields unfold to exactly these forms).
+-- Used by: every construction below.
+keyN : ∀ { r : RE } → ( q : NRP r ) → ℕ
+keyN {r} q = length (proj₁ (flat {r} (proj₁ q))) Nat.∸
+             length (proj₁ (flat {r} (proj₁ (proj₂ q))))
+
+keyD : ∀ { r : RE } → ( q : DNP r ) → ℕ
+keyD {r} q = length (proj₁ (flat {r} (proj₁ (proj₂ q)))) Nat.∸
+             length (proj₁ (flat {r} (proj₁ q)))
+
+-- Purpose: a candidate for the minimal pair of a node: a witness, its
+--   key value, and the identifying equation. The composition folds
+--   the candidates that EXIST; families without a candidate only
+--   contribute lower bounds (through the status / MinD records).
+-- Used by: mgp-3f, mgp-noL, mgp-noR, dgp-+.
+CandG : ( A : Set ) → ( A → ℕ ) → Set
+CandG A key = Σ[ w ∈ A ] Σ[ g ∈ ℕ ] ( key w ≡ g )
+
+numG : ∀ { A : Set } { key : A → ℕ } → CandG A key → ℕ
+numG ( _ , ( g , _ ) ) = g
+
+-- the fact "not above the candidate pool" (nothing = no constraint).
+belowG : ∀ { A : Set } { key : A → ℕ } → Maybe ( CandG A key ) → ℕ → Set
+belowG {key = key} nothing g = ⊤
+belowG {key = key} (just a) g = g Nat.≤ numG {key = key} a
+
+below-mp : ∀ { A : Set } { key : A → ℕ } { a? : Maybe ( CandG A key ) }
+  { g : ℕ }
+  → belowG a? g → ( a : CandG A key ) → a? ≡ just a → g Nat.≤ numG a
+below-mp {a? = nothing} tt a ()
+below-mp {a? = just a} le .a refl = le
+
+-- fold-in of a candidate (if any) over a base candidate: the result
+--   realizes a witness with value below BOTH pools.
+-- Used by: mgp-3f, mgp-noL, mgp-noR, dgp-+.
+pick₁m : ∀ { A : Set } { key : A → ℕ }
+  → ( a? : Maybe ( CandG A key ) ) → ( b : CandG A key )
+  → Σ[ c ∈ CandG A key ]
+      ( belowG a? (numG c) × numG c Nat.≤ numG b )
+pick₁m {key = key} nothing b = b , ( tt , ≤-refl )
+pick₁m {key = key} (just a) b with tri ( numG a ) ( numG b )
+... | inj₁ lt = a , ( ≤-refl , <⇒≤ lt )
+... | inj₂ (inj₁ eq) = a , ( ≤-refl , subst (numG a Nat.≤_) eq ≤-refl )
+... | inj₂ (inj₂ lt) = b , ( <⇒≤ lt , ≤-refl )
+
+-- the two instances.
+NRP-Cand : ( r : RE ) → Set
+NRP-Cand r = CandG ( NRP r ) ( keyN {r} )
+
+Long-Cand : ( r : RE ) → Set
+Long-Cand r = CandG ( DNP r ) ( keyD {r} )
+```
+
+## 2. The NRP decomposition and lifts at `+`
+
+```agda
+-- helper: the cross pair is an ordered pair at (l + s) (choice-lr is
+--   unguarded; the length side embeds through the flat-lemmas).
+-- Used by: md-cand.
+nrp-+× : ∀ { l s : RE } { loc : ℕ } → ( p : Pair₂ l s )
+  → NRP ( l + s ` loc )
+nrp-+× {l} {s} {loc} ( u , ( v , le ) )
+  = LeftU u , ( RightU v , ( GreedyOrder.sub
+          (GreedyOrder.choice-lr {l} {s} {loc} {u} {v})
+      , subst₂ _≤_ (sym (flat-RightU-len {l} {s} {loc} {v}))
+                   (sym (flat-LeftU-len {l} {s} {loc} {u})) le ) )
+
+-- the key equations of the three lifts (the congruence form reused by
+--   the candidate constructors).
+gap-+ˡ : ∀ { l s : RE } { loc : ℕ } → ( q : NRP l )
+  → keyN {l + s ` loc} (nrp-+ˡ {l} {s} {loc} q) ≡ keyN {l} q
+gap-+ˡ {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {u})
+              (flat-LeftU-len {l} {s} {loc} {v})
+
+gap-+ʳ : ∀ { l s : RE } { loc : ℕ } → ( q : NRP s )
+  → keyN {l + s ` loc} (nrp-+ʳ {l} {s} {loc} q) ≡ keyN {s} q
+gap-+ʳ {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-RightU-len {l} {s} {loc} {u})
+              (flat-RightU-len {l} {s} {loc} {v})
+
+gap-+× : ∀ { l s : RE } { loc : ℕ } → ( p : Pair₂ l s )
+  → keyN {l + s ` loc} (nrp-+× {l} {s} {loc} p) ≡ gapped {l} {s} p
+gap-+× {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {u})
+              (flat-RightU-len {l} {s} {loc} {v})
+
+-- the candidate forms of the lifts (the known-minimum record of a
+--   child contributes its realizer + key + equation).
+liftCand : ∀ { l s : RE } { loc : ℕ } → ( p : MGP l )
+  → NRP-Cand ( l + s ` loc )
+liftCand {l} {s} {loc} p = nrp-+ˡ (proj₁ p) , ( keyN {l} (proj₁ p)
+                                           , gap-+ˡ {l} {s} {loc} (proj₁ p) )
+
+liftCandˢ : ∀ { l s : RE } { loc : ℕ } → ( p : MGP s )
+  → NRP-Cand ( l + s ` loc )
+liftCandˢ {l} {s} {loc} p = nrp-+ʳ (proj₁ p) , ( keyN {s} (proj₁ p)
+                                            , gap-+ʳ {l} {s} {loc} (proj₁ p) )
+
+liftC : ∀ { l s : RE } { loc : ℕ } → ( kl : KGap l )
+  → Maybe ( NRP-Cand ( l + s ` loc ) )
+liftC {l} {s} {loc} (inj₁ p) = just ( liftCand {l} {s} {loc} p )
+liftC (inj₂ ¬n) = nothing
+
+liftCˢ : ∀ { l s : RE } { loc : ℕ } → ( ks : KGap s )
+  → Maybe ( NRP-Cand ( l + s ` loc ) )
+liftCˢ {l} {s} {loc} (inj₁ p) = just ( liftCandˢ {l} {s} {loc} p )
+liftCˢ (inj₂ ¬n) = nothing
+```
+
+## 3. The cross minimum as data
+
+```agda
+-- helper: the key of an ordered pair of a BOUNDED regex is bounded
+--   (used to move the scan bound up to a child minimum).
+keyN≤MaxLen : ∀ { r : RE } { jl : ℕ } → ( m : MaxLen r jl )
+  → ( q : NRP r ) → keyN {r} q Nat.≤ jl
+keyN≤MaxLen {r} m q = ≤-trans
+  (m∸n≤m (length (proj₁ (flat {r} (proj₁ q))))
+          (length (proj₁ (flat {r} (proj₁ (proj₂ q))))))
+  (len-MaxLen m (proj₁ q))
+
+-- helper: the exact arithmetic step, no case split at all: the gap
+--   exceeds k (not≤gt), and b ≤ k (≤-<-trans). (A `tri`/`<?`/`≤?`
+--   whose scrutinee REDUCES (a stuck ∸) cut-rewrites its indices
+--   with a spurious suc; pure lemma composition does not. not≤gt is
+--   the pointwise form of ≰⇒> : the relation-implicit form will not
+--   unify against a plain negation hypothesis.)
+-- Used by: x≤-below.
+not≤gt : ( q k : ℕ ) → ¬ ( q Nat.≤ k ) → k Nat.< q
+not≤gt q k ¬q≤k = ≰⇒> {q} {k} ¬q≤k
+
+nat-step : ∀ { k b q : ℕ } → ¬ ( q Nat.≤ k )
+  → b Nat.≤ k → b Nat.≤ q
+nat-step {k} {b} {q} ¬q≤k b≤k
+  = <⇒≤ (≤-<-trans b≤k (not≤gt q k ¬q≤k))
+
+-- Purpose: from the no-side of the min-diff scan (no pair reaches the
+--   bound K) the LOWER bound b for every pair gap follows: the gap
+--   exceeds K, and b ≤ K. No case split on the gap value itself: a
+--   `tri`/`<?`/`≤?` whose scrutinee reduces gets cut-rewritten with
+--   a spurious suc (nat-step decides on the rigid b instead).
+-- Used by: the + case of KnownM?.
+x≤-below : ∀ { r₁ r₂ : RE } { K : ℕ }
+  → ( P : ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ K → ⊥ )
+  → ( b : ℕ ) → b Nat.≤ K
+  → ( p : Pair₂ r₁ r₂ ) → b Nat.≤ gapped p
+x≤-below P b b≤K p = nat-step (P p) b≤K
+
+-- the same when the LEFT side is bounded: EVERY pair gap is at most
+--   the bound (the first projection is bounded), so the scan no-side
+--   is a CONTRADICTION and anything follows. (m∸n≤m is indexed: n is
+--   supplied explicitly, m inferred from the goal spine.)
+-- Used by: the + case of KnownM? (left-bounded no-verdict).
+x≤-empty : ∀ { r₁ r₂ : RE } { jl : ℕ }
+  → ( m : MaxLen r₁ jl )
+  → ( P : ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ jl → ⊥ )
+  → ( p : Pair₂ r₁ r₂ ) → ⊥
+x≤-empty {r₁} {r₂} {jl} m P p
+  = P p (≤-trans
+      (m∸n≤m (length (proj₁ (flat {r₁} (proj₁ p))))
+              (length (proj₁ (flat {r₂} (proj₁ (proj₂ p))))))
+      (len-MaxLen m (proj₁ p)))
+
+-- helper: transport the LEFT side of an inequality along an equation
+-- (the motive is internal, so the call never mentions the with-
+--   abstracted scrutinee variables).
+-- Used by: the min-q functions.
+ineqA : ∀ { c a b : ℕ } → a ≡ b → b Nat.≤ c → a Nat.≤ c
+ineqA {c} eq le = subst ( λ z → z Nat.≤ c ) (sym eq) le
+
+-- helper: a MinD record is a GLOBAL lower bound for the cross family
+--   (pairs at/over the scan bound lose through g ≤ K). The decision
+--   runs on the stuck gap as the FIRST argument of _≤?_ (a stuck
+--   scrutinee is abstracted rigidly: hypotheses match the goal
+--   verbatim; a decision that reduces, or a split with the literal
+--   bound on the left, cut-rewrites indices with a spurious suc).
+-- Used by: md-cand, mgp-3f.
+md-lower : ∀ { r₁ r₂ : RE } { K : ℕ } → ( md : MinD r₁ r₂ K )
+  → ( p : Pair₂ r₁ r₂ ) → proj₁ md Nat.≤ gapped p
+md-lower {K = K} ( g , ( g≤K , ( W , minfn ) ) ) p
+    with gapped p Nat.≤? K
+... | yes q≤K = minfn p q≤K
+... | no ¬q≤K = <⇒≤ (≤-<-trans g≤K (not≤gt (gapped p) K ¬q≤K))
+
+-- the cross CANDIDATE: the realizing pair is the MinD window read
+--   through pair-of-win; its gap is squeezed to the recorded value g
+--   (at most K, and g bounds it below).
+-- Used by: mgp-3f.
+md-cand : ∀ { l s : RE } { loc : ℕ } { K : ℕ } → ( md : MinD l s K )
+  → NRP-Cand ( l + s ` loc )
+md-cand {l} {s} {loc} md = nrp-+× {l} {s} {loc} p× , ( g , eq )
+  where
+  g : ℕ
+  g = proj₁ md
+  W : Window l s (suc g)
+  W = proj₁ (proj₂ (proj₂ md))
+  p× : Pair₂ l s
+  p× = proj₁ (pair-of-win {l} {s} {j = g} W)
+  eq : keyN {l + s ` loc} (nrp-+× {l} {s} {loc} p×) ≡ g
+  eq = trans (gap-+× {l} {s} {loc} p×)
+       (≤-antisym (proj₂ (pair-of-win {l} {s} {j = g} W))
+                  (md-lower md p×))
+```
+
+## 4. The MGP compositions at `+`
+
+```agda
+-- Purpose: MGP at (l + s) when the cross family is REALIZED (a MinD
+--   record at any bound K): the fold of the three family candidates;
+--   minimality by the head-shape case analysis of the winner q (cross
+--   pairs beyond the scan bound lose through the winner ≤ g ≤ K chain).
+-- Used by: KnownM?.
+mgp-3f : ∀ { l s : RE } { loc : ℕ } { K : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( md : MinD l s K )
+  → MGP ( l + s ` loc )
+mgp-3f {l} {s} {loc} kl ks md =
+  proj₁ w , (λ q → min-q kl ks w₁ fS w fL eq-w q)
+  where
+  cX : NRP-Cand ( l + s ` loc )
+  cX = md-cand {l} {s} {loc} md
+  pkS : Σ[ c ∈ NRP-Cand ( l + s ` loc ) ]
+          ( belowG (liftCˢ {l} {s} {loc} ks) (numG c)
+          × numG c Nat.≤ numG cX )
+  pkS = pick₁m {A = NRP (l + s ` loc)}
+          {key = keyN {l + s ` loc}} (liftCˢ {l} {s} {loc} ks) cX
+  w₁ : NRP-Cand ( l + s ` loc )
+  w₁ = proj₁ pkS
+  fS : belowG (liftCˢ {l} {s} {loc} ks) (numG w₁)
+         × numG w₁ Nat.≤ numG cX
+  fS = proj₂ pkS
+  pkL : Σ[ c ∈ NRP-Cand ( l + s ` loc ) ]
+          ( belowG (liftC {l} {s} {loc} kl) (numG c)
+          × numG c Nat.≤ numG w₁ )
+  pkL = pick₁m {A = NRP (l + s ` loc)}
+          {key = keyN {l + s ` loc}} (liftC {l} {s} {loc} kl) w₁
+  w : NRP-Cand ( l + s ` loc )
+  w = proj₁ pkL
+  fL : belowG (liftC {l} {s} {loc} kl) (numG w) × numG w Nat.≤ numG w₁
+  fL = proj₂ pkL
+  eq-w : keyN {l + s ` loc} (proj₁ w) ≡ numG w
+  eq-w = proj₂ (proj₂ w)
+  -- (the child statuses and the fold facts are parameters here: a
+  --   where-function cannot with-abstract a variable of the parent
+  --   clause, and a local parameter shadowing a captured variable
+  --   breaks the type identity of the captured facts. The split is on
+  --   q ITSELF: a split through a separate inversion function would
+  --   not refine q, so no equation about keyN q could reach the goal.
+  --   (Agda leaves the with-scrutinee unreduced in the branch: the
+  --   below-mp pool argument must be written with the REFINED status,
+  --   `liftC (inj₁ pL)`, and the fold facts are parameters whose
+  --   types mention those parameter names.) Each branch builds
+  --   the child / cross member from the refined q, chains the fold
+  --   result to ITS key at the child level, then transports the pair
+  --   of lengths up through the embedding equations.)
+  min-q : ( klc : KGap l ) → ( ksc : KGap s )
+    → ( w₁c : NRP-Cand ( l + s ` loc ) )
+    → ( fSc : belowG (liftCˢ {l} {s} {loc} ksc) (numG w₁c)
+             × numG w₁c Nat.≤ numG (md-cand {l} {s} {loc} md) )
+    → ( wc : NRP-Cand ( l + s ` loc ) )
+    → ( fLc : belowG (liftC {l} {s} {loc} klc) (numG wc)
+             × numG wc Nat.≤ numG w₁c )
+    → ( eq-c : keyN {l + s ` loc} (proj₁ wc) ≡ numG wc )
+    → ( q : NRP ( l + s ` loc ) )
+    → keyN {l + s ` loc} (proj₁ wc) Nat.≤ keyN {l + s ` loc} q
+  min-q klc ksc w₁c fSc wc fLc eq-c
+   ( u , ( v , ( d , le ) ) )
+   with u | v | klc | ksc
+  ... | LeftU u₁ | LeftU v₁ | inj₁ pL | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-LeftU-len {l} {s} {loc} {v₁}))
+             (≤-trans (below-mp {a? = liftC {l} {s} {loc} (inj₁ pL)}
+                         {g = numG wc}
+                         (proj₁ fLc) (liftCand {l} {s} {loc} pL) refl)
+              (proj₂ pL ( u₁ , ( v₁ , ( der-+LL d
+                  , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                               (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))))
+  ... | LeftU u₁ | LeftU v₁ | inj₂ ¬nl | _
+      = ⊥-elim (¬nl ( u₁ , ( v₁ , ( der-+LL d
+          , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                       (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))
+  ... | LeftU u₁ | RightU v₂ | _ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (≤-trans (proj₂ fLc) (proj₂ fSc))
+                (md-lower md ( u₁ , ( v₂
+                  , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                               (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ))))
+  ... | RightU u₂ | LeftU v₁ | _ | _ = ⊥-elim (no-ᵍ-+RL d)
+  ... | RightU u₂ | RightU v₂ | _ | inj₁ pS
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-RightU-len {l} {s} {loc} {u₂}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (proj₂ fLc)
+               (≤-trans (below-mp {a? = liftCˢ {l} {s} {loc} (inj₁ pS)}
+                           {g = numG w₁c}
+                           (proj₁ fSc) (liftCandˢ {l} {s} {loc} pS) refl)
+                 (proj₂ pS ( u₂ , ( v₂ , ( der-+RR d
+                     , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                                  (flat-RightU-len {l} {s} {loc} {u₂}) le )
+                   ) )))))
+  ... | RightU u₂ | RightU v₂ | _ | inj₂ ¬ns
+      = ⊥-elim (¬ns ( u₂ , ( v₂ , ( der-+RR d
+          , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                       (flat-RightU-len {l} {s} {loc} {u₂}) le ) ) ))
+
+-- Purpose: MGP at (l + s) when the scan NO verdict lands at the bound
+--   of the LEFT factor's minimum: the x≤ hypothesis puts every cross
+--   gap at or above that minimum, so the fold of the two SUMMAND
+--   families bounds every family.
+-- Used by: KnownM?.
+mgp-noL : ∀ { l s : RE } { loc : ℕ }
+  → ( pL : MGP l ) → ( ks : KGap s )
+  → ( x≤ : ( p : Pair₂ l s ) → keyN {l} (proj₁ pL) Nat.≤ gapped p )
+  → MGP ( l + s ` loc )
+mgp-noL {l} {s} {loc} pL ks x≤ =
+  proj₁ w , (λ q → min-q ks w fS eq-w q)
+  where
+  cL : NRP-Cand ( l + s ` loc )
+  cL = liftCand {l} {s} {loc} pL
+  pkS : Σ[ c ∈ NRP-Cand ( l + s ` loc ) ]
+          ( belowG (liftCˢ {l} {s} {loc} ks) (numG c)
+          × numG c Nat.≤ numG cL )
+  pkS = pick₁m {A = NRP (l + s ` loc)}
+          {key = keyN {l + s ` loc}} (liftCˢ {l} {s} {loc} ks) cL
+  w : NRP-Cand ( l + s ` loc )
+  w = proj₁ pkS
+  fS : belowG (liftCˢ {l} {s} {loc} ks) (numG w)
+         × numG w Nat.≤ numG cL
+  fS = proj₂ pkS
+  eq-w : keyN {l + s ` loc} (proj₁ w) ≡ numG w
+  eq-w = proj₂ (proj₂ w)
+  min-q : ( ksc : KGap s )
+    → ( wc : NRP-Cand ( l + s ` loc ) )
+    → ( fSc : belowG (liftCˢ {l} {s} {loc} ksc) (numG wc)
+             × numG wc Nat.≤ numG (liftCand {l} {s} {loc} pL) )
+    → ( eq-c : keyN {l + s ` loc} (proj₁ wc) ≡ numG wc )
+    → ( q : NRP ( l + s ` loc ) )
+    → keyN {l + s ` loc} (proj₁ wc) Nat.≤ keyN {l + s ` loc} q
+  min-q ksc wc fSc eq-c ( u , ( v , ( d , le ) ) )
+   with u | v | ksc
+  ... | LeftU u₁ | LeftU v₁ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-LeftU-len {l} {s} {loc} {v₁}))
+             (≤-trans (proj₂ fSc)
+               (proj₂ pL ( u₁ , ( v₁ , ( der-+LL d
+                   , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                                (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))))
+  ... | LeftU u₁ | RightU v₂ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (proj₂ fSc)
+               (x≤ ( u₁ , ( v₂
+                 , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                              (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ))))
+  ... | RightU u₂ | LeftU v₁ | _ = ⊥-elim (no-ᵍ-+RL d)
+  ... | RightU u₂ | RightU v₂ | inj₁ pS
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-RightU-len {l} {s} {loc} {u₂}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (below-mp {a? = liftCˢ {l} {s} {loc} (inj₁ pS)}
+                           {g = numG wc}
+                           (proj₁ fSc) (liftCandˢ {l} {s} {loc} pS) refl)
+               (proj₂ pS ( u₂ , ( v₂ , ( der-+RR d
+                   , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                                (flat-RightU-len {l} {s} {loc} {u₂}) le )
+                 ) ))))
+  ... | RightU u₂ | RightU v₂ | inj₂ ¬ns
+      = ⊥-elim (¬ns ( u₂ , ( v₂ , ( der-+RR d
+          , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                       (flat-RightU-len {l} {s} {loc} {u₂}) le ) ) ))
+
+-- the mirror, anchored at the RIGHT factor's minimum.
+-- Used by: KnownM?.
+mgp-noR : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : KGap l ) → ( pS : MGP s )
+  → ( x≤ : ( p : Pair₂ l s ) → keyN {s} (proj₁ pS) Nat.≤ gapped p )
+  → MGP ( l + s ` loc )
+mgp-noR {l} {s} {loc} kl pS x≤ =
+  proj₁ w , (λ q → min-q kl w fL eq-w q)
+  where
+  cS : NRP-Cand ( l + s ` loc )
+  cS = liftCandˢ {l} {s} {loc} pS
+  pkL : Σ[ c ∈ NRP-Cand ( l + s ` loc ) ]
+          ( belowG (liftC {l} {s} {loc} kl) (numG c)
+          × numG c Nat.≤ numG cS )
+  pkL = pick₁m {A = NRP (l + s ` loc)}
+          {key = keyN {l + s ` loc}} (liftC {l} {s} {loc} kl) cS
+  w : NRP-Cand ( l + s ` loc )
+  w = proj₁ pkL
+  fL : belowG (liftC {l} {s} {loc} kl) (numG w) × numG w Nat.≤ numG cS
+  fL = proj₂ pkL
+  eq-w : keyN {l + s ` loc} (proj₁ w) ≡ numG w
+  eq-w = proj₂ (proj₂ w)
+  min-q : ( klc : KGap l )
+    → ( wc : NRP-Cand ( l + s ` loc ) )
+    → ( fLc : belowG (liftC {l} {s} {loc} klc) (numG wc)
+             × numG wc Nat.≤ numG (liftCandˢ {l} {s} {loc} pS) )
+    → ( eq-c : keyN {l + s ` loc} (proj₁ wc) ≡ numG wc )
+    → ( q : NRP ( l + s ` loc ) )
+    → keyN {l + s ` loc} (proj₁ wc) Nat.≤ keyN {l + s ` loc} q
+  min-q klc wc fLc eq-c ( u , ( v , ( d , le ) ) )
+   with u | v | klc
+  ... | LeftU u₁ | LeftU v₁ | inj₁ pL
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-LeftU-len {l} {s} {loc} {v₁}))
+             (≤-trans (below-mp {a? = liftC {l} {s} {loc} (inj₁ pL)}
+                         {g = numG wc}
+                         (proj₁ fLc) (liftCand {l} {s} {loc} pL) refl)
+               (proj₂ pL ( u₁ , ( v₁ , ( der-+LL d
+                   , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                                (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))))
+  ... | LeftU u₁ | LeftU v₁ | inj₂ ¬nl
+      = ⊥-elim (¬nl ( u₁ , ( v₁ , ( der-+LL d
+          , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                       (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))
+  ... | LeftU u₁ | RightU v₂ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (proj₂ fLc)
+               (x≤ ( u₁ , ( v₂
+                 , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                              (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ))))
+  ... | RightU u₂ | LeftU v₁ | _ = ⊥-elim (no-ᵍ-+RL d)
+  ... | RightU u₂ | RightU v₂ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-RightU-len {l} {s} {loc} {u₂}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (proj₂ fLc)
+               (proj₂ pS ( u₂ , ( v₂ , ( der-+RR d
+                   , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                                (flat-RightU-len {l} {s} {loc} {u₂}) le ) ) ))))
+```
+
+## 5. The DGP composition at `+` (the RL family is unconditional)
+
+```agda
+-- injectivities of the sum embeddings (constructor-headed).
+LeftU-inj : ∀ { l s : RE } { loc : ℕ } { u v : U l }
+  → LeftU {l} {s} {loc} u ≡ LeftU v → u ≡ v
+LeftU-inj refl = refl
+
+RightU-inj : ∀ { l s : RE } { loc : ℕ } { u v : U s }
+  → RightU {l} {s} {loc} u ≡ RightU v → u ≡ v
+RightU-inj refl = refl
+
+-- helpers: DNP lifts through the sum embeddings (choice-ll/rr carry
+--   the derivation; distinctness transports by injectivity).
+dnp-+ˡ : ∀ { l s : RE } { loc : ℕ } → ( p : DNP l )
+  → DNP ( l + s ` loc )
+dnp-+ˡ {l} {s} {loc} ( u , ( v , ( ¬e , ¬d ) ) )
+  = LeftU u , ( LeftU v
+    , ( ( λ eq → ¬e (LeftU-inj eq) ) , ( λ d → ¬d (der-+LL d) ) ) )
+
+dnp-+ʳ : ∀ { l s : RE } { loc : ℕ } → ( p : DNP s )
+  → DNP ( l + s ` loc )
+dnp-+ʳ {l} {s} {loc} ( u , ( v , ( ¬e , ¬d ) ) )
+  = RightU u , ( RightU v
+    , ( ( λ eq → ¬e (RightU-inj eq) ) , ( λ d → ¬d (der-+RR d) ) ) )
+
+-- Purpose: the REVERSED cross pair (RightU u , LeftU v): choice-lr
+--   never derives RightU >ᵍ LeftU (no-ᵍ-+RL) and the heads differ by
+--   constructor — an UNCONDITIONAL DNP family at every sum node.
+-- Used by: rl-cand, dgp-+.
+dnp-RL : ∀ { l s : RE } { loc : ℕ } → ( u : U s ) → ( v : U l )
+  → DNP ( l + s ` loc )
+dnp-RL {l} {s} {loc} u v
+  = RightU u , ( LeftU v , ( ( λ () ) , ( λ d → ⊥-elim (no-ᵍ-+RL d) ) ) )
+
+dgap-+ˡ : ∀ { l s : RE } { loc : ℕ } → ( q : DNP l )
+  → keyD {l + s ` loc} (dnp-+ˡ {l} {s} {loc} q) ≡ keyD {l} q
+dgap-+ˡ {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {v})
+              (flat-LeftU-len {l} {s} {loc} {u})
+
+dgap-+ʳ : ∀ { l s : RE } { loc : ℕ } → ( q : DNP s )
+  → keyD {l + s ` loc} (dnp-+ʳ {l} {s} {loc} q) ≡ keyD {s} q
+dgap-+ʳ {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-RightU-len {l} {s} {loc} {v})
+              (flat-RightU-len {l} {s} {loc} {u})
+
+liftCd : ∀ { l s : RE } { loc : ℕ } → ( kl : KLong l )
+  → Maybe ( Long-Cand ( l + s ` loc ) )
+liftCd {l} {s} {loc} (inj₁ p) = just ( dnp-+ˡ {l} {s} {loc} (proj₁ p)
+                                   , ( keyD {l} (proj₁ p)
+                                     , dgap-+ˡ {l} {s} {loc} (proj₁ p) ) )
+liftCd (inj₂ ¬n) = nothing
+
+liftCdˢ : ∀ { l s : RE } { loc : ℕ } → ( ks : KLong s )
+  → Maybe ( Long-Cand ( l + s ` loc ) )
+liftCdˢ {l} {s} {loc} (inj₁ p) = just ( dnp-+ʳ {l} {s} {loc} (proj₁ p)
+                                     , ( keyD {s} (proj₁ p)
+                                       , dgap-+ʳ {l} {s} {loc} (proj₁ p) ) )
+liftCdˢ (inj₂ ¬n) = nothing
+```
+
+The RL minimum, from the StarBound witnesses:
+
+```agda
+-- arithmetic helpers for the RL minimum.
+≤0⇒≡0 : ( n : ℕ ) → n Nat.≤ zero → n ≡ zero
+≤0⇒≡0 zero _ = refl
+≤0⇒≡0 ( suc n ) ()
+
+∸-pred-zero : ( i : ℕ ) → i Nat.∸ suc i ≡ zero
+∸-pred-zero zero = refl
+∸-pred-zero ( suc i ) = ∸-pred-zero i
+
+-- Purpose: the minimum of the reversed cross family: the long-gap of
+--   (RightU u , LeftU v) is minimized by the max-witness of s against
+--   the min-witness of l (unbounded s ⇒ value 0: bigTree outranks
+--   every fixed minimum).
+-- Used by: dgp-+.
+rl-cand : ∀ { l s : RE } { loc : ℕ }
+  → Σ[ c ∈ Long-Cand ( l + s ` loc ) ]
+      ( ( u : U s ) → ( v : U l )
+      → numG c Nat.≤ keyD {l + s ` loc} (dnp-RL {l} {s} {loc} u v) )
+rl-cand {l} {s} {loc} with bounds s | minTree l
+... | inj₁ h | ( i , ( v , ( mi , ev ) ) )
+    = ( ( dnp-RL {l} {s} {loc} w v , ( zero , eq0 ) )
+      , ( λ u v → z≤n ) )
+  where
+  w : U s
+  w = proj₁ (bigTree s h i)
+  sw : suc i Nat.≤ length (proj₁ (flat {s} w))
+  sw = proj₂ (bigTree s h i)
+  --   the min-witness of l is smaller than the big witness of s
+  --   (|v| = i and suc i ≤ |w|), so the reversed long-gap IS zero.
+  le≤ : length (proj₁ (flat {l} v)) Nat.≤ length (proj₁ (flat {s} w))
+  le≤ = ≤-trans (subst ( λ z → z Nat.≤ suc i ) (sym ev)
+                         (m≤n⇒m≤1+n ≤-refl))
+                sw
+  bound : ( length (proj₁ (flat {l} v)) Nat.∸
+            length (proj₁ (flat {s} w)) ) Nat.≤ zero
+  bound = subst ( λ z → z Nat.≤ zero ) (sym (m≤n⇒m∸n≡0 le≤)) z≤n
+  eq0 : keyD {l + s ` loc} (dnp-RL {l} {s} {loc} w v) ≡ zero
+  eq0 = trans (cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {v})
+                         (flat-RightU-len {l} {s} {loc} {w}))
+              (≤0⇒≡0 _ bound)
+... | inj₂ ( j , ( w , ( mj , ew ) ) ) | ( i , ( v , ( mi , ev ) ) )
+    = ( ( dnp-RL {l} {s} {loc} w v , ( i Nat.∸ j , eqB ) )
+      , ( λ u v → ≤-trans (∸-monoˡ-≤ j (len-MinLen mi v))
+                           (∸-monoʳ-≤ (length (proj₁ (flat {l} v)))
+                              (len-MaxLen mj u)) ) )
+  where
+  eqB : keyD {l + s ` loc} (dnp-RL {l} {s} {loc} w v)
+      ≡ i Nat.∸ j
+  eqB = trans (cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {v})
+                         (flat-RightU-len {l} {s} {loc} {w}))
+              (cong₂ _∸_ ev ew)
+
+-- Purpose: DGP at (l + s), ONCE BOTH child statuses are known: the
+--   fold of the two lift-families over the (always realized) RL
+--   candidate. The DGP of a sum EXISTS unconditionally.
+-- Used by: KnownD?.
+dgp-+ : ∀ { l s : RE } { loc : ℕ } → ( kl : KLong l ) → ( ks : KLong s )
+  → DGP ( l + s ` loc )
+dgp-+ {l} {s} {loc} kl ks =
+  proj₁ w , (λ q → min-q kl ks w₁ fS w fL eq-w q)
+  where
+  cRL : Long-Cand ( l + s ` loc )
+  cRL = proj₁ (rl-cand {l} {s} {loc})
+  rl≤ : ( u : U s ) → ( v : U l )
+    → numG cRL Nat.≤ keyD {l + s ` loc} (dnp-RL {l} {s} {loc} u v)
+  rl≤ = proj₂ (rl-cand {l} {s} {loc})
+  pkS : Σ[ c ∈ Long-Cand ( l + s ` loc ) ]
+          ( belowG (liftCdˢ {l} {s} {loc} ks) (numG c)
+          × numG c Nat.≤ numG cRL )
+  pkS = pick₁m {A = DNP (l + s ` loc)}
+          {key = keyD {l + s ` loc}} (liftCdˢ {l} {s} {loc} ks) cRL
+  w₁ : Long-Cand ( l + s ` loc )
+  w₁ = proj₁ pkS
+  fS : belowG (liftCdˢ {l} {s} {loc} ks) (numG w₁)
+         × numG w₁ Nat.≤ numG cRL
+  fS = proj₂ pkS
+  pkL : Σ[ c ∈ Long-Cand ( l + s ` loc ) ]
+          ( belowG (liftCd {l} {s} {loc} kl) (numG c)
+          × numG c Nat.≤ numG w₁ )
+  pkL = pick₁m {A = DNP (l + s ` loc)}
+          {key = keyD {l + s ` loc}} (liftCd {l} {s} {loc} kl) w₁
+  w : Long-Cand ( l + s ` loc )
+  w = proj₁ pkL
+  fL : belowG (liftCd {l} {s} {loc} kl) (numG w) × numG w Nat.≤ numG w₁
+  fL = proj₂ pkL
+  eq-w : keyD {l + s ` loc} (proj₁ w) ≡ numG w
+  eq-w = proj₂ (proj₂ w)
+  -- (split on q itself, as in mgp-3f: the LR shape is never a DNP
+  --   pair (choice-lr always derives), the RL shape IS one (no-ᵍ-+RL
+  --   makes the non-derivation trivial) and is bounded by the
+  --   unconditional candidate rl-cand.)
+  min-q : ( klc : KLong l ) → ( ksc : KLong s )
+    → ( w₁c : Long-Cand ( l + s ` loc ) )
+    → ( fSc : belowG (liftCdˢ {l} {s} {loc} ksc) (numG w₁c)
+             × numG w₁c Nat.≤ numG (proj₁ (rl-cand {l} {s} {loc})) )
+    → ( wc : Long-Cand ( l + s ` loc ) )
+    → ( fLc : belowG (liftCd {l} {s} {loc} klc) (numG wc)
+             × numG wc Nat.≤ numG w₁c )
+    → ( eq-c : keyD {l + s ` loc} (proj₁ wc) ≡ numG wc )
+    → ( q : DNP ( l + s ` loc ) )
+    → keyD {l + s ` loc} (proj₁ wc) Nat.≤ keyD {l + s ` loc} q
+  min-q klc ksc w₁c fSc wc fLc eq-c
+   ( u , ( v , ( ¬e , ¬d ) ) )
+   with u | v | klc | ksc
+  ... | LeftU u₁ | LeftU v₁ | inj₁ pL | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {v₁}))
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (≤-trans (below-mp {a? = liftCd {l} {s} {loc} (inj₁ pL)}
+                         {g = numG wc}
+                         (proj₁ fLc)
+                         ( dnp-+ˡ {l} {s} {loc} (proj₁ pL) ,
+                           ( keyD {l} (proj₁ pL) , dgap-+ˡ {l} {s} {loc} (proj₁ pL) ) )
+                         refl)
+               (proj₂ pL ( u₁ , ( v₁
+                 , ( ( λ e → ¬e (cong (LeftU {l} {s} {loc}) e) ) ,
+                     ( λ d₁ → ¬d (GreedyOrder.sub
+                         (GreedyOrder.choice-ll {l} {s} {loc} {u₁} {v₁} d₁))) )
+                   ) ))))
+  ... | LeftU u₁ | LeftU v₁ | inj₂ ¬nl | _
+      = ⊥-elim (¬nl ( u₁ , ( v₁
+          , ( ( λ e → ¬e (cong (LeftU {l} {s} {loc}) e) ) ,
+              ( λ d₁ → ¬d (GreedyOrder.sub
+                  (GreedyOrder.choice-ll {l} {s} {loc} {u₁} {v₁} d₁))) ) ) ))
+  ... | LeftU u₁ | RightU v₂ | _ | _
+      = ⊥-elim (¬d (GreedyOrder.sub
+          (GreedyOrder.choice-lr {l} {s} {loc} {u₁} {v₂})))
+  ... | RightU u₂ | LeftU v₁ | _ | _
+      = ineqA eq-c
+          (≤-trans (≤-trans (proj₂ fLc) (proj₂ fSc)) (rl≤ u₂ v₁))
+  ... | RightU u₂ | RightU v₂ | _ | inj₁ pS
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (sym (flat-RightU-len {l} {s} {loc} {u₂}))
+             (≤-trans (proj₂ fLc)
+               (≤-trans (below-mp {a? = liftCdˢ {l} {s} {loc} (inj₁ pS)}
+                           {g = numG w₁c}
+                           (proj₁ fSc)
+                           ( dnp-+ʳ {l} {s} {loc} (proj₁ pS) ,
+                             ( keyD {s} (proj₁ pS) , dgap-+ʳ {l} {s} {loc} (proj₁ pS) ) )
+                           refl)
+                 (proj₂ pS ( u₂ , ( v₂
+                   , ( ( λ e → ¬e (cong (RightU {l} {s} {loc}) e) ) ,
+                       ( λ d₁ → ¬d (GreedyOrder.sub
+                           (GreedyOrder.choice-rr {l} {s} {loc} {u₂} {v₂} d₁)))
+                     ) ) )))))
+  ... | RightU u₂ | RightU v₂ | _ | inj₂ ¬ns
+      = ⊥-elim (¬ns ( u₂ , ( v₂
+          , ( ( λ e → ¬e (cong (RightU {l} {s} {loc}) e) ) ,
+              ( λ d₁ → ¬d (GreedyOrder.sub
+                  (GreedyOrder.choice-rr {l} {s} {loc} {u₂} {v₂} d₁))) ) ) ))
+```
+
+## 6. The computed statuses
+
+```agda
+-- the left-bounded scan: the window is closed by the bound of l, so a
+--   no-verdict there already contradicts the existence of a pair.
+-- Used by: +-go.
++-lb : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( m₁ : MaxLen l jl )
+  → Maybe ( KGap ( l + s ` loc ) )
++-lb {l} {s} {loc} {jl} kl ks m₁ with minDiff⊎-lb? {r₁ = l} {r₂ = s}
+  {jl = jl} m₁
+... | inj₁ md = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
+... | inj₂ P with kl
+...   | inj₁ pL
+      = just ( inj₁ ( mgp-noL {l} {s} {loc} pL ks
+                 (x≤-below {r₁ = l} {r₂ = s} P (keyN {l} (proj₁ pL))
+                    (keyN≤MaxLen {r = l} {jl = jl} m₁ (proj₁ pL))) ) )
+...   | inj₂ ¬nl with ks
+...     | inj₁ pS
+        = just ( inj₁ ( mgp-noR {l} {s} {loc} kl pS
+                   (λ p → ⊥-elim
+                     (x≤-empty {r₁ = l} {r₂ = s} m₁ P p)) ) )
+...     | inj₂ ¬ns = nothing      -- exact: all three families empty
+
++-rbL : ∀ { l s : RE } { loc : ℕ } { js : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( m₂ : MaxLen s js )
+  → ( pL : MGP l ) → Maybe ( KGap ( l + s ` loc ) )
++-rbL {l} {s} {loc} {js} kl ks m₂ pL
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
+... | inj₁ md = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
+... | inj₂ P
+    = just ( inj₁ ( mgp-noL {l} {s} {loc} pL ks
+               (x≤-below {r₁ = l} {r₂ = s} P (keyN {l} (proj₁ pL)) ≤-refl)))
+
++-rbR : ∀ { l s : RE } { loc : ℕ } { js : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( m₂ : MaxLen s js )
+  → ( pS : MGP s ) → Maybe ( KGap ( l + s ` loc ) )
++-rbR {l} {s} {loc} {js} kl ks m₂ pS
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
+... | inj₁ md = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
+... | inj₂ P
+    = just ( inj₁ ( mgp-noR {l} {s} {loc} kl pS
+               (x≤-below {r₁ = l} {r₂ = s} P (keyN {s} (proj₁ pS)) ≤-refl)))
+
+-- the right-bounded scan: the anchor is a KNOWN child minimum (the
+--   search window of WindowDecide starts there).
+-- Used by: +-go.
++-rb : ∀ { l s : RE } { loc : ℕ } { js : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( m₂ : MaxLen s js )
+  → Maybe ( KGap ( l + s ` loc ) )
++-rb {l} {s} {loc} {js} kl ks m₂ with kl
+... | inj₁ pL = +-rbL {l} {s} {loc} kl ks m₂ pL
+... | inj₂ ¬nl with ks
+...   | inj₁ pS = +-rbR {l} {s} {loc} kl ks m₂ pS
+...   | inj₂ ¬ns = nothing   -- exact: the RL pair exists, so this shape
+                             -- is unreachable for KNOWN statuses at +;
+                             -- kept as a don't-know.
+
+-- the + dispatch: left-bounded anchors the scan at the max; else the
+--   right-bounded scan anchors at a KNOWN child minimum; two
+--   unbounded sides are the open item (a) — don't-know.
+-- Used by: KnownM?.
++-go : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s )
+  → Maybe ( KGap ( l + s ` loc ) )
++-go {l} {s} {loc} kl ks with bounds l
+... | inj₂ ( jl , ( _ , ( m₁ , _ ) ) ) = +-lb {l} {s} {loc} kl ks m₁
+... | inj₁ hl with bounds s
+...   | inj₂ ( js , ( _ , ( m₂ , _ ) ) ) = +-rb {l} {s} {loc} kl ks m₂
+...   | inj₁ hs = nothing                 -- open item (a)
+
+-- the Maybe-lifting of the dispatch (the node is KNOWN only when both
+--   children are).
+-- Used by: KnownM?.
++-goM : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( KGap l ) → Maybe ( KGap s )
+  → Maybe ( KGap ( l + s ` loc ) )
++-goM {l} {s} {loc} (just kl) (just ks) = +-go {l} {s} {loc} kl ks
++-goM _ _ = nothing
+
+-- Purpose: ● with a derivation-free LEFT factor: the right status composes when
+--   it carries a minimum (mgp-●ʳ, MinGap); when it only says the right
+--   family is EMPTY the node family is empty too — inv-NRP-● re-reads
+--   any ordered pair at (l ● s) as one at s (the seq₁ case would be a
+--   related pair of l, excluded by ¬rl).
+-- Used by: KnownM?.
+●-go : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ ( RP l ) ) → ( ks : Maybe ( KGap s ) )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-go {l} {s} {loc} ¬rl (just (inj₁ qs))
+    = just ( inj₁ ( mgp-●ʳ {l} {s} {loc} ¬rl qs ) )
+●-go {l} {s} {loc} ¬rl (just (inj₂ ¬ns))
+    = just ( inj₂ ( λ q₂ → ¬ns ( proj₁ (inv-NRP-● ¬rl q₂) ) ) )
+●-go ¬rl _ = nothing
+
+-- Purpose: the star-free exact search, in status form (both verdicts).
+-- Used by: KnownM?, KnownD?.
+sfM : ( r : RE ) → ( sf : StarFree r ) → Maybe ( KGap r )
+sfM r sf with mgpSR r sf
+... | MinGap.none noq = just ( inj₂ ( ¬nrp r sf noq ) )
+... | MinGap.found ( u , v ) m∈ q best
+    = just ( inj₁ ( ( u , ( v , q ) )
+               , ( λ q' → best ( proj₁ q' , proj₁ (proj₂ q') )
+                     (allPairs∈ (allTrees r sf)
+                        (allTrees∈ r sf (proj₁ q'))
+                        (allTrees∈ r sf (proj₁ (proj₂ q'))))
+                     (proj₂ (proj₂ q')) ) ) )
+
+-- the DGP-side dual of sfM.
+sfD : ( r : RE ) → ( sf : StarFree r ) → Maybe ( KLong r )
+sfD r sf with dgpSR r sf
+... | MinGap.none noq = just ( inj₂ ( ¬dnp r sf noq ) )
+... | MinGap.found ( u , v ) m∈ q best
+    = just ( inj₁ ( ( u , ( v , q ) )
+               , ( λ q' → best ( proj₁ q' , proj₁ (proj₂ q') )
+                     (allPairs∈ (allTrees r sf)
+                        (allTrees∈ r sf (proj₁ q'))
+                        (allTrees∈ r sf (proj₁ (proj₂ q'))))
+                     (proj₂ (proj₂ q')) ) ) )
+
+-- Purpose: the KNOWN MGP status of a regex, computed: star-free gets
+--   the exact finite search (both verdicts); a star root always HAS
+--   the star minimum (MinGap §6); ● over a derivation-free left
+--   composes in BOTH right directions (this module's ●-go); + composes
+--   through the cross decision when either side is bounded (this
+--   module). nothing = DON'T-KNOW (the both-unbounded cross window, an
+--   RP left at ●, or an unknown right status at ●).
+-- Used by: mgapSC, the §7 checks, the headline Dec (open).
+KnownM? : ( r : RE ) → Maybe ( KGap r )
+KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
+... | just p = just ( inj₁ p )
+... | nothing = nothing
+KnownM? ( l ● s ` loc ) with rp? l
+... | no ¬rl = ●-go {l} {s} {loc} ¬rl (KnownM? s)
+... | yes rp = nothing
+KnownM? ( l + s ` loc ) = +-goM (KnownM? l) (KnownM? s)
+KnownM? r with sf? r
+... | yes sf = sfM r sf
+... | no ¬sf = nothing
+
+-- Purpose: the KNOWN DGP status: star-free exact (both verdicts,
+--   MinGap §7), star roots always a DGP (MinGap §6), + unconditionally
+--   a DGP once both statuses are known (dgp-+). nothing = DON'T-KNOW
+--   at ● (the uniqueness hypothesis is not computed).
+-- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
+KnownD? : ( r : RE ) → Maybe ( KLong r )
+KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
+... | just p = just ( inj₁ p )
+... | nothing = nothing
+KnownD? ( l + s ` loc ) with KnownD? l | KnownD? s
+... | just kl | just ks = just ( inj₁ ( dgp-+ {l} {s} {loc} kl ks ) )
+... | _ | _ = nothing
+KnownD? r with sf? r
+... | yes sf = sfD r sf
+... | no ¬sf = nothing
+
+-- the computed numbers (mgapAny/dgap-of style).
+mgapSC : ( r : RE ) → Maybe ℕ
+mgapSC r with KnownM? r
+... | nothing = nothing
+... | just (inj₁ p) = just ( keyN {r} (proj₁ p) )
+... | just (inj₂ ¬q) = nothing
+
+dgapSC : ( r : RE ) → Maybe ℕ
+dgapSC r with KnownD? r
+... | nothing = nothing
+... | just (inj₁ p) = just ( keyD {r} (proj₁ p) )
+... | just (inj₂ ¬q) = nothing
+```
+
+## 7. Machine checks
+
+`b3` is a single-tree (derivation-free, DNP-free) three-letter
+sequence; every cross minimum below is realized against a star body or
+refuted by the disjoint ranges. Locations 170–184 are fresh.
+
+```agda
+b3 : RE
+b3 = ( $ 'b' ` 172 ) ● ( ( $ 'b' ` 173 ) ● ( $ 'b' ` 174 ) ` 176 ) ` 175
+
+-- left bounded (maxLen b2b = 2): the pair (b2b-tree , star-min-tree)
+--   has gap 0, and the star child's own minimum is 2 — the cross
+--   wins: MGP (b2b + b2b★) = 0.
+mgap-sum₁ : mgapSC ( b2b + b2b★ ` 170 ) ≡ just 0
+mgap-sum₁ = refl
+
+-- right bounded: the scan runs at K = 2 (the star child's minimum);
+--   the pair (star-min-tree , b2b-tree) has gap 0: MGP = 0.
+mgap-sum₂ : mgapSC ( b2b★ + b2b ` 171 ) ≡ just 0
+mgap-sum₂ = refl
+
+-- star (even lengths ≥ 2) against the single length 3: both children
+--   known (MGP 2 / exact none); the minimum cross gap is 4 ∸ 3 = 1
+--   and beats the star's own 2: MGP = 1.
+mgap-sum₃ : mgapSC ( b2b★ + b3 ` 176 ) ≡ just 1
+mgap-sum₃ = refl
+
+-- single length 1 against single length 2: no cross pair (2 ≤ 1
+--   fails), no ordered child — all three families are EMPTY, but the
+--   RIGHT verdict is never published at a `+` node (the RL pair makes
+--   the node families provably non-empty), so the answer is the
+--   don't-know `nothing`. This is NOT the exact no-verdict of §6/§3.
+KnownM-sum₄ : KnownM? ( ( $ 'b' ` 178 ) + b2b ` 179 ) ≡ nothing
+KnownM-sum₄ = refl
+
+-- the DGP dual: no DNP child (both single-tree), the RL pair
+--   (b2b-tree, b3-tree) has long-gap 3 ∸ 2 = 1: DGP = 1 — the
+--   unconditional existence of a DGP at a sum.
+dgap-sum₁ : dgapSC ( b3 + b2b ` 180 ) ≡ just 1
+dgap-sum₁ = refl
+
+-- two letters: the RL pair has long-gap 1 ∸ 1 = 0: DGP = 0.
+dgap-sum₂ : dgapSC ( ( $ 'b' ` 182 ) + ( $ 'c' ` 183 ) ` 184 )
+  ≡ just 0
+dgap-sum₂ = refl
+```
+
+## 8. Status
+
+Closed here:
+
+* the head-shape case analysis of a family member at `(l + s)`
+  (`LeftU/LeftU` via `der-+LL`, `LeftU/RightU` via `choice-lr`,
+  `RightU/RightU` via `der-+RR`, `RightU/LeftU` refuted by
+  `no-ᵍ-+RL`), driven from the winner `q` ITSELF — a separate
+  inversion function would not refine `q`, so no equation about its
+  key could reach the goal. (Agda leaves the with-scrutinee unreduced
+  in the branch: the pool argument of `below-mp` therefore has to be
+  written with the REFINED child status, and the fold facts are
+  parameters whose types mention those parameter names.)
+* the fold of the lift-families over the cross candidate — `pick₁m`
+  with the candidate type `CandG` (`mgp-3f`: cross REALIZED at any
+  bound K; `mgp-noL`/`mgp-noR`: the scan NO verdict at a KNOWN child
+  minimum, where the cross bound comes from `x≤-below`/`x≤-empty`);
+* `rl-cand`: the reversed cross family `(RightU u , LeftU v)` is an
+  ALWAYS-realized DNP family (`no-ᵍ-+RL`) and its minimum is the
+  `maxLen`-witness of `s` against the `minTree` of `l` — `0` when `s`
+  is unbounded;
+* `dgp-+`: `DGP (l + s)` exists UNCONDITIONALLY once both child
+  statuses are known (the `choice-lr` cross is never a DNP member);
+* `●-go`: `●` over a derivation-free left, in BOTH right directions —
+  the right minimum composes (`mgp-●ʳ`) and a right `¬ NRP` verdict
+  composes to a node `¬ NRP` (`inv-NRP-●` re-reads any node pair as a
+  pair of the right factor);
+* the computed statuses `KnownM?`/`KnownD?` (star-free exact both
+  verdicts, star roots always, the `●` shapes above, `+` through
+  `+-go`/`+-lb`/`+-rb` whenever either side is bounded) and their
+  readbacks §7.
+
+Open:
+
+* `KnownM?` at `+` with BOTH sides unbounded: the cross window needs
+  the bounded-witness (growth/period) lemma of WindowDecide §6
+  (MinGap §7 item 1(a)). `KnownD?` needs no window — the RL family is
+  unconditional — so the DGP side of `+` is complete.
+* `●` over an `rp? = yes` left at `KnownM?` (the `seq₁` family is
+  alive there), and the DGP side of ANY `●` composition (the
+  uniqueness hypothesis, MinGap §7 item 1);
+* the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
+  `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
+  and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),
+  blocked on the two items above.

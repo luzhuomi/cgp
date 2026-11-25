@@ -1625,10 +1625,17 @@ Open:
    one pump progression is only a SUBSET of a regex's lengths (a star
    body generates the whole additive monoid of its word lengths), so
    the semilinear length sets enter HERE (only the MGP side of `+`
-   needs a window); (b) `KnownM?` at `●` over an `RP` LEFT whose node
-   is NOT star-free (the `seq₁` family is alive there; when the node IS
-   star-free the exact finite enumeration answers it — the `sfM-go`
-   fallback, `mgapSC (mb2 ● b3) = 1`).
+   needs a window — and it needs no window at all when one side has a
+   ZERO minimum, which is now TESTED (`keyN` is a computed number): the
+   `mgp-from0`/`mgp-+ˡ0`/`mgp-+ʳ0` rules of `SumCompose` settle those
+   sums (`mgapSC (b2b ● b2b★ + (mb2)★) = 0`); (b) `KnownM?` at `●`
+   over an `RP` LEFT whose own minimum is NON-zero and whose node is
+   NOT star-free (the `seq₁` family is alive there). Closed sub-shapes:
+   a ZERO left minimum propagates through `seq₁` (`mgp-●-0`,
+   `mgapSC ((mb2)★ ● b3) = 0` — a star over a derivable body always
+   has minimum 0, its pair being the swapped forests `u∷v∷[]`/`v∷u∷[]`
+   of `lift-swap`), and a star-free node is answered by the exact
+   enumeration (the `sfM-go` fallback, `mgapSC (mb2 ● b3) = 1`).
    The DGP side of `●` is CLOSED: both hypotheses of `dgp-●ʳ` are
    computed data (`rp?`, and `uniq?` for the uniqueness), read back in
    SumCompose §7 as `dgapSC (b2b ● b2b★) = 2` and as a published

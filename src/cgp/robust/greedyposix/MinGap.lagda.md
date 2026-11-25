@@ -1191,12 +1191,20 @@ Open:
    star ROOT the values are settled (previous bullets), but they do not
    compose through `+`/`●` from min/max alone: the extra families are
    `min { |u| ∸ |v| : u ∈ l , v ∈ s , |v| ≤ |u| }` (the `choice-lr`
-   cross pairs) and the `seq₂` family at `●` — difference sets of the
-   LENGTH SETS, which are semilinear once a star occurs, so the data
-   must grow from `(minLen, maxLen)` to a period description. The
-   `MGP`/`DGP` of `m2★`'s body `b2b ● b2b★` is exactly such a case:
-   computed here only by the general pair builders, not by composition.
-   Star-free children need no such machinery (finite enumeration, §3).
+   cross pairs — UNGUARDED, so purely a length question) and the
+   `seq₂` family at `●`. The window part of this is now CLOSED for one
+   bounded side: `cgp.robust.greedyposix.WindowDecide` decides
+   `Window`/`Pair₂`/the min-gap scan exactly whenever either side has
+   a `MaxLen` witness (bounded scan ranges derived from the window
+   itself; `at-dec` as the atom; the `b2b ● b2b★` cross window —
+   `m2★`'s body — has a BOUNDED left factor, so it is decided there).
+   Still open: (a) windows with BOTH sides unbounded — needs the
+   bounded-witness (growth/period) lemma of WindowDecide §6, the
+   semilinear length sets enter ONLY through that lemma; (b) the
+   composition step — comparing cross minima against the children's
+   minima into the node's `MGP`/`DGP` (the `choice-lr` derivations are
+   free, the `seq₂` ones need re-labelling). Star-free children need
+   no such machinery (finite enumeration, §3).
 2. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
    `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
-   star-free roots — blocked on item 1.
+   star-free roots — blocked on item 1(a)+(b).

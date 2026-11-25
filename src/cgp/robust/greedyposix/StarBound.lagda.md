@@ -78,11 +78,12 @@ open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _⊔_; _⊓_; suc; zero; z≤n; s�
 import Data.Nat.Properties as NatProperties
 open NatProperties
   using ( ≤-refl; ≤-trans; ∸-monoˡ-≤ ; ∸-mono ; m+[n∸m]≡n
-        ; +-cancelˡ-< ; +-monoʳ-≤ ; +-mono-≤ ; +-suc ; +-comm ; +-identityʳ
+        ; +-cancelˡ-< ; +-monoʳ-≤ ; +-mono-≤ ; +-suc ; +-assoc ; +-comm ; +-identityʳ
         ; m≤m+n ; m≤n+m ; m≤n⇒m≤o+n ; m≤n⇒m≤n+o ; m≤n+m∸n ; m∸n≤m
         ; m≤n⇒m∸n≡0 ; m∸n+n≡m ; m+n∸m≡n ; <⇒≤
         ; m≤m⊔n ; m≤n⊔m ; m⊓n≤m ; m⊓n≤n
-        ; m≤n⇒m⊔n≡n ; m≥n⇒m⊔n≡m ; m≤n⇒m⊓n≡m ; m≥n⇒m⊓n≡n )
+        ; m≤n⇒m⊔n≡n ; m≥n⇒m⊔n≡m ; m≤n⇒m⊓n≡m ; m≥n⇒m⊓n≡n
+        ; *-suc ; *-zeroʳ )
 
 import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
@@ -120,6 +121,18 @@ len-ListU : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } (ws : List (U m))
 len-ListU {m} {nε} {loc} [] = refl
 len-ListU {m} {nε} {loc} (x ∷ xs) with flat x
 ... | w₁ , _ = trans (length-++ w₁) (cong₂ _+_ refl (len-ListU xs))
+
+-- helper: the weight of a replicated forest is i copies of the weight
+--   (product on the RIGHT: _*_ computes on its second argument).
+-- Proof idea: induction on i (replicate and wlen both compute on i);
+-- the step is *-suc, the base is *-zeroʳ (a product with a NON-literal
+--   left factor does not reduce).
+len-replicate : ∀ { m : RE } (i : ℕ) (w : U m)
+  → wlen (List.replicate i w) ≡ length (proj₁ (flat {m} w)) Nat.* i
+len-replicate {m} zero w = sym (*-zeroʳ (length (proj₁ (flat {m} w))))
+len-replicate {m} (suc i) w
+  = trans (cong₂ _+_ refl (len-replicate {m} i w))
+      (sym (*-suc (length (proj₁ (flat {m} w))) i))
 
 -- Purpose: flattening commutes with the choice/concat injections
 --   (length-preserving forms). Mirrors GreedyLNEUtils (re-proved here
@@ -1121,7 +1134,86 @@ bigTree ( l + s ` loc ) (u-+r h) k
   = let v , le = bigTree s h k
     in RightU v , subst (suc k Nat.≤_)
          (sym (flat-RightU-len {l} {s} {loc} {v})) le
+```
 
+### The growth pump: one EXACT arithmetic progression per unbounded regex
+
+`bigTree` only says "above every bound". The window search of
+`cgp.robust.greedyposix.WindowDecide` needs the opposite precision: a
+GROWTH PUMP — a fixed offset and period realised by actual trees, so the
+family lengths form one arithmetic progression and a pair search gets
+explicit witnesses at every rung. Scope note (honest): the progression
+is a SUBSET of the word lengths of `r`, not the whole set (a star body
+with two word lengths generates more sums), so the pump supplies
+reachable WITNESSES and scan bounds; a minimum over ALL pairs still
+needs the full semilinear description (§10, open item 2).
+
+```agda
+-- Purpose: the pump family: r-trees indexed by i. At a star the body's
+--   minimum tree is replicated; at ● the grown side is padded with the
+--   other factor's anyTree; at + the child's family is lifted.
+-- Used by: pump.
+pumpTree : (r : RE) → (u : Unbounded r) → (i : ℕ) → U r
+pumpTree ( m * nε ` loc ) u-⋆ i = ListU (List.replicate i (anyTree m))
+pumpTree ( l ● s ` loc ) (u-●l h) i = PairU (pumpTree l h i) (anyTree s)
+pumpTree ( l ● s ` loc ) (u-●r h) i = PairU (anyTree l) (pumpTree s h i)
+pumpTree ( l + s ` loc ) (u-+l h) i = LeftU (pumpTree l h i)
+pumpTree ( l + s ` loc ) (u-+r h) i = RightU (pumpTree s h i)
+
+-- helper: move a padding constant from the product side into the offset.
++-moveʳ : ∀ (o q c : ℕ) → (o Nat.+ q) Nat.+ c ≡ (o Nat.+ c) Nat.+ q
++-moveʳ o q c = trans (+-assoc o q c)
+                  (trans (cong (o Nat.+_) (+-comm q c)) (sym (+-assoc o c q)))
+
+-- Purpose: the pump is an EXACT progression: a period p ≥ 1 and an
+--   offset o with |pumpTree r u i| ≡ o + p *i for EVERY i. The star's
+--   period is the length of the body's minimum tree (≥ 1 by len≥1, and
+--   the replication weight is len-replicate); ● moves the offset by the
+--   padding length and keeps the period; + changes neither.
+-- Used by: the bounded-witness question of WindowDecide §6.
+-- Proof idea: induction on the evidence; the §1 transports turn the tree
+--   lengths into the ℕ expressions the equation states.
+pump : (r : RE) → (u : Unbounded r)
+  → Σ[ p ∈ ℕ ] Σ[ o ∈ ℕ ]
+      ( suc zero Nat.≤ p
+      × (∀ i → length (proj₁ (flat (pumpTree r u i))) ≡ o Nat.+ p Nat.* i) )
+pump ( m * nε ` loc ) u-⋆
+  = let w = anyTree m
+        p = length (proj₁ (flat {m} w))
+    in p , ( zero
+      , ( len≥1 {m} nε w
+        , (λ i → trans (len-ListU {m} {nε} {loc} (List.replicate i w))
+                       (len-replicate i w)) ) ) 
+pump ( l ● s ` loc ) (u-●l h) with pump l h
+... | p , ( o , ( h≥ , eq ) )
+    = let w = anyTree s
+          c = length (proj₁ (flat {s} w))
+      in p , ( o Nat.+ c
+        , ( h≥
+          , (λ i → trans (flat-PairU-len {l} {s} {loc} {pumpTree l h i} {w})
+                    (trans (cong₂ _+_ (eq i) refl) (+-moveʳ o (p Nat.* i) c)))
+          ) ) 
+pump ( l ● s ` loc ) (u-●r h) with pump s h
+... | p , ( o , ( h≥ , eq ) )
+    = let w = anyTree l
+          c = length (proj₁ (flat {l} w))
+      in p , ( c Nat.+ o
+        , ( h≥
+          , (λ i → trans (flat-PairU-len {l} {s} {loc} {w} {pumpTree s h i})
+                    (trans (cong₂ _+_ refl (eq i))
+                      (sym (+-assoc c o (p Nat.* i)))))
+          ) ) 
+pump ( l + s ` loc ) (u-+l h) with pump l h
+... | p , ( o , ( h≥ , eq ) )
+    = p , ( o , ( h≥
+        , (λ i → trans (flat-LeftU-len {l} {s} {loc} {pumpTree l h i}) (eq i)) ) ) 
+pump ( l + s ` loc ) (u-+r h) with pump s h
+... | p , ( o , ( h≥ , eq ) )
+    = p , ( o , ( h≥
+        , (λ i → trans (flat-RightU-len {l} {s} {loc} {pumpTree s h i}) (eq i)) ) ) 
+```
+
+```agda
 -- Purpose: the dichotomy that closes the sum/concat analysis: either
 --   lengths are unbounded, or the MAXIMUM is achieved with evidence.
 -- Used by: crossShort?.
@@ -1182,6 +1274,52 @@ mb2-bounded = refl
 -- at the star the dichotomy computes to UNBOUNDED:
 star-mb2-unbounded : which-⊎ (bounds star-★-mb2) ≡ false
 star-mb2-unbounded = refl
+```
+
+```agda
+-- the pump, read back: at a star over b2b the period is the body
+--   minimum length (2) and the offset is 0 (the empty forest) — the
+--   family realises the lengths 0, 2, 4, 6, ...
+nε-b2b : ε∉ b2b
+nε-b2b = ε∉fst ε∉$
+star-b2b : RE
+star-b2b = b2b * nε-b2b ` 300
+
+pump-b2b★-p : proj₁ (pump star-b2b u-⋆) ≡ suc (suc zero)
+pump-b2b★-p = refl
+pump-b2b★-o : proj₁ (proj₂ (pump star-b2b u-⋆)) ≡ zero
+pump-b2b★-o = refl
+pump-b2b★-len : length (proj₁ (flat (pumpTree star-b2b u-⋆
+                     (suc (suc (suc zero))))))
+             ≡ suc (suc (suc (suc (suc (suc zero)))))
+pump-b2b★-len = refl
+
+-- through ● the offset moves by the padding length (1), the period is
+--   untouched: lengths 1, 3, 5, ...
+star-●-b1 : RE
+star-●-b1 = ( star-b2b ● ( $ 'b' ` 303 ) ` 304 )
+u-●-b1 : Unbounded star-●-b1
+u-●-b1 = u-●l u-⋆
+
+pump-●-p : proj₁ (pump star-●-b1 u-●-b1) ≡ suc (suc zero)
+pump-●-p = refl
+pump-●-o : proj₁ (proj₂ (pump star-●-b1 u-●-b1)) ≡ suc zero
+pump-●-o = refl
+pump-●-len : length (proj₁ (flat (pumpTree star-●-b1 u-●-b1
+                     (suc (suc zero)))))
+           ≡ suc (suc (suc (suc (suc zero))))
+pump-●-len = refl
+
+-- at + neither number moves: the child's pump IS the node's pump.
+star-+-b2b : RE
+star-+-b2b = ( star-b2b + b2b ` 305 )
+u-+-b2b : Unbounded star-+-b2b
+u-+-b2b = u-+l u-⋆
+
+pump-+-p : proj₁ (pump star-+-b2b u-+-b2b) ≡ suc (suc zero)
+pump-+-p = refl
+pump-+-o : proj₁ (proj₂ (pump star-+-b2b u-+-b2b)) ≡ zero
+pump-+-o = refl
 ```
 
 ## 9. Witness builders from regex-level pair data
@@ -1371,6 +1509,12 @@ Proved here (star layer, BOTH halves + regex bounds):
   `ShortPair (m * nε ` loc)` (`sp-★-nrp`), and `DNP m` (two distinct
   unrelated trees) yields a `LongPair` (`lp-★-dnp`) — the fuel of the
   §7 witness search of Descend (§9).
+* the GROWTH PUMP (§8): for every `Unbounded r` a tree family
+  (`pumpTree`) whose word lengths are an EXACT arithmetic progression
+  `o + p ·i` with `p ≥ 1` (`pump`, `len-replicate`). Read back by
+  computation: `(b●b)★` has `(p,o) = (2,0)` and lengths `0,2,4,…`,
+  `(b●b)★ ● b` has `(p,o) = (2,1)` and lengths `1,3,5,…`, and a `+`
+  lift leaves both numbers alone.
 
 Still open:
 1. the DESCEND lemmas through `●` — at a `+` node the pair witnesses
@@ -1393,7 +1537,12 @@ Still open:
    provably not eliminable in general (the `a2 ● mb2` witnesses on
    both sides, Descend §4–§5);
 2. the per-subterm semilinear difference sets (IsoCheck §5 item 3):
-   this is exactly the arithmetic of that residual test;
+   this is exactly the arithmetic of that residual test; the pump of §8
+   is only ONE progression inside the length set of `r` (a star body
+   with two word lengths generates their whole additive monoid), so it
+   realises witnesses and scan bounds but does not decide a window —
+   the full description (finite union of progressions per node) is what
+   the difference-set question needs;
 3. `MaxLen` DECIDABILITY is done here: `bounds` produces achieved
    maximum + evidence for star-free regexes, or structural
    unboundedness (`Unbounded`, realized by `bigTree`) through stars;

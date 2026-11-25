@@ -49,7 +49,8 @@ import Data.Nat.Properties as NP
 open NP
   using ( ≤-refl; ≤-trans; n≤1+n; n<1+n; <⇒≤; <-≤-trans
         ; ≤-pred; _≤?_; _<?_; ∸-mono; m+n∸m≡n; m∸n≤m
-        ; +-suc; +-identityʳ; +-monoˡ-≤; m+[n∸m]≡n )
+        ; +-suc; +-identityʳ; +-monoˡ-≤; m+[n∸m]≡n
+        ; *-zeroʳ; *-identityˡ; *-monoˡ-≤; m≤n+m )
 
 import Data.List as List
 open List using (List; _∷_; [])
@@ -58,7 +59,7 @@ import Data.Product as Product
 open Product using ( _×_; _,_; proj₁; proj₂; Σ-syntax)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; sym; subst; subst₂; cong₂)
+open Eq using (_≡_; refl; sym; trans; cong; subst; subst₂; cong₂)
 
 import Relation.Nullary as Nullary
 open Nullary using (¬_; Dec; yes; no)
@@ -363,6 +364,51 @@ minDiff-rb? {r₁} {r₂} {js} m₂ K
   = minDiff? {r₁} {r₂} (λ k → win-rb? {r₁} {r₂} {k = k} m₂) K
 ```
 
+### Both sides unbounded: the cross family is realized, and bounds its own scan
+
+```agda
+-- Purpose: at two UNBOUNDED sides the cross family is NEVER empty, and
+--   the witness is EFFECTIVE: the right pump at i = 0 has length o₂,
+--   the left pump at i = o₂ has length o₁ + p₁·o₂ ≥ o₂ (p₁ ≥ 1).
+--   Note what this buys for the min-gap question: a MinD claim at K is
+--   minimal among ALL pairs whose gap is ≤ K, so ANY realised pair
+--   (gap G) makes the scan at K = G exact — the true minimum is at
+--   most G and is therefore inside the range. What stays open is the
+--   scan's own hypothesis w? : Dec (Window r₁ r₂ k), which needs a
+--   bounded search over BOTH length sets.
+-- Used by: the §4 check, the open item of §6.
+pair₂-uu : ∀ { r₁ r₂ } → ( h₁ : StarBound.Unbounded r₁ ) ( h₂ : StarBound.Unbounded r₂ )
+  → Pair₂ r₁ r₂
+pair₂-uu {r₁} {r₂} h₁ h₂
+  = let p₁ , ( o₁ , ( h≥₁ , eq₁ ) ) = StarBound.pump r₁ h₁
+        p₂ , ( o₂ , ( _    , eq₂ ) ) = StarBound.pump r₂ h₂
+        u = StarBound.pumpTree r₁ h₁ o₂
+        v = StarBound.pumpTree r₂ h₂ zero
+        eqv : lenU v ≡ o₂
+        eqv = trans (eq₂ zero)
+                (trans (cong (o₂ Nat.+_) (*-zeroʳ p₂)) (+-identityʳ o₂))
+        eqU : lenU u ≡ o₁ Nat.+ (p₁ Nat.* o₂)
+        eqU = eq₁ o₂
+        step : suc zero Nat.* o₂ Nat.≤ o₁ Nat.+ (p₁ Nat.* o₂)
+        step = ≤-trans (*-monoˡ-≤ o₂ h≥₁) (m≤n+m (p₁ Nat.* o₂) o₁)
+        core : o₂ Nat.≤ o₁ Nat.+ (p₁ Nat.* o₂)
+        core = subst (λ z → z Nat.≤ (o₁ Nat.+ (p₁ Nat.* o₂)))
+                 (*-identityˡ o₂) step
+    in u , ( v , subst₂ _≤_ (sym eqv) (sym eqU) core )
+```
+
+```agda
+-- the witness computes (StarBound's pump data at locations 300–304):
+-- left = (b●b)★ has pump (p = 2, o = 0), right = (b●b)★ ● b has pump
+-- (p = 2, o = 1): the pair is (a 2-letter tree , a 1-letter tree),
+-- gap 2 ∸ 1 = 1 — a realised bound for the min-gap scan of §4.
+gap-uu : gapped ( pair₂-uu { r₁ = StarBound.star-b2b }
+                       { r₂ = StarBound.star-●-b1 }
+                       StarBound.u-⋆ StarBound.u-●-b1 )
+  ≡ suc zero
+gap-uu = refl
+```
+
 ## 5. Machine checks: windows between a bounded regex and a star
 
 `b2b` (StarBound §9) has exactly one tree, of length 2; its star
@@ -468,17 +514,28 @@ Closed here:
 * §5 evaluates all of this against hand-verified verdicts on
   `b2b` × `b2b★#` (gap 0 exists: the b2b tree beside a one-body star
   tree), `c1` × `b2b` (no pair), `b2b` × `b4` (no pair: the right
-  lengths start above the single left length).
+  lengths start above the single left length);
+* at TWO unbounded sides the cross family is REALISED (`pair₂-uu`, §4):
+  the right pump at `i = 0` and the left pump at `i = o₂` form a pair,
+  and the §4 check reads its gap back (`1` for `(b●b)★` against
+  `(b●b)★ ● b`). The gap of a realised pair is a legal scan bound for
+  `MinD`, so the minimum-gap question at such a node is reduced to the
+  window hypothesis, NOT to a missing witness bound.
 
 Open (the remaining piece of MinGap §7 item 1):
 
 * windows with BOTH sides unbounded: neither scan range is bounded by
-  the window. The needed fact is a BOUNDED-WITNESS lemma — if a window
-  is inhabited at all, it is inhabited by lengths below a computable
-  `J r₁ r₂ k` (grow copies at a fixed syntactic star node of each
-  side; the length arithmetic of a replicated forest is additive).
-  With such a `J` the SAME `minDiff?` scan decides, and `win-↑ⁿ`
-  needs no change;
+  the window. What the growth/period ingredient now supplies (StarBound
+  §8 `pump`/`pump`, used by `pair₂-uu` above) is the WITNESS half: the
+  cross family of such a `+` node is realised effectively, and its gap
+  is a legal scan bound `K` — a `MinD r₁ r₂ K` claim is minimal among
+  all pairs with gap ≤ K, so a realised pair of gap G makes the scan at
+  K = G return the exact minimum. What is still missing is the scan's
+  OWN hypothesis `w? : Dec (Window r₁ r₂ k)`: at two unbounded sides
+  neither length range is bounded, and a bounded search needs a bound
+  that works for EVERY window (the semilinear length sets: a star body
+  generates the whole additive monoid of its word lengths, one pump
+  progression is only a subset of it);
 * consuming these decisions: `Pair₂?` and `minDiff-lb?` feed the
   `choice-lr` cross families of `+` directly (the derivation there is
   free), and the `seq₂` families of `●` after re-labelling, but the

@@ -1543,14 +1543,21 @@ Open:
    exactly the `seq₂`-only case and is settled (previous bullet; the
    residuals `sp-●-goM`/`lp-●-dgp` are EXACT there, and the right
    `¬ NRP` verdict composes through `inv-NRP-●`).
-   Still open: (a) windows with BOTH sides unbounded — needs the
-   bounded-witness (growth/period) lemma of WindowDecide §6, the
-   semilinear length sets enter ONLY through that lemma (only the MGP
-   side of `+` needs a window); `●` over an `RP` LEFT (the `seq₁`
-   family is alive); and the DGP side of ANY `●` composition needs the
-   uniqueness hypothesis COMPUTED (the `case-∀` stepping of
-   StarFreeDecide §5). Star-free children need no such machinery
-   (finite enumeration, §3).
+   Still open: (a) windows with BOTH sides unbounded — the growth/period
+   pump is BUILT (`StarBound` §8: `pump` gives an EXACT progression
+   `o + p ·i`, `p ≥ 1`, for every `Unbounded r`), and it REALISES the
+   cross family of such a `+` node (`pair₂-uu` of `WindowDecide` §4,
+   gap read back as `1` for `(b●b)★` against `(b●b)★ ● b`); the gap of
+   a realised pair is a legal scan bound, so the min-gap scan of
+   `WindowDecide` §4 is exact at that bound. What is left is the scan
+   hypothesis itself, `Dec (Window r₁ r₂ k)` at two unbounded sides:
+   one pump progression is only a SUBSET of a regex's lengths (a star
+   body generates the whole additive monoid of its word lengths), so
+   the semilinear length sets enter HERE (only the MGP side of `+`
+   needs a window); `●` over an `RP` LEFT (the `seq₁` family is alive);
+   and the DGP side of ANY `●` composition needs the uniqueness
+   hypothesis COMPUTED (the `case-∀` stepping of StarFreeDecide §5).
+   Star-free children need no such machinery (finite enumeration, §3).
 2. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
    `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
    star-free roots — blocked on item 1(a)+(b).

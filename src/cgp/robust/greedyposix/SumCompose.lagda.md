@@ -1053,10 +1053,13 @@ Closed here:
 
 Open:
 
-* `KnownM?` at `+` with BOTH sides unbounded: the cross window needs
-  the bounded-witness (growth/period) lemma of WindowDecide §6
-  (MinGap §7 item 1(a)). `KnownD?` needs no window — the RL family is
-  unconditional — so the DGP side of `+` is complete.
+* `KnownM?` at `+` with BOTH sides unbounded: the cross family is
+  REALISED there (`pair₂-uu` of WindowDecide §4, from the StarBound §8
+  pump), so a witness and a legal scan bound are available — what is
+  missing is `Dec (Window r₁ r₂ k)` itself, i.e. the semilinear length
+  sets of the two sides (MinGap §7 item 1(a)). `KnownD?` needs no
+  window — the RL family is unconditional — so the DGP side of `+` is
+  complete.
 * `●` over an `rp? = yes` left at `KnownM?` (the `seq₁` family is
   alive there), and the DGP side of ANY `●` composition (the
   uniqueness hypothesis, MinGap §7 item 1);

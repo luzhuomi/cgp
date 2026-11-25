@@ -1353,7 +1353,9 @@ Open:
   cross family is REALISED there (`pair₂-uu` of WindowDecide §4, from
   the StarBound §8 pump), so a witness and a legal scan bound are
   available — what is missing is `Dec (Window r₁ r₂ k)` itself, i.e.
-  the semilinear length sets of the two sides (MinGap §7 item 1(a)).
+  the semilinear length sets of the two sides (MinGap §7 item 1(a)):
+  the description of those sets is built in `Semilinear` (`lenSL`,
+  `len∈`, `realize`), its membership/minimisation engine is not.
   As SOON as one side has a zero minimum the node is settled without
   any window (`mgp-+ʳ0`, read back at locs 205–206). `KnownD?` needs
   no window — the RL family is unconditional — so the DGP side of `+`

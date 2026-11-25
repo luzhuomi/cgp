@@ -42,9 +42,14 @@ description and every number — the `mon` case runs the search under a
 GAS (a bound on the length of the witness list), the same fuel
 pattern as `LenSearch`'s `AtF`, and its completeness is the trimming
 lemma (`MonF-trim`: zeros drop, positives are worth at least one).
-NOT here yet (§8): the minimum of `p ∸ q` over TWO descriptions,
-which is what turns a description into `Dec (Window r₁ r₂ k)` and
-into the spectra.
+and the WINDOW decisions (§8): `chain-of` decomposes a value into a
+HEAD plus period steps; `head-bdd` proves syntactic bounds on heads;
+`Sem-side` computes for every side of a window either a bound
+(`sdd-bdd`) or a period with a head bound (`sdd-pmp`), or a union
+decomposition (`sdd-sum`); `WindowS?` then scans completely, and
+`Window-dec` answers `Dec (Window r₁ r₂ k)` at the regex level. The
+one honest gap (`nothing`): a `mon` whose body is not pinned to one
+value — its head bound would be an Apéry computation.
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -64,14 +69,14 @@ import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( wlen; len-ListU
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
-        ; b2b; mb2; star-b2b; star-★-mb2; star-●-b1)
+        ; b2b; mb2; nε-mb2; star-b2b; star-★-mb2; star-●-b1)
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
 open LenSearch
   using (lenU; _∈l_; upto; ∈-upto; ∈l-upto≤)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
-open WindowDecide using (dec-×; SRl; found; none; srch-list; sr→dec)
+open WindowDecide using (Window; dec-×; SRl; found; none; srch-list; sr→dec)
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using (is-yes; is-no)
@@ -89,13 +94,15 @@ import Data.Nat as Nat
 open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s)
 
 import Data.Nat.Properties as NP
-open NP using ( _≟_; _≤?_; ≤-refl; ≤-trans; <-≤-trans; n<1+n
-              ; m≤m+n; m≤n+m; m+n∸m≡n; m+[n∸m]≡n
-              ; +-assoc; +-comm; +-identityʳ; *-zeroʳ; *-suc; *-comm
-              ; +-monoˡ-≤; +-monoʳ-≤)
+open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-pred; ≤-<-trans
+              ; <-≤-trans; <⇒≤; n<1+n
+              ; m≤m+n; m≤n+m; m+n∸m≡n; m+[n∸m]≡n; m<m+n
+              ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
+              ; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; +-cancelˡ-≤; +-cancelˡ-<
+              ; *-monoʳ-≤; *-distribˡ-+)
 
 import Data.Empty as Empty
-open Empty using (⊥-elim)
+open Empty using (⊥; ⊥-elim)
 
 import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
@@ -668,7 +675,747 @@ pos-mb2★ : pos-of (lenSL star-★-mb2) ≡ just 2
 pos-mb2★ = refl
 ```
 
-## 8. Status
+## 8. Window decisions over descriptions
+
+`Window r₁ r₂ k` at a regex node is a question about TWO length sets
+with no length bound on either side. This section decides it at the
+description level. The completeness mechanism is the CHAIN: fix a
+period `p` of `A` (a `Closed` certificate); every value `a` of `A`
+decomposes as `a ≡ h + p * t` with `h` a HEAD (no strict predecessor
+`s + p` in `A`) — `chain-of` computes the decomposition by a
+descending predecessor search. A syntactic HEAD BOUND (`head-bdd`)
+puts all heads below a computed number, and then the Bezout pair-shift
+reduction (`shrink`) proves a window witness exists iff one exists
+with both values below `hbA + hbB + p·q + k`: reduce the pair by
+`p·q` (membership survives via `chain-of`) until one chain index
+falls below the other period, and that side is then bounded, which
+via the window bounds the other side too. A BOUNDED side (`sdd-bdd`,
+a computed upper bound) is simpler: the window itself bounds the
+other side. `Sem-side` computes the side data for every description
+whose heads are syntactically bound; `Window-dec` bridges to regexes
+through `realize`/`len∈`.
+
+```agda
+-- helper: a positive answer carries its proof, a negative one is bare
+--   (exact-∀ can only certify positive exactness, never refute it).
+-- Used by: exact-∀.
+data Opt (P : Set) : Set where
+  ok   : ( p : P ) → Opt P
+  fail :            Opt P
+
+opt-× : { P Q : Set } → Opt P → Opt Q → Opt ( P × Q )
+opt-× (ok p) (ok q) = ok ( p , q )
+opt-× _      _      = fail
+
+-- helper: list search where positive answers carry proofs (the
+--   Dec-based srch-list cannot: Opt is not Dec).
+-- Used by: exact-∀ (the ⊕ split search).
+opt-search : { P : ℕ → Set } → ( xs : List ℕ )
+  → ( P? : ( x : ℕ ) → Opt ( P x ) )
+  → Opt ( Σ[ i ∈ ℕ ] ( i ∈l xs × P i ) )
+opt-search {P} []       P? = fail
+opt-search {P} (x ∷ xs) P? = step (P? x)
+  where
+  step : Opt ( P x ) → Opt ( Σ[ i ∈ ℕ ] ( i ∈l ( x ∷ xs ) × P i ) )
+  step (ok p) = ok ( x , ( LenSearch.∈l-ˡ , p ) )
+  step fail   = lift (opt-search xs P?)
+    where
+    lift : Opt ( Σ[ i ∈ ℕ ] ( i ∈l xs × P i ) )
+         → Opt ( Σ[ i ∈ ℕ ] ( i ∈l ( x ∷ xs ) × P i ) )
+    lift (ok ( i , ( i∈ , p ) )) = ok ( i , ( LenSearch.∈l-ʳ i∈ , p ) )
+    lift fail                    = fail
+
+-- helper: an equality used by the reductions: one step of a chain.
+-- Used by: hb-⊕ˡ, hb-⊕ᵐᵖ, shrink.
+step-eq : ( h p t : ℕ ) → h + p * suc t ≡ ( h + p * t ) + p
+step-eq h p t
+  = trans (cong (h +_) (trans (*-suc p t) (+-comm p (p * t))))
+          (sym (+-assoc h (p * t) p))
+
+-- helper: swapping the addend that a period is attached to.
+-- Used by: hb-⊕ˡ, hb-⊕ᵐᵖ, shrink.
++-swap-end : ( z b p : ℕ ) → ( z + p ) + b ≡ ( z + b ) + p
++-swap-end z b p
+  = trans (+-assoc z p b)
+          (trans (cong (z +_) (+-comm p b)) (sym (+-assoc z b p)))
+
+-- helper: splitting off a subtraction when the order is known.
+-- Used by: hb-∪ᵐᵖ, shrink.
+≥-split : ( t q : ℕ ) → q ≤ t → t ≡ ( t ∸ q ) + q
+≥-split t q q≤t = trans (sym (m+[n∸m]≡n q≤t)) (+-comm q (t ∸ q))
+
+-- helper: below a positive bound means below its predecessor.
+-- Used by: hb-∪ᵐᵖ, hb-⊕ᵐᵖ, shrink.
+<→∸1 : ( t q : ℕ ) → zero < q → t < q → t ≤ q ∸ suc zero
+<→∸1 t zero    ()   _
+<→∸1 t (suc q) _ q< = ≤-pred q<
+
+-- helper: the other direction of decidability of <.
+-- Used by: hb-∪ᵐᵖ, hb-⊕ᵐᵖ, shrink.
+¬<→≥ : ( t q : ℕ ) → ¬ ( t < q ) → q ≤ t
+¬<→≥ t    zero    ¬t< = z≤n
+¬<→≥ zero (suc q) ¬t< = ⊥-elim (¬t< (s≤s z≤n))
+¬<→≥ (suc t) (suc q) ¬t< = s≤s (¬<→≥ t q (λ q< → ¬t< (s≤s q<)))
+
+-- Purpose: a computed EXACT value: EVERY value of the description
+--   equals n (used to pin a `mon` body to its period).
+-- Used by: mon-side, hb-mon.
+ExactP : ( A : SL ) → ( n : ℕ ) → Set
+ExactP A n = ( m : ℕ ) → Sem A m → m ≡ n
+
+exact-∀ : ( A : SL ) → ( n : ℕ ) → Opt ( ExactP A n )
+exact-∀ ( pt p ) n with p ≟ n
+...   | yes eq = ok ( λ m eqm → trans (sym eqm) eq )
+...   | no ¬eq = fail
+exact-∀ ( A ∪ B ) n with exact-∀ A n | exact-∀ B n
+...   | ok eA | ok eB = ok ( λ { m (inj₁ x) → eA m x ; m (inj₂ y) → eB m y } )
+...   | _     | _     = fail
+exact-∀ ( A ⊕ B ) n with opt-search (upto n)
+  ( λ i → opt-× (exact-∀ A i) (exact-∀ B ( n ∸ i )) )
+...   | ok ( i , ( i∈l , ( eA , eB ) ) )
+    = ok ( λ { m ( p , ( q , ( pa , ( qb , eq ) ) ) ) →
+        trans (trans (sym eq) (cong₂ _+_ (eA p pa) (eB q qb)))
+                (m+[n∸m]≡n (∈l-upto≤ i∈l)) } )
+...   | fail = fail
+exact-∀ ( mon A ) zero with exact-∀ A zero
+...   | ok eA = ok ( λ { m ( xs , ( ap , tot ) ) → Tot-0 eA xs ap tot } )
+    where
+    Tot-0 : ExactP A zero → ( xs : List ℕ )
+      → ( ap : AllP ( Sem A ) xs ) → ∀ { m } → ( tot : Tot xs m )
+      → m ≡ zero
+    Tot-0 eA []       []           nil         = refl
+    Tot-0 eA (x ∷ xs) (px ∷ ap) (cons {n = m₂} tot)
+      = trans (trans (cong (x +_) (Tot-0 eA xs ap tot)) (+-identityʳ x))
+              (eA x px)
+...   | fail = fail
+exact-∀ ( mon A ) (suc n) = fail
+
+-- Purpose: head boundedness: a head (a value with NO strict
+--   predecessor s + p) is at most hb.
+-- Used by: Side, chain reasoning (hb-∪ᵐᵖ, hb-⊕ᵐᵖ, shrink).
+head-bdd : ( A : SL ) → ( p hb : ℕ ) → Set
+head-bdd A p hb = ( c : ℕ ) → ( ch : Sem A c )
+  → ( ¬pre : ( c′ : ℕ ) → ¬ ( Σ[ s ∈ ℕ ] ( Sem A s × c ≡ s + p ) ) )
+  → c ≤ hb
+
+-- instance: a bounded set bounds its own heads.
+-- Used by: Sem-side (via sdd-bdd in the ⊕ cases).
+hb-bdd : ( A : SL ) → ( p u : ℕ )
+  → ( ( n : ℕ ) → Sem A n → n ≤ u ) → head-bdd A p u
+hb-bdd A p u b c ch ¬pre = b c ch
+
+-- helper: no number lies below zero.  Used by: chain-of.
+x<0→⊥ : { x : ℕ } → x < zero → ⊥
+x<0→⊥ ()
+
+-- The chain decomposition: a head, its non-predecessor proof, and
+-- the number of period steps.
+ChainOf : ( A : SL ) → ( p : ℕ ) → ( c : ℕ ) → Set
+ChainOf A p c = Σ[ h ∈ ℕ ] ( Sem A h
+  × ( ( h′ : ℕ ) → ¬ ( Σ[ s ∈ ℕ ] ( Sem A s × h ≡ s + p ) ) )
+  × Σ[ t ∈ ℕ ] ( c ≡ h + p * t ) )
+
+-- Purpose: the chain of a value: computed by a descending
+--   predecessor search over upto c; the fuel bounds the descent
+--   (a predecessor is strictly smaller, so fuel = c always suffices).
+-- Used by: hb-⊕ˡ, hb-⊕ᵐᵖ, hb-∪ᵐᵖ, shrink.
+chain-of : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( fuel : ℕ )
+  → ( c : ℕ ) → c ≤ fuel → ( ch : Sem A c ) → ChainOf A p c
+chain-of A p p+ zero c c≤0 ch with sr→dec (srch-list (upto c)
+  ( λ c′ → dec-× (Sem-dec A c′) (c ≟ c′ + p) ))
+...   | yes ( c′ , ( _ , ( ch′ , eq ) ) )
+    = ⊥-elim (x<0→⊥
+        (<-≤-trans (subst (c′ <_) (sym eq) (m<m+n c′ p+)) c≤0))
+...   | no ¬q = ( c , ( ch , ¬head ¬q , ( zero , eq0 ) ) )
+  where
+  eq0 : c ≡ c + p * zero
+  eq0 = trans (sym (+-identityʳ c)) (cong (c +_) (sym (*-zeroʳ p)))
+  ¬head : ¬ ( Σ[ i ∈ ℕ ] ( i ∈l upto c
+                       × ( Sem A i × ( c ≡ i + p ) ) ) )
+        → ( h′ : ℕ ) → ¬ ( Σ[ s ∈ ℕ ] ( Sem A s × c ≡ s + p ) )
+  ¬head ¬q h′ ( s , ( chs , eq ) )
+    = ¬q ( s , ( ∈-upto (≤-trans (m≤m+n s p)
+                    (subst (s + p ≤_) (sym eq) ≤-refl))
+                 , ( chs , eq ) ) )
+chain-of A p p+ (suc fuel) c c≤fuel ch with sr→dec (srch-list (upto c)
+  ( λ c′ → dec-× (Sem-dec A c′) (c ≟ c′ + p) ))
+...   | yes ( c′ , ( _ , ( ch′ , eq ) ) )
+    with chain-of A p p+ fuel c′
+        (≤-pred (<-≤-trans (subst (c′ <_) (sym eq) (m<m+n c′ p+)) c≤fuel)) ch′
+...   | h , ( hh , ¬preh , ( t , eqt ) )
+    = ( h , ( hh , ¬preh , ( suc t , eq″ ) ) )
+    where
+    eq″ : c ≡ h + p * suc t
+    eq″ = trans (trans eq (cong (_+ p) eqt))
+          (trans (trans (+-assoc h (p * t) p)
+                        (cong (h +_) (+-comm (p * t) p)))
+                 (cong (h +_) (sym (*-suc p t))))
+chain-of A p p+ (suc fuel) c c≤fuel ch
+  | no ¬q = ( c , ( ch , ¬head ¬q , ( zero , eq0 ) ) )
+  where
+  eq0 : c ≡ c + p * zero
+  eq0 = trans (sym (+-identityʳ c)) (cong (c +_) (sym (*-zeroʳ p)))
+  ¬head : ¬ ( Σ[ i ∈ ℕ ] ( i ∈l upto c
+                       × ( Sem A i × ( c ≡ i + p ) ) ) )
+        → ( h′ : ℕ ) → ¬ ( Σ[ s ∈ ℕ ] ( Sem A s × c ≡ s + p ) )
+  ¬head ¬q h′ ( s , ( chs , eq ) )
+    = ¬q ( s , ( ∈-upto (≤-trans (m≤m+n s p)
+                    (subst (s + p ≤_) (sym eq) ≤-refl))
+                 , ( chs , eq ) ) )
+
+-- instance: a BOUNDED left factor keeps the right factor's heads:
+--   a head of X⊕Y has a head of Y as its right component.
+-- Used by: Sem-side (bdd ⊕ pmp).
+hb-⊕ʳ : ( X Y : SL ) → ( p u hb : ℕ )
+  → ( ( n : ℕ ) → Sem X n → n ≤ u ) → head-bdd Y p hb
+  → head-bdd ( X ⊕ Y ) p ( u + hb )
+hb-⊕ʳ X Y p u hb bX hy c ch ¬pre with ch
+...   | ( a , ( b , ( pa , ( qb , eq ) ) ) )
+    = subst (λ n → n ≤ ( u + hb )) eq
+        (+-mono-≤ (bX a pa) (hy b qb ¬pre′))
+    where
+    ¬pre′ : ( b′ : ℕ ) → ¬ ( Σ[ s ∈ ℕ ] ( Sem Y s × b ≡ s + p ) )
+    ¬pre′ b′ ( s , ( qb′ , eqb ) )
+      = ¬pre ( a + s ) ( ( a + s ) , ( mem , eq″ ) )
+      where
+      mem : Sem ( X ⊕ Y ) ( a + s )
+      mem = ( a , ( s , ( pa , ( qb′ , refl ) ) ) )
+      eq″ : c ≡ ( a + s ) + p
+      eq″ = trans (sym eq)
+              (trans (cong (a +_) eqb) (sym (+-assoc a s p)))
+
+-- instance: a pumped left factor plus a BOUNDED right factor: a
+--   head's left component must be a head of X (dropping one period
+--   from a non-head component makes a predecessor of the sum).
+-- Used by: Sem-side (pmp ⊕ bdd).
+hb-⊕ˡ : ( X Y : SL ) → ( p hb u : ℕ )
+  → ( p+ : zero < p ) → ( Closed X p ) → head-bdd X p hb
+  → ( ( n : ℕ ) → Sem Y n → n ≤ u )
+  → head-bdd ( X ⊕ Y ) p ( hb + u )
+hb-⊕ˡ X Y p hb u p+ clX hx bY c ( a , ( b , ( pa , ( qb , eq ) ) ) ) ¬pre
+  with chain-of X p p+ a a ≤-refl pa
+...   | ( h , ( hh , ¬preh , ( zero , eqh ) ) )
+    = subst (λ n → n ≤ ( hb + u )) eq
+        (+-mono-≤
+          (subst (λ n → n ≤ hb) (sym eqh′) (hx h hh ¬preh′))
+          (bY b qb))
+    where
+    eqh′ : a ≡ h
+    eqh′ = trans eqh
+             (trans (cong (h +_) (*-zeroʳ p)) (+-identityʳ h))
+    ¬preh′ : ( s : ℕ ) → ¬ ( Σ[ t ∈ ℕ ] ( Sem X t × h ≡ t + p ) )
+    ¬preh′ s ( t , ( ps , eqs ) )
+      = ¬pre ( t + b )
+          ( ( t + b ) ,
+          ( ( t , ( b , ( ps , ( qb , refl ) ) ) )
+          , trans (trans (sym eq) (cong (_+ b) eqh′))
+              (trans (cong (_+ b) eqs) (+-swap-end t b p)) ) )
+...   | ( h , ( hh , ¬preh , ( suc t , eqh ) ) )
+    = ⊥-elim (¬pre ( ( h + p * t ) + b )
+        ( ( ( h + p * t ) + b ) ,
+        ( ( h + p * t , ( b , ( closed-*ˡ X p clX t h hh , ( qb , refl ) ) ) )
+        , trans (sym eq)
+            (trans (trans (cong (_+ b) eqh)
+                           (cong (λ z → z + b) (step-eq h p t)))
+                   (+-swap-end (h + p * t) b p)) ) ))
+
+-- helper: one period is at most the full step.  Used by: hb-∪ᵐᵖ, hb-⊕ᵐᵖ.
+≤-∸1 : ( n : ℕ ) → ( n ∸ suc zero ) ≤ n
+≤-∸1 zero    = z≤n
+≤-∸1 (suc n) = m≤n⇒m≤1+n ≤-refl
+
+-- helper: stepping a chain down by q periods.
+-- Used by: hb-∪ᵐᵖ, hb-⊕ᵐᵖ, shrink.
+drop-step : ( h p t q : ℕ ) → ( t≡ : t ≡ ( t ∸ q ) + q )
+  → h + p * t ≡ ( h + p * ( t ∸ q ) ) + p * q
+drop-step h p t q t≡
+  = trans (cong (h +_) (cong (p *_) t≡))
+      (trans (cong (h +_) (*-distribˡ-+ p (t ∸ q) q))
+             (sym (+-assoc h (p * (t ∸ q)) (p * q))))
+
+-- instance: both sides pumped: the PRODUCT period bounds the heads
+--   of the union (a chain index at or above the other period yields
+--   a predecessor by stepping down that many times).
+-- Used by: Sem-side (∪ of two sdd-pmp).
+hb-∪ᵐᵖ : ( A B : SL ) → ( pA pB hbA hbB : ℕ )
+  → ( pA+ : zero < pA ) → ( Closed A pA ) → head-bdd A pA hbA
+  → ( pB+ : zero < pB ) → ( Closed B pB ) → head-bdd B pB hbB
+  → head-bdd ( A ∪ B ) ( pA * pB )
+      ( hbA + pA * pB + ( hbB + pB * pA ) )
+hb-∪ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB c (inj₁ x) ¬pre
+  with chain-of A pA pA+ c c ≤-refl x
+...   | ( h , ( hh , ¬preh , ( t , eqh ) ) ) with t <? pB
+...   |   yes t<pB
+      = ≤-trans
+          (≤-trans
+            (subst (λ n → n ≤ (hbA + pA * (pB ∸ suc zero))) (sym eqh)
+              (+-mono-≤ (hA h hh ¬preh)
+                (*-monoʳ-≤ pA (<→∸1 t pB pB+ t<pB))))
+            (+-monoʳ-≤ hbA (*-monoʳ-≤ pA (≤-∸1 pB))))
+          (m≤m+n (hbA + pA * pB) (hbB + pB * pA))
+...   |   no ¬t< with ¬<→≥ t pB ¬t<
+...   |   pB≤t = ⊥-elim (¬pre ( h + pA * ( t ∸ pB ) )
+        ( ( h + pA * ( t ∸ pB ) ) ,
+        ( inj₁ (closed-*ˡ A pA clA (t ∸ pB) h hh)
+        , trans eqh
+            (drop-step h pA t pB (≥-split t pB pB≤t)) ) ))
+hb-∪ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB c (inj₂ y) ¬pre
+  with chain-of B pB pB+ c c ≤-refl y
+...   | ( h , ( hh , ¬preh , ( t , eqh ) ) ) with t <? pA
+...   |   yes t<pA
+      = ≤-trans
+          (≤-trans
+            (subst (λ n → n ≤ (hbB + pB * (pA ∸ suc zero))) (sym eqh)
+              (+-mono-≤ (hB h hh ¬preh)
+                (*-monoʳ-≤ pB (<→∸1 t pA pA+ t<pA))))
+            (+-monoʳ-≤ hbB (*-monoʳ-≤ pB (≤-∸1 pA))))
+          (m≤n+m (hbB + pB * pA) (hbA + pA * pB))
+...   |   no ¬t< with ¬<→≥ t pA ¬t<
+...   |   pA≤t = ⊥-elim (¬pre ( h + pB * ( t ∸ pA ) )
+        ( ( h + pB * ( t ∸ pA ) ) ,
+        ( inj₂ (closed-*ˡ B pB clB (t ∸ pA) h hh)
+        , trans (trans eqh (drop-step h pB t pA (≥-split t pA pA≤t)))
+                (cong ((h + pB * ( t ∸ pA )) +_) (*-comm pB pA)) ) ))
+
+-- instance: both factors pumped: the product period bounds the
+--   heads of the Minkowski sum (a non-head component on either
+--   side steps down).
+-- Used by: Sem-side (sdd-pmp ⊕ sdd-pmp).
+hb-⊕ᵐᵖ : ( X Y : SL ) → ( pA pB hbA hbB : ℕ )
+  → ( pA+ : zero < pA ) → ( Closed X pA ) → head-bdd X pA hbA
+  → ( pB+ : zero < pB ) → ( Closed Y pB ) → head-bdd Y pB hbB
+  → head-bdd ( X ⊕ Y ) ( pA * pB )
+      ( hbA + pA * pB + ( hbB + pB * pA ) )
+hb-⊕ᵐᵖ X Y pA pB hbA hbB pA+ clA hA pB+ clB hB c ( a , ( b , ( pa , ( qb , eq ) ) ) ) ¬pre
+  with chain-of X pA pA+ a a ≤-refl pa
+...   | ( ha , ( hma , ¬preha , ( ta , eqa ) ) ) with ta <? pB
+...   |   no ¬ta<
+      = ⊥-elim (let pB≤ta = ¬<→≥ ta pB ¬ta< in
+          ¬pre ( ( ha + pA * ( ta ∸ pB ) ) + b )
+            ( ( ( ha + pA * ( ta ∸ pB ) ) + b ) ,
+            ( ( ha + pA * (ta ∸ pB) , ( b
+                , ( closed-*ˡ X pA clA (ta ∸ pB) ha hma , ( qb , refl ) ) ) )
+            , trans (sym eq)
+                (trans (cong (_+ b) eqa)
+                  (trans (cong (_+ b) (drop-step ha pA ta pB (≥-split ta pB pB≤ta)))
+                         (+-swap-end (ha + pA * ( ta ∸ pB )) b ( pA * pB )))) ) ))
+...   |   yes ta<pB
+      with chain-of Y pB pB+ b b ≤-refl qb
+...   |     ( hb , ( hmb , ¬prehb , ( tb , eqb ) ) ) with tb <? pA
+...   |     yes tb<pA
+        = ≤-trans
+            (subst (λ n → n ≤ (hbA + pA * (pB ∸ suc zero)
+                          + (hbB + pB * (pA ∸ suc zero)))) eq
+              (+-mono-≤
+                (subst (λ n → n ≤ (hbA + pA * (pB ∸ suc zero))) (sym eqa)
+                  (+-mono-≤ (hA ha hma ¬preha)
+                    (*-monoʳ-≤ pA (<→∸1 ta pB pB+ ta<pB))))
+                (subst (λ n → n ≤ (hbB + pB * (pA ∸ suc zero))) (sym eqb)
+                  (+-mono-≤ (hB hb hmb ¬prehb)
+                    (*-monoʳ-≤ pB (<→∸1 tb pA pA+ tb<pA))))))
+            (+-mono-≤
+              (+-monoʳ-≤ hbA (*-monoʳ-≤ pA (≤-∸1 pB)))
+              (+-monoʳ-≤ hbB (*-monoʳ-≤ pB (≤-∸1 pA))))
+...   |     no ¬tb< with ¬<→≥ tb pA ¬tb<
+...   |     pA≤tb
+        = ⊥-elim (¬pre ( a + b″ )
+            ( ( a + b″ ) , ( mem″ , eq″ ) ))
+        where
+        b″ : ℕ
+        b″ = hb + pB * ( tb ∸ pA )
+        mem″ : Sem ( X ⊕ Y ) ( a + b″ )
+        mem″ = ( a , ( b″
+                 , ( pa , ( closed-*ˡ Y pB clB (tb ∸ pA) hb hmb , refl ) ) ) )
+        eq″ : c ≡ ( a + b″ ) + pA * pB
+        eq″ = trans (sym eq)
+                (trans (cong (a +_)
+                   (trans (trans eqb
+                             (drop-step hb pB tb pA (≥-split tb pA pA≤tb)))
+                           (cong (b″ +_) (*-comm pB pA))))
+                       (sym (+-assoc a b″ (pA * pB))))
+
+-- instance: a `mon` whose body is pinned to exactly p has the single
+--   head 0 (dropping one element of a nonempty multiset is a
+--   predecessor, the dropped element being p).
+-- Used by: mon-side.
+hb-mon : ( A : SL ) → ( p : ℕ ) → ExactP A p
+  → head-bdd ( mon A ) p zero
+hb-mon A p ex c ( [] , ( [] , nil ) ) ¬pre = ≤-refl
+hb-mon A p ex c ( x ∷ xs , ( px ∷ ap , cons {n = m₂} tot ) ) ¬pre
+  = ⊥-elim (¬pre m₂ ( m₂ , ( ( xs , ( ap , tot ) )
+      , trans (cong (λ z → z + m₂) (ex x px)) (+-comm p m₂) ) ))
+
+-- Purpose: the decidable shape of one side of a window: either a
+--   computed upper bound, or a period with a head bound.
+-- Used by: WindowS?.
+data Side : SL → Set where
+  sdd-bdd : ∀ {A} → ( u : ℕ ) → ( ( n : ℕ ) → Sem A n → n ≤ u ) → Side A
+  sdd-pmp : ∀ {A} → ( p : ℕ ) → ( zero < p × Closed A p ) → ( hb : ℕ )
+    → head-bdd A p hb → Side A
+  sdd-sum : ( A₁ A₂ : SL ) → Side A₁ → Side A₂ → Side ( A₁ ∪ A₂ )
+
+-- helper: a `mon` whose body is pinned to one positive value is
+--   pumped with head bound zero.  Used by: Sem-side.
+mon-side : ( A : SL ) → ( p : ℕ ) → Sem A p → zero < p
+  → Maybe ( Side ( mon A ) )
+mon-side A p hp p+ with exact-∀ A p
+...   | ok ex = just ( sdd-pmp p ( p+ , closed-mon A p hp ) zero
+                      ( hb-mon A p ex ) )
+...   | fail  = nothing
+
+-- Purpose: the side data of a description, whenever it is
+--   syntactically computable: points are bounded; ⊕ combines any
+--   shapes (bounds add, periods pass through, head bounds absorb the
+--   bounded factor); ∪ combines two bounds or two pumps (product
+--   period, combined head bound), and any other combination of two
+--   known sides as sdd-sum (a window over a union decomposes along
+--   the injection); a mon with a pinned body pumps with head bound
+--   0. A mon whose body is NOT pinned to one value stays nothing —
+--   its head bound would be an Apéry computation (open).
+-- Used by: Window-dec, the §8 checks.
+Sem-side : ( A : SL ) → Maybe ( Side A )
+Sem-side ( pt p )      = just ( sdd-bdd p ( λ m eq → subst (m ≤_) (sym eq) ≤-refl ) )
+Sem-side ( A ∪ B ) with Sem-side A | Sem-side B
+...   | just ( sdd-bdd uA bA ) | just ( sdd-bdd uB bB )
+    = just ( sdd-bdd ( uA + uB )
+        λ { m (inj₁ x) → ≤-trans (bA m x) (m≤m+n uA uB)
+          ; m (inj₂ y) → ≤-trans (bB m y) (m≤n+m uB uA) } )
+...   | just ( sdd-pmp pA ( pA+ , clA ) hbA hA ) | just ( sdd-pmp pB ( pB+ , clB ) hbB hB )
+    = just ( sdd-pmp ( pA * pB ) ( 0<*′ pA pB pA+ pB+ , ∪-closed )
+        ( hbA + pA * pB + ( hbB + pB * pA ) )
+        ( hb-∪ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB ) )
+    where
+    ∪-closed : Closed ( A ∪ B ) ( pA * pB )
+    ∪-closed = λ { m (inj₁ x) → inj₁ (closed-*ˡ A pA clA pB m x)
+                 ; m (inj₂ y) → inj₂ (subst (Sem B) (cong (m +_) (*-comm pB pA))
+                              (closed-*ˡ B pB clB pA m y)) }
+...   | just sa | just sb = just ( sdd-sum A B sa sb )
+...   | _       | _       = nothing
+Sem-side ( A ⊕ B ) with Sem-side A | Sem-side B
+...   | just ( sdd-bdd uA bA ) | just ( sdd-bdd uB bB )
+    = just ( sdd-bdd ( uA + uB )
+        λ { m ( p , ( q , ( pa , ( qb , eq ) ) ) ) →
+            subst (λ n → n ≤ (uA + uB)) eq
+              (+-mono-≤ (bA p pa) (bB q qb)) } )
+...   | just ( sdd-bdd uA bA ) | just ( sdd-pmp pB ( pB+ , clB ) hbB hB )
+    = just ( sdd-pmp pB ( pB+ , closed-⊕ʳ A B pB clB ) ( uA + hbB )
+        ( hb-⊕ʳ A B pB uA hbB bA hB ) )
+...   | just ( sdd-pmp pA ( pA+ , clA ) hbA hA ) | just ( sdd-bdd uB bB )
+    = just ( sdd-pmp pA ( pA+ , closed-⊕ˡ A B pA clA ) ( hbA + uB )
+        ( hb-⊕ˡ A B pA hbA uB pA+ clA hA bB ) )
+...   | just ( sdd-pmp pA ( pA+ , clA ) hbA hA ) | just ( sdd-pmp pB ( pB+ , clB ) hbB hB )
+    = just ( sdd-pmp ( pA * pB )
+        ( 0<*′ pA pB pA+ pB+
+        , closed-⊕ˡ A B ( pA * pB ) (closed-*ˡ A pA clA pB) )
+        ( hbA + pA * pB + ( hbB + pB * pA ) )
+        ( hb-⊕ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB ) )
+...   | _ | _ = nothing
+Sem-side ( mon A ) with posVal A
+...   | just ( p , ( hp , p+ ) ) = mon-side A p hp p+
+...   | nothing                  = nothing
+```
+
+```agda
+-- Purpose: the window at the description level: two described
+--   values with b ≤ a < b + k.
+-- Used by: WindowS?, win→, win←.
+WindowS : ( A B : SL ) → ( k : ℕ ) → Set
+WindowS A B k = Σ[ a ∈ ℕ ] Σ[ b ∈ ℕ ]
+  ( Sem A a × Sem B b × b ≤ a × a < b + k )
+
+-- helper: the inner scan: b ≤ a < b + k with b searched over upto a
+--   (the constraint b ≤ a makes any witness reachable there).
+-- Used by: WindowS?.
+win-in : ( B : SL ) → ( k a : ℕ )
+  → Dec ( Σ[ b ∈ ℕ ] ( Sem B b × b ≤ a × a < b + k ) )
+win-in B k a with sr→dec (srch-list (upto a)
+  ( λ b → dec-× (Sem-dec B b) (dec-× (b ≤? a) (a <? b + k)) ))
+...   | yes ( b , ( _ , ( mb , ( le , lt ) ) ) ) = yes ( b , ( mb , ( le , lt ) ) )
+...   | no ¬q = no λ { ( b , ( mb , ( le , lt ) ) ) →
+      ¬q ( b , ( ∈-upto le , ( mb , ( le , lt ) ) ) ) }
+
+-- helper: the pair scan with the A side searched over upto M; the
+--   bound function says why the A values of interest are ≤ M.
+-- Used by: WindowS? (the three mixed cases).
+win-bdd : ( A B : SL ) → ( M k : ℕ )
+  → ( ( a b : ℕ ) → Sem A a → Sem B b → b ≤ a → a < b + k → a ≤ M )
+  → Dec ( WindowS A B k )
+win-bdd A B M k bnd with sr→dec (srch-list (upto M)
+  ( λ a → dec-× (Sem-dec A a) (win-in B k a) ))
+...   | yes ( a , ( _ , ( ma , ( b , ( mb , ( le , lt ) ) ) ) ) )
+    = yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+...   | no ¬q = no λ { ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) →
+      ¬q ( a , ( ∈-upto (bnd a b ma mb le lt)
+               , ( ma , ( b , ( mb , ( le , lt ) ) ) ) ) ) }
+
+-- helper: positive means successor (the product of two positive
+--   periods is a successor: the fuel decreases).
+-- Used by: shrink.
+<-pos : ( n : ℕ ) → zero < n → Σ[ m ∈ ℕ ] ( n ≡ suc m )
+<-pos zero    ()
+<-pos (suc m) _  = m , refl
+
+-- Purpose: shrink a window witness between two pumped sides below
+--   the bound hbA + pA·pB + hbB + pB·pA + k: while BOTH chain
+--   indices are at least the other period, step both chains down
+--   (membership through closed-*ˡ, the difference preserved exactly:
+--   both values lose pA·pB). When one index is small, that value is
+--   bounded by its head bound plus one period, and the window
+--   inequality bounds the other value too.
+-- Used by: WindowS? (both sides sdd-pmp).
+shrink : ( A B : SL ) → ( pA : ℕ ) → ( pA+ : zero < pA ) → ( Closed A pA )
+  → ( hbA : ℕ ) → head-bdd A pA hbA
+  → ( pB : ℕ ) → ( pB+ : zero < pB ) → ( Closed B pB )
+  → ( hbB : ℕ ) → head-bdd B pB hbB
+  → ( k fuel : ℕ ) → ( w : WindowS A B k )
+  → proj₁ w ≤ fuel → proj₁ (proj₂ w) ≤ fuel
+  → Σ[ a ∈ ℕ ] Σ[ b ∈ ℕ ]
+      ( ( Sem A a × Sem B b × b ≤ a × a < b + k )
+      × ( a ≤ ( hbA + pA * pB + ( hbB + pB * pA + k ) )
+      × b ≤ ( hbA + pA * pB + ( hbB + pB * pA + k ) ) ) )
+shrink A B pA pA+ clA hbA hA pB pB+ clB hbB hB k zero w a≤0 b≤0
+  = ( proj₁ w , ( proj₁ (proj₂ w) , ( proj₂ (proj₂ w)
+      , ≤-trans a≤0 z≤n , ≤-trans b≤0 z≤n ) ) )
+shrink A B pA pA+ clA hbA hA pB pB+ clB hbB hB k (suc fuel)
+  ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) a≤f b≤f
+  with chain-of A pA pA+ a a ≤-refl ma | chain-of B pB pB+ b b ≤-refl mb
+...   | ( ha , ( hma , ¬preha , ( ta , eqa ) ) )
+      | ( hb , ( hmb , ¬prehb , ( tb , eqb ) ) )
+      with ta <? pB | tb <? pA
+...   |   yes ta<pB | _
+    = ( a , ( b , ( ( ma , ( mb , ( le , lt ) ) )
+        , ≤-trans a-bdd (m≤m+n (hbA + pA * pB) (hbB + pB * pA + k))
+        , ≤-trans le (≤-trans a-bdd
+            (m≤m+n (hbA + pA * pB) (hbB + pB * pA + k))) ) ) )
+    where
+    a-bdd : a ≤ hbA + pA * pB
+    a-bdd
+      = ≤-trans
+          (subst (λ z → z ≤ hbA + pA * (pB ∸ suc zero)) (sym eqa)
+            (+-mono-≤ (hA ha hma ¬preha)
+              (*-monoʳ-≤ pA (<→∸1 ta pB pB+ ta<pB))))
+          (+-monoʳ-≤ hbA (*-monoʳ-≤ pA (≤-∸1 pB)))
+...   |   no ¬ta< | yes tb<pA
+    = ( a , ( b , ( ( ma , ( mb , ( le , lt ) ) )
+        , ≤-trans
+            (≤-trans (<⇒≤ lt) (+-monoˡ-≤ k b-bdd))
+            (m≤n+m (hbB + pB * pA + k) (hbA + pA * pB))
+        , ≤-trans b-bdd
+            (≤-trans (m≤m+n (hbB + pB * pA) k)
+              (m≤n+m (hbB + pB * pA + k) (hbA + pA * pB))) ) ) )
+    where
+    b-bdd : b ≤ hbB + pB * pA
+    b-bdd
+      = ≤-trans
+          (subst (λ z → z ≤ hbB + pB * (pA ∸ suc zero)) (sym eqb)
+            (+-mono-≤ (hB hb hmb ¬prehb)
+              (*-monoʳ-≤ pB (<→∸1 tb pA pA+ tb<pA))))
+          (+-monoʳ-≤ hbB (*-monoʳ-≤ pB (≤-∸1 pA)))
+...   |   no ¬ta< | no ¬tb< with ¬<→≥ ta pB ¬ta< | ¬<→≥ tb pA ¬tb<
+...   |   pB≤ta | pA≤tb
+    = shrink A B pA pA+ clA hbA hA pB pB+ clB hbB hB k fuel
+        ( a′ , ( b′ , ( ma′ , ( mb′ , ( le′ , lt′ ) ) ) ) )
+        a′≤fuel b′≤fuel
+    where
+    a′ : ℕ
+    a′ = ha + pA * ( ta ∸ pB )
+    b′ : ℕ
+    b′ = hb + pB * ( tb ∸ pA )
+    ma′ : Sem A a′
+    ma′ = closed-*ˡ A pA clA (ta ∸ pB) ha hma
+    mb′ : Sem B b′
+    mb′ = closed-*ˡ B pB clB (tb ∸ pA) hb hmb
+    eqA′ : a ≡ a′ + pA * pB
+    eqA′ = trans eqa (drop-step ha pA ta pB (≥-split ta pB pB≤ta))
+    eqB′ : b ≡ b′ + pA * pB
+    eqB′ = trans (trans eqb (drop-step hb pB tb pA (≥-split tb pA pA≤tb)))
+           (cong (b′ +_) (*-comm pB pA))
+    le′ : b′ ≤ a′
+    le′ = +-cancelˡ-≤ (pA * pB) b′ a′
+            (≤-trans
+              (≤-trans
+                  (subst (λ u → pA * pB + b′ ≤ u)
+                    (+-comm (pA * pB) b′) ≤-refl)
+                  (subst (λ u → u ≤ a′ + pA * pB) eqB′
+                    (subst (λ v → b ≤ v) eqA′ le)))
+              (subst (λ u → a′ + pA * pB ≤ u)
+                 (+-comm a′ (pA * pB)) ≤-refl))
+    lt′ : a′ < b′ + k
+    lt′ = +-cancelˡ-< (pA * pB) a′ (b′ + k)
+            (subst (λ u → u < pA * pB + (b′ + k))
+               (+-comm a′ (pA * pB))
+               (subst (λ u → a′ + pA * pB < u)
+                  (trans (cong (λ v → v + k) (+-comm b′ (pA * pB)))
+                         (+-assoc (pA * pB) b′ k))
+                  (subst (λ v → a′ + pA * pB < v)
+                     (cong (λ w → w + k) eqB′)
+                     (subst (λ v → v < b + k) eqA′ lt))))
+    a′≤fuel : a′ ≤ fuel
+    a′≤fuel
+      = ≤-trans (m≤m+n a′ pq′)
+          (≤-pred (subst (λ z → z ≤ suc fuel)
+              (trans eqA′ (trans (cong (a′ +_) eqpq) (+-suc a′ pq′))) a≤f))
+      where
+      pq′  = proj₁ (<-pos (pA * pB) (0<*′ pA pB pA+ pB+))
+      eqpq = proj₂ (<-pos (pA * pB) (0<*′ pA pB pA+ pB+))
+    b′≤fuel : b′ ≤ fuel
+    b′≤fuel
+      = ≤-trans (m≤m+n b′ pq′₂)
+          (≤-pred (subst (λ z → z ≤ suc fuel)
+              (trans eqB′ (trans (cong (b′ +_) eqpq₂) (+-suc b′ pq′₂))) b≤f))
+      where
+      pq′₂  = proj₁ (<-pos (pA * pB) (0<*′ pA pB pA+ pB+))
+      eqpq₂ = proj₂ (<-pos (pA * pB) (0<*′ pA pB pA+ pB+))
+
+-- Purpose: the window decision for two descriptions given their
+--   sides. All four shape combinations have a complete scan:
+--   bounded sides bound themselves (and the window bounds the other
+--   side); two pumped sides go through shrink.
+-- Used by: Window-dec, the §8 checks.
+WindowS? : ( A B : SL ) → ( sa : Side A ) → ( sb : Side B ) → ( k : ℕ )
+  → Dec ( WindowS A B k )
+WindowS? A B (sdd-bdd uA bA) (sdd-bdd uB bB) k
+  = win-bdd A B uA k λ a b ma mb le lt → bA a ma
+WindowS? A B (sdd-bdd uA bA) (sdd-pmp pB ( pB+ , clB ) hbB hB) k
+  = win-bdd A B uA k λ a b ma mb le lt → bA a ma
+WindowS? A B (sdd-pmp pA ( pA+ , clA ) hbA hA) (sdd-bdd uB bB) k
+  = win-bdd A B (uB + k) k λ a b ma mb le lt →
+      ≤-trans (<⇒≤ lt) (+-monoˡ-≤ k (bB b mb))
+WindowS? A B (sdd-pmp pA ( pA+ , clA ) hbA hA) (sdd-pmp pB ( pB+ , clB ) hbB hB) k
+  with sr→dec (srch-list (upto (hbA + pA * pB + ( hbB + pB * pA + k )))
+    ( λ a → dec-× (Sem-dec A a) (win-in B k a) ))
+...   | yes ( a , ( _ , ( ma , ( b , ( mb , ( le , lt ) ) ) ) ) )
+    = yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+...   | no ¬q = no ¬w
+    where
+    ¬w : ( w : WindowS A B k ) → ⊥
+    ¬w ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+      with shrink A B pA pA+ clA hbA hA pB pB+ clB hbB hB k ( a + b )
+        ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+        (m≤m+n a b) (m≤n+m b a)
+    ...   | ( a′ , ( b′ , ( ( ma′ , ( mb′ , ( le′ , lt′ ) ) ) , a′≤M , _ ) ) )
+        = ¬q ( a′ , ( ∈-upto a′≤M
+                 , ( ma′ , ( b′ , ( mb′ , ( le′ , lt′ ) ) ) ) ) )
+WindowS? ( A₁ ∪ A₂ ) B (sdd-sum .A₁ .A₂ sa₁ sa₂) sb k
+  with WindowS? A₁ B sa₁ sb k | WindowS? A₂ B sa₂ sb k
+...   | yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) | _
+    = yes ( a , ( b , ( inj₁ ma , ( mb , ( le , lt ) ) ) ) )
+...   | no ¬₁ | yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+    = yes ( a , ( b , ( inj₂ ma , ( mb , ( le , lt ) ) ) ) )
+...   | no ¬₁ | no ¬₂ = no ¬sum
+    where
+    ¬sum : ( w : WindowS ( A₁ ∪ A₂ ) B k ) → ⊥
+    ¬sum ( a , ( b , ( (inj₁ ma) , ( mb , ( le , lt ) ) ) ) )
+      = ¬₁ ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+    ¬sum ( a , ( b , ( (inj₂ ma) , ( mb , ( le , lt ) ) ) ) )
+      = ¬₂ ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+WindowS? A ( B₁ ∪ B₂ ) sa (sdd-sum .B₁ .B₂ sb₁ sb₂) k
+  with WindowS? A B₁ sa sb₁ k | WindowS? A B₂ sa sb₂ k
+...   | yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) | _
+    = yes ( a , ( b , ( ma , ( (inj₁ mb) , ( le , lt ) ) ) ) )
+...   | no ¬₁ | yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+    = yes ( a , ( b , ( ma , ( (inj₂ mb) , ( le , lt ) ) ) ) )
+...   | no ¬₁ | no ¬₂ = no ¬sum
+    where
+    ¬sum : ( w : WindowS A ( B₁ ∪ B₂ ) k ) → ⊥
+    ¬sum ( a , ( b , ( ma , ( (inj₁ mb) , ( le , lt ) ) ) ) )
+      = ¬₁ ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+    ¬sum ( a , ( b , ( ma , ( (inj₂ mb) , ( le , lt ) ) ) ) )
+      = ¬₂ ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+
+-- Purpose: the bridge. At r n is exactly the pair (realize r n s);
+--   len∈ consumes such a pair back.
+-- Used by: Window-dec.
+win→ : { r₁ r₂ : RE } { k : ℕ }
+  → WindowS (lenSL r₁) (lenSL r₂) k → Window r₁ r₂ k
+win→ {r₁} {r₂} {k} ( a , ( b , ( sa , ( sb , ( le , lt ) ) ) ) )
+  = ( a , ( b , ( realize r₁ a sa , ( realize r₂ b sb , ( le , lt ) ) ) ) )
+
+win← : { r₁ r₂ : RE } { k : ℕ }
+  → Window r₁ r₂ k → WindowS (lenSL r₁) (lenSL r₂) k
+win← {r₁} {r₂} {k} ( a , ( b , ( ( u₁ , eq₁ ) , ( ( u₂ , eq₂ ) , ( le , lt ) ) ) ) )
+  = ( a , ( b , ( subst (Sem (lenSL r₁)) eq₁ (len∈ u₁)
+                , ( subst (Sem (lenSL r₂)) eq₂ (len∈ u₂) , ( le , lt ) ) ) ) )
+
+-- helper: decide once both sides are known (named separately because
+--   the with-abstraction of the side search would hide r₁ r₂ k).
+wd2 : ( r₁ r₂ : RE ) → ( k : ℕ )
+  → Side ( lenSL r₁ ) → Side ( lenSL r₂ )
+  → Maybe ( Dec ( Window r₁ r₂ k ) )
+wd2 r₁ r₂ k sa sb with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
+...   | yes w = just ( yes (win→ w) )
+...   | no ¬w = just ( no ( λ w → ¬w (win← w) ) )
+
+-- Purpose: the window decision at the regex level, for every pair
+--   whose length descriptions have computable sides. A `nothing`
+--   result is not a negative answer: it records exactly the honest
+--   gap (a mon over a body that is not pinned to one value, or a
+--   union of a bounded and a pumped part).
+-- Used by: the §8 checks; the SumCompose wiring (next).
+Window-dec : ( r₁ r₂ : RE ) → ( k : ℕ )
+  → Maybe ( Dec ( Window r₁ r₂ k ) )
+Window-dec r₁ r₂ k with Sem-side (lenSL r₁) | Sem-side (lenSL r₂)
+...   | just sa | just sb = wd2 r₁ r₂ k sa sb
+...   | _ | _ = nothing
+
+-- The decisions as computation. (b●b) ● (b●b)★ — the item-1(a)
+--   shape — against itself: the pair (2, 2) has gap 0.
+win-self : Maybe.map is-yes
+    (Window-dec ( b2b ● star-b2b ` 207 ) ( b2b ● star-b2b ` 207 ) 1)
+  ≡ just true
+win-self = refl
+
+-- the same pair at gap bound 0: two copies of the same set still
+--   contain NO pair with b ≤ a < b (strict) — no.
+win-self-0 : Maybe.map is-no
+    (Window-dec ( b2b ● star-b2b ` 207 ) ( b2b ● star-b2b ` 207 ) zero)
+  ≡ just true
+win-self-0 = refl
+
+-- a pumped side against a bounded one: (b●b)★ vs (b●b) ● (b●b)★:
+--   evens meet {2,4,…} at 2 (gap 0 at k=1: yes; at k=0: no).
+win-mixed : Maybe.map is-yes
+    (Window-dec star-b2b ( b2b ● star-b2b ` 207 ) 1)
+  ≡ just true
+win-mixed = refl
+win-mixed-0 : Maybe.map is-no
+    (Window-dec star-b2b ( b2b ● star-b2b ` 207 ) zero)
+  ≡ just true
+win-mixed-0 = refl
+
+-- bounded sides keep using the complete scan (as in WindowDecide):
+--   (b●b) vs (b●b): the gap 0 exists only for k > 0.
+win-bddb : Maybe.map is-yes (Window-dec b2b b2b 1) ≡ just true
+win-bddb = refl
+win-bddb-0 : Maybe.map is-no (Window-dec b2b b2b zero) ≡ just true
+win-bddb-0 = refl
+
+-- a bounded left with a pumped right: (b●b) vs (b●b) ● (b●b)★:
+--   b = 2 meets a = 2.
+win-bl : Maybe.map is-yes (Window-dec b2b ( b2b ● star-b2b ` 207 ) 1)
+  ≡ just true
+win-bl = refl
+
+-- a union of a bounded and a pumped piece now computes (sdd-sum):
+--   (b●b)★ + (b●b) against (b●b): b = 2 meets a = 2 at k=1, and
+--   there is no window at k=0 (b ≤ a < b is impossible).
+win-sum : Maybe.map is-yes
+    (Window-dec ( star-b2b + b2b ` 210 ) b2b 1)
+  ≡ just true
+win-sum = refl
+win-sum-0 : Maybe.map is-no
+    (Window-dec ( star-b2b + b2b ` 210 ) b2b zero)
+  ≡ just true
+win-sum-0 = refl
+
+-- the genuine remaining gap, as computation: a star whose body is NOT
+--   pinned to one value ((b●b) + b has body lengths {1, 2}) gets no
+--   side: the `mon` head bound would be an Apéry computation.
+sd-open : Sem-side ( lenSL ( mb2 * nε-mb2 ` 211 ) ) ≡ nothing
+sd-open = refl
+```
+
+## 9. Status
 
 Closed here:
 
@@ -691,24 +1438,41 @@ Closed here:
   `Sem-pump` (a shift period with its closure proof — none exactly
   for the bounded descriptions, which `WindowDecide` already scans
   completely). The minima and periods of the standing examples are
-  machine-checked numbers.
+  machine-checked numbers;
+* the window decisions (§8), closing MinGap §7 item 1(a) for every
+  description whose sides compute: `chain-of` (a value = HEAD +
+  period steps, computed by a descending predecessor search under
+  fuel); `head-bdd` (syntactic head bounds: a bounded factor keeps
+  the other factor's heads through `●`, a chain index at or above
+  the other period steps down, the PRODUCT period bounds the heads
+  of a `∪` or `⊕` of two pumped sides, a pinned `mon` body leaves
+  only head 0); `Sem-side` (side data per description: bound, or
+  period + head bound, or union decomposition); `WindowS?` (the
+  COMPLETE scan: one scan bound `hbA + pA·pB + hbB + pB·pA + k`
+  for two pumped sides, justified by the pair-shift lemma `shrink`
+  — reduce both chains while both indices stay large, and a small
+  index bounds its value, which bounds the other through the
+  window); and `Window-dec` with the regex bridge `win→`/`win←`
+  through `realize`/`len∈`. All four shape combinations and the
+  mixed union are computations: self, mixed and bounded pairs of
+  the item-1(a) shape `(b●b) ● (b●b)★`, and `(b●b)★ + (b●b)`
+  against `(b●b)` (yes at k=1, no at k=0).
 
-Open (the rest of the arithmetic engine):
+Open (what is honestly NOT decided):
 
-* `min { p ∸ q : Sem A p × Sem B q }` and hence `Dec (Window r₁ r₂ k)`:
-  the minimum DISTANCE between two descriptions. Membership (§6) and
-  single anchors (§7) are computable; what remains is the
-  BOUNDED-WITNESS lemma: a scan bound — computable from the
-  description — below which the minimum of `p ∸ q` is attained when
-  it is attained at all. One honest subtlety, recorded here so the
-  next attempt does not miss it: a description with an `∪` can be a
-  union of SEVERAL progressions whose heads sit far above the minimum
-  (e.g. `(3 + 6ℕ) ∪ (52 + 10ℕ)` vs `7 + 15ℕ`: the minimum distance 0
-  is attained only at 52), so anchors from `minVal`/`Sem-pump` alone
-  do not bound the scan — the bound must come from a normal form of
-  the description as a FINITE union of progressions (heads and
-  periods), i.e. an Apéry-style computation over `mon`. This is
-  MinGap §7 item 1(a).
+* `Sem-side` returns `nothing` exactly for a `mon` whose body is NOT
+  pinned to one value (`sd-open`: `((b●b) + b)★`, body lengths
+  {1, 2}). Its length set is still semilinear, and its heads over
+  any period are still bounded (Apéry set of the monoid), but the
+  bound is not syntactic: it must be COMPUTED from the body's
+  sides — an Apéry computation over `mon` (finite union of
+  progressions), which feeds `sdd-pmp` and closes the last
+  `nothing` for one-dimensional length sets.
+* scan COST: the two-pumped scan runs `upto M` with an inner scan
+  (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window
+  costs about `M²` membership tests. The syntactic bounds are sound
+  but crude (the product period stands in for the Bezout gcd);
+  sharpening them is optimization, not decidability.
 * the gap and difference spectra for item 1(b): the same construction on
   the PAIR sets `{ ( |u| , |v| ) : u >ᵍ v }` instead of the length sets,
   so `SL` needs a two-dimensional version (`NRP` at `+`, `●` and `★`

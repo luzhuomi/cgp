@@ -51,7 +51,8 @@ import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
         ; bounds; minTree; bigTree; anyTree; len-ListU; wlen
-        ; inv-★-der; no-ᵍ-nilL; mb2; b2b; star-★-mb2; nε-mb2 )
+        ; inv-★-der; no-ᵍ-nilL; mb2; b2b; star-★-mb2; nε-mb2
+        ; flat-PairU-len )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide
@@ -60,7 +61,7 @@ open StarFreeDecide
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
   using ( TopShort●; TopShort-●→; dec-Iso★; sp-●-right; nrp?
-        ; lp-●-right; dnp?; rp?; RP)
+        ; lp-●-right; dnp?; rp?; RP; inv-●-der)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -81,6 +82,7 @@ import Data.Nat.Properties as NatProperties
 open NatProperties
   using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-irrefl
         ; +-mono-≤; +-monoˡ-<; +-monoʳ-<; +-cancelˡ-<
+        ; +-cancelˡ-≤; [m+n]∸[m+o]≡n∸o
         ; +-assoc; +-comm; +-identityʳ; m≤m+n; m≤n+m; n≤1+n; n<1+n
         ; m≤n+m∸n; m∸n+n≡m; m+[n∸m]≡n; n∸n≡0; m+n∸m≡n
         ; ∸-monoˡ-≤; ∸-monoʳ-≤; +-monoʳ-≤
@@ -1126,6 +1128,299 @@ mgap-m2★ = refl
 
 fullsp-m2★ : is-just (sp-●-full {m2★} {mb2} { 159 }) ≡ true
 fullsp-m2★ = refl
+
+-- ===== MGP/DGP at ● over a left factor with NO related pair. The
+-- seq₁ branch of an ordered pair at (l ● s) needs a related pair at
+-- l, so with ¬ RP l the NRP pairs ARE exactly the seq₂-lifts of the
+-- NRP pairs of s: the MGP follows from MGP s (padded by anyTree), and
+-- likewise the DGP under a uniqueness hypothesis on the left trees.
+-- rp? is complete at ●, so the hypothesis is a decision — the flagged
+-- case m2 = b2b ● b2b★ (b2b has no derivation) is exactly this shape.
+-- The right-factor residual then runs COMPLETELY on this data. =====
+
+-- helper: right-injectivity of PairU (rigid left argument).
+-- Used by: dnp-●ʳ-pad.
+PairU-injʳ : ∀ { l s : RE } { loc : ℕ } { e : U l } { u v : U s }
+  → PairU {l} {s} {loc} e u ≡ PairU e v → u ≡ v
+PairU-injʳ refl = refl
+
+-- helper: seq₂-lift of an NRP pair through ● at a FIXED left tree.
+-- Used by: mgp-●ʳ.
+nrp-●ʳ-pad : ∀ { l s : RE } { loc : ℕ } { e : U l } → ( p : NRP s )
+  → NRP ( l ● s ` loc )
+nrp-●ʳ-pad {l} {s} {loc} {e} ( u , ( v , ( d , le ) ) )
+  = PairU {l} {s} {loc} e u , ( PairU {l} {s} {loc} e v
+    , ( GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc} {e} {e} {u} {v} refl d)
+      , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {e} {v}))
+                   (sym (flat-PairU-len {l} {s} {loc} {e} {u}))
+                   (+-mono-≤ ≤-refl le) ) )
+
+-- helper: the gap of the padded pair IS the gap of the pair (the
+--   equal left trees cancel).
+-- Used by: mgp-●ʳ.
+gap-●-pad : ∀ { l s : RE } { loc : ℕ } { e : U l } ( p : NRP s )
+  → gapP ( l ● s ` loc )
+      ( proj₁ (nrp-●ʳ-pad {l} {s} {loc} {e} p)
+      , proj₁ (proj₂ (nrp-●ʳ-pad {l} {s} {loc} {e} p) ) )
+    ≡ gapP s ( proj₁ p , proj₁ (proj₂ p) )
+gap-●-pad {l} {s} {loc} {e} ( u , ( v , _ ) )
+  = trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {e} {u})
+                           (flat-PairU-len {l} {s} {loc} {e} {v}))
+          ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {l} e)))
+             (length (proj₁ (flat {s} u))) (length (proj₁ (flat {s} v))))
+
+-- helper: inversion of an ordered pair at ● under ¬ RP l: the seq₁
+--   case would BE a related pair of l; the seq₂ case re-reads the
+--   pair at s, with its gap below the gap of the original.
+-- Used by: mgp-●ʳ.
+inv-NRP-● : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ RP l ) → ( q : NRP ( l ● s ` loc ) )
+  → Σ[ q₂ ∈ NRP s ]
+      ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+      Nat.≤ gapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) ) )
+inv-NRP-● {l} {s} {loc} ¬rl ( u , ( v , ( d , le ) ) )
+  with u | v
+... | PairU u₁ u₂ | PairU v₁ v₂
+    with inv-●-der {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d
+...   | inj₁ d₁ = ⊥-elim (¬rl ( u₁ , ( v₁ , d₁ ) ))
+...   | inj₂ ( e₁₂ , d₂ ) = ( u₂ , ( v₂ , ( d₂ , le₂ ) ) ) , gap≤
+  where
+  le₀ : ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} v₂)) )
+        Nat.≤
+        ( length (proj₁ (flat {l} u₁)) Nat.+ length (proj₁ (flat {s} u₂)) )
+  le₀ = subst₂ _≤_ (flat-PairU-len {l} {s} {loc} {v₁} {v₂})
+                   (flat-PairU-len {l} {s} {loc} {u₁} {u₂}) le
+  le₁ : ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} v₂)) )
+        Nat.≤
+        ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} u₂)) )
+  le₁ = subst ( λ z →
+            ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} v₂)) )
+              Nat.≤ z Nat.+ length (proj₁ (flat {s} u₂)) )
+            (cong ( λ x → length (proj₁ (flat {l} x)) ) e₁₂) le₀
+  le₂ : length (proj₁ (flat {s} v₂)) Nat.≤ length (proj₁ (flat {s} u₂))
+  le₂ = +-cancelˡ-≤ (length (proj₁ (flat {l} v₁)))
+          (length (proj₁ (flat {s} v₂))) (length (proj₁ (flat {s} u₂))) le₁
+  gap≤ : gapP s ( u₂ , v₂ )
+    Nat.≤ gapP ( l ● s ` loc ) ( PairU {l} {s} {loc} u₁ u₂
+                               , PairU {l} {s} {loc} v₁ v₂ )
+  gap≤ = subst ( λ z → gapP s ( u₂ , v₂ ) Nat.≤ z )
+      (sym (trans (cong₂ _∸_
+              (flat-PairU-len {l} {s} {loc} {u₁} {u₂})
+              (flat-PairU-len {l} {s} {loc} {v₁} {v₂}))
+            (trans (cong ( λ w → ( length (proj₁ (flat {l} u₁))
+                                  Nat.+ length (proj₁ (flat {s} u₂)) )
+                              Nat.∸
+                            ( w Nat.+ length (proj₁ (flat {s} v₂)) ) )
+                   (cong ( λ x → length (proj₁ (flat {l} x)) ) (sym e₁₂)))
+              ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {l} u₁)))
+                 (length (proj₁ (flat {s} u₂)))
+                 (length (proj₁ (flat {s} v₂)))))))
+      ≤-refl
+
+-- Purpose: the MGP of a concatenation whose LEFT factor has no
+--   related pair (rp? is complete at ●): exactly the seq₂-lift of
+--   the MGP of the right factor, padded by anyTree.
+-- Used by: mgpAny?, the checks below (m2 = b2b ● b2b★).
+mgp-●ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ RP l ) → ( p : MGP s ) → MGP ( l ● s ` loc )
+mgp-●ʳ {l} {s} {loc} ¬rl ( p , best )
+  = nrp-●ʳ-pad {l} {s} {loc} {anyTree l} p , min-q
+  where
+  min-q : ( q : NRP ( l ● s ` loc ) )
+    → gapP ( l ● s ` loc )
+        ( proj₁ (nrp-●ʳ-pad {l} {s} {loc} {anyTree l} p)
+        , proj₁ (proj₂ (nrp-●ʳ-pad {l} {s} {loc} {anyTree l} p) ) )
+      Nat.≤ gapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  min-q q = subst ( λ z → z Nat.≤
+                gapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) ) )
+    (sym (gap-●-pad {l} {s} {loc} {anyTree l} p))
+    (≤-trans (best (proj₁ (inv-NRP-● ¬rl q)))
+       (proj₂ (inv-NRP-● ¬rl q)))
+
+-- helper: DNP pairs lift through ● at a FIXED left tree, under
+--   ¬ RP l (no length fields; a derivation of the padded pair is a
+--   derivation at l or at s).
+-- Used by: dgp-●ʳ.
+dnp-●ʳ-pad : ∀ { l s : RE } { loc : ℕ } { e : U l }
+  → ( ¬rl : ¬ RP l ) → ( p : DNP s ) → DNP ( l ● s ` loc )
+dnp-●ʳ-pad {l} {s} {loc} {e} ¬rl ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
+  = PairU {l} {s} {loc} e u , ( PairU {l} {s} {loc} e v
+    , ( ( λ eq → ¬e₁ (PairU-injʳ eq) ) , ¬der ) )
+  where
+  ¬der : ¬ ( ( l ● s ` loc ) ⊢ PairU e u >ᵍ PairU e v )
+  ¬der d with inv-●-der {l} {s} {loc} {e} {e} {u} {v} d
+  ... | inj₁ d₁ = ⊥-elim (¬rl ( e , ( e , d₁ ) ))
+  ... | inj₂ ( e₁₂ , d₂ ) = ¬d₁ d₂
+
+-- helper: the long-gap of the padded pair IS the long-gap of the pair.
+-- Used by: dgp-●ʳ.
+dgap-●-pad : ∀ { l s : RE } { loc : ℕ } { e : U l }
+  → ( ¬rl : ¬ RP l ) → ( p : DNP s )
+  → dgapP ( l ● s ` loc )
+      ( proj₁ (dnp-●ʳ-pad {l} {s} {loc} {e} ¬rl p)
+      , proj₁ (proj₂ (dnp-●ʳ-pad {l} {s} {loc} {e} ¬rl p) ) )
+    ≡ dgapP s ( proj₁ p , proj₁ (proj₂ p) )
+dgap-●-pad {l} {s} {loc} {e} ¬rl ( u , ( v , _ ) )
+  = trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {e} {v})
+                           (flat-PairU-len {l} {s} {loc} {e} {u}))
+          ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {l} e)))
+             (length (proj₁ (flat {s} v))) (length (proj₁ (flat {s} u))))
+
+-- helper: inversion of a long-gap pair at ● under ¬ RP l AND a
+--   uniqueness hypothesis on the left trees (every left pair is
+--   equal, so the components of the pair descend to the right factor
+--   and the long-gap is preserved EXACTLY).
+-- Used by: dgp-●ʳ.
+inv-DNP-● : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ RP l ) → ( uniq : ( u v : U l ) → u ≡ v )
+  → ( q : DNP ( l ● s ` loc ) )
+  → Σ[ q₂ ∈ DNP s ]
+      ( dgapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+      ≡ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) ) )
+inv-DNP-● {l} {s} {loc} ¬rl uniq ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
+  with u | v
+... | PairU u₁ u₂ | PairU v₁ v₂
+    = ( u₂ , ( v₂ , ( ¬e₂ , ¬d₂ ) ) ) , sym eg
+  where
+  e₁₂ : u₁ ≡ v₁
+  e₁₂ = uniq u₁ v₁
+  ¬e₂ : ¬ ( u₂ ≡ v₂ )
+  ¬e₂ eq₂ = ¬e₁ (cong₂ (PairU {l} {s} {loc}) e₁₂ eq₂)
+  ¬d₂ : ¬ ( s ⊢ u₂ >ᵍ v₂ )
+  ¬d₂ d₂ = ¬d₁ (GreedyOrder.sub
+            (GreedyOrder.seq₂ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} e₁₂ d₂))
+  eg : dgapP ( l ● s ` loc ) ( PairU {l} {s} {loc} u₁ u₂
+                             , PairU {l} {s} {loc} v₁ v₂ )
+    ≡ dgapP s ( u₂ , v₂ )
+  eg = trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {v₁} {v₂})
+                              (flat-PairU-len {l} {s} {loc} {u₁} {u₂}))
+      (trans (cong ( λ w → ( w Nat.+ length (proj₁ (flat {s} v₂)) )
+                       Nat.∸
+                     ( length (proj₁ (flat {l} u₁))
+                       Nat.+ length (proj₁ (flat {s} u₂)) ) )
+             (cong ( λ x → length (proj₁ (flat {l} x)) ) (sym e₁₂)))
+        ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {l} u₁)))
+           (length (proj₁ (flat {s} v₂)))
+           (length (proj₁ (flat {s} u₂)))))
+
+-- Purpose: the DGP of a concatenation whose left factor has NO
+--   related pair AND at most one tree (a uniqueness hypothesis): the
+--   seq₂-lift of the DGP of the right factor. (Computing the
+--   uniqueness hypothesis generally is the case-∀ stepping of
+--   StarFreeDecide §5 — not built here; b2b proves it directly.)
+-- Used by: the m2 check below.
+dgp-●ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ RP l ) → ( uniq : ( u v : U l ) → u ≡ v )
+  → ( p : DGP s ) → DGP ( l ● s ` loc )
+dgp-●ʳ {l} {s} {loc} ¬rl uniq ( p , best )
+  = dnp-●ʳ-pad {l} {s} {loc} {anyTree l} ¬rl p , min-q
+  where
+  min-q : ( q : DNP ( l ● s ` loc ) )
+    → dgapP ( l ● s ` loc )
+        ( proj₁ (dnp-●ʳ-pad {l} {s} {loc} {anyTree l} ¬rl p)
+        , proj₁ (proj₂ (dnp-●ʳ-pad {l} {s} {loc} {anyTree l} ¬rl p) ) )
+      Nat.≤ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  min-q q = subst ( λ z → z Nat.≤
+                dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) ) )
+    (sym (dgap-●-pad {l} {s} {loc} {anyTree l} ¬rl p))
+    (≤-trans (best (proj₁ (inv-DNP-● ¬rl uniq q)))
+       (subst ( λ z → dgapP s ( proj₁ (proj₁ (inv-DNP-● ¬rl uniq q))
+                              , proj₁ (proj₂ (proj₁ (inv-DNP-● ¬rl uniq q))))
+                   Nat.≤ z)
+                (proj₂ (inv-DNP-● ¬rl uniq q)) ≤-refl))
+
+-- Purpose: MGP for EVERY regex of this computed shape: a star ROOT
+--   (mgpZ?, every body) or a concatenation over a left factor with no
+--   related pair (recursively). nothing here means NOT COMPUTED — it
+--   is a don't-know, not the exact no-verdict of mgp?.
+-- Used by: sp-●-goM, the checks below.
+mgpAny? : ( r : RE ) → Maybe ( MGP r )
+mgpAny? ε = nothing
+mgpAny? ( $ c ` loc ) = nothing
+mgpAny? ( l + s ` loc ) = nothing
+mgpAny? ( m * nε ` loc ) = mgpZ? ( m * nε ` loc )
+mgpAny? ( l ● s ` loc ) with rp? l
+... | yes rl = nothing
+... | no ¬rl with mgpAny? s
+...   | nothing = nothing
+...   | just p = just ( mgp-●ʳ ¬rl p )
+
+-- the computed gap numbers, for the checks (mgapZ/dgapZ style).
+mgapAny : ( l : RE ) → Maybe ℕ
+mgapAny l with mgpAny? l
+... | nothing = nothing
+... | just p = just ( gapOf l p )
+
+dgap-of : ∀ { l : RE } → Maybe ( DGP l ) → Maybe ℕ
+dgap-of nothing = nothing
+dgap-of {l} (just p) = just ( dgapP l ( proj₁ (proj₁ p)
+                                , proj₁ (proj₂ (proj₁ p) ) ) )
+
+-- b2b has exactly one tree (the two-letter series): the uniqueness
+--   hypothesis of dgp-●ʳ at the m2 instance.
+-- Used by: the m2 DGP check.
+uniq-b2b : ( u v : U b2b ) → u ≡ v
+uniq-b2b (PairU (LetterU b) (LetterU b)) (PairU (LetterU .b) (LetterU .b))
+  = refl
+
+m2body : RE
+m2body = b2b ● b2b★ ` 157
+
+-- the MGP of m2 exists and is the padded star-min pair: gap 2.
+mgap-m2body : mgapAny m2body ≡ just 2
+mgap-m2body = refl
+
+-- the DGP of m2 (unique left factor): the long-gap is 2 as well.
+dgp-m2body : Maybe ( DGP m2body )
+dgp-m2body with rp? b2b
+... | yes rl = nothing
+... | no ¬rl with dgpZ? b2b★
+...   | nothing = nothing
+...   | just p = just ( dgp-●ʳ ¬rl uniq-b2b p )
+
+dgap-m2body : dgap-of dgp-m2body ≡ just 2
+dgap-m2body = refl
+
+-- Purpose: the ● ShortPair fallback driven by MGP DATA instead of the
+--   shape of the left factor: complete at any left factor whose MGP
+--   is computed (resid-●? is exact from MGP and the bounds of s);
+--   the sampled path otherwise. This is what sp-●-go does for
+--   star-free lefts and star-root lefts — this form covers the
+--   concatenation-over-derivation-free-left shape as well.
+-- Used by: the checks below; the headline Dec (open).
+sp-●-goM : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( MGP l ) → Maybe ( ShortPair ( l ● s ` loc ) )
+sp-●-goM {l} {s} {loc} nothing = sp-●-right {l} {s} {loc} (nrp? l)
+sp-●-goM {l} {s} {loc} (just mgp) with resid-●? mgp (bounds s)
+... | yes ts = just ( TopShort-●→ {l} {s} {loc} ts )
+... | no ¬ts = nothing
+
+-- the m2 residuals, EXACT: the unbounded right factor realises
+--   (gap 2 beats no spread), mb2 (spread 0) does not.
+fullsp-m2-yes : is-just (sp-●-goM {m2body} {b2b★} { 161 } (mgpAny? m2body))
+  ≡ true
+fullsp-m2-yes = refl
+
+fullsp-m2-no : is-just (sp-●-goM {m2body} {mb2} { 162 } (mgpAny? m2body))
+  ≡ false
+fullsp-m2-no = refl
+
+-- Purpose: the ● LongPair fallback driven by DGP data (same reading
+--   as lp-●-go: the minimal-long-gap pair realises the residual
+--   exactly when any pair does).
+-- Used by: the checks below; the headline Dec (open).
+lp-●-dgp : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( DGP l ) → Maybe ( LongPair ( l ● s ` loc ) )
+lp-●-dgp {l} {s} {loc} nothing = lp-●-right {l} {s} {loc} (dnp? l)
+lp-●-dgp {l} {s} {loc} (just ( p , _ )) = lp-●-right {l} {s} {loc} (just p)
+
+fulllp-m2-yes : is-just (lp-●-dgp {m2body} {b2b★} { 163 } dgp-m2body)
+  ≡ true
+fulllp-m2-yes = refl
+
+fulllp-m2-no : is-just (lp-●-dgp {m2body} {mb2} { 164 } dgp-m2body)
+  ≡ false
+fulllp-m2-no = refl
 ```
 
 ## 7. Status
@@ -1184,6 +1479,23 @@ Closed here:
   NON-EMPTY forest sum, at least `minLen` (the §6 check `mgap-b2b★`
   reads the computed number back: `2 = minLen b2b`). The earlier
   "gap-monoid modulo the length-gcd" minimisation is thereby COLLAPSED.
+* `MGP`/`DGP` at `●` over a left factor with NO related pair
+  (`rp? l = no`, a complete decision at every node): under `¬ RP l`
+  the `seq₁` family at `(l ● s)` is DEAD — `inv-NRP-●` shows every
+  NRP pair is a `seq₂`-lift of an NRP pair of the RIGHT factor — so
+  `mgp-●ʳ : MGP s → MGP (l ● s)` (the padded pair, gap preserved by
+  `gap-●-pad`). The DUAL needs `¬ RP l` plus a uniqueness hypothesis
+  on the left trees (`inv-DNP-●`; DNP carries no length field, so the
+  left components must be EQUAL to transport the pair) — `uniq-b2b`
+  proves it directly at `b2b`; computing it generally is the `case-∀`
+  stepping of StarFreeDecide §5 (not built). `mgpAny?` computes the
+  MGP for every regex of the COMPOSED shape (star roots via `mgpZ?`;
+  `●` over an `rp? = no` left, recursively) — its `nothing` is a
+  don't-know, NOT the exact no-verdict of `mgp?`. The flagged case
+  `m2 = b2b ● b2b★` is settled here: the gap and long-gap are both
+  `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-goM`/`lp-●-dgp` run
+  the ● residuals COMPLETELY on that data (realised at the unbounded
+  right `b2b★`, rejected at `mb2` — §6 checks at loc 161–164).
 
 Open:
 
@@ -1198,13 +1510,20 @@ Open:
    a `MaxLen` witness (bounded scan ranges derived from the window
    itself; `at-dec` as the atom; the `b2b ● b2b★` cross window —
    `m2★`'s body — has a BOUNDED left factor, so it is decided there).
+   The COMPOSITION part is partially closed: `●` over an `rp? = no`
+   left is exactly the `seq₂`-only case and is settled (previous
+   bullet; the residuals `sp-●-goM`/`lp-●-dgp` are EXACT there).
    Still open: (a) windows with BOTH sides unbounded — needs the
    bounded-witness (growth/period) lemma of WindowDecide §6, the
    semilinear length sets enter ONLY through that lemma; (b) the
-   composition step — comparing cross minima against the children's
-   minima into the node's `MGP`/`DGP` (the `choice-lr` derivations are
-   free, the `seq₂` ones need re-labelling). Star-free children need
-   no such machinery (finite enumeration, §3).
+   remaining composition — comparing the cross minima against the
+   children's minima into the node's `MGP`/`DGP` at `+` and at `●`
+   over an `RP` left (the `choice-lr` derivations are free; at a
+   bounded side the comparison is the `minDiff-rb?` reading of
+   WindowDecide §4, for two starful sides it needs (a)); and the
+   DGP side of ANY `●` composition needs the uniqueness hypothesis
+   COMPUTED (the `case-∀` stepping of StarFreeDecide §5). Star-free
+   children need no such machinery (finite enumeration, §3).
 2. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
    `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
    star-free roots — blocked on item 1(a)+(b).

@@ -32,12 +32,14 @@ where the exact-distance search finds no pair of right trees at the
 needed SIGNED difference and the node is not star-free — the search
 DECIDES the pair-distance question for a bounded right factor (and
 period-multiples at a star, Semilinear §8), but the general verdict
-over the two length sets is open (§6.1). Everything the structural
-rules can reach — the
+over the two length sets is open (§6.1), and after a refutation the
+POSITIVE minimum is computed only at a bare-star left with a bounded
+right (§6.2). Everything the structural rules can reach — the
 zero-minimum propagations of the `seq₁`/`seq₂`/injection lifts (a
 gap-0 pair is automatically minimal, so those need no window at all),
 the exact-distance balance of §6.1 (a related left pair — ordered or
 DEFICIT — balanced against a realisable tree pair of the right), the
+positive-minimum record scan of §6.2, the
 derivation-free `●` lefts on BOTH sides, the exact star-free
 enumerations — is decided.
 
@@ -64,7 +66,7 @@ open IsoCheck using ( tri)
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
-        ; bounds; minTree; bigTree; b2b; anyTree
+        ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
@@ -79,7 +81,9 @@ open MinGap
   using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
         ; nrp-●ʳ-pad; gap-●-pad
-        ; inv-NRP-●; dgp-●ʳ; inv-DNP-●; uniq?; gapP
+        ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
+        ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
+        ; dgp-●ʳ; inv-DNP-●; uniq?; gapP
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0)
 
@@ -89,13 +93,14 @@ open WindowDecide
         ; minDiff⊎-lb?; minDiff⊎-rb?)
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
-open LenSearch using (lenU; at-dec)
+open LenSearch using (lenU; at-dec; ≤-sep)
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
-  using ( lenSL; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
+  using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
         ; Dist?; realize; realize-Tot; Sem-dec; minVal
         ; repl; AllP-repl; Tot-repl
+        ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum)
 
 import Data.Bool as Bool
@@ -115,8 +120,9 @@ open NatProperties
   using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-≤-trans; <-irrefl
         ; ∸-monoˡ-≤; ∸-monoʳ-≤; m∸n≤m; ≤-antisym
         ; ≤-<-trans; ≰⇒>; _≤?_
-        ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0
-        ; +-comm; +-monoˡ-≤; [m+n]∸[m+o]≡n∸o )
+        ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0; m≤n⇒m≤n+o; m≤m+n; m≤n+m
+        ; +-comm; +-monoˡ-≤; [m+n]∸[m+o]≡n∸o
+        ; +-assoc; +-identityʳ; +-cancelˡ-≤; m∸n+n≡m; m+n∸n≡m )
 
 import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
@@ -1390,8 +1396,9 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 --   non-empty forest weight: the walked set is then the whole
 --   difference set of the star, and at a bounded right side the scan
 --   is EXHAUSTIVE. A refutation still does not settle the node: with
---   no gap-0 balance the minimum is POSITIVE and its value needs the
---   general min-gap scan, which is not implemented here.
+--   no gap-0 balance the minimum is POSITIVE; §6.2 computes that
+--   value when the left is EXACTLY the bare star and the right is
+--   BOUNDED, nothing else.
 -- Used by: ●-goM-★.
 ●-mult : ∀ { m nε loc₂ s loc₁ L }
   → ( up : Maybe ( RP ( m * nε ` loc₂ ) ) → Maybe ( RP L ) )
@@ -1456,9 +1463,527 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 ●-goM-★ {s} {loc} ( l₁ + s₁ ` loc₂ ) = nothing
 ●-goM-★ {s} {loc} ( l₁ ● s₁ ` loc₂ ) = nothing
 
+-- ===== THE POSITIVE MINIMUM at ● over a star (§6.2) =====
+
+-- §6.1 and the spectrum scan answer a `●` node when a gap-0 balance
+-- exists. When they REFUTE it the node's minimum is POSITIVE, and at a
+-- left factor that is exactly the star `m ★` over a pair-free body that
+-- value is computable — with no length set to search over, because the
+-- candidates are PAIRS OF TREES of the right factor.
+--
+-- An ordered pair of `m ★ ● s` splits two ways (Descend `inv-●-der`):
+--   * seq₂: an ordered pair of `s` — the right KNOWN status bounds it;
+--   * seq₁: a star pair ( ListU xs , ListU ys ) with ARBITRARY right
+--     trees ( u₂ , v₂ ). Under `¬ RP m` the star inversion (MinGap
+--     `★-der-diff`) collapses that pair's difference to the weight of
+--     ONE non-empty forest of body trees, and `★-min-bound` puts the
+--     left forest at least as heavy as the right one — so the equal
+--     weights cancel and the pair's gap is EXACTLY
+--         (wlen ws + lenU u₂) ∸ lenU v₂
+--     for that forest ws.
+-- So the seq₁ gaps are exactly the VALUES OF RECORDS: a forest of body
+-- trees plus two trees of `s`. A record whose value does not truncate
+-- already IS an ordered pair of the node (seq₁ over `star-cons-nil`,
+-- the tree pair as the padding), so a minimum over a pool of records is
+-- ATTAINED. The pool is finite: a pair whose forest weighs more than
+-- `minLen m + maxLen s` has its gap above the record at
+-- `minLen m`, so forests up to that bound suffice — `Sem-dec` decides
+-- those weights and `realize-Tot` turns them into trees — and both
+-- right trees are at most `maxLen s` long, listed with the complete
+-- `at-dec`. Minimality over the pool is MinGap's generic `srch`
+-- (its `best`), and the two families are folded by `pick₁m`.
+-- SCOPE, honestly: the left must be the BARE star. A left `(m ★) ● r`
+-- adds a third family (the pairs of `r`), and an UNBOUNDED right factor
+-- has no finite pool; both stay with the other rules. A pair-free body
+-- is required only because `★-der-diff` and `★-min-bound` ask for it —
+-- with a body that HAS a related pair the node is settled at 0 long
+-- before this runs (§6.1, `mgap-●-bodypair`).
+
+-- Purpose: the POSITIVE minimum at `m ★ ● s` (§6.2): the minimum over
+--   the pool of records, folded against the right factor's KNOWN status.
+--   `nothing` exactly when `s` is UNBOUNDED (`bounds`), where no finite
+--   pool exists.
+-- Used by: ●-min-★-go.
+●-min-★ : ( m : RE ) → ( nε : ε∉ m ) → ( loc₂ loc : ℕ )
+  → ( ¬rp : ¬ RP m ) → ( s : RE ) → ( ks : KGap s )
+  → Maybe ( MGP ( ( m * nε ` loc₂ ) ● s ` loc ) )
+●-min-★ m nε loc₂ loc ¬rp s ks with bounds s
+... | inj₁ u¬ = nothing
+... | inj₂ ( j , ( _ , ( mj , _ ) ) )
+    with minTree s
+...   | ( i , ( sb , ( mi , esb ) ) )
+      = just ( build (srch Rec rec-val rec-adm rec-adm? pool) )
+  where
+  ★ : RE
+  ★ = m * nε ` loc₂
+  node : RE
+  node = ★ ● s ` loc
+
+  -- the body's minimum forest (the scan seed) and the scan bound: a
+  --   forest heavier than `minLen m + maxLen s` has its gap above the
+  --   seed value even after the worst truncation. (`b₀` is stated as
+  --   the WEIGHT OF THAT FOREST, not as `proj₁ (minTree m)`: `flat`
+  --   of the minimum tree never evaluates — the regex is a variable —
+  --   so the seed equations below must run FROM this stuck form.)
+  vb : U m
+  vb = proj₁ (proj₂ (minTree m))
+  b₀ : ℕ
+  b₀ = wlen {m} (vb List.∷ List.[])
+  evb : length (proj₁ (flat {m} vb)) Nat.+ wlen {m} List.[] ≡ b₀
+  evb = refl
+  evb₀ : b₀ ≡ proj₁ (minTree m)
+  evb₀ = trans (+-identityʳ (length (proj₁ (flat {m} vb))))
+               (proj₂ (proj₂ (proj₂ (minTree m))))
+  mb : MinLen m b₀
+  mb = subst (MinLen m) (sym evb₀) (proj₁ (proj₂ (proj₂ (minTree m))))
+  nmax = b₀ Nat.+ j
+
+  -- the scan ranges (0..n) with MinGap membership; the product list
+  --   gets membership through the two append lemmas.
+  nums : ( n : ℕ ) → List ℕ
+  nums zero    = zero List.∷ List.[]
+  nums (suc n) = suc n List.∷ nums n
+  ∈-nums : ( k n : ℕ ) → k Nat.≤ n → k MinGap.∈l nums n
+  ∈-nums zero    zero    z≤n       = ∈l-ˡ
+  ∈-nums zero    (suc n) z≤n       = ∈l-ʳ (∈-nums zero n z≤n)
+  ∈-nums (suc k) (suc n) (s≤s {m = k} k≤n) with k ≟ n
+  ...   | yes refl = ∈l-ˡ
+  ...   | no ¬e    = ∈l-ʳ (∈-nums (suc k) n (≤-sep k≤n ¬e))
+  z∈-nums : ( n : ℕ ) → zero MinGap.∈l nums n
+  z∈-nums zero    = ∈l-ˡ
+  z∈-nums (suc n) = ∈l-ʳ (z∈-nums n)
+  ∈l-++ˡ : ∀ { A : Set } { xs ys : List A } { x }
+    → x MinGap.∈l xs → x MinGap.∈l (xs List.++ ys)
+  ∈l-++ˡ ∈l-ˡ          = ∈l-ˡ
+  ∈l-++ˡ (∈l-ʳ x∈)     = ∈l-ʳ (∈l-++ˡ x∈)
+  ∈l-++ʳ : ∀ { A : Set } { xs ys : List A } { x }
+    → x MinGap.∈l ys → x MinGap.∈l (xs List.++ ys)
+  ∈l-++ʳ {xs = List.[]}            x∈ = x∈
+  ∈l-++ʳ {xs = y List.∷ ys}       x∈ = ∈l-ʳ (∈l-++ʳ {xs = ys} x∈)
+  pr : ∀ { A B : Set } → ( as : List A ) → ( bs : List B )
+    → List ( A × B )
+  pr List.[] bs     = List.[]
+  pr (x List.∷ as) bs = List.map (λ y → ( x , y )) bs List.++ pr as bs
+  ∈-pr : ∀ { A B : Set } ( as : List A ) → ( bs : List B )
+    → ( a : A ) → ( b : B )
+    → a MinGap.∈l as → b MinGap.∈l bs
+    → ( a , b ) MinGap.∈l pr as bs
+  ∈-pr List.[] bs a b () b∈
+  ∈-pr (x List.∷ as) bs .x b ∈l-ˡ b∈
+    = ∈l-++ˡ (∈l-map (λ y → ( x , y )) bs b∈)
+  ∈-pr (x List.∷ as) bs c b (∈l-ʳ c∈) b∈
+    = ∈l-++ʳ (∈-pr as bs c b c∈ b∈)
+
+  -- the scan witnesses: a forest of body trees per scanned weight, a
+  --   tree of `s` per scanned length. The defaults (the seed forest,
+  --   `anyTree`) keep the pool TOTAL; they stand only at lengths the
+  --   factor does not realise, and `fc-lt`/`tl-eq` below keep every
+  --   REALISED length exact.
+  Fc : Set
+  Fc = Σ[ v ∈ U m ] ( List (U m) )
+  fc-w : Fc → List (U m)
+  fc-w ( v , ts ) = v List.∷ ts
+  fc-l : Fc → ℕ
+  fc-l fg = wlen {m} (fc-w fg)
+  fc : ( n : ℕ ) → Fc
+  fc zero = vb , List.[]
+  fc (suc n) with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = vb , List.[]
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , _ = x , ts
+  fc-lt : ( n : ℕ ) → Sem (lenSL ★) n → suc zero Nat.≤ n
+    → fc-l (fc n) ≡ n
+  fc-lt zero _ ()
+  fc-lt (suc n) p _ with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = ⊥-elim (¬p p)
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , tot′
+          = sym (Tot-unique tot′ (Tot-wlen (x List.∷ ts)))
+  tl : ( a : ℕ ) → U s
+  tl a with at-dec s a
+  ...   | no ¬at      = anyTree s
+  ...   | yes ( w , _ ) = w
+  tl-eq : ( a : ℕ ) → ( u : U s ) → lenU {s} u ≡ a → lenU {s} (tl a) ≡ a
+  tl-eq a u eu with at-dec s a
+  ...   | no ¬at         = ⊥-elim (¬at ( u , eu ))
+  ...   | yes ( w , ew ) = ew
+
+  -- the pool: every scanned forest against every PAIR of scanned
+  --   trees; the value is the seq₁ gap of the record, admissibility
+  --   is its length field.
+  Rec : Set
+  Rec = Σ[ fg ∈ Fc ] ( Σ[ w ∈ U s ] ( U s ) )
+  rec-val : Rec → ℕ
+  rec-val ( fg , ( w , w′ ) ) = (fc-l fg Nat.+ lenU {s} w) Nat.∸ lenU {s} w′
+  rec-adm : Rec → Set
+  rec-adm ( fg , ( w , w′ ) ) = lenU {s} w′ Nat.≤ fc-l fg Nat.+ lenU {s} w
+  rec-adm? : ( r : Rec ) → Dec (rec-adm r)
+  rec-adm? ( fg , ( w , w′ ) ) = lenU {s} w′ ≤? (fc-l fg Nat.+ lenU {s} w)
+  flist : List Fc
+  flist = List.map fc (nums nmax)
+  tlist : List (U s)
+  tlist = List.map tl (nums j)
+  pool : List Rec
+  pool = pr flist (pr tlist tlist)
+  ∈-flist : ( n : ℕ ) → n MinGap.∈l nums nmax → fc n MinGap.∈l flist
+  ∈-flist n n∈ = ∈l-map fc (nums nmax) n∈
+  ∈-tlist : ( a : ℕ ) → a MinGap.∈l nums j → tl a MinGap.∈l tlist
+  ∈-tlist a a∈ = ∈l-map tl (nums j) a∈
+
+  -- the pool is NOT empty: the record at the body's minimum forest
+  --   and the right factor's own minimum-length tree, both directions.
+  --   Its value is b₀ — the number the out-of-range bound is measured
+  --   against. (i ≤ j: the min-tree of `s` is a tree of `s`, so its
+  --   length is within the max bound.)
+  i≤j : i Nat.≤ j
+  i≤j = ≤-trans (len-MinLen mi sb) (len-MaxLen mj sb)
+  seedR : Rec
+  seedR = ( fc zero , ( tl i , tl i ) )
+  seed∈ : seedR MinGap.∈l pool
+  seed∈ = ∈-pr flist (pr tlist tlist) (fc zero) ( tl i , tl i )
+            (∈-flist zero (z∈-nums nmax))
+            (∈-pr tlist tlist (tl i) (tl i)
+               (∈-tlist i (∈-nums i j i≤j)) (∈-tlist i (∈-nums i j i≤j)))
+  -- (the statements are written at the point where evaluation STOPs:
+  --   `flat` of the minimum tree never evaluates — the regex is a
+  --   variable — so `b₀` IS this stuck weight form and `evb` is
+  --   reflexive by definition.)
+  seed-w : length (proj₁ (flat {m} vb)) Nat.+ wlen {m} List.[] ≡ b₀
+  seed-w = evb
+  seed-adm : rec-adm seedR
+  seed-adm = subst ( λ z → lenU {s} (tl i) Nat.≤ z Nat.+ lenU {s} (tl i) )
+             (sym evb) (m≤n+m (lenU {s} (tl i)) b₀)
+  seed-val : rec-val seedR ≡ b₀
+  seed-val = trans (cong₂ ( Nat._∸_ )
+                      (cong₂ ( Nat._+_ ) evb
+                         (refl {x = lenU {s} (tl i)}))
+                      (refl {x = lenU {s} (tl i)}))
+                   (m+n∸n≡m b₀ (lenU {s} (tl i)))
+
+  -- the ordered pair a record builds at the node: seq₁ over the
+  --   star-cons-nil pair of its forest, padded by the record's tree
+  --   pair (seq₁ places NO condition on the padding); the record's
+  --   admissibility is exactly that pair's length field.
+  -- the length of a record's LEFT pair projection IS the record value
+  --   without the truncation (the left forest embedded, plus the
+  --   record's first tree).
+  rec-pair-len : ( v : U m ) → ( ts : List ( U m ) ) → ( w : U s )
+    → length (proj₁ (flat {node}
+               (PairU {★} {s} {loc} (ListU {m} {nε} {loc₂} (v List.∷ ts)) w)))
+        ≡ fc-l ( v , ts ) Nat.+ lenU {s} w
+  rec-pair-len v ts w
+    = trans (flat-PairU-len {★} {s} {loc} {ListU {m} {nε} {loc₂} (v List.∷ ts)} {w})
+        (cong ( _+ lenU {s} w )
+              (len-ListU {m} {nε} {loc₂} (v List.∷ ts)))
+
+  rec-nrp : ( r : Rec ) → ( rec-adm r ) → NRP node
+  rec-nrp ( ( v , ts ) , ( w , w′ ) ) ad
+    = PairU {★} {s} {loc} (ListU {m} {nε} {loc₂} (v List.∷ ts)) w
+      , ( PairU {★} {s} {loc} (ListU {m} {nε} {loc₂} List.[]) w′
+        , ( GreedyOrder.sub
+              (GreedyOrder.seq₁ {★} {s} {loc}
+                 {ListU {m} {nε} {loc₂} (v List.∷ ts)}
+                 {ListU {m} {nε} {loc₂} List.[]} {w} {w′}
+                 (GreedyOrder.sub
+                    (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {v} {ts})))
+          , ineqA
+              (trans (flat-PairU-len {★} {s} {loc}
+                        {ListU {m} {nε} {loc₂} List.[]} {w′})
+                     (cong₂ _+_ (len-ListU {m} {nε} {loc₂} List.[])
+                        (refl {x = lenU {s} w′})))
+              (subst ( λ z → lenU {s} w′ Nat.≤ z )
+                 (sym (rec-pair-len v ts w)) ad) ) )
+  rec-gap : ( r : Rec ) → ( ad : rec-adm r )
+    → keyN {node} (rec-nrp r ad) ≡ rec-val r
+  rec-gap ( ( v , ts ) , ( w , w′ ) ) ad
+    = trans (cong₂ _∸_
+                (flat-PairU-len {★} {s} {loc}
+                   {ListU {m} {nε} {loc₂} (v List.∷ ts)} {w})
+                (flat-PairU-len {★} {s} {loc}
+                   {ListU {m} {nε} {loc₂} List.[]} {w′}))
+              (trans (cong₂ _∸_
+                        (cong ( _+ lenU {s} w )
+                              (len-ListU {m} {nε} {loc₂} (v List.∷ ts)))
+                        (cong₂ _+_ (len-ListU {m} {nε} {loc₂} List.[])
+                           (refl {x = lenU {s} w′})))
+                   (refl {x = wlen {m} (v List.∷ ts) Nat.+ lenU {s} w
+                            Nat.∸ lenU {s} w′ }))
+
+  -- arithmetic: the equal left weights CANCEL (the left forest is the
+  --   heavier one, which `★-min-bound` supplies), so a seq₁ pair's
+  --   gap is the record value of the cancelled forest.
+  cancel-gap : ( A B a b : ℕ ) → B Nat.≤ A
+    → ( A Nat.+ a ) Nat.∸ ( B Nat.+ b ) ≡ ( ( A Nat.∸ B ) Nat.+ a ) Nat.∸ b
+  cancel-gap A B a b B≤A
+    = trans (cong ( λ z → z Nat.∸ ( B Nat.+ b ) ) E)
+        ([m+n]∸[m+o]≡n∸o B (( A Nat.∸ B ) Nat.+ a ) b)
+    where
+    E : A Nat.+ a ≡ B Nat.+ ( ( A Nat.∸ B ) Nat.+ a )
+    E = trans (cong ( _+ a ) (sym (m∸n+n≡m B≤A)))
+        (trans (cong ( _+ a ) (+-comm ( A Nat.∸ B ) B))
+               (+-assoc B ( A Nat.∸ B ) a))
+
+  -- the record a pair points at: the pool forest at the pair's
+  --   (cancelled) weight, with the pair's OWN right trees.
+  rw-rec : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s ) → Rec
+  rw-rec w ts u₂ v₂ = ( fc (wlen {m} (w List.∷ ts))
+                     , ( tl (lenU {s} u₂) , tl (lenU {s} v₂) ) )
+  rw-∈ : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s )
+    → ( w≤ : wlen {m} (w List.∷ ts) Nat.≤ nmax )
+    → rw-rec w ts u₂ v₂ MinGap.∈l pool
+  rw-∈ w ts u₂ v₂ w≤
+    = ∈-pr flist (pr tlist tlist) (fc G) ( tl a , tl b)
+        (∈-flist G (∈-nums G nmax w≤))
+        (∈-pr tlist tlist (tl a) (tl b)
+           (∈-tlist a (∈-nums a j (len-MaxLen mj u₂)))
+           (∈-tlist b (∈-nums b j (len-MaxLen mj v₂))))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  -- the record IS admissible: the pair's own length field, cancelled,
+  --   is exactly the admissibility inequality.
+  sem-of : ( w : U m ) → ( ts : List ( U m ) )
+    → Sem (lenSL ★) (wlen {m} (w List.∷ ts))
+  sem-of w ts = subst (Sem (lenSL ★))
+                  (len-ListU {m} {nε} {loc₂} (w List.∷ ts))
+                  (len∈ {★} (ListU {m} {nε} {loc₂} (w List.∷ ts)))
+  ≥1-of : ( w : U m ) → ( ts : List ( U m ) )
+    → suc zero Nat.≤ wlen {m} (w List.∷ ts)
+  ≥1-of w ts = m≤n⇒m≤n+o (wlen {m} ts) (len≥1 nε w)
+  rw-adm : ( xs ys : List ( U m ) ) → ( w : U m ) → ( ts : List ( U m ) )
+    → ( u₂ v₂ : U s )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( leN : ( wlen {m} ys Nat.+ lenU {s} v₂ )
+            Nat.≤ ( wlen {m} xs Nat.+ lenU {s} u₂ ) )
+    → rec-adm (rw-rec w ts u₂ v₂)
+  rw-adm xs ys w ts u₂ v₂ eqd B≤ leN
+    = subst (λ z → z Nat.≤ fc-l (fc G) Nat.+ lenU {s} (tl a))
+        (sym (tl-eq b v₂ refl))
+        (subst (λ z → b Nat.≤ z Nat.+ lenU {s} (tl a))
+           (sym (fc-lt G (sem-of w ts) (≥1-of w ts)))
+           (subst (λ z → b Nat.≤ G Nat.+ z) (sym (tl-eq a u₂ refl))
+              (+-cancelˡ-≤ wsY b (G Nat.+ a)
+                 (subst ( λ z → (wsY Nat.+ b) Nat.≤ z )
+                    (trans (cong ( _+ lenU {s} u₂ )
+                               (sym (trans (sym (+-comm G wsY))
+                                     (trans (cong ( _+ wsY ) (sym eqd))
+                                            (m∸n+n≡m {wsX} {wsY} B≤)))))
+                           (+-assoc wsY G (lenU {s} u₂)))
+                    leN))))
+    where
+    wsX = wlen {m} xs
+    wsY = wlen {m} ys
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  -- the value of that record, in the pair's own numbers.
+  rw-val : ( xs ys : List ( U m ) ) → ( w : U m ) → ( ts : List ( U m ) )
+    → ( u₂ v₂ : U s )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → rec-val (rw-rec w ts u₂ v₂)
+        ≡ ( ( wlen {m} xs Nat.∸ wlen {m} ys ) Nat.+ lenU {s} u₂ )
+            Nat.∸ lenU {s} v₂
+  rw-val xs ys w ts u₂ v₂ eqd
+    = trans (cong₂ ( λ p q → (p Nat.+ q) Nat.∸ lenU {s} (tl b) )
+               (fc-lt G (sem-of w ts) (≥1-of w ts)) (tl-eq a u₂ refl))
+            (trans (cong ( λ z → (G Nat.+ a) Nat.∸ z ) (tl-eq b v₂ refl))
+                   (sym (cong ( λ z → (z Nat.+ a) Nat.∸ b ) eqd)))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+
+  build : SR rec-val rec-adm pool → MGP node
+  build (found rwin r∈ adwin best) = proj₁ wg , (λ q → min-q ks f₂ f₁
+                                                        eq-wg q)
+    where
+    -- the pool winner as a node candidate, and the right factor's
+    --   status candidate (seq₂-lift of ITS winner; nothing when `s`
+    --   has no ordered pairs at all).
+    c₁ : NRP-Cand node
+    c₁ = rec-nrp rwin adwin , ( rec-val rwin , rec-gap rwin adwin )
+    liftC-●ʳ : ( pS : MGP s ) → NRP-Cand node
+    liftC-●ʳ pS = nrp-●ʳ-pad {l = ★} {s} {loc} {anyTree ★} (proj₁ pS)
+                , ( keyN {s} (proj₁ pS)
+                  , gap-●-pad {l = ★} {s} {loc} {anyTree ★} (proj₁ pS) )
+    c₂? : ( ksc : KGap s ) → Maybe ( NRP-Cand node )
+    c₂? ksc with ksc
+    ...   | inj₁ pS  = just ( liftC-●ʳ pS )
+    ...   | inj₂ ¬rs = nothing
+    pk : Σ[ c ∈ NRP-Cand node ]
+           ( belowG (c₂? ks) (numG c) × numG c Nat.≤ numG c₁ )
+    pk = pick₁m {A = NRP node} {key = keyN {node}} (c₂? ks) c₁
+    wg : NRP-Cand node
+    wg = proj₁ pk
+    f₂ : belowG (c₂? ks) (numG wg)
+    f₂ = proj₁ (proj₂ pk)
+    f₁ : numG wg Nat.≤ numG c₁
+    f₁ = proj₂ (proj₂ pk)
+    eq-wg : keyN {node} (proj₁ wg) ≡ numG wg
+    eq-wg = proj₂ (proj₂ wg)
+
+    -- the seq₁ family at a star pair: the pair's CANCELLED forest
+    --   (MinGap `★-der-diff`) points at a pool record; within the
+    --   scan that record's value IS the pair's gap, beyond the scan
+    --   the pair beats even the seed value, which the winner is
+    --   below. The cancellation direction (`★-min-bound`) feeds
+    --   `cancel-gap`.
+    fam1 : ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( w : U m ) → ( ts : List ( U m ) )
+      → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys
+              ≡ wlen {m} (w List.∷ ts) )
+      → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+      → ( leN : ( wlen {m} ys Nat.+ lenU {s} v₂ )
+              Nat.≤ ( wlen {m} xs Nat.+ lenU {s} u₂ ) )
+      → numG wg Nat.≤ ( ( wlen {m} xs Nat.+ lenU {s} u₂ )
+                      Nat.∸ ( wlen {m} ys Nat.+ lenU {s} v₂ ) )
+    fam1 xs ys u₂ v₂ w ts eqd B≤ leN
+      with (wlen {m} (w List.∷ ts)) Nat.≤? nmax
+    ...   | no ¬w≤
+        = subst (numG wg Nat.≤_)
+            (sym (trans (cancel-gap (wlen {m} xs) (wlen {m} ys)
+                              (lenU {s} u₂) (lenU {s} v₂) B≤)
+                   (cong ( λ z → (z Nat.+ lenU {s} u₂)
+                                 Nat.∸ lenU {s} v₂ ) eqd)))
+            (≤-trans
+              (subst (numG wg Nat.≤_) seed-val
+                 (≤-trans f₁ (best seedR seed∈ seed-adm)))
+              (≤-trans
+                (subst ( λ z → z Nat.≤ (wlen {m} (w List.∷ ts))
+                                       Nat.∸ j )
+                   (m+n∸n≡m b₀ j)
+                   (∸-monoˡ-≤ j
+                     (≤-trans (m≤n⇒m≤1+n (≤-refl {b₀ Nat.+ j}))
+                        (≰⇒> ¬w≤))))
+                (≤-trans
+                  (∸-monoˡ-≤ j (m≤m+n (wlen {m} (w List.∷ ts))
+                                    (lenU {s} u₂)))
+                  (∸-monoʳ-≤ ( wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂ )
+                     (len-MaxLen mj v₂)))))
+    ...   | yes w≤
+        = subst (numG wg Nat.≤_)
+            (trans (rw-val xs ys w ts u₂ v₂ eqd)
+                   (sym (cancel-gap (wlen {m} xs) (wlen {m} ys)
+                              (lenU {s} u₂) (lenU {s} v₂) B≤)))
+            (≤-trans f₁ (best (rw-rec w ts u₂ v₂)
+                          (rw-∈ w ts u₂ v₂ w≤)
+                          (rw-adm xs ys w ts u₂ v₂ eqd B≤ leN)))
+    fam1-sp : ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( sp : ★ ⊢ ListU {m} {nε} {loc₂} xs
+                 >ᵍ ListU {m} {nε} {loc₂} ys )
+      → ( leN : ( wlen {m} ys Nat.+ lenU {s} v₂ )
+              Nat.≤ ( wlen {m} xs Nat.+ lenU {s} u₂ ) )
+      → numG wg Nat.≤ ( ( wlen {m} xs Nat.+ lenU {s} u₂ )
+                      Nat.∸ ( wlen {m} ys Nat.+ lenU {s} v₂ ) )
+    fam1-sp xs ys u₂ v₂ sp leN
+      with ★-der-diff {m} {nε} {loc₂} ¬rp xs ys sp
+    ...   | ( w , ( ts , eqd ) )
+        = fam1 xs ys u₂ v₂ w ts eqd
+            (≤-trans (m≤m+n (wlen {m} ys) b₀)
+               (★-min-bound {m} {nε} {loc₂} mb ¬rp xs ys sp))
+            leN
+
+    -- the seq₂ inversion at the node (MinGap `inv-NRP-●ˢ`), the
+    --   node pair's own length field read through the embedding
+    --   equations.
+    inv2 : ( e e′ : U ★ ) → ( u₂ v₂ : U s )
+      → ( d₂ : s ⊢ u₂ >ᵍ v₂ ) → ( eq : e ≡ e′ )
+      → ( le : length (proj₁ (flat {node} (PairU {★} {s} {loc} e′ v₂)))
+             Nat.≤
+             length (proj₁ (flat {node} (PairU {★} {s} {loc} e u₂))) )
+      → Σ[ q₂ ∈ NRP s ]
+          ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+          Nat.≤ gapP node ( PairU {★} {s} {loc} e u₂
+                          , PairU {★} {s} {loc} e′ v₂ ) )
+    inv2 e e′ u₂ v₂ d₂ eq le
+      = inv-NRP-●ˢ {l = ★} {s} {loc} {e} {e′} {u₂} {v₂}
+          (subst₂ _≤_
+             (flat-PairU-len {★} {s} {loc} {e′} {v₂})
+             (flat-PairU-len {★} {s} {loc} {e} {u₂}) le)
+          eq d₂
+
+    -- the split of a node pair: seq₁ over the star (the family above;
+    --   lengths transported through the embedding equations) or seq₂
+    --   (the right factor's own pair, bounded by ITS winner through
+    --   the fold fact — or contradicted when `s` has no pairs). The
+    --   split is on the DERIVATION: at a `●` the tree shapes do not
+    --   determine the rule (a seq₂ pair may sit on two equal star
+    --   forests, and inv-NRP-●ˢ covers exactly that case).
+    min-q : ( ksc : KGap s )
+      → ( f₂c : belowG ( c₂? ksc ) (numG wg) )
+      → ( f₁c : numG wg Nat.≤ numG c₁ )
+      → ( eq-c : keyN {node} (proj₁ wg) ≡ numG wg )
+      → ( q : NRP node )
+      → keyN {node} (proj₁ wg) Nat.≤ keyN {node} q
+    min-q ksc f₂c f₁c eq-c ( u , ( v , ( d , le ) ) )
+      with d | ksc
+    ...   | GreedyOrder.sub (GreedyOrder.seq₁ {★} {s} {loc}
+                {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} ys}
+                {u₂} {v₂} sp)
+          | _
+          = subst₂ ( λ A B → keyN {node} (proj₁ wg) Nat.≤ A Nat.∸ B )
+              (sym (trans (flat-PairU-len {★} {s} {loc}
+                            {ListU {m} {nε} {loc₂} xs} {u₂})
+                          (cong₂ _+_ (len-ListU {m} {nε} {loc₂} xs) refl)))
+              (sym (trans (flat-PairU-len {★} {s} {loc}
+                            {ListU {m} {nε} {loc₂} ys} {v₂})
+                          (cong₂ _+_ (len-ListU {m} {nε} {loc₂} ys) refl)))
+              (ineqA eq-c
+                 (fam1-sp xs ys u₂ v₂ sp
+                    (subst₂ _≤_
+                       (trans (flat-PairU-len {★} {s} {loc}
+                                 {ListU {m} {nε} {loc₂} ys} {v₂})
+                              (cong₂ _+_ (len-ListU {m} {nε} {loc₂} ys)
+                                 refl))
+                       (trans (flat-PairU-len {★} {s} {loc}
+                                 {ListU {m} {nε} {loc₂} xs} {u₂})
+                              (cong₂ _+_ (len-ListU {m} {nε} {loc₂} xs)
+                                 refl))
+                       le)))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+          | inj₁ pS
+          = ineqA eq-c
+              (≤-trans (below-mp {a? = c₂? (inj₁ pS)} {g = numG wg}
+                          f₂c (liftC-●ʳ pS) refl)
+                 (≤-trans (proj₂ pS (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+                    (proj₂ (inv2 e e′ u₂ v₂ d₂ eq le))))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+          | inj₂ ¬rs
+          = ⊥-elim (¬rs (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+  build (none noq) = ⊥-elim (noq seedR seed∈ seed-adm)
+
+-- the §6.2 rule READY FOR THE DISPATCH: the left is matched against
+--   the BARE star shape and the body's pair-freeness decided by the
+--   complete `rp?`; every other left is left to the other rules.
+-- Used by: ●-goM-r0.
+●-min-★-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks with rp? m
+...   | no ¬rp = ●-min-★ m nε loc₂ loc ¬rp s ks
+...   | yes rp = nothing
+●-min-★-go {s} {loc} l ks = nothing
+
 -- the last structural clause at a related left: exact distance first,
--- the pair-set spectrum scan at a left built over a star, the
--- star-free enumeration last. Used by: ●-goM-r.
+--   the pair-set spectrum scan at a left built over a star, the
+--   star-free enumeration last.
+-- Used by: ●-goM-r0.
 ●-goM-d : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( p : RP l )
   → Maybe ( KGap ( l ● s ` loc ) )
@@ -1488,14 +2013,21 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 ●-goM-flat {l} {s} {loc} nothing ¬rs fv = nothing
 
 -- the dispatch before the exact lift: the zero minimum of the RIGHT,
--- then the exact-distance search, then the star-free enumeration.
+-- then the exact-distance search and the spectrum scan, then the
+-- POSITIVE minimum over the star-pair records (§6.2, a bare-star left
+-- with a pair-free body and a KNOWN right status), then the star-free
+-- enumeration.
 -- Used by: ●-goM-r.
 ●-goM-r0 : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
   → Maybe ( KGap ( l ● s ` loc ) )
 ●-goM-r0 {l} {s} {loc} kl (just ks) p with zeroMin? ks
 ... | just ( q , eq ) = just ( inj₁ ( mgp-●-0ʳ {l} {s} {loc} q eq ) )
-... | nothing = ●-goM-d {l} {s} {loc} kl p
+... | nothing with ●-goM-d {l} {s} {loc} kl p
+...   | just k = just k
+...   | nothing with ●-min-★-go {s} {loc} l ks
+...     | just m  = just ( inj₁ m )
+...     | nothing = nothing
 ●-goM-r0 {l} {s} {loc} kl nothing p = ●-goM-d {l} {s} {loc} kl p
 
 -- the rest of the `●` dispatch at a related left: FIRST the exact
@@ -1540,8 +2072,10 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 --   of the right factor (witnesses: the pair-distance decision over
 --   the right's length description (Semilinear §8), else the complete
 --   tree test `at-dec` at the fixed anchors), and otherwise the exact
---   star-free search answers a star-free node; + composes through the
---   window decision when either
+--   star-free search answers a star-free node; else at a bare-star
+--   left with a pair-free body and a BOUNDED known right status the
+--   POSITIVE-minimum record scan of §6.2 (`●-min-★`) computes the
+--   node; + composes through the window decision when either
 --   side is bounded, and takes gap 0 from a ZERO minimum whenever one
 --   is in reach (mgp-+-0: the ε-cross pair of two ε-trees;
 --   mgp-+ˡ0/mgp-+ʳ0: lifting a child's zero minimum). nothing =
@@ -1549,7 +2083,10 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 --   minimum on either side; a ● whose balance search (the fixed
 --   minTree anchors, §6.1) found no pair of right trees at the needed
 --   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
---   none either, and whose node is not star-free; an unknown right
+--   none either, whose node is not star-free, and to which the §6.2
+--   record scan does not apply (its left is not a bare star with a
+--   pair-free body, or its right status is unknown or unbounded); an
+--   unknown right
 --   status at ● with no balance rule.  A ● over a right factor that is
 --   SINGLE-VALUED (every tree has one flat length) and has NO related
 --   pair never fails this way: the node's ordered pairs are exactly
@@ -1736,9 +2273,16 @@ two-copy forest balances: with a padding tree of length `1` the pair
 is `(5, 1)`, the distance `4` is realised at `(0,4)`, and
 `5 + 0 ≡ 1 + 4`. Both nodes answered `nothing` before the transport.
 What a REFUTATION buys is not a status: with no gap-`0` balance the
-minimum is positive, and its value needs the general min-gap scan over
-pairs, which is not implemented. The other two star rules do NOT add a
-family of differences to enumerate, and this is worth stating exactly.
+minimum is positive, and its value needs a minimum over the PAIR
+records of the node. §6.2 implements that for one shape exactly: a
+BARE star `m ★` with a pair-free body against a BOUNDED right with
+KNOWN status — there the star inversion (`★-der-diff`, `★-min-bound`)
+collapses every `seq₁` pair's difference to ONE non-empty forest
+weight, so a finite scan over forest weights and right tree pairs is
+EXHAUSTIVE and the `seq₂` family is bounded by the right status. The
+general min-gap scan over pair sets for any other left is not
+implemented. The other two star rules do NOT add a family of
+differences to enumerate, and this is worth stating exactly.
 `star-head` requires only a body derivation `v₁ >ᵍ v₂` and puts NO
 condition on the tails, so `v₁ ∷ v₂ ∷ [] >ᵍ v₂ ∷ v₁ ∷ []` — a gap-`0`
 pair (`lift-swap`, MinGap §3, published by `mgpZ?`): a star whose BODY
@@ -1748,16 +2292,17 @@ inversion `★-min-bound` says every star derivation is a `star-tail`
 spine of equal heads ending in `star-cons-nil` — so its difference IS
 a forest weight, and the walked set is the whole difference set of the
 star: at a bounded right side the scan is EXHAUSTIVE. What is left at
-a star left is therefore only the POSITIVE value after a refutation;
-a left factor that is not built over a star has no length set to walk
-at all.
+a star left is therefore only the POSITIVE value after a refutation,
+and §6.2 computes exactly that value at the BARE star over a
+pair-free body with a bounded right; a left factor that is not built
+over a star has no length set to walk at all.
 
 ## 7. Machine checks
 
 `b3` is a single-tree (derivation-free, DNP-free) three-letter
 sequence; every cross minimum below is realized against a star body or
-refuted by the disjoint ranges. Locations 170–206, 220–228 and
-232–250 are fresh labels.
+refuted by the disjoint ranges. Locations 170–206, 220–228, 232–250
+and 270–282 are fresh labels.
 
 ```agda
 b3 : RE
@@ -1919,6 +2464,39 @@ mgap-●-spec-seq2 : mgapSC ( ( b2b★ ● ( b2b + ( $ 'b' ` 244 ) ` 243 ) ` 242
   ≡ just 0
 mgap-●-spec-seq2 = refl
 
+-- the POSITIVE MINIMA of §6.2, at a BARE-STAR left with a PAIR-FREE
+--   body and a BOUNDED right with KNOWN status. `((b●b●b)★ ●
+--   ((b●b●b) + b))`: neither zero rule fires, the star has no zero
+--   pair (its body has no related pair, so its own pairs are the
+--   equal-head spines, minimum `minLen = 3`), and the node is
+--   starful, so the enumeration does not apply; the exact-distance
+--   anchors look for a right tree PAIR at the left's difference and
+--   find none. The seq₂ family is the right cross pair (lengths 3, 1,
+--   gap 2); the seq₁ family is one copied forest of the star against
+--   the right's trees: `3 + 1 ∸ 3 = 1`, and the fold proves no other
+--   pair is below. All three checks below answered `nothing` before
+--   this rule.
+b3★ : RE
+b3★ = b3 * ( RE.ε∉fst RE.ε∉$ ) ` 275
+mgap-●-pmin₁ : mgapSC ( b3★ ● ( b3 + ( $ 'b' ` 276 ) ` 278 ) ` 277 )
+  ≡ just 1
+mgap-●-pmin₁ = refl
+
+-- the same left, right side `(b●b) + b`: now the right's OWN minimum
+--   is the smaller family — the cross pair (2, 1) with gap `2 ∸ 1 =
+--   1` — and the seq₁ records only reach `3 + 1 ∸ 2 = 2`.
+mgap-●-pmin₂ : mgapSC ( b3★ ● ( b2b + ( $ 'b' ` 276 ) ` 280 ) ` 279 )
+  ≡ just 1
+mgap-●-pmin₂ = refl
+
+-- the same right, a star with minLen 2 on the left: `((b●b)★ ●
+--   ((b●b) + b))` — the seq₁ value `2 + 1 ∸ 2 = 1` and the right's
+--   minimum 1 agree, and the scan proves neither family goes lower.
+mgap-●-pmin₃ : mgapSC ( StarBound.star-b2b
+                          ● ( b2b + ( $ 'b' ` 276 ) ` 282 ) ` 281 )
+  ≡ just 1
+mgap-●-pmin₃ = refl
+
 -- the DGP side of the same shape: (b●b)★ ● b. The right factor `b` is
 --   single-TREE, so the node's DNP pairs are exactly the seq₁-lifts of
 --   the star's and the left DGP transports (`dgp-●ˡ-uniq`): the star's
@@ -2072,6 +2650,29 @@ Closed here:
   there) — and `mgapSC (((b●b)★ ● b) ● (ε + (b●b)●(b●b))) = 0`
   (`mgap-●-spec-seq`), where the difference `4` reaches the node only
   through the padding factor;
+* `●-min-★`/`●-min-★-go` (§6.2): the POSITIVE minimum at a `●` whose
+  left is the BARE star `m ★` over a PAIR-FREE body and whose right
+  has a KNOWN status and is BOUNDED — the case a refutation of the
+  spectrum scan leaves open. MinGap's star inversion `★-der-diff`
+  collapses every `seq₁` node pair's difference to the weight of ONE
+  non-empty forest of body trees and `★-min-bound` puts the left
+  forest heavier, so the pair's gap is EXACTLY `(wlen ws + lenU u₂)
+  ∸ lenU v₂` — the value of a RECORD, and a record that does not
+  truncate is already an ordered pair of the node (`star-cons-nil`
+  padded by its own tree pair). Scanning forests of weight up to
+  `minLen m + maxLen s` (`Sem-dec` + `realize-Tot`) against EVERY
+  right tree pair (`at-dec`) is exhaustive — above the bound the gap
+  exceeds the seed record at `minLen m` — and MinGap's generic
+  `srch` returns the pool minimum, which `pick₁m` then folds against
+  the `seq₂` family through the right's own minimum (`inv-NRP-●ˢ`
+  reads any node pair back into the right factor, and its `¬ NRP`
+  verdict refutes that family outright). §7 reads `mgapSC
+  (((b●b●b)★ ● ((b●b●b) + b))) = 1` (won by a seq₁ record, `3 + 1 ∸
+  3`), `mgapSC (((b●b●b)★ ● ((b●b) + b))) = 1` (won by the right's
+  own minimum; the seq₁ records only reach 2) and `mgapSC (((b●b)★ ●
+  ((b●b) + b))) = 1` — all three answered `nothing` before. A padded
+  left `(m ★) ● r` (which adds the pairs of `r` as a third family)
+  and an UNBOUNDED right (no finite pool) stay open;
 * `●-goD-flat` with MinGap's `dgp-●ˡ-uniq`/`dgp-●ˡ-uniq-no`/
   `dgp-●ˡ-flat0` (and the pad/inversion lemmas `dnp-●ˡ-pad`,
   `dgap-●-padˡ`, `inv-DNP-●ˡ-uniq`, `dnp-●ʳ-pad0`): the DGP side of `●`
@@ -2154,10 +2755,15 @@ Open:
   the star at any computable right side (`●-mult`, `mgap-●-spectrum`,
   `mgap-●-spec-multi`) and carried through a padding factor of the left
   by `rp-●-pad` (`mgap-●-spec-seq`); when the body HAS one the node is
-  settled at 0 by the zero rules (`mgap-●-bodypair`). What
-  remains of item 1(b) at a star left is only the POSITIVE minimum
-  after a refutation: the other two star rules add nothing to
-  enumerate. A body WITH a related pair gives the star a gap-0 pair
+  settled at 0 by the zero rules (`mgap-●-bodypair`). The POSITIVE
+  minimum after a refutation is settled for the BARE star over a
+  pair-free body by the record scan of §6.2 (`●-min-★`, `mgap-●-pmin₁`
+  –`mgap-●-pmin₃`): at a bounded right with KNOWN status the seq₁
+  family is exhausted by the forest-weight scan and the seq₂ family is
+  bounded by the right status — the other two star rules add nothing to
+  enumerate. What remains of item 1(b) at a star left is a PADDED left
+  `(m ★) ● r` (a third family: the pairs of `r`) and an UNBOUNDED
+  right (no finite pool). A body WITH a related pair gives the star a gap-0 pair
   through `star-head`, whose tails are unconstrained (`lift-swap`,
   `mgap-●-bodypair`), so the node is settled at 0 before the scan; with
   a body that has NO related pair the star inversion `★-min-bound`

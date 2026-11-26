@@ -451,6 +451,34 @@ tail-step {m} {i} {x} {xs} {ys} h
   = ≤-trans (len-MinLen mi v₁)
       (m≤m+n (length (proj₁ (flat {m} v₁))) (wlen {m} xs))
 
+-- helper: the star difference CANCELS into ONE forest: under ¬ RP m the
+--   difference of any star pair is the weight of a NON-EMPTY forest of
+--   body trees. Same spine as ★-min-bound (star-tail steps of EQUAL
+--   heads, concluded by star-cons-nil), but read as an equation instead
+--   of an inequality: the equal heads cancel through
+--   [m+n]∸[m+o]≡n∸o, and at the conclusion the right weight is 0
+--   (which reduces away).
+-- Used by: ●-min-★ (SumCompose §6.2).
+★-der-diff : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( ¬rp : ¬ RP m ) → ( xs ys : List ( U m ) )
+  → ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} xs
+      >ᵍ ListU {m} {nε} {loc} ys )
+  → Σ[ v ∈ U m ] Σ[ ts ∈ List ( U m ) ]
+      ( wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (v ∷ ts) )
+★-der-diff {m} {nε} {loc} ¬rp [] ys (GreedyOrder.sub ())
+★-der-diff {m} {nε} {loc} ¬rp (v ∷ xs) (.v ∷ ys)
+  (GreedyOrder.sub (GreedyOrder.star-tail refl d₂))
+  with ★-der-diff {m} {nε} {loc} ¬rp xs ys d₂
+... | w , ( ts , eq )
+    = w , ( ts , trans ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {m} v)))
+                          (wlen {m} xs) (wlen {m} ys)) eq )
+★-der-diff {m} {nε} {loc} ¬rp (v₁ ∷ xs) (v₂ ∷ ys)
+  (GreedyOrder.sub (GreedyOrder.star-head d₀))
+  = ⊥-elim (¬rp ( v₁ , ( v₂ , d₀ ) ))
+★-der-diff {m} {nε} {loc} ¬rp (v ∷ xs) []
+  (GreedyOrder.sub GreedyOrder.star-cons-nil)
+  = v , ( xs , refl )
+
 -- Purpose: MGP of a star whose body has NO derivation: the minimum is
 --   minLen, realised by ( [minTree] , [] ) through star-cons-nil, and
 --   minimal by the inversion above.
@@ -1217,6 +1245,53 @@ inv-NRP-● {l} {s} {loc} ¬rl ( u , ( v , ( d , le ) ) )
             ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} v₂)) )
               Nat.≤ z Nat.+ length (proj₁ (flat {s} u₂)) )
             (cong ( λ x → length (proj₁ (flat {l} x)) ) e₁₂) le₀
+  le₂ : length (proj₁ (flat {s} v₂)) Nat.≤ length (proj₁ (flat {s} u₂))
+  le₂ = +-cancelˡ-≤ (length (proj₁ (flat {l} v₁)))
+          (length (proj₁ (flat {s} v₂))) (length (proj₁ (flat {s} u₂))) le₁
+  gap≤ : gapP s ( u₂ , v₂ )
+    Nat.≤ gapP ( l ● s ` loc ) ( PairU {l} {s} {loc} u₁ u₂
+                               , PairU {l} {s} {loc} v₁ v₂ )
+  gap≤ = subst ( λ z → gapP s ( u₂ , v₂ ) Nat.≤ z )
+      (sym (trans (cong₂ _∸_
+              (flat-PairU-len {l} {s} {loc} {u₁} {u₂})
+              (flat-PairU-len {l} {s} {loc} {v₁} {v₂}))
+            (trans (cong ( λ w → ( length (proj₁ (flat {l} u₁))
+                                  Nat.+ length (proj₁ (flat {s} u₂)) )
+                              Nat.∸
+                            ( w Nat.+ length (proj₁ (flat {s} v₂)) ) )
+                   (cong ( λ x → length (proj₁ (flat {l} x)) ) (sym e₁₂)))
+              ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {l} u₁)))
+                 (length (proj₁ (flat {s} u₂)))
+                 (length (proj₁ (flat {s} v₂)))))))
+      ≤-refl
+
+-- helper: the seq₂ branch of inv-●-der, kept as DATA: a `●` ordered
+--   pair whose LEFT components are EQUAL re-reads as an ordered pair of
+--   the RIGHT factor, with its gap below the node's. The same
+--   computation as inv-NRP-● with the ¬ RP l premise replaced by the
+--   branch equation — the caller has already chosen the branch, so the
+--   seq₁ branch never appears.
+-- Used by: ●-min-★ (SumCompose §6.2).
+inv-NRP-●ˢ : ∀ { l s : RE } { loc : ℕ } { u₁ v₁ : U l } { u₂ v₂ : U s }
+  → ( le : ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} v₂)) )
+           Nat.≤
+           ( length (proj₁ (flat {l} u₁)) Nat.+ length (proj₁ (flat {s} u₂)) ) )
+  → ( e₁₂ : u₁ ≡ v₁ )
+  → ( d₂ : s ⊢ u₂ >ᵍ v₂ )
+  → Σ[ q₂ ∈ NRP s ]
+      ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+      Nat.≤ gapP ( l ● s ` loc ) ( PairU {l} {s} {loc} u₁ u₂
+                                 , PairU {l} {s} {loc} v₁ v₂ ) )
+inv-NRP-●ˢ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} le e₁₂ d₂
+  = ( u₂ , ( v₂ , ( d₂ , le₂ ) ) ) , gap≤
+  where
+  le₁ : ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} v₂)) )
+        Nat.≤
+        ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} u₂)) )
+  le₁ = subst ( λ z →
+            ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} v₂)) )
+              Nat.≤ z Nat.+ length (proj₁ (flat {s} u₂)) )
+            (cong ( λ x → length (proj₁ (flat {l} x)) ) e₁₂) le
   le₂ : length (proj₁ (flat {s} v₂)) Nat.≤ length (proj₁ (flat {s} u₂))
   le₂ = +-cancelˡ-≤ (length (proj₁ (flat {l} v₁)))
           (length (proj₁ (flat {s} v₂))) (length (proj₁ (flat {s} u₂))) le₁
@@ -2022,11 +2097,16 @@ Open:
    pair (`lift-swap` above) and the node is settled at `0` by the zero
    rules (`mgap-●-bodypair`); and when the body has NO related pair
    `★-min-bound` makes the walked set the star's WHOLE difference set,
-   so at a bounded right side the scan is exhaustive. Still open in
-   `1(b)`: the POSITIVE minimum of a `●` node when no balance exists
-   (that needs the min-gap scan over pairs, not the gap-0 test), and a
-   left factor that is not built over a star, where no length set
-   describes the pair set.
+   so at a bounded right side the scan is exhaustive. CLOSED since:
+   the POSITIVE minimum of a `●` node with NO balance, when the left is
+   the BARE star over a pair-free body and the right is BOUNDED with a
+   KNOWN status — `★-der-diff` below collapses every `seq₁` pair's
+   difference to one forest weight, and the record scan in SumCompose
+   §6.2 (`●-min-★`, read back as `mgapSC (((b●b●b)★ ● ((b●b●b) + b)))
+   = 1` and two more) is exhaustive over a finite pool. Still open in
+   `1(b)`: that scan at a PADDED left `(m ★) ● r` or an UNBOUNDED
+   right, and a left factor that is not built over a star, where no
+   length set describes the pair set.
    The DGP side of `●` is CLOSED in both directions that the computed
    data decides: both hypotheses of `dgp-●ʳ` are computed data (`rp?`,
    and `uniq?` for the uniqueness), read back in SumCompose §7 as
@@ -2049,7 +2129,8 @@ Open:
    (the left status transports through `mgp-●ˡ-flat`), or the left is
    built over a star — bare, or a star with one more factor on its
    right — and the right has computable side data (the spectrum scan
-   `●-mult`). What blocks it: ENUMERATING the differences of item
+   `●-mult`; at a BARE star over a pair-free body even a REFUTATION is
+   closed, by the positive-minimum record scan of SumCompose §6.2). What blocks it: ENUMERATING the differences of item
    1(b) (the pair-set spectrum above). The pair-distance DECISION is
    no longer a blocker — it is complete at computable sides
    (`Semilinear` §8, `dist-ub` and the union-cross scan) and the side

@@ -2776,9 +2776,16 @@ Open (what is honestly NOT decided):
   the tails, so a body WITH a related pair gives the star a gap-0 pair
   (MinGap `lift-swap`), and with a body that has NO related pair the
   star inversion (`★-min-bound`) makes the walked set the whole
-  difference set. What still needs the two-dimensional construction is
+  difference set. The POSITIVE minimum after a refutation needs no
+  two-dimensional construction either at the BARE star over a
+  pair-free body with a BOUNDED right: its `seq₁` gaps are single
+  forest weights (MinGap `★-der-diff`), enumerated over the `mon`
+  length set by the same `Sem-dec`/`realize-Tot` machinery against
+  the right factor's tree pairs (`at-dec`) — done in SumCompose §6.2
+  (`●-min-★`). What still needs the two-dimensional construction is
   a left factor that is not built over a star, and the positive
-  minimum when no balance exists. Within one length set, `Dist?` is
+  minimum at a padded left `(m ★) ● r` or an unbounded right.
+  Within one length set, `Dist?` is
   now COMPLETE at every computable side
   (bounded scan; a single pump by the `dist-ub` descent to the head
   bound; union crosses by the full union scan). The only remaining

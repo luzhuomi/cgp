@@ -1930,16 +1930,21 @@ Open:
    `SumCompose`'s `+-ub` runs it). The minimum DISTANCE between two
    descriptions is therefore decided — `mgapSC ((b●b)●(b●b)★ +
    (b●b)●(b●b)★) = 0` (SumCompose §7), the shape with no ε-tree and no
-   zero minimum on either side. The honest remainder: `Sem-side`
-   answers `nothing` only for a `mon` over a PUMPED body (a period,
-   no computed upper bound). The former item-1(a) residual
-   (`((b●b) + b)★`, body lengths {1, 2}) is CLOSED: its body is
-   BOUNDED, so its heads are bounded by the APÉRY computation
-   (`Semilinear` §7 `hb-mon-bdd`: a head above `p·u` has `suc p`
-   positive summands, two prefix sums share a residue mod `p`, the
-   block between them — a positive number of copies of `p` — is
+   zero minimum on either side. The honest remainder of that engine:
+   `Sem-side` answers `nothing` only where a `mon`'s BODY side is a
+   UNION or unknown. The former residuals are both CLOSED: a body that
+   is BOUNDED (`((b●b) + b)★`, lengths {1, 2}) has heads bounded by the
+   APÉRY computation (`Semilinear` §7 `hb-mon-bdd`: a head above `p·u`
+   has `suc p` positive summands, two prefix sums share a residue mod
+   `p`, the block between them — a positive number of copies of `p` — is
    replaced by one fewer copy, a strict predecessor; read back as
-   `Semilinear` §9 `sd-mb2`). (Only the MGP
+   `Semilinear` §9 `sd-mb2`), and a body that is PUMPED
+   (`((b●b) ● (b●b)★)★`, body lengths {2,4,6,…}) has heads bounded by
+   the TWO-MODULI computation (`Semilinear` §7 `hb-mon-pmp`: the block
+   argument caps a head at `p` summands, and a summand above the body's
+   head bound `+ p` copies of the body's period descends `p` steps —
+   `p · pA` being `pA` copies of the mon's own period; read back as
+   `Semilinear` §9 `sd-★-pmp`, `win-★-pmp`). (Only the MGP
    side of `+` needs a window — and it needs no window at all when one
    side has a ZERO minimum, which is TESTED (`keyN` is a computed
    number): the `mgp-from0`/`mgp-+ˡ0`/`mgp-+ʳ0` rules of `SumCompose`
@@ -2027,8 +2032,8 @@ Open:
    star over a single-valued body and the right has computable side
    data (the spectrum scan `●-mult`). What blocks it: ENUMERATING the
    differences of item
-   1(b) (the pair-set spectrum above) and `Sem-side` at a `mon` over
-   a PUMPED body (the Apéry bound covers bounded bodies,
-   `Semilinear` §7). The pair-distance DECISION is no longer a
-   blocker — it is complete at computable sides (`Semilinear` §8,
-   `dist-ub` and the union-cross scan).
+   1(b) (the pair-set spectrum above). The pair-distance DECISION is
+   no longer a blocker — it is complete at computable sides
+   (`Semilinear` §8, `dist-ub` and the union-cross scan) and the side
+   data now reaches a `mon` over a PUMPED body too (`Semilinear` §7
+   `hb-mon-pmp`).

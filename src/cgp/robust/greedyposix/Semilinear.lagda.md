@@ -51,11 +51,15 @@ decomposition (`sdd-sum`); `WindowS?` then scans completely, and
 `Window-dec` answers `Dec (Window r₁ r₂ k)` at the regex level — with
 `pair₂-ub`, `WindowSide?` and `minDiff-ub?` as the form the `+`
 dispatch of `SumCompose` consumes (two unbounded sides, no `MaxLen`
-in sight). `mon` over a BOUNDED body pumps with the Apéry head
-bound (`hb-mon-bdd`). The
-one honest gap (`nothing`): a `mon` whose body is only PUMPED
-(unbounded with a period) — its head bound needs a two-dimensional
-spectrum argument.
+in sight). `mon` over a BOUNDED body pumps with the Apéry head bound
+(`hb-mon-bdd`); `mon` over a body that is itself PUMPED (a period and
+a head bound, no upper bound) pumps with the TWO-MODULI head bound
+`p · (hbA + addP p pA)` (`hb-mon-pmp`): the block argument caps the
+number of summands of a head at `p`, and a summand above the body's
+head bound `+ p` copies of the body's period descends `p` steps while
+`p · pA` is `pA` copies of the mon's own period. The remaining honest
+gap (`nothing`): a `mon` whose body's side is a UNION (`sdd-sum`), or
+whose body has no positive value at all.
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -65,7 +69,7 @@ module cgp.robust.greedyposix.Semilinear where
 
 ```agda
 import cgp.RE as RE
-open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_)
+open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉fst)
 
 import cgp.ParseTree as ParseTree
 open ParseTree
@@ -76,7 +80,7 @@ open StarBound
   using ( wlen; len-ListU
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; Unbounded; bigTree; anyTree
-        ; b2b; mb2; nε-mb2; star-b2b; star-★-mb2; star-●-b1)
+        ; b2b; mb2; nε-mb2; nε-b2b; star-b2b; star-★-mb2; star-●-b1)
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
 open LenSearch
@@ -102,6 +106,9 @@ open List using (List; _∷_; []; map; length; _++_)
 import Data.Fin as Fin
 import Data.Fin.Properties as FinP
 import Data.Vec as Vec
+
+import Data.List.Relation.Unary.Any as ListAny
+open ListAny using (Any; here; there)
 
 import Data.Nat as Nat
 open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s)
@@ -1650,32 +1657,32 @@ ap-block p p+ ys pb len≥
         (resid-q p p+ (pref ys j) ≤? resid-q p p+ (pref ys i))
         (resid-q p p+ (pref ys j) ∸ resid-q p p+ (pref ys i) ≟ zero)
 
--- helper: the Apéry predecessor of a head above p·u: from the
---   trimmed witness list, the block deletion produces a multiset
---   summing to exactly one period below the head — contradicting
---   the head's no-predecessor hypothesis.
--- Used by: hb-mon-bdd.
-hb-mon-step : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( hp : Sem A p )
-  → ( u c : ℕ ) → ( bA : ( n : ℕ ) → Sem A n → n ≤ u )
-  → ( ys : List ℕ ) → ( ap′ : AllP (Sem A) ys )
+-- helper: the Apéry block run AS a contradiction: a POSITIVE witness
+--   list with `suc p` entries, at a head that has no predecessor at p,
+--   always loses the block between two equal-residue prefix sums (a
+--   positive number of copies of p) and re-appends one fewer copy — a
+--   multiset summing to exactly one period below the head. Positivity
+--   and the entry count are all it needs; where the count comes from
+--   is the caller's business.
+-- Used by: hb-mon-bdd, hb-mon-pmp.
+hb-mon-blk : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( hp : Sem A p )
+  → ( c : ℕ ) → ( ys : List ℕ ) → ( ap′ : AllP (Sem A) ys )
   → ( tot′ : Tot ys c )
-  → ( pb : AllP (λ y → suc zero ≤ y × y ≤ u) ys )
-  → ( lt : p * u < c )
+  → ( pb : AllP (λ y → suc zero ≤ y) ys )
+  → ( len≥ : suc p ≤ length ys )
   → ( ¬pre : ( c′ : ℕ ) → ¬ ( Σ[ s ∈ ℕ ]
         ( Sem ( mon A ) s × c ≡ s + p ) ) )
   → ⊥
-hb-mon-step A p p+ hp u c bA ys ap′ tot′ pb lt ¬pre
+hb-mon-blk A p p+ hp c ys ap′ tot′ pb len≥ ¬pre
   = ¬pre s ( s , ( mem , eqc ) )
   where
   Sy≡ : S ys ≡ c
   Sy≡ = Tot-S ys tot′
-  len≥ : suc p ≤ length ys
-  len≥ = len≥p p u ys pb (subst (λ z → p * u < z) (sym Sy≡) lt)
   ab : Σ[ pre ∈ List ℕ ] Σ[ mid ∈ List ℕ ] Σ[ post ∈ List ℕ ]
         ( ys ≡ pre ++ mid ++ post
         × AllP (λ y → suc zero ≤ y) mid
         × Σ[ q ∈ ℕ ] ( S mid ≡ addP p (suc q) ) )
-  ab = ap-block p p+ ys (AllP-map (λ y → proj₁) pb) len≥
+  ab = ap-block p p+ ys pb len≥
   pre = proj₁ ab
   mid = proj₁ (proj₂ ab)
   post = proj₁ (proj₂ (proj₂ ab))
@@ -1728,7 +1735,225 @@ hb-mon-bdd A p p+ hp u bA c ( xs , ( ap , tot ) ) ¬pre
     with p * u <? c | trim-pos A u c xs ap tot bA
 ... | no ¬lt | _ = ¬<→≥ ( p * u ) c ¬lt
 ... | yes lt | ys , ( ap′ , tot′ , pb )
-    = ⊥-elim (hb-mon-step A p p+ hp u c bA ys ap′ tot′ pb lt ¬pre)
+    = ⊥-elim (hb-mon-blk A p p+ hp c ys ap′ tot′
+        (AllP-map (λ y → proj₁) pb)
+        (len≥p p u ys pb (subst (λ z → p * u < z) (sym (Tot-S ys tot′)) lt))
+        ¬pre)
+
+-- ===== A MON OVER A PUMPED BODY: TWO MODULI ========================
+--
+-- A body with a PERIOD pA and a bound hbA on its heads at pA (the
+--   `sdd-pmp` shape) has NO upper bound on its values, so the
+--   one-dimensional Apéry computation above does not apply: a head of
+--   `mon A` may well have FEW summands, each of them HUGE. Two moduli
+--   are in play — the mon's period p (a body VALUE, the witness `hp`)
+--   and the body's own period pA — and the bound comes from both:
+--   * the block argument needs positivity ONLY, so a witness list with
+--     `suc p` positive summands still loses an Apéry block and gains a
+--     strict predecessor: EVERY witness list of a head has length ≤ p;
+--   * a summand above `hbA + addP p pA` descends p steps at the body's
+--     period (`pred-of` + `desc-pmp`: a value above the head bound HAS
+--     a predecessor at pA), and p steps of pA is `addP p pA` = pA
+--     copies of the MON's period. The shortened list sums to a value
+--     pA PERIODS below the head, and closing it up with pA−1 copies of
+--     p (`closed-ⁿ`) gives EXACTLY one period below: a strict
+--     predecessor, impossible for a head.
+--   So no head has a large summand: lengths ≤ p, summands ≤
+--   hbA + addP p pA, hence the head bound p · (hbA + addP p pA).
+
+-- helper: exhaustive search for an entry with a decidable predicate.
+-- Used by: hb-mon-pmp.
+any-dec : { P : ℕ → Set } → ( P? : ( y : ℕ ) → Dec ( P y ) )
+  → ( ys : List ℕ ) → Dec ( Any P ys )
+any-dec P? []       = no ( λ () )
+any-dec P? (y ∷ ys) with P? y
+... | yes p = yes (here p)
+... | no ¬p with any-dec P? ys
+...   | yes q = yes (there q)
+...   | no ¬q = no λ { (here p′) → ¬p p′ ; (there q) → ¬q q }
+
+-- helper: no large entry means every entry is small.
+-- Used by: hb-mon-pmp.
+all-below : ( b : ℕ ) → ( ys : List ℕ )
+  → ¬ ( Any (λ y → b < y) ys ) → AllP (λ y → y ≤ b) ys
+all-below b []       ¬i = []
+all-below b (y ∷ ys) ¬i
+    = ¬<→≥ b y (λ lt → ¬i (here lt))
+      ∷ all-below b ys (λ i → ¬i (there i))
+
+-- helper: above its head bound a value of the set HAS a predecessor at
+--   the period. The search over s ≤ c is complete: `c ≡ s + pA` forces
+--   `s ≤ c`, so nothing outside `upto c` can witness the existential.
+-- Used by: desc-pmp.
+pred-of : ( A : SL ) → ( pA hbA : ℕ ) → ( hA : head-bdd A pA hbA )
+  → ( c : ℕ ) → ( ch : Sem A c ) → ( hbA < c )
+  → Σ[ s ∈ ℕ ] ( Sem A s × c ≡ s + pA )
+pred-of A pA hbA hA c ch lt
+    with sr→dec (srch-list (upto c) (λ s → dec-× (Sem-dec A s)
+                                               ( s + pA ≟ c )))
+... | yes ( s , ( _ , ( as , eq ) ) ) = s , ( as , sym eq )
+... | no ¬q = ⊥-elim (¬<→⊥ (<-≤-trans lt (hA c ch ¬pre)))
+  where
+  ¬pre : ( c′ : ℕ ) → ¬ ( Σ[ s ∈ ℕ ] ( Sem A s × c ≡ s + pA ) )
+  ¬pre c′ ( s , ( as , eq ) )
+      = ¬q ( s , ( ∈-upto (subst (λ z → s ≤ z) (sym eq) (m≤m+n s pA))
+                      , ( as , sym eq ) ) )
+
+-- helper: `addP p k` is k copies of p, so WHICH period the copies are
+--   counted in does not matter.
+-- Used by: hb-mon-pmp, shrink-at.
+addP-*-eq : ( p k : ℕ ) → addP p k ≡ p * k
+addP-*-eq p zero    = sym (*-zeroʳ p)
+addP-*-eq p (suc k) = trans (cong (p +_) (addP-*-eq p k))
+                            (sym (*-suc p k))
+
+addP-comm : ( p q : ℕ ) → addP p q ≡ addP q p
+addP-comm p q
+    = trans (addP-*-eq p q) (trans (*-comm p q) (sym (addP-*-eq q p)))
+
+-- helper: a period iterated k times, in the addP shape the count
+--   arguments below are in.
+-- Used by: hb-mon-pmp.
+closed-ⁿ : ( A : SL ) → ( p : ℕ ) → Closed A p
+  → ( k : ℕ ) → ( n : ℕ ) → Sem A n → Sem A ( n + addP p k )
+closed-ⁿ A p cl zero    n x = subst (Sem A) (sym (+-identityʳ n)) x
+closed-ⁿ A p cl (suc k) n x
+    = subst (Sem A) (trans (+-assoc n (addP p k) p)
+                          (cong (n +_) (+-comm (addP p k) p)))
+        (cl (n + addP p k) (closed-ⁿ A p cl k n x))
+
+-- helper: one step of the count argument: a value above hbA + suc k
+--   copies of pA, taken down ONE legal step, is still above hbA + k
+--   copies.
+-- Used by: desc-pmp.
+pred-below : ( pA k hbA y s : ℕ ) → hbA + addP pA (suc k) < y
+  → y ≡ s + pA → hbA + addP pA k < s
+pred-below pA k hbA y s lt eq
+    = +-cancelʳ-< pA (hbA + addP pA k) s
+        (subst (λ w → w < s + pA) (sym E)
+          (subst (λ w → hbA + addP pA (suc k) < w) eq lt))
+  where
+  E : (hbA + addP pA k) + pA ≡ hbA + addP pA (suc k)
+  E = trans (+-assoc hbA (addP pA k) pA)
+      (trans (cong (hbA +_) (+-comm (addP pA k) pA))
+             (cong (hbA +_) (sym (addP-suc pA k))))
+
+-- helper: k descents at the body's period: a value more than k copies
+--   of pA above the body's head bound is STILL a body value, k copies
+--   down.
+-- Used by: shrink-at.
+desc-pmp : ( A : SL ) → ( pA hbA : ℕ ) → ( hA : head-bdd A pA hbA )
+  → ( k : ℕ ) → ( y : ℕ ) → ( yh : Sem A y )
+  → ( hbA + addP pA k < y )
+  → Σ[ y′ ∈ ℕ ] ( Sem A y′ × y ≡ y′ + addP pA k )
+desc-pmp A pA hbA hA zero    y yh lt
+    = y , ( yh , sym (+-identityʳ y) )
+desc-pmp A pA hbA hA (suc k) y yh lt
+    with pred-of A pA hbA hA y yh
+           (≤-<-trans (m≤m+n hbA (addP pA (suc k))) lt)
+...   | s , ( as , eq ) with desc-pmp A pA hbA hA k s as
+                              (pred-below pA k hbA y s lt eq)
+...     | y′ , ( yh′ , eqs )
+        = y′ , ( yh′
+               , trans eq (trans (cong (_+ pA) eqs)
+                   (trans (+-assoc y′ (addP pA k) pA)
+                     (cong (y′ +_) (trans (+-comm (addP pA k) pA)
+                                      (sym (addP-suc pA k)))))))
+
+-- helper: the ZERO entries of a witness list drop out, the survivors
+--   are positive. (No upper bound: a pumped body has none.)
+-- Used by: hb-mon-pmp.
+trim-zero : ( A : SL ) → ( c : ℕ ) → ( xs : List ℕ )
+  → ( ap : AllP (Sem A) xs ) → ( tot : Tot xs c )
+  → Σ[ ys ∈ List ℕ ] ( AllP (Sem A) ys × Tot ys c
+                     × AllP (λ y → suc zero ≤ y) ys )
+trim-zero A c []       []           nil                 = [] , ( [] , nil , [] )
+trim-zero A c (zero ∷ xs)      (_ ∷ ap) (cons tot)
+    with trim-zero A c xs ap tot
+...   | ys , ( ap′ , tot′ , pb ) = ys , ( ap′ , tot′ , pb )
+trim-zero A c (suc x ∷ xs) (p ∷ ap) (cons {n = m} tot)
+    with trim-zero A m xs ap tot
+...   | ys , ( ap′ , tot′ , pb )
+    = (suc x ∷ ys) , ( p ∷ ap′ , cons tot′ , ( s≤s z≤n ) ∷ pb )
+
+-- helper: (a + b) + c ≡ (a + c) + b — the cut piece moved outside.
+-- Used by: shrink-at.
++-swap-mid : ( a b c : ℕ ) → (a + b) + c ≡ (a + c) + b
++-swap-mid a b c = trans (+-assoc a b c)
+                 (trans (cong (a +_) (+-comm b c)) (sym (+-assoc a c b)))
+
+-- helper: a witness list with a summand above hbA + addP p pA, cut AT
+--   that summand: p legal descents at the body's period pA, and that
+--   many copies of pA is addP p pA = pA copies of the mon's period.
+-- Used by: hb-mon-pmp.
+shrink-at : ( A : SL ) → ( p pA hbA : ℕ ) → ( hA : head-bdd A pA hbA )
+  → ( ys : List ℕ ) → ( ap : AllP (Sem A) ys )
+  → ( Any (λ y → hbA + addP p pA < y) ys )
+  → Σ[ ys′ ∈ List ℕ ] ( AllP (Sem A) ys′
+                      × S ys ≡ S ys′ + addP p pA )
+shrink-at A p pA hbA hA (y ∷ ys) (yh ∷ ap) (here lt)
+    with desc-pmp A pA hbA hA p y yh
+           (subst (λ z → hbA + z < y) (addP-comm p pA) lt)
+...   | y′ , ( yh′ , eqy )
+    = ( y′ ∷ ys ) , ( yh′ ∷ ap
+                    , trans (cong (_+ S ys) eqy)
+                        (trans (+-swap-mid y′ (addP pA p) (S ys))
+                               (cong ((y′ + S ys) +_) (addP-comm pA p))) )
+shrink-at A p pA hbA hA (y ∷ ys) (yh ∷ ap) (there i)
+    with shrink-at A p pA hbA hA ys ap i
+...   | ys′ , ( ap′ , eqS )
+    = ( y ∷ ys′ ) , ( yh ∷ ap′
+                    , trans (cong (y +_) eqS)
+                        (sym (+-assoc y (S ys′) (addP p pA))) )
+
+-- helper: positive means successor.
+-- Used by: hb-mon-pmp, shrink.
+<-pos : ( n : ℕ ) → zero < n → Σ[ m ∈ ℕ ] ( n ≡ suc m )
+<-pos zero    ()
+<-pos (suc m) _  = m , refl
+
+-- PURPOSE: the head bound of a `mon` whose BODY IS PUMPED. With a body
+--   period pA and body head bound hbA, every head of `mon A` at its
+--   period p (a body value) is at most p · (hbA + addP p pA): a head
+--   with `suc p` summands loses an Apéry block (`hb-mon-blk`), and a
+--   head with a summand above hbA + addP p pA loses pA periods AT
+--   ONCE by cutting that summand down (`shrink-at`) — closing the
+--   shortened multiset up with pA−1 copies of p is then a strict
+--   predecessor, which a head cannot have.
+-- Used by: mon-side (the pumped-body case).
+hb-mon-pmp : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( hp : Sem A p )
+  → ( pA hbA : ℕ ) → ( pA+ : zero < pA ) → ( hA : head-bdd A pA hbA )
+  → head-bdd ( mon A ) p ( p * (hbA + addP p pA) )
+hb-mon-pmp A p p+ hp pA hbA pA+ hA c ( xs , ( ap , tot ) ) ¬pre
+    with p * (hbA + addP p pA) <? c
+... | no ¬lt = ¬<→≥ ( p * (hbA + addP p pA) ) c ¬lt
+... | yes lt with trim-zero A c xs ap tot
+...   | ys , ( ap′ , tot′ , pb ) with suc p ≤? length ys
+...     | yes len≥
+        = ⊥-elim (hb-mon-blk A p p+ hp c ys ap′ tot′ pb len≥ ¬pre)
+...     | no ¬len≥ with any-dec (λ y → hbA + addP p pA <? y) ys
+...       | no ¬big = ⊥-elim (¬<→⊥ (<-≤-trans lt
+            (≤-trans (subst (λ z → z ≤ length ys * (hbA + addP p pA))
+                            (Tot-S ys tot′)
+                            (S-bd (hbA + addP p pA) ys
+                                  (all-below (hbA + addP p pA) ys ¬big)))
+              (*-monoˡ-≤ (hbA + addP p pA) (¬<→≥ p (length ys) ¬len≥)))))
+...       | yes big with <-pos pA pA+
+...         | pA′ , eqpA with shrink-at A p pA hbA hA ys ap′ big
+...           | ys′ , ( ap″ , eqS ) = ⊥-elim (¬pre s ( s , ( mem , eqc ) ))
+            where
+            s : ℕ
+            s = S ys′ + addP p pA′
+            mem : Sem ( mon A ) s
+            mem = closed-ⁿ ( mon A ) p (closed-mon A p hp) pA′ (S ys′)
+                    ( ys′ , ( ap″ , S-Tot ys′ (S ys′) refl ) )
+            eqc : c ≡ s + p
+            eqc = trans (sym (Tot-S ys tot′))
+                  (trans eqS (trans (cong (S ys′ +_)
+                                    (trans (cong (addP p) eqpA)
+                                           (addP-suc p pA′)))
+                               (trans (sym (+-assoc (S ys′) p (addP p pA′)))
+                                 (+-swap-mid (S ys′) p (addP p pA′)))))
 
 -- Purpose: the decidable shape of one side of a window: either a
 --   computed upper bound, or a period with a head bound.
@@ -1741,9 +1966,11 @@ data Side : SL → Set where
 
 -- helper: a `mon` whose body is pinned to one positive value is
 --   pumped with head bound zero; over a body bounded by u the head
---   bound p·u is the Apéry computation (hb-mon-bdd). A body that is
---   only PUMPED (sdd-pmp), or a UNION of known sides, stays nothing:
---   its head bound needs a two-dimensional spectrum argument.
+--   bound p·u is the Apéry computation (hb-mon-bdd); over a body that
+--   is itself PUMPED (period pA, head bound hbA) the head bound is
+--   the two-moduli computation p·(hbA + p·pA) (hb-mon-pmp). Only a
+--   UNION of known sides stays nothing: a window over a union
+--   decomposes along the injection (sdd-sum).
 -- Used by: Sem-side.
 mon-side : ( A : SL ) → ( p : ℕ ) → Sem A p → zero < p
   → Side A → Maybe ( Side ( mon A ) )
@@ -1752,7 +1979,9 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
                                         ( hb-mon A p ex ) )
 ...   | fail  | sdd-bdd u bA    = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * u )
                                         ( hb-mon-bdd A p p+ hp u bA ) )
-...   | fail  | sdd-pmp _ _ _ _ = nothing
+...   | fail  | sdd-pmp pA ( pA+ , clA ) hbA hA
+    = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (hbA + addP p pA) )
+               ( hb-mon-pmp A p p+ hp pA hbA pA+ hA ) )
 ...   | fail  | sdd-sum _ _ _ _ = nothing
 
 -- Purpose: the side data of a description, whenever it is
@@ -1763,10 +1992,13 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 --   known sides as sdd-sum (a window over a union decomposes along
 --   the injection); a mon with a pinned body pumps with head bound
 --   0, and a mon over a body with a computed UPPER BOUND u pumps by
---   any positive body value p with the Apéry head bound p·u. A mon
---   over a body that is only pumped (or whose side is unknown)
---   stays nothing — its head bound needs the two-dimensional
---   spectrum argument (open).
+--   any positive body value p with the Apéry head bound p·u; a mon
+--   over a body that is itself PUMPED (period pA, head bound hbA)
+--   pumps by any positive body value p with the two-moduli head bound
+--   p · (hbA + addP p pA) (hb-mon-pmp). A mon whose body's side is a
+--   UNION, or whose body has no positive value, stays nothing (a
+--   window over a union decomposes along the injection: sdd-sum
+--   handles it downstream).
 -- Used by: Window-dec, the §8 checks.
 Sem-side : ( A : SL ) → Maybe ( Side A )
 Sem-side ( pt p )      = just ( sdd-bdd p ( λ m eq → subst (m ≤_) (sym eq) ≤-refl ) )
@@ -1842,13 +2074,6 @@ win-bdd A B M k bnd with sr→dec (srch-list (upto M)
 ...   | no ¬q = no λ { ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) →
       ¬q ( a , ( ∈-upto (bnd a b ma mb le lt)
                , ( ma , ( b , ( mb , ( le , lt ) ) ) ) ) ) }
-
--- helper: positive means successor (the product of two positive
---   periods is a successor: the fuel decreases).
--- Used by: shrink.
-<-pos : ( n : ℕ ) → zero < n → Σ[ m ∈ ℕ ] ( n ≡ suc m )
-<-pos zero    ()
-<-pos (suc m) _  = m , refl
 
 -- Purpose: shrink a window witness between two pumped sides below
 --   the bound hbA + pA·pB + hbB + pB·pA + k: while BOTH chain
@@ -2044,8 +2269,8 @@ wd2 r₁ r₂ k sa sb with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
 -- Purpose: the window decision at the regex level, for every pair
 --   whose length descriptions have computable sides. A `nothing`
 --   result is not a negative answer: it records exactly the honest
---   gap (a mon over a PUMPED body, or over a body whose side is
---   unknown).
+--   gap (a mon whose body's side is a UNION, or a body with no
+--   positive value).
 -- Used by: the §8 checks; the SumCompose wiring (next).
 Window-dec : ( r₁ r₂ : RE ) → ( k : ℕ )
   → Maybe ( Dec ( Window r₁ r₂ k ) )
@@ -2109,6 +2334,28 @@ win-sum-0 = refl
 sd-mb2 : Maybe.map (λ _ → true)
     (Sem-side ( lenSL ( mb2 * nε-mb2 ` 211 ) )) ≡ just true
 sd-mb2 = refl
+
+-- a star whose body is itself PUMPED: `((b●b) ● (b●b)★)★`. The body
+--   `(b●b) ● (b●b)★` has lengths {2} + the evens = {2,4,6,…}: a pump
+--   (period 2, head bound 2), no upper bound — the shape that used to
+--   stop at `nothing`. Its mon pumps with the TWO-MODULI head bound
+--   2 · (2 + addP 2 2) = 12 (hb-mon-pmp).
+sd-★-pmp : Maybe.map (λ _ → true)
+    (Sem-side ( lenSL ( ( b2b ● star-b2b ` 230 ) * ( ε∉fst nε-b2b ) ` 231 ) ))
+  ≡ just true
+sd-★-pmp = refl
+
+-- and the window decision at that nested star: it meets the bounded
+--   set {2} of `b●b` at (2, 2) — yes at k=1, and no at k=0 (there is
+--   no pair with b ≤ a < b).
+win-★-pmp : Maybe.map is-yes
+    (Window-dec ( ( b2b ● star-b2b ` 230 ) * ( ε∉fst nε-b2b ) ` 231 ) b2b 1)
+  ≡ just true
+win-★-pmp = refl
+win-★-pmp-0 : Maybe.map is-no
+    (Window-dec ( ( b2b ● star-b2b ` 230 ) * ( ε∉fst nε-b2b ) ` 231 ) b2b zero)
+  ≡ just true
+win-★-pmp-0 = refl
 
 -- ===== The wiring for SumCompose: windows at two UNBOUNDED regex sides. =====
 
@@ -2484,17 +2731,26 @@ Closed here:
 
 Open (what is honestly NOT decided):
 
-* `Sem-side` returns `nothing` exactly for a `mon` whose body is
-  only PUMPED (has a period but no computed upper bound), or whose
-  body's side is unknown. A `mon` over a BOUNDED body now computes:
-  `sd-mb2` — `((b●b) + b)★`, body lengths {1, 2} — gets period 2
-  and the Apéry head bound `p·u` (`hb-mon-bdd`): the head's witness
-  list has `suc p` positive summands, two prefix sums share a
-  residue mod `p`, and the block between them (a positive number of
-  copies of `p`) is replaced by one fewer copy — a strict
-  predecessor. What remains open is the two-dimensional case: a
-  body with progressions but no bound needs the head bound of a
-  multiset over a PROGRESSION set, not a bounded one.
+* `Sem-side` returns `nothing` exactly for a `mon` whose body's side
+  is a UNION (`sdd-sum`) or whose body has no positive value at all
+  (`posVal` fails — for `lenSL` that means a body whose only length is
+  0, which an ε-free star body never is). A `mon` over a BOUNDED
+  body computes by the one-dimensional Apéry computation: `sd-mb2` —
+  `((b●b) + b)★`, body lengths {1, 2} — gets period 2 and the head
+  bound `p·u` (`hb-mon-bdd`): the head's witness list has `suc p`
+  positive summands, two prefix sums share a residue mod `p`, and the
+  block between them (a positive number of copies of `p`) is replaced
+  by one fewer copy — a strict predecessor. A `mon` over a body with
+  progressions and NO bound (the two-moduli case) now computes too:
+  `sd-★-pmp` — `((b●b) ● (b●b)★)★`, body lengths {2,4,6,…} — gets
+  period 2 and the head bound `p · (hbA + addP p pA) = 12`
+  (`hb-mon-pmp`): a head with `suc p` summands still loses an Apéry
+  block, and a head with a huge summand descends `p` steps at the
+  BODY's period — which is `pA` copies of the MON's period, so closing
+  the shortened multiset up with `pA−1` copies of `p` gives a strict
+  predecessor. `win-★-pmp`/`win-★-pmp-0` decide a window at that same
+  nested star against the bounded set `{2}` (both were `nothing`
+  before: no head bound, no scan bound).
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

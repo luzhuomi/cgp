@@ -89,10 +89,10 @@ import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using (is-yes; is-no)
 
 import Data.Bool as Bool
-open Bool using (true)
+open Bool using (true; false)
 
 import Data.Maybe as Maybe
-open Maybe using (Maybe; just; nothing)
+open Maybe using (Maybe; just; nothing; is-just)
 
 import Data.List as List
 open List using (List; _∷_; []; map; length; _++_)
@@ -1503,6 +1503,126 @@ win-ub-0 : let r = b2b ● star-b2b ` 212
               ≡ just true
 win-ub-0 = refl
 
+-- ===== PAIR DISTANCE: the two-variable question (SumCompose §6.1) =====
+--
+-- `∃ n. n ∈ A × n + g ∈ A` — a PAIR of values of ONE set at exact
+-- distance g. The window machinery answers `≤ k` differences; the
+-- balance rule at `●` needs the EXACT shift, and it needs the
+-- witnesses (as `Sem` proofs, which `realize` turns into trees).
+-- This fragment decides it from side data:
+--   · a BOUNDED side: the scan over n ≤ u is COMPLETE;
+--   · a PUMP side: every MULTIPLE of the period is realized
+--     (`mult?` computes the multiplier, `Closed` is iterated from
+--     `minVal`'s member); a non-multiple is a don't-know (the head
+--     region could carry a pair);
+--   · a UNION: recurse in each component; when a component is
+--     BOUNDED it is ENUMERATED and the other side is tested by the
+--     complete `Sem-dec` (pairs whose first value lies in the bounded
+--     component are decided); otherwise the cross is a don't-know.
+
+-- helper: the multiplier of an EXACT multiple of the period
+--   (fuel = the number itself; a non-multiple runs out of fuel).
+-- Used by: Dist? (the pump case).
+mult? : ( p : ℕ ) → ( p+ : zero < p ) → ( g fuel : ℕ )
+  → Maybe ( Σ[ k ∈ ℕ ] ( p * k ≡ g ) )
+mult? p p+ zero        fuel      = just ( zero , *-zeroʳ p )
+mult? p p+ (suc g)     zero      = nothing
+mult? p p+ (suc g)     (suc fuel) with p ≤? suc g
+... | no ¬p≤g = nothing
+... | yes p≤g with mult? p p+ (suc g ∸ p) fuel
+...   | nothing = nothing
+...   | just ( k , pk )
+      = just ( suc k , trans (*-suc p k)
+                             (trans (cong₂ _+_ refl pk)
+                                    (m+[n∸m]≡n p≤g)) )
+
+-- helper: the period closure iterated k times: a member of A at n is
+--   a member at n + p · k (`n + p · k` is not definitionally the
+--   target the closure produces at each step, so both endpoints are
+--   transported with `*-zeroʳ` and `*-suc`).
+-- Used by: Dist? (the pump case).
+dist-iter : ( A : SL ) → ( p : ℕ ) → Closed A p → ( k : ℕ )
+  → ( n : ℕ ) → Sem A n → Sem A ( n + p * k )
+dist-iter A p cl zero    n m
+    = subst (Sem A)
+        (sym (trans (cong (n +_) (*-zeroʳ p)) (+-identityʳ n)))
+        m
+dist-iter A p cl (suc k) n m
+    = subst (Sem A)
+        (trans (+-assoc n (p * k) p)
+               (trans (cong (n +_) (+-comm (p * k) p))
+                      (sym (cong (n +_) (*-suc p k)))))
+        (cl (n + p * k) (dist-iter A p cl k n m))
+
+-- helper: the two-membership test at one number.
+-- Used by: dist-scan.
+dist-at : ( A B : SL ) → ( g n : ℕ )
+  → Maybe ( Sem A n × Sem B ( n + g ) )
+dist-at A B g n with Sem-dec A n | Sem-dec B (n + g)
+... | yes m | yes m′ = just ( m , m′ )
+... | _ | _ = nothing
+
+-- helper: the scan n = u down to 0 (complete while the enumerated
+--   side is bounded by u). Used by: Dist?.
+dist-scan : ( A B : SL ) → ( g u : ℕ )
+  → Maybe ( Σ[ n ∈ ℕ ] ( Sem A n × Sem B ( n + g ) ) )
+dist-scan A B g zero with dist-at A B g zero
+... | just ( m , m′ ) = just ( zero , ( m , m′ ) )
+... | nothing = nothing
+dist-scan A B g (suc u) with dist-at A B g (suc u)
+... | just ( m , m′ ) = just ( suc u , ( m , m′ ) )
+... | nothing = dist-scan A B g u
+
+-- Purpose: the pair-distance search over a description, from side
+--   data (see the block header). `nothing` is a DON'T-KNOW except at
+--   a bounded enumerated side, where the scan is complete. The result
+--   carries SEM witnesses; `realize` turns them into trees of exactly
+--   those lengths (SumCompose §6.1 `●-pad-sem`).
+-- Used by: SumCompose ●-try, the checks below.
+Dist? : ( A : SL ) → ( g : ℕ ) → ( sA : Side A )
+  → Maybe ( Σ[ n ∈ ℕ ] ( Sem A n × Sem A ( n + g ) ) )
+Dist? A g (sdd-bdd u _) = dist-scan A A g u
+Dist? A g (sdd-pmp p ( p+ , cl ) _ _) with mult? p p+ g g
+... | nothing = nothing
+... | just ( k , pk )
+    = let ( n₀ , ( m₀ , _ ) ) = minVal A in
+      just ( n₀ , ( m₀ , subst (Sem A) (cong (n₀ +_) pk)
+                              (dist-iter A p cl k n₀ m₀) ) )
+Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
+    with Dist? A₁ g s₁ | Dist? A₂ g s₂
+...   | just ( n , ( m , m′ ) ) | _
+      = just ( n , ( inj₁ m , inj₁ m′ ) )
+...   | nothing | just ( n , ( m , m′ ) )
+      = just ( n , ( inj₂ m , inj₂ m′ ) )
+...   | nothing | nothing
+      with s₁ | s₂
+...     | sdd-bdd u₁ _ | _
+        = Maybe.map ( λ { ( n , ( m , m′ ) ) → n , ( inj₁ m , inj₂ m′ ) } )
+                    (dist-scan A₁ A₂ g u₁)
+...     | _ | sdd-bdd u₂ _
+        = Maybe.map ( λ { ( n , ( m , m′ ) ) → n , ( inj₂ m , inj₁ m′ ) } )
+                    (dist-scan A₂ A₁ g u₂)
+...     | _ | _ = nothing
+```
+
+```agda
+-- the pair-distance fragment on real shapes: the star's OWN period
+--   (2) is realized as the pair (0, 2) — the empty forest and one
+--   body — and the non-multiple 1 is (correctly) not found; the
+--   bounded body {2} scans completely, so distance 1 there is a real
+--   NO.
+dist-★-yes : Maybe.map ( λ s → is-just (Dist? (lenSL star-b2b) (suc (suc zero)) s) )
+                (Sem-side (lenSL star-b2b)) ≡ just true
+dist-★-yes = refl
+
+dist-★-dk : Maybe.map ( λ s → is-just (Dist? (lenSL star-b2b) (suc zero) s) )
+               (Sem-side (lenSL star-b2b)) ≡ just false
+dist-★-dk = refl
+
+dist-bdd-no : Maybe.map ( λ s → is-just (Dist? (lenSL b2b) (suc zero) s) )
+                  (Sem-side (lenSL b2b)) ≡ just false
+dist-bdd-no = refl
+
 ```
 
 ## 9. Status
@@ -1568,6 +1688,19 @@ Closed here:
   anchored at that constructed gap: the true minimum is at most it,
   so the scan covers it). Checked at the item-1(a) shape against
   itself: `win-ub` / `win-ub-0`.
+* the PAIR-DISTANCE fragment (§8, `Dist?`): the two-membership
+  question `∃ n. n ∈ A × n + g ∈ A` decided from side data —
+  COMPLETE scan at a bounded side (`dist-scan` counting down from
+  the bound), exact PERIOD-MULTIPLES at a pump (`mult?` computes the
+  multiplier, `dist-iter` iterates `Closed` from `minVal`'s member),
+  recursion in a union plus a cross enumerated from a BOUNDED
+  component (the other side tested by the complete `Sem-dec`). The
+  witnesses are `Sem` proofs and `realize` turns them into trees —
+  this is what `SumCompose` §6.1 `●-pad-sem` consumes for the
+  balance search at `●`. Checked: the star's own period is realized
+  as the pair `(0, 2)`, a non-multiple at the same star and a
+  distance at the bounded body `{2}` are computed `nothing` (the
+  latter a real NO — the scan is complete).
 
 Open (what is honestly NOT decided):
 
@@ -1587,8 +1720,14 @@ Open (what is honestly NOT decided):
   `k` candidates instead of `a`), and the syntactic bound `M` is crude
   (the product period stands in for the Bezout gcd). Both are
   optimization, not decidability.
-* the gap and difference spectra for item 1(b): the same construction on
-  the PAIR sets `{ ( |u| , |v| ) : u >ᵍ v }` instead of the length sets,
-  so `SL` needs a two-dimensional version (`NRP` at `+`, `●` and `★`
-  then compose as relations, and the minimum is taken of a linear
-  functional over them).
+* the gap and difference spectra for item 1(b): the SIGNED DIFFERENCES
+  `g` of the related pairs of a regex — the values the pair-distance
+  decision above must be run at — are not yet enumerated: that needs
+  the same construction on the PAIR sets `{ ( |u| , |v| ) : u >ᵍ v }`
+  instead of the length sets, a two-dimensional version of `SL`
+  (`NRP` at `+`, `●` and `★` then compose as relations, and the
+  minimum is taken of a linear functional over them). Within one
+  length set, the remaining don't-knows of `Dist?` are a PUMP at a
+  NON-multiple distance (the head region could carry a pair: same
+  Apéry computation as the previous open item) and a pump-vs-unbounded
+  cross.

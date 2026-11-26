@@ -1672,9 +1672,12 @@ Open:
    What is NOT closed is the COMPLETENESS of that search: a node pair
    of gap 0 exists exactly when the length set of the right realises
    the PAIR `(n, n + g)` for a signed difference `g` of a related pair
-   of the left — a two-variable (pair-distance) question over the two
-   semilinear length sets, which `Semilinear` §8 (single-set
-   membership and window questions) does not decide yet.
+   of the left. That pair-distance question now has a DECISION
+   FRAGMENT (`Semilinear` §8: complete scan at a bounded side, exact
+   period-multiples at a pump, crosses enumerated from a bounded
+   component; `realize` turns witnesses into trees), consumed by
+   `●-pad-sem`; a pump at a non-multiple distance and a
+   pump-vs-unbounded cross are still don't-knows.
    The DGP side of `●` is CLOSED: both hypotheses of `dgp-●ʳ` are
    computed data (`rp?`, and `uniq?` for the uniqueness), read back in
    SumCompose §7 as `dgapSC (b2b ● b2b★) = 2` and as a published

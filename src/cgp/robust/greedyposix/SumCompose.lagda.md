@@ -29,9 +29,11 @@ claimed to be the exact no-verdict. The shapes that still fail are
 listed in §8: at `+`, a both-unbounded cross window whose descriptions
 have an unclosed `mon` side; at `●` with a RELATED left, the case
 where the exact-distance search finds no pair of right trees at the
-needed SIGNED difference and the node is not star-free — the complete
-verdict there is a two-variable (pair-distance) question over the two
-length sets (§6.1). Everything the structural rules can reach — the
+needed SIGNED difference and the node is not star-free — the search
+DECIDES the pair-distance question for a bounded right factor (and
+period-multiples at a star, Semilinear §8), but the general verdict
+over the two length sets is open (§6.1). Everything the structural
+rules can reach — the
 zero-minimum propagations of the `seq₁`/`seq₂`/injection lifts (a
 gap-0 pair is automatically minimal, so those need no window at all),
 the exact-distance balance of §6.1 (a related left pair — ordered or
@@ -89,7 +91,8 @@ open LenSearch using (lenU; at-dec)
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
-  using ( lenSL; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?)
+  using ( lenSL; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
+        ; Dist?; realize)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -1045,10 +1048,12 @@ mgp-●-0ʳ {l} {s} {loc} q eq
 -- `●` pair is an inequality between the TOTALS. So a related pair of
 -- the left and ANY pair of right trees whose totals are NUMERICALLY
 -- EQUAL is an ordered pair of the node with gap `m ∸ m ≡ 0`, hence a
--- MINIMUM. This is the balance equation of §6.1 read as a SEARCH: the
--- helpers below fix one right tree at `anyTree s` and ask the
--- complete tree-existence test `at-dec` for the other at the
--- compensating length (up or down by the pair's SIGNED difference).
+-- MINIMUM. This is the balance equation of §6.1 read as a SEARCH:
+-- `●-pad-sem` asks the pair-distance decision over the right
+-- factor's LENGTH DESCRIPTION (Semilinear §8 `Dist?`) and realizes
+-- the witnesses as trees; `●-pad-up`/`●-pad-dn` are the fallback
+-- anchors (fix one right tree at `minTree s`, ask the complete tree
+-- test `at-dec` for the other at the compensating length).
 
 -- Purpose: the balance test: a related pair of the left and two right
 --   trees with EQUAL TOTALS build, through seq₁, an ordered node pair
@@ -1056,7 +1061,7 @@ mgp-●-0ʳ {l} {s} {loc} q eq
 --   whose key is `m ∸ m ≡ 0` — a minimum by mgp-from0. The equality
 --   is TESTED on computed numbers (`_≟_`); the tree lengths run
 --   through the bridge `flat-PairU-len`.
--- Used by: ●-pad-up, ●-pad-dn.
+-- Used by: ●-pad-sem, ●-pad-up, ●-pad-dn.
 ●-bal : ∀ { l s : RE } { loc : ℕ }
   → ( p : RP l ) → ( w w′ : U s ) → Maybe ( MGP ( l ● s ` loc ) )
 ●-bal {l} {s} {loc} ( u , ( v , d ) ) w w′
@@ -1110,29 +1115,54 @@ min-rp _ = nothing
 ●-or (just q) _ = just q
 ●-or nothing  q = q
 
+-- helper: the PAIR-DISTANCE search over the right factor's length
+--   DESCRIPTION (Semilinear §8 `Dist?`): when the side data realises
+--   the pair (n, n + g), `realize` returns trees of exactly those
+--   lengths and ●-bal runs on them. This subsumes the fixed anchors
+--   whenever the right factor's side data is computable (bounded:
+--   complete; star: every multiple of the period).
+-- Used by: ●-try.
+●-pad-sem : ∀ { l s : RE } { loc : ℕ }
+  → ( q : RP l ) → ( g : ℕ ) → Maybe ( MGP ( l ● s ` loc ) )
+●-pad-sem {l} {s} {loc} q g with Sem-side (lenSL s)
+... | nothing = nothing
+... | just sA with Dist? (lenSL s) g sA
+...   | nothing = nothing
+...   | just ( n , ( m₁ , m₂ ) )
+      = let ( w , _ ) = realize s n m₁
+            ( w′ , _ ) = realize s (n + g) m₂
+        in ●-bal {l} {s} {loc} q w w′
+
 -- helper: the direction test for one left witness — the signed
 --   difference of the pair is TESTED (both `lenU`s are computed
---   numbers) and both fix-points are tried. Used by: ●-dist.
+--   numbers); the description search runs FIRST, the fixed-anchor
+--   searches are the fallback. Used by: ●-dist.
 ●-try : ∀ { l s : RE } { loc : ℕ }
   → ( q : RP l ) → Maybe ( MGP ( l ● s ` loc ) )
 ●-try {l} {s} {loc} q with lenU {l} (proj₁ (proj₂ q)) ≤? lenU {l} (proj₁ q)
-... | yes _ = ●-or (●-pad-up {l} {s} {loc} q
+... | yes _ = ●-or (●-pad-sem {l} {s} {loc} q
                       (lenU {l} (proj₁ q) ∸ lenU {l} (proj₁ (proj₂ q))))
-                   (●-pad-dn {l} {s} {loc} q
-                      (lenU {l} (proj₁ q) ∸ lenU {l} (proj₁ (proj₂ q))))
-... | no  _ = ●-or (●-pad-dn {l} {s} {loc} q
+                   (●-or (●-pad-up {l} {s} {loc} q
+                        (lenU {l} (proj₁ q) ∸ lenU {l} (proj₁ (proj₂ q))))
+                         (●-pad-dn {l} {s} {loc} q
+                        (lenU {l} (proj₁ q) ∸ lenU {l} (proj₁ (proj₂ q)))))
+... | no  _ = ●-or (●-pad-sem {l} {s} {loc} q
                       (lenU {l} (proj₁ (proj₂ q)) ∸ lenU {l} (proj₁ q)))
-                   (●-pad-up {l} {s} {loc} q
-                      (lenU {l} (proj₁ (proj₂ q)) ∸ lenU {l} (proj₁ q)))
+                   (●-or (●-pad-dn {l} {s} {loc} q
+                        (lenU {l} (proj₁ (proj₂ q)) ∸ lenU {l} (proj₁ q)))
+                         (●-pad-up {l} {s} {loc} q
+                        (lenU {l} (proj₁ (proj₂ q)) ∸ lenU {l} (proj₁ q))))
 
 -- Purpose: the exact-distance search at a RELATED left: run the
---   balance in both directions for BOTH left witnesses — the
---   published minimum (always an ordered pair) and the structural
---   `rp?` witness (which may be a DEFICIT pair no minimum carries).
---   The signed difference is TESTED (`lenU` of a pair is a computed
---   number), not hypothesised. A `nothing` here means these four
---   candidates are out of reach — it does NOT refute the rule
---   (other paddings may exist: §8).
+--   balance for BOTH left witnesses — the published minimum (always
+--   an ordered pair) and the structural `rp?` witness (which may be a
+--   DEFICIT pair no minimum carries). The signed difference is TESTED
+--   (`lenU` of a pair is a computed number), not hypothesised. Per
+--   difference the description search `●-pad-sem` runs FIRST (complete
+--   at a bounded right factor, exact-period multiples at a star); the
+--   fixed-anchor `at-dec` searches are the fallback. A `nothing` here
+--   means neither search found a witness — it does NOT refute the
+--   rule (other paddings may exist: §8).
 -- Used by: ●-goM-d.
 ●-dist : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( p : RP l )
@@ -1290,9 +1320,11 @@ sfD-go r with sf? r
 --   mgp-●-0 through seq₁, ●-goM-r / mgp-●-0ʳ through seq₂), else the
 --   EXACT-DISTANCE rule (●-dist, §6.1) balances a related left pair —
 --   including a DEFICIT pair no minimum carries — against a tree pair
---   of the right factor (witnesses searched by the complete tree test
---   `at-dec`), and otherwise the exact star-free search answers a
---   star-free node; + composes through the window decision when either
+--   of the right factor (witnesses: the pair-distance decision over
+--   the right's length description (Semilinear §8), else the complete
+--   tree test `at-dec` at the fixed anchors), and otherwise the exact
+--   star-free search answers a star-free node; + composes through the
+--   window decision when either
 --   side is bounded, and takes gap 0 from a ZERO minimum whenever one
 --   is in reach (mgp-+-0: the ε-cross pair of two ε-trees;
 --   mgp-+ˡ0/mgp-+ʳ0: lifting a child's zero minimum). nothing =
@@ -1379,23 +1411,27 @@ and it is NOT a fold of the children's published minima:
 
 The rule `●-bal` implements the equation with the equality TESTED on
 computed numbers (`_≟_`, bridged by `flat-PairU-len`), and `●-dist`
-SEARCHES for the witnesses: for both left witnesses (the published
+SEARCHES for the witnesses — for both left witnesses (the published
 minimum when known, and the structural `rp?` witness, which may be a
-deficit pair) it fixes one right tree at `minTree s` and asks the
-complete tree-existence test `at-dec` for the other at the
-compensating length. The zero-minimum rules of §6 (`mgp-●-0` through
-`seq₁`, `mgp-●-0ʳ` through `seq₂`) are the `g = 0` instances with
-constructive witnesses and run FIRST; they need no search at all.
+deficit pair), for each signed difference `g`: FIRST the pair-distance
+decision over the right factor's LENGTH DESCRIPTION (`●-pad-sem` →
+Semilinear §8 `Dist?` + `realize`), then the fixed-anchor fallback
+(one right tree at `minTree s`, the other sought by the complete
+tree-existence test `at-dec`). The zero-minimum rules of §6
+(`mgp-●-0` through `seq₁`, `mgp-●-0ʳ` through `seq₂`) are the `g = 0`
+instances with constructive witnesses and run FIRST; they need no
+search at all.
 
-What is NOT closed is the completeness of that search: the balance
-exists exactly when the LENGTH SET of `s` realises the PAIR
-`(n, n + g)` for some signed difference `g` of a related pair of `l` —
-a two-variable question about the length sets of both factors. The
-fixed anchors (`minTree`) decide many shapes (both checks above), but
-a `nothing` from `●-dist` is no refutation. `Semilinear` §8 decides
-single-set membership and window questions; what is missing is its
-PAIR-DISTANCE version: `∃ n. n ∈ Len(s) × n + g ∈ Len(s)` over
-semilinear length sets.
+What the witness search does NOT close is the completeness of the
+balance question: the balance exists exactly when the LENGTH SET of
+`s` realises the PAIR `(n, n + g)` for some signed difference `g` of
+a related pair of `l`. `Semilinear` §8 decides that PAIR-DISTANCE
+question when the description's side data is in its fragment —
+complete at a BOUNDED side, exact period-multiples at a PUMP,
+crosses enumerated from a BOUNDED component — but a pump at a
+NON-multiple distance and a pump-vs-unbounded cross are don't-knows,
+so a `nothing` from `●-dist` is no refutation (the general
+two-variable question over the two length sets remains open: §8).
 
 ## 7. Machine checks
 
@@ -1636,11 +1672,14 @@ Open:
   `●-go`/`●-goD`. What is NOT closed is the COMPLETENESS of the
   balance search: a node pair of gap `0` exists exactly when the
   length set of `s` realises a PAIR `(n, n + g)` for a signed
-  difference `g` of a related pair of `l` — a two-variable question
-  over the two length sets, for which `Semilinear` (single-set
-  membership, window questions) has no decision yet. The search uses
-  the fixed `minTree` anchors, so a `nothing` from `●-dist` is not a
-  refutation.
+  difference `g` of a related pair of `l`. That pair-distance
+  question is decided by `Semilinear` §8 (`Dist?` + `realize` →
+  `●-pad-sem`) for its fragment — COMPLETE at a bounded side
+  (exhaustive scan), exact period-multiples at a pump, crosses
+  enumerated from a bounded component — and the `minTree`-anchor
+  `at-dec` searches catch the rest of the computed witnesses; a pump
+  at a non-multiple distance and a pump-vs-unbounded cross remain
+  don't-knows, so a `nothing` from `●-dist` is not a refutation.
 * the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
   `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
   and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),

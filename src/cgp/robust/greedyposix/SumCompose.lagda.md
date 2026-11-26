@@ -1427,14 +1427,15 @@ What the witness search does NOT close is the completeness of the
 balance question: the balance exists exactly when the LENGTH SET of
 `s` realises the PAIR `(n, n + g)` for some signed difference `g` of
 a related pair of `l`. `Semilinear` §8 decides that PAIR-DISTANCE
-question COMPLETELY whenever the description's side data is in its
-fragment — complete at a BOUNDED side, COMPLETE at a single PUMP
-(multiples realized by `mult?`, non-multiples decided by the scan
-at the head bound, complete by `dist-ub`), crosses enumerated from
-a BOUNDED component — so only a union whose components are BOTH
-unbounded keeps a don't-know, and a `nothing` from `●-dist` is no
-refutation only then (the general two-variable question over the
-two length sets remains open: §8).
+question COMPLETELY at every computable side — bounded scan,
+single-pump scan at the head bound (complete by `dist-ub`), and
+union crosses by the full union scan (the bounded component's
+bound, or the product-period head bound) — so at a right factor
+with computable side data a `●-pad-sem` `nothing` is a REFUTATION
+for that difference `g`. What keeps the balance question open is
+ENUMERATING the differences: the signed differences range over the
+PAIR sets of `l`, not its length set (item 1(b), MinGap §7; the
+two-dimensional construction is named in Semilinear §9).
 
 ## 7. Machine checks
 
@@ -1679,15 +1680,15 @@ Open:
   balance search: a node pair of gap `0` exists exactly when the
   length set of `s` realises a PAIR `(n, n + g)` for a signed
   difference `g` of a related pair of `l`. That pair-distance
-  question is decided by `Semilinear` §8 (`Dist?` + `realize` →
-  `●-pad-sem`) for its fragment — COMPLETE at a bounded side
-  (exhaustive scan), COMPLETE at a single pump (multiples via
-  `mult?`, non-multiples decided by the scan at the head bound,
-  complete by `dist-ub`), crosses enumerated from a bounded
-  component — and the `minTree`-anchor `at-dec` searches catch the
-  rest of the computed witnesses; only a union with BOTH components
-  unbounded keeps a don't-know, so a `nothing` from `●-dist` is not
-  a refutation only then.
+  question is decided COMPLETELY by `Semilinear` §8 (`Dist?` +
+  `realize` → `●-pad-sem`) at every computable side (bounded scan;
+  a single pump, non-multiples decided at the head bound by
+  `dist-ub`; crosses by the full union scan), and the `minTree`-
+  anchor `at-dec` searches catch the rest of the computed
+  witnesses — so a `nothing` from `●-dist` REFUTES the tried
+  differences when the right side data is computable; what remains
+  is ENUMERATING which differences a related pair of `l` can have
+  (pair sets, not length sets: item 1(b)).
 * the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
   `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
   and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),

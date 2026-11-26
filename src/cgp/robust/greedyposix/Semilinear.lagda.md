@@ -2182,10 +2182,15 @@ win-ub-0 = refl
 --     SHORTER chain index from both values at once (membership
 --     survives via `closed-*ˡ`, the difference is preserved), so a
 --     pair exists iff one exists with first value ≤ hb.
---   · a UNION: recurse in each component; when a component is
---     BOUNDED it is ENUMERATED and the other side is tested by the
---     complete `Sem-dec` (pairs whose first value lies in the bounded
---     component are decided); otherwise the cross is a don't-know.
+--   · a UNION: recurse in each component; CROSS pairs are then
+--     scanned over the FULL union: up to the bounded side's bound
+--     when either component is BOUNDED (the bounded value brackets
+--     the pair), or up to the PRODUCT-PERIOD head bound
+--     hbA + pA·pB + hbB + pB·pA when both are PUMP — the same
+--     `dist-ub` descent, run at the union with the product-period
+--     closure and its head bound instance (`∪-closed`, `hb-∪ᵐᵖ`
+--     from `Sem-side`); a cross with a bounded second value has
+--     first value ≤ that bound, so the scan covers it too.
 
 -- helper: the multiplier of an EXACT multiple of the period
 --   (fuel = the number itself; a non-multiple runs out of fuel).
@@ -2315,12 +2320,15 @@ dist-ub A p p+ cl hb hA g n ma mb
   n′g = subst (Sem A) (sym eqc) (closed-*ˡ A p cl k hc hmc)
 
 -- Purpose: the pair-distance search over a description, from side
---   data (see the block header). `nothing` is a REAL NO at a bounded
---   enumerated side and at a single PUMP side (the scan at `hb` is
---   complete by `dist-ub`); it remains a DON'T-KNOW only for the
---   cross of a UNION whose components are both unbounded. The result
---   carries SEM witnesses; `realize` turns them into trees of exactly
---   those lengths (SumCompose §6.1 `●-pad-sem`).
+--   data (see the block header). `nothing` is a REAL NO at every
+--   computable side: the bounded scan, a single pump (the scan at
+--   `hb`, complete by `dist-ub`), and crosses of a union (the
+--   bounded side, or the product-period head bound). It remains a
+--   DON'T-KNOW only when one component's side is itself a MIXED
+--   nested union (bounded ∪ pumped — `Sem-side` builds that shape)
+--   and neither top component is bounded; no real shape reaches it.
+--   The result carries SEM witnesses; `realize` turns them into
+--   trees of exactly those lengths (SumCompose §6.1 `●-pad-sem`).
 -- Used by: SumCompose ●-try, the checks below.
 Dist? : ( A : SL ) → ( g : ℕ ) → ( sA : Side A )
   → Maybe ( Σ[ n ∈ ℕ ] ( Sem A n × Sem A ( n + g ) ) )
@@ -2340,11 +2348,12 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
 ...   | nothing | nothing
       with s₁ | s₂
 ...     | sdd-bdd u₁ _ | _
-        = Maybe.map ( λ { ( n , ( m , m′ ) ) → n , ( inj₁ m , inj₂ m′ ) } )
-                    (dist-scan A₁ A₂ g u₁)
+        = dist-scan (A₁ ∪ A₂) (A₁ ∪ A₂) g u₁
 ...     | _ | sdd-bdd u₂ _
-        = Maybe.map ( λ { ( n , ( m , m′ ) ) → n , ( inj₂ m , inj₁ m′ ) } )
-                    (dist-scan A₂ A₁ g u₂)
+        = dist-scan (A₁ ∪ A₂) (A₁ ∪ A₂) g u₂
+...     | sdd-pmp pA ( pA+ , clA ) hbA _ | sdd-pmp pB ( pB+ , clB ) hbB _
+        = dist-scan (A₁ ∪ A₂) (A₁ ∪ A₂) g
+            ( hbA + pA * pB + ( hbB + pB * pA ) )
 ...     | _ | _ = nothing
 ```
 
@@ -2366,6 +2375,26 @@ dist-★-no = refl
 dist-bdd-no : Maybe.map ( λ s → is-just (Dist? (lenSL b2b) (suc zero) s) )
                   (Sem-side (lenSL b2b)) ≡ just false
 dist-bdd-no = refl
+
+-- the two newly-complete paths, machine-checked:
+--   (a) the APÉRY side of ((b●b) + b)★ (all lengths): distance 1 is
+--   a NON-multiple of the period 2, and the pump scan at the head
+--   bound p·u finds the pair — yes (before the Apéry side existed,
+--   the map produced `nothing` at all).
+dist-★mb2-yes : let r = lenSL star-★-mb2
+                in Maybe.map ( λ s → is-just (Dist? r (suc zero) s) )
+                     (Sem-side r) ≡ just true
+dist-★mb2-yes = refl
+
+--   (b) a MIXED union — the pumped b2b ● (b●b)★ (even lengths ≥ 2)
+--   summed with the bounded {2}: a distance-1 pair needs an even and
+--   an odd length together; the recursion fails in each component and
+--   the union-scan over the bounded side's bound completes the cross
+--   as well: REAL NO (previously a don't-know).
+dist-∪-no : let r = lenSL ( ( b2b ● star-b2b ` 218 ) + b2b ` 219 )
+            in Maybe.map ( λ s → is-just (Dist? r (suc zero) s) )
+                 (Sem-side r) ≡ just false
+dist-∪-no = refl
 
 ```
 
@@ -2434,20 +2463,24 @@ Closed here:
   itself: `win-ub` / `win-ub-0`.
 * the PAIR-DISTANCE fragment (§8, `Dist?`): the two-membership
   question `∃ n. n ∈ A × n + g ∈ A` decided from side data —
-  COMPLETE scan at a bounded side (`dist-scan` counting down from
-  the bound), COMPLETE at a single pump side (`mult?` realizes a
-  period multiple directly; otherwise the scan runs to the head
-  bound, complete by `dist-ub`: dropping the shorter chain index
-  from both values preserves the difference and lands a chain on
-  its head),
-  recursion in a union plus a cross enumerated from a BOUNDED
-  component (the other side tested by the complete `Sem-dec`). The
-  witnesses are `Sem` proofs and `realize` turns them into trees —
+  COMPLETE at every computable side: the bounded scan, a single
+  pump (`mult?` realizes a period multiple directly; otherwise the
+  scan runs to the head bound, complete by `dist-ub`: dropping the
+  shorter chain index from both values preserves the difference and
+  lands a chain on its head), and union CROSS pairs by the full
+  union scan (up to the bounded component's bound, or up to the
+  product-period head bound `hbA + pA·pB + hbB + pB·pA` for two
+  pumps — the same descent at `∪-closed` with `hb-∪ᵐᵖ`; `Sem-side`
+  pre-merges two pumped components, so that arm is rarely reached).
+  The witnesses are `Sem` proofs and `realize` turns them into trees —
   this is what `SumCompose` §6.1 `●-pad-sem` consumes for the
   balance search at `●`. Checked: the star's own period is realized
   as the pair `(0, 2)`; a non-multiple at the same star and a
   distance at the bounded body `{2}` are computed `nothing` — both
-  REAL NOs (each scan is complete).
+  REAL NOs (each scan is complete); a cross pair through the Apéry
+  side of `((b●b) + b)★` is decided yes (`dist-★mb2-yes`), and the
+  mixed union `b2b ● (b●b)★` summed with `{2}` is a real NO
+  (`dist-∪-no`).
 
 Open (what is honestly NOT decided):
 
@@ -2479,5 +2512,7 @@ Open (what is honestly NOT decided):
   minimum is taken of a linear functional over them). Within one
   length set, `Dist?` is now COMPLETE at every computable side
   (bounded scan; a single pump by the `dist-ub` descent to the head
-  bound); the only remaining don't-know is the cross of a UNION
-  whose components are BOTH unbounded.
+  bound; union crosses by the full union scan). The only remaining
+  don't-know is a cross at a MIXED NESTED union — one component's
+  own side is itself an `sdd-sum` (bounded ∪ pumped) and neither
+  top component is bounded; no real shape reaches it.

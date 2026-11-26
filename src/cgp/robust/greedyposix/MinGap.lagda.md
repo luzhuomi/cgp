@@ -1678,13 +1678,15 @@ Open:
    What is NOT closed is the COMPLETENESS of that search: a node pair
    of gap 0 exists exactly when the length set of the right realises
    the PAIR `(n, n + g)` for a signed difference `g` of a related pair
-   of the left. That pair-distance question now has a DECISION
-   FRAGMENT (`Semilinear` §8: complete scan at a bounded side,
-   COMPLETE at a single pump — non-multiple distances decided by the
-   scan at the head bound, complete by `dist-ub` — crosses
-   enumerated from a bounded component; `realize` turns witnesses
-   into trees), consumed by `●-pad-sem`; only a union with BOTH
-   components unbounded keeps a don't-know.
+   of the left. That pair-distance question is now DECIDED
+   COMPLETELY at every computable side (`Semilinear` §8: bounded
+   scan; a single pump — non-multiple distances decided by the scan
+   at the head bound, complete by `dist-ub`; crosses by the full
+   union scan; `realize` turns witnesses into trees), consumed by
+   `●-pad-sem`. What is left open here is ENUMERATING the
+   differences: which `g` a related pair of the left can have is a
+   question about PAIR sets, not length sets — the two-dimensional
+   construction named in Semilinear §9.
    The DGP side of `●` is CLOSED: both hypotheses of `dgp-●ʳ` are
    computed data (`rp?`, and `uniq?` for the uniqueness), read back in
    SumCompose §7 as `dgapSC (b2b ● b2b★) = 2` and as a published
@@ -1695,6 +1697,9 @@ Open:
    star-free roots — item 1(a) is CLOSED for descriptions with
    computable sides, and item 1(b) is closed whenever one child of the
    `●` is settled at a ZERO minimum or the exact-distance search finds
-   a balance; what blocks it is the pair-distance completeness of item
-   1(b) alone: the 1(a) remainder is closed by the Apéry head bound
-   over a bounded body (`Semilinear` §7).
+   a balance. What blocks it: ENUMERATING the differences of item
+   1(b) (the pair-set spectrum above) and `Sem-side` at a `mon` over
+   a PUMPED body (the Apéry bound covers bounded bodies,
+   `Semilinear` §7). The pair-distance DECISION is no longer a
+   blocker — it is complete at computable sides (`Semilinear` §8,
+   `dist-ub` and the union-cross scan).

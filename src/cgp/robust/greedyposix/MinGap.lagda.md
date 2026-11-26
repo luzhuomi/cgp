@@ -1650,12 +1650,25 @@ Open:
    settle those sums (`mgapSC (b2b ● b2b★ + (mb2)★) = 0`).
    (b) `KnownM?` at `●`
    over an `RP` LEFT whose own minimum is NON-zero and whose node is
-   NOT star-free (the `seq₁` family is alive there). Closed sub-shapes:
-   a ZERO left minimum propagates through `seq₁` (`mgp-●-0`,
-   `mgapSC ((mb2)★ ● b3) = 0` — a star over a derivable body always
-   has minimum 0, its pair being the swapped forests `u∷v∷[]`/`v∷u∷[]`
-   of `lift-swap`), and a star-free node is answered by the exact
+   NOT star-free (the `seq₁` family is alive there). CLOSED sub-shapes:
+   a ZERO minimum on EITHER side settles the node with no window at
+   all, because an `NRP` pair's own length field bounds its gap below
+   by 0 — so a gap-0 pair is automatically minimal (`mgp-●-0`: a zero
+   left minimum through `seq₁`; SumCompose §6.1 `mgp-●-0ʳ`: a zero
+   right minimum through `seq₂`, read back as `mgapSC ((b2b★ + b3) ●
+   (mb2)★) = 0` — a star over a derivable body always has minimum 0,
+   its pair being the swapped forests `u∷v∷[]`/`v∷u∷[]` of
+   `lift-swap`), and a star-free node is answered by the exact
    enumeration (the `sfM-go` fallback, `mgapSC (mb2 ● b3) = 1`).
+   What is NOT closed is the general `seq₁` minimum, which is
+   TWO-DIMENSIONAL: a related pair with `len v > len u` fails its own
+   length field (so it is in NO child's minimum) yet extends through
+   `seq₁` once the padding pays the deficit — SumCompose §6.1
+   constructs a node pair of gap 0 from a left with NO ordered pair at
+   all and a right whose minimum is 1. The question is the minimum of
+   `len u + len w ∸ (len v + len w′)` over the RELATED pairs of the
+   left and the tree pairs of the right: the SIGNED difference sets of
+   both factors, not single length sets (`Semilinear`).
    The DGP side of `●` is CLOSED: both hypotheses of `dgp-●ʳ` are
    computed data (`rp?`, and `uniq?` for the uniqueness), read back in
    SumCompose §7 as `dgapSC (b2b ● b2b★) = 2` and as a published
@@ -1664,6 +1677,8 @@ Open:
 2. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
    `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
    star-free roots — item 1(a) is CLOSED for descriptions with
-   computable sides, so what blocks it is the starful `RP`-left `●` of
-   item 1(b), plus the Apéry head bound of the 1(a) remainder (a `mon`
-   over an unpinned body).
+   computable sides, and item 1(b) is closed whenever one child of the
+   `●` is settled at a ZERO minimum; what blocks it is the
+   two-dimensional (signed difference set) form of item 1(b) and the
+   Apéry head bound of the 1(a) remainder (a `mon` over an unpinned
+   body).

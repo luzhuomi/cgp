@@ -2771,11 +2771,15 @@ Open (what is honestly NOT decided):
   related pairs whose derivation reaches the empty forest are exactly
   the star's LENGTHS, so the description built here (`mon`, `Sem-dec`,
   `realize`) enumerates them, and the balance equation — which
-  constrains only the number `|u| ∸ |v|` — decides the rest. What still
-  needs the two-dimensional construction: the differences of
-  `star-head`/`star-tail` steps, which live in the pair set of the
-  star's body, and left factors not built over a star. Within one
-  length set, `Dist?` is now COMPLETE at every computable side
+  constrains only the number `|u| ∸ |v|` — decides the rest. The star's
+  other two rules add nothing here: `star-head` puts no condition on
+  the tails, so a body WITH a related pair gives the star a gap-0 pair
+  (MinGap `lift-swap`), and with a body that has NO related pair the
+  star inversion (`★-min-bound`) makes the walked set the whole
+  difference set. What still needs the two-dimensional construction is
+  a left factor that is not built over a star, and the positive
+  minimum when no balance exists. Within one length set, `Dist?` is
+  now COMPLETE at every computable side
   (bounded scan; a single pump by the `dist-ub` descent to the head
   bound; union crosses by the full union scan). The only remaining
   don't-know is a cross at a MIXED NESTED union — one component's

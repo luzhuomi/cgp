@@ -2016,13 +2016,17 @@ Open:
    where the body has lengths `{2, 3}` and the difference `5` is a
    forest of two DIFFERENT body trees, and as
    `mgapSC ((b2b★ ● b) ● (ε + (b●b)●(b●b))) = 0`, where that
-   difference reaches the node only through the padding. Still open in
-   `1(b)`: the differences of `star-head`/`star-tail` steps, which pair
-   two NON-EMPTY forests and belong to the pair set of the star's BODY
-   rather than to its lengths; left factors not built over a star,
-   where no length set describes the pair set; and the POSITIVE minimum
-   of a `●` node when no balance exists (that needs the min-gap scan
-   over pairs, not the gap-0 test).
+   difference reaches the node only through the padding. The other two
+   star rules add nothing to enumerate: `star-head` puts NO condition
+   on the tails, so a body WITH a related pair gives the star a gap-0
+   pair (`lift-swap` above) and the node is settled at `0` by the zero
+   rules (`mgap-●-bodypair`); and when the body has NO related pair
+   `★-min-bound` makes the walked set the star's WHOLE difference set,
+   so at a bounded right side the scan is exhaustive. Still open in
+   `1(b)`: the POSITIVE minimum of a `●` node when no balance exists
+   (that needs the min-gap scan over pairs, not the gap-0 test), and a
+   left factor that is not built over a star, where no length set
+   describes the pair set.
    The DGP side of `●` is CLOSED in both directions that the computed
    data decides: both hypotheses of `dgp-●ʳ` are computed data (`rp?`,
    and `uniq?` for the uniqueness), read back in SumCompose §7 as

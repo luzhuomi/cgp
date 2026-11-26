@@ -1378,15 +1378,20 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 --   at a bare star, `rp-●-pad` when the star is followed by another
 --   factor (the padding cancels, so the difference survives).
 -- Soundness needs nothing but the witness (`●-bal` proves the equal-
---   ity). SCOPE, stated honestly: the walk covers the differences of
---   related pairs whose derivation reaches `[]`; a `star-head`/
---   `star-tail` step pairs two NON-EMPTY forests with related heads
---   and tails, and such a difference is a difference of a related
---   pair of the BODY, not a star length — those stay with the other
---   rules (`●-dist` runs the published witnesses). A refutation does
---   NOT settle the node: with no gap-0 balance the minimum is
---   POSITIVE and its value needs the general min-gap scan, which is
---   not implemented here.
+--   ity). SCOPE, and it is WIDER than it looks: `star-head` puts NO
+--   condition on the tails, so if the BODY has a related pair `( u >ᵍ
+--   v )` then `( u ∷ v ∷ [] ) >ᵍ ( v ∷ u ∷ [] )` is a gap-0 pair of
+--   the star (`lift-swap`, MinGap §3, published by `mgpZ?`) and the
+--   node is settled at 0 by the zero rules before this scan runs (§7
+--   `mgap-●-bodypair`). The scan therefore matters precisely when the
+--   BODY has NO related pair — and there MinGap's `★-min-bound` (the
+--   star inversion) says every star derivation is a `star-tail` spine
+--   of EQUAL heads ending in `star-cons-nil`, so its difference IS a
+--   non-empty forest weight: the walked set is then the whole
+--   difference set of the star, and at a bounded right side the scan
+--   is EXHAUSTIVE. A refutation still does not settle the node: with
+--   no gap-0 balance the minimum is POSITIVE and its value needs the
+--   general min-gap scan, which is not implemented here.
 -- Used by: ●-goM-★.
 ●-mult : ∀ { m nε loc₂ s loc₁ L }
   → ( up : Maybe ( RP ( m * nε ` loc₂ ) ) → Maybe ( RP L ) )
@@ -1732,18 +1737,27 @@ is `(5, 1)`, the distance `4` is realised at `(0,4)`, and
 `5 + 0 ≡ 1 + 4`. Both nodes answered `nothing` before the transport.
 What a REFUTATION buys is not a status: with no gap-`0` balance the
 minimum is positive, and its value needs the general min-gap scan over
-pairs, which is not implemented. Two families of differences are also
-out of reach: `star-head`/`star-tail` steps pair two NON-EMPTY
-forests with related heads and tails, and such a difference belongs to
-the BODY's pair set, not to the star's lengths; and at a left factor
-that is not a star there is no length set to walk at all.
+pairs, which is not implemented. The other two star rules do NOT add a
+family of differences to enumerate, and this is worth stating exactly.
+`star-head` requires only a body derivation `v₁ >ᵍ v₂` and puts NO
+condition on the tails, so `v₁ ∷ v₂ ∷ [] >ᵍ v₂ ∷ v₁ ∷ []` — a gap-`0`
+pair (`lift-swap`, MinGap §3, published by `mgpZ?`): a star whose BODY
+has a related pair is settled at `0`, and so is any `●` over it
+(`mgap-●-bodypair`). When the body has NO related pair, the star
+inversion `★-min-bound` says every star derivation is a `star-tail`
+spine of equal heads ending in `star-cons-nil` — so its difference IS
+a forest weight, and the walked set is the whole difference set of the
+star: at a bounded right side the scan is EXHAUSTIVE. What is left at
+a star left is therefore only the POSITIVE value after a refutation;
+a left factor that is not built over a star has no length set to walk
+at all.
 
 ## 7. Machine checks
 
 `b3` is a single-tree (derivation-free, DNP-free) three-letter
 sequence; every cross minimum below is realized against a star body or
 refuted by the disjoint ranges. Locations 170–206, 220–228 and
-232–247 are fresh labels.
+232–250 are fresh labels.
 
 ```agda
 b3 : RE
@@ -1861,6 +1875,19 @@ mgap-●-spec-multi : mgapSC ( ( ( b2b + b3 ` 236 )
                              ● ( ε + ( b2b ● b3 ` 234 ) ` 233 ) ` 235 )
   ≡ just 0
 mgap-●-spec-multi = refl
+
+-- and the guard for the OTHER half of the case split in `●-mult`'s
+--   scope note: the left `( (b●b) + b ) ★` has a BODY that carries a
+--   derivation (`(b●b) >ᵍ b`, `choice-lr`), and `star-head` puts NO
+--   condition on the tails — so `( u ∷ v ∷ [] ) >ᵍ ( v ∷ u ∷ [] )` is a
+--   gap-0 pair of the star (`lift-swap`, published by `mgpZ?`), and
+--   the node is settled at `0` by the zero rules without any scan.
+--   That is why the spectrum scan only ever has to work for a star
+--   whose BODY has no related pair.
+mgap-●-bodypair : mgapSC ( StarBound.star-★-mb2
+                             ● ( ε + ( b2b ● b2b ` 250 ) ` 249 ) ` 248 )
+  ≡ just 0
+mgap-●-bodypair = refl
 
 -- the SAME scan at a SEQ-shaped left: `((b●b)★ ● b) ● (ε + (b●b)●(b●b))`.
 --   The left's own minimum is 2 (the star's, transported through the
@@ -2121,16 +2148,22 @@ Open:
   (pair sets, not length sets: item 1(b)). Two shapes escape that
   enumeration: a SINGLE-VALUED right factor with no related pair,
   where the node's pair set IS the left's (`mgap-●-lift`); and a left
-  built over a star, whose differences that reach the empty forest are
-  the star's LENGTHS — decided and walked through the length
-  description of the star at any computable right side (`●-mult`,
-  `mgap-●-spectrum`, `mgap-●-spec-multi`), and carried through a
-  padding factor of the left by `rp-●-pad` (`mgap-●-spec-seq`). What
-  remains of item 1(b): the `star-head`/`star-tail` differences, which
-  belong to the pair set of the star's BODY rather than to its
-  lengths; a left factor not built over a star, where no length set
-  describes the pair set; and the POSITIVE minimum when no balance
-  exists at all.
+  built over a star: when the star's body has NO related pair the
+  star's WHOLE difference set is the set of its LENGTHS
+  (`★-min-bound`), decided and walked through the length description of
+  the star at any computable right side (`●-mult`, `mgap-●-spectrum`,
+  `mgap-●-spec-multi`) and carried through a padding factor of the left
+  by `rp-●-pad` (`mgap-●-spec-seq`); when the body HAS one the node is
+  settled at 0 by the zero rules (`mgap-●-bodypair`). What
+  remains of item 1(b) at a star left is only the POSITIVE minimum
+  after a refutation: the other two star rules add nothing to
+  enumerate. A body WITH a related pair gives the star a gap-0 pair
+  through `star-head`, whose tails are unconstrained (`lift-swap`,
+  `mgap-●-bodypair`), so the node is settled at 0 before the scan; with
+  a body that has NO related pair the star inversion `★-min-bound`
+  makes the walked set the star's WHOLE difference set. Outside the
+  star case what remains is a left factor not built over a star, where
+  no length set describes the pair set.
 * the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
   `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
   and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),

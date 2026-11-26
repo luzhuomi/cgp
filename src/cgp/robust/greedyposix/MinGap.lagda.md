@@ -1641,9 +1641,15 @@ Open:
    descriptions is therefore decided — `mgapSC ((b●b)●(b●b)★ +
    (b●b)●(b●b)★) = 0` (SumCompose §7), the shape with no ε-tree and no
    zero minimum on either side. The honest remainder: `Sem-side`
-   answers `nothing` for a `mon` whose body is not pinned to one value
-   (`((b●b) + b)★`, body lengths {1, 2}) — its head bound is an Apéry
-   computation, not a syntactic one (Semilinear §9). (Only the MGP
+   answers `nothing` only for a `mon` over a PUMPED body (a period,
+   no computed upper bound). The former item-1(a) residual
+   (`((b●b) + b)★`, body lengths {1, 2}) is CLOSED: its body is
+   BOUNDED, so its heads are bounded by the APÉRY computation
+   (`Semilinear` §7 `hb-mon-bdd`: a head above `p·u` has `suc p`
+   positive summands, two prefix sums share a residue mod `p`, the
+   block between them — a positive number of copies of `p` — is
+   replaced by one fewer copy, a strict predecessor; read back as
+   `Semilinear` §9 `sd-mb2`). (Only the MGP
    side of `+` needs a window — and it needs no window at all when one
    side has a ZERO minimum, which is TESTED (`keyN` is a computed
    number): the `mgp-from0`/`mgp-+ˡ0`/`mgp-+ʳ0` rules of `SumCompose`
@@ -1689,5 +1695,5 @@ Open:
    computable sides, and item 1(b) is closed whenever one child of the
    `●` is settled at a ZERO minimum or the exact-distance search finds
    a balance; what blocks it is the pair-distance completeness of item
-   1(b) and the Apéry head bound of the 1(a) remainder (a `mon` over
-   an unpinned body).
+   1(b) alone: the 1(a) remainder is closed by the Apéry head bound
+   over a bounded body (`Semilinear` §7).

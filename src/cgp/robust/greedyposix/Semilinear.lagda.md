@@ -51,9 +51,11 @@ decomposition (`sdd-sum`); `WindowS?` then scans completely, and
 `Window-dec` answers `Dec (Window r₁ r₂ k)` at the regex level — with
 `pair₂-ub`, `WindowSide?` and `minDiff-ub?` as the form the `+`
 dispatch of `SumCompose` consumes (two unbounded sides, no `MaxLen`
-in sight). The
-one honest gap (`nothing`): a `mon` whose body is not pinned to one
-value — its head bound would be an Apéry computation.
+in sight). `mon` over a BOUNDED body pumps with the Apéry head
+bound (`hb-mon-bdd`). The
+one honest gap (`nothing`): a `mon` whose body is only PUMPED
+(unbounded with a period) — its head bound needs a two-dimensional
+spectrum argument.
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -97,16 +99,20 @@ open Maybe using (Maybe; just; nothing; is-just)
 import Data.List as List
 open List using (List; _∷_; []; map; length; _++_)
 
+import Data.Fin as Fin
+import Data.Fin.Properties as FinP
+import Data.Vec as Vec
+
 import Data.Nat as Nat
 open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s)
 
 import Data.Nat.Properties as NP
 open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-pred; ≤-<-trans
               ; <-≤-trans; <⇒≤; n<1+n
-              ; m≤m+n; m≤n+m; m+n∸m≡n; m+[n∸m]≡n; m∸n≤m; m<m+n
+              ; m≤m+n; m≤n+m; m+n∸m≡n; m+n∸n≡m; m+[n∸m]≡n; m∸n≤m; m<m+n
               ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
               ; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; +-cancelˡ-≤; +-cancelˡ-<
-              ; *-monoʳ-≤; *-distribˡ-+)
+              ; +-cancelˡ-≡; +-cancelʳ-<; *-monoʳ-≤; *-monoˡ-≤; *-distribˡ-+)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
@@ -1077,6 +1083,653 @@ hb-mon A p ex c ( x ∷ xs , ( px ∷ ap , cons {n = m₂} tot ) ) ¬pre
   = ⊥-elim (¬pre m₂ ( m₂ , ( ( xs , ( ap , tot ) )
       , trans (cong (λ z → z + m₂) (ex x px)) (+-comm p m₂) ) ))
 
+-- ===== APÉRY: the head bound of a mon over a BOUNDED body =====
+--
+-- A star over a body bounded by u, with a positive body value p, is
+-- closed under +p (`closed-mon` — this was never the gap). What the
+-- pinned case got for FREE (head bound 0) is here an APÉRY
+-- computation: every head of `mon A` is at most `p · u`. The
+-- argument: a head with a larger sum needs at least `suc p` positive
+-- summands (all ≤ u); the FIRST `suc p` prefix sums of the summands,
+-- reduced mod p, are `suc (suc p)` values in `p` classes, so two
+-- positions i < j share a remainder and the BLOCK between them sums
+-- to q copies of p (`q ≥ 1`); dropping the block from the multiset
+-- and appending q−1 copies of p leaves a valid multiset summing
+-- exactly one period below the head — a strict predecessor. No
+-- head survives above `p · u`. All products of COUNTS by the period
+-- run through `addP` (iterated addition): `_._ * _` is opaque at
+-- this argument shape, and no `_*_` law is needed anywhere below.
+
+-- helper: q copies of p, as a list and as a sum.
+-- Used by: hb-mon-bdd (the predecessor multiset).
+repl : ( p q : ℕ ) → List ℕ
+repl p zero    = []
+repl p (suc q) = p ∷ repl p q
+
+addP : ( p q : ℕ ) → ℕ
+addP p zero    = zero
+addP p (suc q) = p + addP p q
+
+Tot-repl : ( p q : ℕ ) → Tot (repl p q) (addP p q)
+Tot-repl p zero    = nil
+Tot-repl p (suc q) = cons (Tot-repl p q)
+
+AllP-repl : { A : SL } → ( p q : ℕ ) → ( hp : Sem A p )
+  → AllP (Sem A) (repl p q)
+AllP-repl {A} p q hp = helper q
+  where
+  helper : ( k : ℕ ) → AllP (Sem A) (repl p k)
+  helper zero    = []
+  helper (suc k) = hp ∷ helper k
+
+-- helper: addP splits at an addition of counts.
+-- Used by: ap-block.
+-- helper: one unfold of addP at a successor count.
+-- Used by: addP-++.
+addP-suc : ( p k : ℕ ) → addP p (suc k) ≡ p + addP p k
+addP-suc p k = refl
+
+addP-++ : ( p a b : ℕ ) → addP p (a + b) ≡ addP p a + addP p b
+addP-++ p a zero    = trans (cong (addP p) (+-identityʳ a))
+                            (sym (+-identityʳ (addP p a)))
+addP-++ p a (suc b)
+    = trans (cong (addP p) (+-suc a b))
+      (trans (addP-suc p (a + b))
+      (trans (cong (p +_) (addP-++ p a b))
+      (trans (sym (+-assoc p (addP p a) (addP p b)))
+      (trans (cong (_+ addP p b) (+-comm p (addP p a)))
+             (+-assoc (addP p a) p (addP p b))))))
+
+-- helper: the total of a list as a FUNCTION (all numeric reasoning
+--   below runs on it; the relational Tot is entered and exited once).
+-- Used by: trim-pos (via Tot-S / S-Tot), ap-block.
+S : List ℕ → ℕ
+S []       = zero
+S (x ∷ xs) = x + S xs
+
+S-app : ( xs ys : List ℕ ) → S (xs ++ ys) ≡ S xs + S ys
+S-app []       ys = refl
+S-app (x ∷ xs) ys
+    = trans (cong (x +_) (S-app xs ys))
+            (sym (+-assoc x (S xs) (S ys)))
+
+Tot-S : ( xs : List ℕ ) { n : ℕ } → Tot xs n → S xs ≡ n
+Tot-S []       nil                = refl
+Tot-S (x ∷ xs) (cons {n = m} t)  = cong (x +_) (Tot-S xs t)
+
+S-Tot : ( xs : List ℕ ) → ( n : ℕ ) → S xs ≡ n → Tot xs n
+S-Tot []       n eq = subst (λ z → Tot [] z) eq nil
+S-Tot (x ∷ xs) n eq
+    = subst (λ z → Tot (x ∷ xs) z) eq (cons (S-Tot xs (S xs) refl))
+
+-- helper: map/append lemmas at the FUNCTION level.
+-- Used by: ap-block.
+length-++ : ( xs ys : List ℕ ) → length (xs ++ ys) ≡ length xs + length ys
+length-++ []       ys = refl
+length-++ (x ∷ xs) ys = cong suc (length-++ xs ys)
+
+AllP-split : { P : ℕ → Set } → ( xs ys : List ℕ )
+  → AllP P (xs ++ ys) → AllP P xs × AllP P ys
+AllP-split []       ys ap        = [] , ap
+AllP-split (x ∷ xs) ys (p ∷ ap)
+    = let l , r = AllP-split xs ys ap in p ∷ l , r
+
+AllP-map : { P Q : ℕ → Set } → ( ( x : ℕ ) → P x → Q x )
+  → ∀ { xs } → AllP P xs → AllP Q xs
+AllP-map f []       = []
+AllP-map f (p ∷ ap) = f _ p ∷ AllP-map f ap
+
+-- helper: drop the ZERO entries, keeping membership, total and a
+--   positivity+bound certificate on the survivors.
+-- Used by: hb-mon-bdd.
+trim-pos : ( A : SL ) → ( u c : ℕ ) → ( xs : List ℕ )
+  → ( ap : AllP (Sem A) xs ) → ( tot : Tot xs c )
+  → ( bA : ( n : ℕ ) → Sem A n → n ≤ u )
+  → Σ[ ys ∈ List ℕ ] ( AllP (Sem A) ys × Tot ys c
+                     × AllP (λ y → suc zero ≤ y × y ≤ u) ys )
+trim-pos A u c []       []           nil                 bA
+    = [] , ([] , nil , [] )
+trim-pos A u c (zero ∷ xs) (_ ∷ ap) (cons tot)  bA
+    with trim-pos A u c xs ap tot bA
+...   | ys , (ap′ , tot′ , pb)
+    = ys , ( ap′ , tot′ , pb )
+trim-pos A u c (suc x ∷ xs) (p ∷ ap) (cons {n = m} tot) bA
+    with trim-pos A u m xs ap tot bA
+...   | ys , (ap′ , tot′ , pb)
+    = (suc x ∷ ys) , ( p ∷ ap′ , cons tot′
+                     , ( s≤s z≤n , bA _ p ) ∷ pb )
+
+-- helper: a positive list has sum at least its length.
+-- Used by: ap-block (the block carries at least one copy of p).
+len≤S : ( ys : List ℕ ) → AllP (λ y → suc zero ≤ y) ys → length ys ≤ S ys
+len≤S []       []         = z≤n
+len≤S (y ∷ ys) (p ∷ ap)   = +-mono-≤ p (len≤S ys ap)
+
+-- helper: bounded sum: the sum of elements each ≤ u is ≤ length · u.
+--   (The count multiplies on the RIGHT — the builtin `_*_` reduces
+--   `suc m * n` to `n + m * n`, which is exactly the step shape.)
+-- Used by: len≥p.
+S-bd : ( u : ℕ ) → ( ys : List ℕ ) → AllP (λ y → y ≤ u) ys
+  → S ys ≤ length ys * u
+S-bd u []       []           = z≤n
+S-bd u (y ∷ ys) (p ∷ ap)     = +-mono-≤ p (S-bd u ys ap)
+
+-- helper: no number is strictly below itself.
+-- Used by: len≥p.
+¬<→⊥ : { n : ℕ } → n < n → ⊥
+¬<→⊥ {zero}    ()
+¬<→⊥ {suc n}   (s≤s le) = ¬<→⊥ {n} le
+
+-- helper: positive, u-bounded and suming above p·u forces at least
+--   suc p entries.
+-- Used by: ap-block.
+len≥p : ( p u : ℕ ) → ( ys : List ℕ )
+  → ( pb : AllP (λ y → suc zero ≤ y × y ≤ u) ys )
+  → ( p * u < S ys ) → suc p ≤ length ys
+len≥p p u ys pb S> with suc p ≤? length ys
+... | yes le = le
+... | no ¬le
+    = ⊥-elim (¬<→⊥ (<-≤-trans S>
+        (≤-trans (S-bd u ys (AllP-map (λ y → proj₂) pb))
+                 (*-monoˡ-≤ u (¬<→≥ p (length ys) ¬le)))))
+
+-- helper: prefix sums of the first i entries, and a split at an
+--   index (the index bounds ride along as equations).
+-- Used by: ap-block.
+pref : ( ys : List ℕ ) → ( i : ℕ ) → ℕ
+pref ys zero          = zero
+pref []       (suc i) = zero
+pref (y ∷ ys) (suc i) = y + pref ys i
+
+pref-acc : ( pre mid : List ℕ ) → ( k : ℕ )
+  → pref (pre ++ mid) (length pre + k) ≡ S pre + pref mid k
+pref-acc []        mid k = refl
+pref-acc (y ∷ pre) mid k
+    = trans (cong (y +_) (pref-acc pre mid k))
+            (sym (+-assoc y (S pre) (pref mid k)))
+
+split-idx : ( ys : List ℕ ) → ( i : ℕ ) → i ≤ length ys
+  → Σ[ pre ∈ List ℕ ] Σ[ mid ∈ List ℕ ]
+      ( ys ≡ pre ++ mid × length pre ≡ i × pref ys i ≡ S pre )
+split-idx []       zero    _        = [] , ([] , refl , refl , refl)
+split-idx []       (suc i) ()
+split-idx (y ∷ ys) zero    _        = [] , (y ∷ ys , refl , refl , refl)
+split-idx (y ∷ ys) (suc i) yss≤len
+    with split-idx ys i (≤-pred yss≤len)
+...   | pre , (mid , eq , len , pr)
+    = (y ∷ pre) , (mid , cong (y ∷_) eq , cong suc len , cong (y +_) pr)
+
+-- helper: not-below means strictly above.  Used by: divP.
+≤-<-split : { a b : ℕ } → ¬ ( a ≤ b ) → b < a
+≤-<-split {zero}  {b}     ¬ab = ⊥-elim (¬ab z≤n)
+≤-<-split {suc a} {zero}  ¬ab = s≤s z≤n
+≤-<-split {suc a} {suc b} ¬ab = s≤s (≤-<-split (λ le → ¬ab (s≤s le)))
+
+-- helper: subtracting more subtracts less.  Used by: divP.
+∸-anti : { o a b : ℕ } → a ≤ b → o ∸ b ≤ o ∸ a
+∸-anti {zero}    {a}     {b}     le = ≤-trans (m∸n≤m zero b) z≤n
+∸-anti {suc o}   {zero}  {zero}  le = ≤-refl
+∸-anti {suc o}   {zero}  {suc b} le = ≤-trans (m∸n≤m o b) (m≤n⇒m≤1+n ≤-refl)
+∸-anti {suc o}   {suc a} {suc b} le = ∸-anti {o} {a} {b} (≤-pred le)
+
+-- helper: division of a number by a positive period, by subtracting
+--   the period repeatedly (fuel-indexed so it terminates without
+--   DivMod). The quotient is q copies of p via `addP`.
+-- Used by: ap-block.
+divP : ( p : ℕ ) → ( p+ : zero < p ) → ( m fuel : ℕ ) → m ≤ fuel
+  → Σ[ q ∈ ℕ ] Σ[ r ∈ ℕ ] ( r < p × m ≡ addP p q + r )
+divP p p+ zero fuel _ = zero , ( zero , ( p+ , refl ) )
+divP p p+ (suc m) zero ()
+divP p p+ (suc m) (suc fuel) m≤1+f with p ≤? suc m
+... | no ¬p≤m = zero , ( suc m , ( ≤-<-split ¬p≤m , refl ) )
+... | yes p≤m with divP p p+ (suc m ∸ p) fuel
+              (≤-trans (∸-anti {o = suc m} {suc zero} p+) (≤-pred m≤1+f))
+...   | q , ( r , ( r<p , eq ) )
+    = suc q , ( r , ( r<p
+      , trans (sym (m+[n∸m]≡n p≤m))
+              (trans (cong (p +_) eq) (sym (+-assoc p (addP p q) r))) ) )
+
+-- helper: list index as a natural number (bounded lookup).
+-- Used by: pigeon, map-just, cums-getl.
+getl : ( xs : List ℕ ) → ( i : ℕ ) → Maybe ℕ
+getl []       _        = nothing
+getl (x ∷ xs) zero     = just x
+getl (x ∷ xs) (suc i)  = getl xs i
+
+getl< : ( xs : List ℕ ) → ( i v : ℕ ) → getl xs i ≡ just v
+  → i < length xs
+getl< []       _       _ ()
+getl< (x ∷ xs) zero    v eq = s≤s z≤n
+getl< (x ∷ xs) (suc i) v eq = s≤s (getl< xs i v eq)
+
+-- Two DISTINCT positions of a list carrying the same value.
+DIdx : List ℕ → Set
+DIdx rs = Σ[ v ∈ ℕ ] Σ[ i ∈ ℕ ] Σ[ j ∈ ℕ ]
+  ( i < j × getl rs i ≡ just v × getl rs j ≡ just v )
+
+-- helper: getl agrees with vector lookup at a bounded index.
+-- Used by: pigeon.
+lookup-fromList : ( ys : List ℕ ) → ( k : Fin.Fin (length ys) )
+  → getl ys (Fin.toℕ k) ≡ just (Vec.lookup (Vec.fromList ys) k)
+lookup-fromList (y ∷ ys) Fin.zero      = refl
+lookup-fromList (y ∷ ys) (Fin.suc k)   = lookup-fromList ys k
+
+-- PIGEONHOLE (via Data.Fin.Properties.pigeonhole): suc p positions
+--   carrying values below p force two positions carrying one value.
+-- Used by: ap-block.
+pigeon : ( p : ℕ ) → ( ys : List ℕ )
+  → ( ub : ( v i : ℕ ) → getl ys i ≡ just v → v < p )
+  → suc p ≤ length ys
+  → DIdx ys
+pigeon p ys ub len≥
+    with FinP.pigeonhole len≥
+      ( λ k → Fin.fromℕ< (ub (Vec.lookup (Vec.fromList ys) k)
+                            (Fin.toℕ k) (lookup-fromList ys k)) )
+...   | i , ( j , ( i<j , fi≡fj ) )
+    = ( Vec.lookup (Vec.fromList ys) i
+      , ( Fin.toℕ i , ( Fin.toℕ j , ( i<j
+        , lookup-fromList ys i
+        , trans (lookup-fromList ys j) (cong just (sym eqv)) ) ) ) )
+    where
+    eqv : Vec.lookup (Vec.fromList ys) i
+        ≡ Vec.lookup (Vec.fromList ys) j
+    eqv = trans (sym (FinP.toℕ-fromℕ<
+              (ub (Vec.lookup (Vec.fromList ys) i) (Fin.toℕ i)
+                  (lookup-fromList ys i))))
+          (trans (cong Fin.toℕ fi≡fj)
+                 (FinP.toℕ-fromℕ<
+                   (ub (Vec.lookup (Vec.fromList ys) j) (Fin.toℕ j)
+                       (lookup-fromList ys j))))
+
+-- helpers: inversion of just, and getl through map.
+-- Used by: map-just.
+just≢nothing : { x : ℕ } → (nothing {A = ℕ}) ≡ just x → ⊥
+just≢nothing ()
+
+just-inj : { x y : ℕ } → just x ≡ just y → x ≡ y
+just-inj refl = refl
+
+getl-map : ( f : ℕ → ℕ ) → ( xs : List ℕ ) → ( i : ℕ )
+  → getl (map f xs) i ≡ Maybe.map f (getl xs i)
+getl-map f []       _        = refl
+getl-map f (x ∷ xs) zero     = refl
+getl-map f (x ∷ xs) (suc i)  = getl-map f xs i
+
+-- Used by: pigeon (the residue bound), ap-block.
+map-just : ( f : ℕ → ℕ ) → ( xs : List ℕ ) → ( i v : ℕ )
+  → getl (map f xs) i ≡ just v
+  → Σ[ s ∈ ℕ ] ( getl xs i ≡ just s × f s ≡ v )
+map-just f xs i v eq with getl xs i | getl-map f xs i
+...   | nothing | eqm = ⊥-elim (just≢nothing (trans (sym eqm) eq))
+...   | just s  | eqm = s , ( refl , just-inj (trans (sym eqm) eq) )
+
+length-map : ( f : ℕ → ℕ ) → ( xs : List ℕ )
+  → length (map f xs) ≡ length xs
+length-map f []       = refl
+length-map f (x ∷ xs) = cong suc (length-map f xs)
+
+++-assoc : ( xs ys zs : List ℕ )
+  → (xs ++ ys) ++ zs ≡ xs ++ (ys ++ zs)
+++-assoc []       ys zs = refl
+++-assoc (x ∷ xs) ys zs = cong (x ∷_) (++-assoc xs ys zs)
+
+-- helper: a prefix of an append stays a prefix (index below the cut).
+-- Used by: ap-info.
+pref-<-app : ( xs ys : List ℕ ) → ( i : ℕ ) → i ≤ length xs
+  → pref (xs ++ ys) i ≡ pref xs i
+pref-<-app []       ys zero    _        = refl
+pref-<-app []       ys (suc i) ()
+pref-<-app (x ∷ xs) ys zero    _        = refl
+pref-<-app (x ∷ xs) ys (suc i) x≤
+    = cong (x +_) (pref-<-app xs ys i (≤-pred x≤))
+
+-- helpers: small order facts, subtraction, addP monotone.
+¬1≤0 : ¬ ( suc zero ≤ zero )
+¬1≤0 ()
+
+∸pos : { a b : ℕ } → suc a ≤ b → suc zero ≤ b ∸ a
+∸pos {zero}    {zero}    ()
+∸pos {zero}   {suc b}    le = le
+∸pos {suc a}   {zero}    ()
+∸pos {suc a}   {suc b}   le = ∸pos {a} {b} (≤-pred le)
+
+∸cancel-+ : ( a b : ℕ ) → b ≡ ( a + b ) ∸ a
+∸cancel-+ zero    b = refl
+∸cancel-+ (suc a) b = ∸cancel-+ a b
+
+∸cancel : { a b m : ℕ } → a + b ≡ m → b ≡ m ∸ a
+∸cancel {a} {b} h = trans (∸cancel-+ a b) (cong (λ x → x ∸ a) h)
+
+addP-≤-mono : ( p a b : ℕ ) → a ≤ b → addP p a ≤ addP p b
+addP-≤-mono p zero    b     le = z≤n
+addP-≤-mono p (suc a) zero    ()
+addP-≤-mono p (suc a) (suc b) le
+    = +-mono-≤ ≤-refl (addP-≤-mono p a b (≤-pred le))
+
+-- helpers: a positive list has positive sum; nonzero is successor.
+list-S-pos : ( mid : List ℕ ) → AllP (λ y → suc zero ≤ y) mid
+  → suc zero ≤ length mid → suc zero ≤ S mid
+list-S-pos []       ap        le = ⊥-elim (¬1≤0 le)
+list-S-pos (m ∷ ms) (p ∷ ap)  le = ≤-trans p (m≤m+n m (S ms))
+
+ℕ>0→≡suc : { m : ℕ } → ¬ ( m ≡ zero ) → Σ[ m′ ∈ ℕ ] ( m ≡ suc m′ )
+ℕ>0→≡suc {zero}    ¬m = ⊥-elim (¬m refl)
+ℕ>0→≡suc {suc m}   ¬m = m , refl
+
+-- helper: the list of prefix sums, with its length and getl rules.
+-- Used by: ap-block.
+cums : ( ys : List ℕ ) → List ℕ
+cums []       = zero ∷ []
+cums (y ∷ ys) = zero ∷ map (y +_) (cums ys)
+
+cums-len : ( ys : List ℕ ) → length (cums ys) ≡ suc (length ys)
+cums-len []       = refl
+cums-len (y ∷ ys) =
+  cong suc (trans (length-map (y +_) (cums ys)) (cums-len ys))
+
+cums-getl : ( ys : List ℕ ) → ( i : ℕ ) → i ≤ length ys
+  → getl (cums ys) i ≡ just (pref ys i)
+cums-getl []       zero     _         = refl
+cums-getl []       (suc i)  ()
+cums-getl (y ∷ ys) zero     _         = refl
+cums-getl (y ∷ ys) (suc i)  suc-i≤
+    = trans (getl-map (y +_) (cums ys) i)
+            (cong (Maybe.map (y +_)) (cums-getl ys i (≤-pred suc-i≤)))
+
+-- helper: the residue decomposition of divP as functions
+--   (avoids with-matching on the proof argument).
+resid-q : ( p : ℕ ) → ( p+ : zero < p ) → ( s : ℕ ) → ℕ
+resid-q p p+ s = proj₁ (divP p p+ s s ≤-refl)
+
+resid : ( p : ℕ ) → ( p+ : zero < p ) → ( s : ℕ ) → ℕ
+resid p p+ s = proj₁ (proj₂ (divP p p+ s s ≤-refl))
+
+resid-< : ( p : ℕ ) → ( p+ : zero < p ) → ( s : ℕ ) → resid p p+ s < p
+resid-< p p+ s = proj₁ (proj₂ (proj₂ (divP p p+ s s ≤-refl)))
+
+resid-decomp : ( p : ℕ ) → ( p+ : zero < p ) → ( s : ℕ )
+  → s ≡ addP p (resid-q p p+ s) + resid p p+ s
+resid-decomp p p+ s = proj₂ (proj₂ (proj₂ (divP p p+ s s ≤-refl)))
+
+resl : ( p : ℕ ) → ( p+ : zero < p ) → ( ys : List ℕ ) → List ℕ
+resl p p+ ys = map (resid p p+) (cums ys)
+
+cums-i≤ : ( ys : List ℕ ) → ( i v : ℕ ) → getl (cums ys) i ≡ just v
+  → i ≤ length ys
+cums-i≤ ys i v g = ≤-pred (subst (λ x → suc i ≤ x) (cums-len ys)
+  (getl< (cums ys) i v g))
+
+resl-ub : ( p : ℕ ) → ( p+ : zero < p ) → ( ys : List ℕ )
+  → ( w k : ℕ ) → getl (resl p p+ ys) k ≡ just w → w < p
+resl-ub p p+ ys w k gk
+    with s , ( gs , fe ) ← map-just (resid p p+) (cums ys) k w gk
+    = subst (λ z → z < p) fe (resid-< p p+ s)
+
+-- helper: the raw split of a list at a position (index bounds
+--   carried as equations).
+-- Used by: ap-info.
+ap-data : ( ys : List ℕ ) → ( i j : ℕ )
+  → ( sⱼ : ℕ ) → ( gsⱼ : getl (cums ys) j ≡ just sⱼ )
+  → Σ[ a ∈ List ℕ ] Σ[ b ∈ List ℕ ]
+      ( ys ≡ a ++ b × length a ≡ j × pref ys j ≡ S a )
+ap-data ys i j sⱼ gsⱼ
+    with split-idx ys j (cums-i≤ ys j sⱼ gsⱼ)
+...   | w = w
+
+ap-info : ( p : ℕ ) → ( p+ : zero < p ) → ( ys : List ℕ )
+  → ( pb : AllP (λ y → suc zero ≤ y) ys )
+  → ( v i j : ℕ ) → ( i<j : i < j )
+  → ( gi : getl (resl p p+ ys) i ≡ just v )
+  → ( gj : getl (resl p p+ ys) j ≡ just v )
+  → ( sᵢ sⱼ : ℕ )
+  → ( gsᵢ : getl (cums ys) i ≡ just sᵢ )
+    ( feᵢ : resid p p+ sᵢ ≡ v )
+  → ( gsⱼ : getl (cums ys) j ≡ just sⱼ )
+    ( feⱼ : resid p p+ sⱼ ≡ v )
+  → Σ[ pre ∈ List ℕ ] Σ[ mid ∈ List ℕ ] Σ[ post ∈ List ℕ ]
+      ( ys ≡ pre ++ mid ++ post
+      × AllP (λ y → suc zero ≤ y) mid
+      × ( addP p (resid-q p p+ (pref ys i))
+          < addP p (resid-q p p+ (pref ys j))
+        × suc zero ≤ S mid
+        × S mid ≡ addP p (resid-q p p+ (pref ys j)
+                          ∸ resid-q p p+ (pref ys i)) ) )
+ap-info p p+ ys pb v i j i<j gi gj sᵢ sⱼ gsᵢ feᵢ gsⱼ feⱼ
+    with ap-data ys i j sⱼ gsⱼ
+...   | pre′ , ( rest′ , ( eqs1 , len1 , S1 ) )
+    with split-idx pre′ i (<⇒≤ (subst (λ x → i < x) (sym len1) i<j))
+...   | pre , ( mid , ( eqs2 , len2 , S2 ) )
+    = pre , ( mid , ( post , ( yseq , midpos , a<q , Spos , Sdk ) ) )
+  where
+  post = rest′
+  yseq = trans (trans eqs1 (cong (_++ post) eqs2))
+                (++-assoc pre mid post)
+  ap3 = subst (AllP (λ y → suc zero ≤ y)) yseq pb
+  apsplit = AllP-split pre (mid ++ post) ap3
+  midsplit = AllP-split mid post (proj₂ apsplit)
+  midpos = proj₁ midsplit
+  si≡ = just-inj (trans (sym gsᵢ)
+    (cums-getl ys i (cums-i≤ ys i sᵢ gsᵢ)))
+  sj≡ = just-inj (trans (sym gsⱼ)
+    (cums-getl ys j (cums-i≤ ys j sⱼ gsⱼ)))
+  rc = trans (cong (resid p p+) (sym si≡))
+       (trans feᵢ (trans (sym feⱼ) (cong (resid p p+) sj≡)))
+  jlen : j ≡ i + length mid
+  jlen = trans (sym len1)
+    (trans (trans (cong length eqs2) (length-++ pre mid))
+           (cong (_+ length mid) len2))
+  lmid : length mid ≡ j ∸ i
+  lmid = ∸cancel (sym jlen)
+  Spos : suc zero ≤ S mid
+  Spos = list-S-pos mid midpos
+    (subst (λ x → suc zero ≤ x) (sym lmid) (∸pos i<j))
+  Ssplit : S pre′ ≡ S pre + S mid
+  Ssplit = trans (cong S eqs2) (S-app pre mid)
+  i<pre = subst (λ x → i < x) (sym len1) i<j
+  prefS : pref ys i ≡ S pre
+  prefS = trans (cong (λ z → pref z i) eqs1)
+    (trans (pref-<-app pre′ post i (<⇒≤ i<pre)) S2)
+  prefij : pref ys j ≡ pref ys i + S mid
+  prefij = trans S1 (trans Ssplit (cong (_+ S mid) (sym prefS)))
+  qi : ℕ
+  qi = resid-q p p+ (pref ys i)
+  qj : ℕ
+  qj = resid-q p p+ (pref ys j)
+  eqi = resid-decomp p p+ (pref ys i)
+  eqj = resid-decomp p p+ (pref ys j)
+  eqmain : addP p qj + resid p p+ (pref ys j)
+           ≡ (addP p qi + resid p p+ (pref ys i)) + S mid
+  eqmain = trans (sym eqj)
+                 (trans prefij (cong (λ x → x + S mid) eqi))
+  eqmain′ : addP p qj + resid p p+ (pref ys i)
+            ≡ (addP p qi + resid p p+ (pref ys i)) + S mid
+  eqmain′ = trans (cong (λ x → addP p qj + x) rc) eqmain
+  pi<pj : pref ys i < pref ys j
+  pi<pj = <-≤-trans (m<m+n (pref ys i) {S mid} Spos)
+                    (subst (λ z → pref ys i + S mid ≤ z) (sym prefij)
+                      ≤-refl)
+  a<q : addP p qi < addP p qj
+  a<q = +-cancelʳ-< (resid p p+ (pref ys i)) (addP p qi) (addP p qj)
+          (subst (λ z → addP p qi + resid p p+ (pref ys i) <
+                          addP p qj + z) (sym rc)
+            (subst (λ y → addP p qi + resid p p+ (pref ys i) < y) eqj
+              (subst (λ x → x < pref ys j) eqi pi<pj)))
+  qleq : qi ≤ qj
+  qleq = ¬<→≥ qj qi
+           (λ m → ¬<→⊥ (<-≤-trans a<q
+                      (addP-≤-mono p qj qi (<⇒≤ m))))
+  addPqj : addP p qj ≡ addP p qi + addP p (qj ∸ qi)
+  addPqj = trans (cong (addP p) (sym (m+[n∸m]≡n qleq)))
+                  (addP-++ p qi (qj ∸ qi))
+  assocL : (addP p qi + addP p (qj ∸ qi)) + resid p p+ (pref ys i)
+           ≡ (addP p qi + resid p p+ (pref ys i)) + S mid
+  assocL = trans (sym (cong (_+ resid p p+ (pref ys i)) addPqj)) eqmain′
+  assocs : addP p qi + (addP p (qj ∸ qi) + resid p p+ (pref ys i))
+           ≡ addP p qi + (resid p p+ (pref ys i) + S mid)
+  assocs = trans (sym (+-assoc (addP p qi) (addP p (qj ∸ qi))
+                               (resid p p+ (pref ys i))))
+           (trans assocL
+             (+-assoc (addP p qi) (resid p p+ (pref ys i))
+                      (S mid)))
+  cancelc : addP p (qj ∸ qi) + resid p p+ (pref ys i)
+            ≡ resid p p+ (pref ys i) + S mid
+  cancelc = +-cancelˡ-≡ (addP p qi)
+              (addP p (qj ∸ qi) + resid p p+ (pref ys i))
+              (resid p p+ (pref ys i) + S mid) assocs
+  Sdk : S mid ≡ addP p (qj ∸ qi)
+  Sdk = trans (sym (m+n∸m≡n (resid p p+ (pref ys i)) (S mid)))
+    (trans (cong (λ x → x ∸ resid p p+ (pref ys i)) (sym cancelc))
+           (m+n∸n≡m (addP p (qj ∸ qi)) (resid p p+ (pref ys i))))
+
+-- helper: the residue quotient is strictly increasing, so its
+--   difference is a POSITIVE count of copies of p.
+ap-step : ( p : ℕ ) → ( p+ : zero < p ) → ( ys : List ℕ )
+  → ( pb : AllP (λ y → suc zero ≤ y) ys )
+  → ( v i j : ℕ ) → ( i<j : i < j )
+  → ( gi : getl (resl p p+ ys) i ≡ just v )
+  → ( gj : getl (resl p p+ ys) j ≡ just v )
+  → ( sᵢ sⱼ : ℕ )
+  → ( gsᵢ : getl (cums ys) i ≡ just sᵢ )
+    ( feᵢ : resid p p+ sᵢ ≡ v )
+  → ( gsⱼ : getl (cums ys) j ≡ just sⱼ )
+    ( feⱼ : resid p p+ sⱼ ≡ v )
+  → ( q≤ : Dec ( resid-q p p+ (pref ys j)
+                 ≤ resid-q p p+ (pref ys i) ) )
+  → ( k≡ : Dec ( resid-q p p+ (pref ys j)
+                ∸ resid-q p p+ (pref ys i) ≡ zero ) )
+  → Σ[ pre ∈ List ℕ ] Σ[ mid ∈ List ℕ ] Σ[ post ∈ List ℕ ]
+      ( ys ≡ pre ++ mid ++ post
+      × AllP (λ y → suc zero ≤ y) mid
+      × Σ[ q ∈ ℕ ] ( S mid ≡ addP p (suc q) ) )
+ap-step p p+ ys pb v i j i<j gi gj sᵢ sⱼ gsᵢ feᵢ gsⱼ feⱼ q≤ k≡
+    with ap-info p p+ ys pb v i j i<j gi gj sᵢ sⱼ gsᵢ feᵢ gsⱼ feⱼ
+         | q≤ | k≡
+...   | ( pre , ( mid , ( post , ( yseq , midpos , a<q , Spos , Sdk ) ) ) )
+        | yes q≤j≤i | _
+    = ⊥-elim (¬<→⊥ (<-≤-trans a<q
+        (addP-≤-mono p (resid-q p p+ (pref ys j))
+                       (resid-q p p+ (pref ys i)) q≤j≤i)))
+...   | ( pre , ( mid , ( post , ( yseq , midpos , a<q , Spos , Sdk ) ) ) )
+        | no ¬q≤ | yes eqk
+    = ⊥-elim (¬1≤0
+        (subst (λ x → suc zero ≤ x) (cong (addP p) eqk)
+          (subst (λ x → suc zero ≤ x) Sdk Spos)))
+...   | ( pre , ( mid , ( post , ( yseq , midpos , a<q , Spos , Sdk ) ) ) )
+        | no ¬q≤ | no ¬k≡0
+    with ℕ>0→≡suc {m = resid-q p p+ (pref ys j)
+                   ∸ resid-q p p+ (pref ys i)} ¬k≡0
+...   | q , meq
+    = pre , ( mid , ( post , ( yseq , midpos
+                             , q , trans Sdk (cong (addP p) meq) ) ) )
+
+-- PURPOSE: the Apéry block. A positive list with at least suc p
+--   entries splits as pre ++ mid ++ post where mid sums to a
+--   POSITIVE number of copies of the period p: two prefix sums of
+--   equal residue mod p (pigeonhole) bracket the block, and the
+--   block is exactly the quotient difference (one with on the
+--   residue quotients and the difference test).
+-- Used by: hb-mon-bdd.
+ap-block : ( p : ℕ ) → ( p+ : zero < p ) → ( ys : List ℕ )
+  → ( pb : AllP (λ y → suc zero ≤ y) ys )
+  → ( len≥ : suc p ≤ length ys )
+  → Σ[ pre ∈ List ℕ ] Σ[ mid ∈ List ℕ ] Σ[ post ∈ List ℕ ]
+      ( ys ≡ pre ++ mid ++ post
+      × AllP (λ y → suc zero ≤ y) mid
+      × Σ[ q ∈ ℕ ] ( S mid ≡ addP p (suc q) ) )
+ap-block p p+ ys pb len≥
+    with pigeon p (resl p p+ ys) (resl-ub p p+ ys)
+           ( subst (λ x → suc p ≤ x)
+               (sym (trans (length-map (resid p p+) (cums ys))
+                           (cums-len ys)))
+               (≤-trans len≥ (m≤n⇒m≤1+n ≤-refl)) )
+...   | v , ( i , ( j , ( i<j , gi , gj ) ) )
+    with map-just (resid p p+) (cums ys) i v gi
+         | map-just (resid p p+) (cums ys) j v gj
+...   | sᵢ , ( gsᵢ , feᵢ ) | sⱼ , ( gsⱼ , feⱼ )
+    = ap-step p p+ ys pb v i j i<j gi gj sᵢ sⱼ gsᵢ feᵢ gsⱼ feⱼ
+        (resid-q p p+ (pref ys j) ≤? resid-q p p+ (pref ys i))
+        (resid-q p p+ (pref ys j) ∸ resid-q p p+ (pref ys i) ≟ zero)
+
+-- helper: the Apéry predecessor of a head above p·u: from the
+--   trimmed witness list, the block deletion produces a multiset
+--   summing to exactly one period below the head — contradicting
+--   the head's no-predecessor hypothesis.
+-- Used by: hb-mon-bdd.
+hb-mon-step : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( hp : Sem A p )
+  → ( u c : ℕ ) → ( bA : ( n : ℕ ) → Sem A n → n ≤ u )
+  → ( ys : List ℕ ) → ( ap′ : AllP (Sem A) ys )
+  → ( tot′ : Tot ys c )
+  → ( pb : AllP (λ y → suc zero ≤ y × y ≤ u) ys )
+  → ( lt : p * u < c )
+  → ( ¬pre : ( c′ : ℕ ) → ¬ ( Σ[ s ∈ ℕ ]
+        ( Sem ( mon A ) s × c ≡ s + p ) ) )
+  → ⊥
+hb-mon-step A p p+ hp u c bA ys ap′ tot′ pb lt ¬pre
+  = ¬pre s ( s , ( mem , eqc ) )
+  where
+  Sy≡ : S ys ≡ c
+  Sy≡ = Tot-S ys tot′
+  len≥ : suc p ≤ length ys
+  len≥ = len≥p p u ys pb (subst (λ z → p * u < z) (sym Sy≡) lt)
+  ab : Σ[ pre ∈ List ℕ ] Σ[ mid ∈ List ℕ ] Σ[ post ∈ List ℕ ]
+        ( ys ≡ pre ++ mid ++ post
+        × AllP (λ y → suc zero ≤ y) mid
+        × Σ[ q ∈ ℕ ] ( S mid ≡ addP p (suc q) ) )
+  ab = ap-block p p+ ys (AllP-map (λ y → proj₁) pb) len≥
+  pre = proj₁ ab
+  mid = proj₁ (proj₂ ab)
+  post = proj₁ (proj₂ (proj₂ ab))
+  yseq = proj₁ (proj₂ (proj₂ (proj₂ ab)))
+  qΣ = proj₂ (proj₂ (proj₂ (proj₂ (proj₂ ab))))
+  q = proj₁ qΣ
+  Sdk = proj₂ qΣ
+  w : List ℕ
+  w = pre ++ (repl p q ++ post)
+  ap3 = subst (AllP (Sem A)) yseq ap′
+  apre = proj₁ (AllP-split pre (mid ++ post) ap3)
+  amp = proj₂ (AllP-split pre (mid ++ post) ap3)
+  apost = proj₂ (AllP-split mid post amp)
+  aw : AllP (Sem A) w
+  aw = AllP-app pre (repl p q ++ post) apre
+         (AllP-app (repl p q) post (AllP-repl p q hp) apost)
+  s : ℕ
+  s = S pre + (addP p q + S post)
+  tw : Tot w s
+  tw = Tot-app pre (repl p q ++ post)
+         (S-Tot pre (S pre) refl)
+         (Tot-app (repl p q) post (Tot-repl p q)
+           (S-Tot post (S post) refl))
+  mem : Sem ( mon A ) s
+  mem = ( w , ( aw , tw ) )
+  swp : ( x y : ℕ ) → x + (p + y) ≡ (x + y) + p
+  swp x y = trans (cong (x +_) (+-comm p y)) (sym (+-assoc x y p))
+  eqc : c ≡ s + p
+  eqc = trans (sym Sy≡)
+    (trans (trans (cong S yseq) (S-app pre (mid ++ post)))
+      (trans (cong (S pre +_)
+               (trans (trans (S-app mid post) (cong (_+ S post) Sdk))
+                 (trans (cong (_+ S post) (addP-suc p q))
+                        (+-assoc p (addP p q) (S post)))))
+             (swp (S pre) (addP p q + S post))))
+
+-- PURPOSE: the Apéry head bound: a mon whose BODY is bounded by u,
+--   with a positive body value p, has every head at most p·u. A
+--   head c above p·u has (after trimming zeros) at least suc p
+--   positive summands; the Apéry block between two equal-residue
+--   prefix sums sums to suc q copies of p; dropping the block and
+--   appending q copies of p gives a multiset summing to exactly one
+--   period below the head — a strict predecessor, impossible for a
+--   head. All count-times-period arithmetic runs through addP.
+-- Used by: mon-side (the bounded-body case).
+hb-mon-bdd : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( hp : Sem A p )
+  → ( u : ℕ ) → ( bA : ( n : ℕ ) → Sem A n → n ≤ u )
+  → head-bdd ( mon A ) p ( p * u )
+hb-mon-bdd A p p+ hp u bA c ( xs , ( ap , tot ) ) ¬pre
+    with p * u <? c | trim-pos A u c xs ap tot bA
+... | no ¬lt | _ = ¬<→≥ ( p * u ) c ¬lt
+... | yes lt | ys , ( ap′ , tot′ , pb )
+    = ⊥-elim (hb-mon-step A p p+ hp u c bA ys ap′ tot′ pb lt ¬pre)
+
 -- Purpose: the decidable shape of one side of a window: either a
 --   computed upper bound, or a period with a head bound.
 -- Used by: WindowS?.
@@ -1087,13 +1740,20 @@ data Side : SL → Set where
   sdd-sum : ( A₁ A₂ : SL ) → Side A₁ → Side A₂ → Side ( A₁ ∪ A₂ )
 
 -- helper: a `mon` whose body is pinned to one positive value is
---   pumped with head bound zero.  Used by: Sem-side.
+--   pumped with head bound zero; over a body bounded by u the head
+--   bound p·u is the Apéry computation (hb-mon-bdd). A body that is
+--   only PUMPED (sdd-pmp), or a UNION of known sides, stays nothing:
+--   its head bound needs a two-dimensional spectrum argument.
+-- Used by: Sem-side.
 mon-side : ( A : SL ) → ( p : ℕ ) → Sem A p → zero < p
-  → Maybe ( Side ( mon A ) )
-mon-side A p hp p+ with exact-∀ A p
-...   | ok ex = just ( sdd-pmp p ( p+ , closed-mon A p hp ) zero
-                      ( hb-mon A p ex ) )
-...   | fail  = nothing
+  → Side A → Maybe ( Side ( mon A ) )
+mon-side A p hp p+ sa with exact-∀ A p | sa
+...   | ok ex | _               = just ( sdd-pmp p ( p+ , closed-mon A p hp ) zero
+                                        ( hb-mon A p ex ) )
+...   | fail  | sdd-bdd u bA    = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * u )
+                                        ( hb-mon-bdd A p p+ hp u bA ) )
+...   | fail  | sdd-pmp _ _ _ _ = nothing
+...   | fail  | sdd-sum _ _ _ _ = nothing
 
 -- Purpose: the side data of a description, whenever it is
 --   syntactically computable: points are bounded; ⊕ combines any
@@ -1102,8 +1762,11 @@ mon-side A p hp p+ with exact-∀ A p
 --   period, combined head bound), and any other combination of two
 --   known sides as sdd-sum (a window over a union decomposes along
 --   the injection); a mon with a pinned body pumps with head bound
---   0. A mon whose body is NOT pinned to one value stays nothing —
---   its head bound would be an Apéry computation (open).
+--   0, and a mon over a body with a computed UPPER BOUND u pumps by
+--   any positive body value p with the Apéry head bound p·u. A mon
+--   over a body that is only pumped (or whose side is unknown)
+--   stays nothing — its head bound needs the two-dimensional
+--   spectrum argument (open).
 -- Used by: Window-dec, the §8 checks.
 Sem-side : ( A : SL ) → Maybe ( Side A )
 Sem-side ( pt p )      = just ( sdd-bdd p ( λ m eq → subst (m ≤_) (sym eq) ≤-refl ) )
@@ -1142,9 +1805,9 @@ Sem-side ( A ⊕ B ) with Sem-side A | Sem-side B
         ( hbA + pA * pB + ( hbB + pB * pA ) )
         ( hb-⊕ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB ) )
 ...   | _ | _ = nothing
-Sem-side ( mon A ) with posVal A
-...   | just ( p , ( hp , p+ ) ) = mon-side A p hp p+
-...   | nothing                  = nothing
+Sem-side ( mon A ) with posVal A | Sem-side A
+...   | just ( p , ( hp , p+ ) ) | just sa = mon-side A p hp p+ sa
+...   | _                        | _        = nothing
 ```
 
 ```agda
@@ -1381,8 +2044,8 @@ wd2 r₁ r₂ k sa sb with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
 -- Purpose: the window decision at the regex level, for every pair
 --   whose length descriptions have computable sides. A `nothing`
 --   result is not a negative answer: it records exactly the honest
---   gap (a mon over a body that is not pinned to one value, or a
---   union of a bounded and a pumped part).
+--   gap (a mon over a PUMPED body, or over a body whose side is
+--   unknown).
 -- Used by: the §8 checks; the SumCompose wiring (next).
 Window-dec : ( r₁ r₂ : RE ) → ( k : ℕ )
   → Maybe ( Dec ( Window r₁ r₂ k ) )
@@ -1440,11 +2103,12 @@ win-sum-0 : Maybe.map is-no
   ≡ just true
 win-sum-0 = refl
 
--- the genuine remaining gap, as computation: a star whose body is NOT
---   pinned to one value ((b●b) + b has body lengths {1, 2}) gets no
---   side: the `mon` head bound would be an Apéry computation.
-sd-open : Sem-side ( lenSL ( mb2 * nε-mb2 ` 211 ) ) ≡ nothing
-sd-open = refl
+-- a star whose body is NOT pinned to one value ((b●b) + b has body
+--   lengths {1, 2}) now computes: the body is bounded, so the head
+--   bound is the Apéry computation (hb-mon-bdd).
+sd-mb2 : Maybe.map (λ _ → true)
+    (Sem-side ( lenSL ( mb2 * nε-mb2 ` 211 ) )) ≡ just true
+sd-mb2 = refl
 
 -- ===== The wiring for SumCompose: windows at two UNBOUNDED regex sides. =====
 
@@ -1704,14 +2368,17 @@ Closed here:
 
 Open (what is honestly NOT decided):
 
-* `Sem-side` returns `nothing` exactly for a `mon` whose body is NOT
-  pinned to one value (`sd-open`: `((b●b) + b)★`, body lengths
-  {1, 2}). Its length set is still semilinear, and its heads over
-  any period are still bounded (Apéry set of the monoid), but the
-  bound is not syntactic: it must be COMPUTED from the body's
-  sides — an Apéry computation over `mon` (finite union of
-  progressions), which feeds `sdd-pmp` and closes the last
-  `nothing` for one-dimensional length sets.
+* `Sem-side` returns `nothing` exactly for a `mon` whose body is
+  only PUMPED (has a period but no computed upper bound), or whose
+  body's side is unknown. A `mon` over a BOUNDED body now computes:
+  `sd-mb2` — `((b●b) + b)★`, body lengths {1, 2} — gets period 2
+  and the Apéry head bound `p·u` (`hb-mon-bdd`): the head's witness
+  list has `suc p` positive summands, two prefix sums share a
+  residue mod `p`, and the block between them (a positive number of
+  copies of `p`) is replaced by one fewer copy — a strict
+  predecessor. What remains open is the two-dimensional case: a
+  body with progressions but no bound needs the head bound of a
+  multiset over a PROGRESSION set, not a bounded one.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

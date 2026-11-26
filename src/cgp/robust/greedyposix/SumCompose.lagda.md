@@ -885,7 +885,8 @@ dgp-+ {l} {s} {loc} kl ks =
 --   bounds the minimum, so the scan of `minDiff-ub?` covers it. The
 --   no-side is unreachable (the constructed pair IS a pair at that
 --   bound). A `nothing` is the honest gap: a description whose side
---   is not computable (a `mon` over a body not pinned to one value).
+--   is not computable (a `mon` over a PUMPED body — the bounded-body
+--   case is closed by the Apéry head bound, Semilinear §7).
 -- Used by: +-go.
 +-ub : ∀ { l s : RE } { loc : ℕ }
   → ( kl : KGap l ) → ( ks : KGap s )
@@ -1652,10 +1653,13 @@ Open:
   `WindowSide?` + `minDiff-ub?` of `Semilinear` §8, the scan anchored
   at the gap of the pair `pair₂-ub` constructs) — `mgap-+-nz` reads
   `just 0` at locs 203–204, the shape with no ε-tree and no zero
-  minimum on either side. What is left is the honest gap of that
-  engine: `Sem-side` answers `nothing` for a `mon` whose body is not
-  pinned to one value (`((b●b) + b)★`: body lengths {1, 2}) — its head
-  bound needs an Apéry computation over `mon` (`Semilinear` §9). As
+  minimum on either side. The former honest gap of that
+  engine — `Sem-side` answering `nothing` for a `mon` whose body is
+  not pinned to one value (`((b●b) + b)★`: body lengths {1, 2}) — is
+  CLOSED: the body is bounded, and the head bound `p·u` is the Apéry
+  computation over `mon` (`Semilinear` §7 `hb-mon-bdd`, read back as
+  §9 `sd-mb2`). A `Sem-side` `nothing` now only occurs at a `mon`
+  over a PUMPED body. As
   SOON as one side has a zero minimum the node is settled without any
   window (`mgp-+ʳ0`, read back at locs 205–206). `KnownD?` needs
   no window — the RL family is unconditional — so the DGP side of `+`

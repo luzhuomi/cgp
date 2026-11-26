@@ -93,7 +93,7 @@ open LenSearch using (lenU; at-dec)
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
   using ( lenSL; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
-        ; Dist?; realize)
+        ; Dist?; realize; SL; Side; sdd-bdd; sdd-pmp; sdd-sum)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -1272,16 +1272,91 @@ sfD-go r with sf? r
 ... | yes sf = sfD r sf
 ... | no ¬sf = nothing
 
+-- ===== the PAIR-SET SPECTRUM at `●` over a star with a single-valued body =====
+
+-- helper: a related pair of a star with ANY number of body copies:
+--   (suc k) copies of a body tree against the EMPTY forest —
+--   `star-cons-nil` needs no premise, so the witness is unconditional.
+--   Its length difference is (suc k) times the body tree's length, and
+--   `lenU` of it is a computed number, which is all `●-try` needs.
+-- Used by: ●-mult.
+rp-★-copies : ∀ { m nε loc } → ( t : U m ) → ( k : ℕ )
+  → RP ( m * nε ` loc )
+rp-★-copies {m} {nε} {loc} t k
+  = ListU {m} {nε} {loc} (t List.∷ List.replicate k t)
+    , ( ListU {m} {nε} {loc} List.[]
+      , GreedyOrder.sub (GreedyOrder.star-cons-nil {m} {loc} {nε} {t}
+                           {List.replicate k t}) )
+
+-- Purpose: the SPECTRUM search at `●` over a star `m ★` whose BODY has
+--   one flat length (`flatVal m (suc p)`): then EVERY tree of `m`
+--   measures `suc p`, so every forest of the star measures a multiple
+--   of `suc p` and every length difference of a related pair of the
+--   left is a multiple of `suc p` — those are the differences the
+--   balance equation (§6.1) could use. The scan walks exactly those
+--   multiples against the complete pair-distance decision on the right
+--   (`●-try` → `●-pad-sem` → `Dist?`):
+--   * a BOUNDED side (`sdd-bdd u`): a realised distance is at most `u`,
+--     and the scan tries every multiple of `suc p` up to `u`
+--     (`suc (u ∸ suc p)` steps) — there the balance question is DECIDED
+--     and a `nothing` REFUTES gap 0 at the node;
+--   * a PUMPED side (period `q`): the single candidate `q · suc p` is a
+--     multiple of `q`, so `Dist?`'s iteration branch realises it and the
+--     balance is FOUND, no scan;
+--   * a UNION side: scanned component-wise.
+-- Soundness never needs `flatVal` (the witness is built and `●-bal`
+-- proves the equality); `flatVal` is what makes the bounded scan
+-- EXHAUSTIVE. A refutation does NOT settle the node: with no gap-0
+-- balance the minimum is POSITIVE and its value needs the general
+-- min-gap scan, which is not implemented here.
+-- Used by: ●-goM-★.
+●-mult : ∀ { m nε loc₂ s loc₁ } { p : ℕ }
+  → ( fv : flatVal m (suc p) ) → ( A : SL ) → ( sA : Side A )
+  → Maybe ( MGP ( ( m * nε ` loc₂ ) ● s ` loc₁ ) )
+●-mult {m} {nε} {loc₂} {s} {loc₁} {p} fv A (sdd-bdd u _)
+  = ●-scan (suc (u Nat.∸ suc p))
+  where
+  ●-scan : ( n : ℕ ) → Maybe ( MGP ( ( m * nε ` loc₂ ) ● s ` loc₁ ) )
+  ●-scan zero    = nothing
+  ●-scan (suc n) = ●-or (●-try {l = m * nε ` loc₂} {s} {loc₁}
+                             (rp-★-copies {m} {nε} {loc₂} (anyTree m) n))
+                       (●-scan n)
+●-mult {m} {nε} {loc₂} {s} {loc₁} fv A (sdd-pmp q _ _ _)
+  = ●-try {l = m * nε ` loc₂} {s} {loc₁}
+      (rp-★-copies {m} {nε} {loc₂} (anyTree m) (q Nat.∸ 1))
+●-mult {m} {nε} {loc₂} {s} {loc₁} fv A (sdd-sum A₁ A₂ s₁ s₂)
+  = ●-or (●-mult {m} {nε} {loc₂} {s} {loc₁} fv A₁ s₁)
+         (●-mult {m} {nε} {loc₂} {s} {loc₁} fv A₂ s₂)
+
+-- the `●` dispatch arm that runs the spectrum scan: it applies when the
+--   LEFT is syntactically a star whose body is single-valued
+--   (`flatVal?`) and the right factor's description has computable side
+--   data (`Sem-side`); every other left shape is left to the other rules.
+-- Used by: ●-goM-d.
+●-goM-★ : ∀ { s : RE } { loc : ℕ } → ( l : RE )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-goM-★ {s} {loc} ( m * nε ` loc₂ ) with flatVal? m | Sem-side (lenSL s)
+... | just ( suc p , fv ) | just sA
+    = ●-mult {m} {nε} {loc₂} {s} {loc₁ = loc} {p} fv (lenSL s) sA
+... | _ | _ = nothing
+●-goM-★ {s} {loc} RE.ε               = nothing
+●-goM-★ {s} {loc} ( $ c ` loc₂ )     = nothing
+●-goM-★ {s} {loc} ( l₁ + s₁ ` loc₂ ) = nothing
+●-goM-★ {s} {loc} ( l₁ ● s₁ ` loc₂ ) = nothing
+
 -- the last structural clause at a related left: exact distance first,
--- the star-free enumeration last. Used by: ●-goM-r.
+-- the pair-set spectrum scan at a star over a single-valued body, the
+-- star-free enumeration last. Used by: ●-goM-r.
 ●-goM-d : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( p : RP l )
   → Maybe ( KGap ( l ● s ` loc ) )
 ●-goM-d {l} {s} {loc} kl p with ●-dist {l} {s} {loc} kl p
 ... | just m = just ( inj₁ m )
-... | nothing with sfM-go ( l ● s ` loc )
-...   | just k = just k
-...   | nothing = nothing
+... | nothing with ●-goM-★ {s} {loc} l
+...   | just m = just ( inj₁ m )
+...   | nothing with sfM-go ( l ● s ` loc )
+...     | just k = just k
+...     | nothing = nothing
 
 -- the exact lift at a SINGLE-VALUED right factor (flatVal?, MinGap):
 -- when every tree of `s` has one flat length and `s` has NO related
@@ -1361,8 +1436,9 @@ sfD-go r with sf? r
 --   DON'T-KNOW: the both-unbounded cross window at + with no zero
 --   minimum on either side; a ● whose balance search (the fixed
 --   minTree anchors, §6.1) found no pair of right trees at the needed
---   distance and whose node is not star-free; an unknown right status
---   at ● with no balance rule.  A ● over a right factor that is
+--   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
+--   none either, and whose node is not star-free; an unknown right
+--   status at ● with no balance rule.  A ● over a right factor that is
 --   SINGLE-VALUED (every tree has one flat length) and has NO related
 --   pair never fails this way: the node's ordered pairs are exactly
 --   the seq₁-lifts of the left's, so the left status transports
@@ -1469,7 +1545,8 @@ with computable side data a `●-pad-sem` `nothing` is a REFUTATION
 for that difference `g`. What keeps the balance question open is
 ENUMERATING the differences: the signed differences range over the
 PAIR sets of `l`, not its length set (item 1(b), MinGap §7; the
-two-dimensional construction is named in Semilinear §9).
+two-dimensional construction is named in Semilinear §9). One such
+enumeration is available and is implemented below.
 
 One shape skips the enumeration entirely. If `s` is SINGLE-VALUED
 (`flatVal?`: one flat length `n` for EVERY tree of `s` — decided for
@@ -1492,11 +1569,35 @@ and `flatVal?` declines a sum whose branches disagree on length —
 but it decides concatenations over a one-length right factor, the
 shape §7's `mgap-+-noε` needs.
 
+The other half of the enumeration question — the PAIR SET of the
+LEFT — is also tractable for one shape: a star `m ★` whose BODY is
+single-valued (`flatVal m (suc p)`). Then every tree of `m` measures
+`suc p`, so every forest of the star measures a multiple of `suc p`
+and no related pair of the left has any other difference: the
+differences the balance equation could use are exactly the multiples
+of `suc p` (and every positive multiple occurs — `(suc k)` copies of
+a body tree against the empty forest is related by `star-cons-nil`,
+which has no premise). `●-mult`/`●-goM-★` walk those multiples against
+the complete pair-distance decision of the right: at a BOUNDED side
+the range is capped by the side bound (`suc (u ∸ suc p)` steps, so
+there the balance question is DECIDED); at a PUMPED side the single
+candidate `q · suc p` is a multiple of the period `q`, so `Dist?`'s
+iteration branch realises it and the balance is found outright; a
+UNION side is scanned component-wise. `mgap-●-spectrum` reads the
+case the earlier rules must miss: `b2b★ ● (ε + (b●b)●(b●b))` — the
+right has lengths `{0,4}`, the star's own minimum difference `2` is
+not realised there and the fixed anchors find nothing, but difference
+`4` is realised at `(0,4)`, so `4 + 0 ≡ 0 + 4` gives a node pair of
+gap `0` and the node minimum is `0`. What a REFUTATION buys is not a
+status: with no gap-`0` balance the minimum is positive, and its value
+needs the general min-gap scan over pairs, which is not implemented.
+
 ## 7. Machine checks
 
 `b3` is a single-tree (derivation-free, DNP-free) three-letter
 sequence; every cross minimum below is realized against a star body or
-refuted by the disjoint ranges. Locations 170–206 are fresh labels.
+refuted by the disjoint ranges. Locations 170–206 and 220–222 are
+fresh labels.
 
 ```agda
 b3 : RE
@@ -1581,6 +1682,20 @@ mgap-+-noε = refl
 --   exactly the star's 2 (the seq₁-lift, nothing else exists).
 mgap-●-lift : mgapSC StarBound.star-●-b1 ≡ just 2
 mgap-●-lift = refl
+
+-- the PAIR-SET SPECTRUM scan: the left is `b2b★`, whose body is
+--   single-valued (length 2), so every related difference of the left
+--   is an EVEN number; the right `ε + (b●b)●(b●b)` has lengths {0,4}
+--   — a bounded side with bound 4. The star's own minimum pair has
+--   difference 2, which the right does NOT realise, and the fixed
+--   anchors miss it too (no tree of length 2), so the node is settled
+--   only by walking the spectrum: the difference 4 (two body copies
+--   against the empty forest) IS realised at (0, 4), the balance
+--   4 + 0 ≡ 0 + 4 holds, and a node pair of gap 0 is a minimum:
+--   MGP = 0.
+mgap-●-spectrum : mgapSC ( b2b★ ● ( ε + ( b2b ● b2b ` 222 ) ` 221 ) ` 220 )
+  ≡ just 0
+mgap-●-spectrum = refl
 
 -- the `●` rule of item 1(b): the left factor HAS related pairs (a star
 --   over a derivable body), its minimum is 0, and the seq₁-padding
@@ -1700,6 +1815,15 @@ Closed here:
   question, no enumeration of differences; §7 reads `mgapSC ((b●b)★ ● b)
   = 2` — the star's own minimum moved through the padding — and from it
   the sum `(b●b)★ ● b + (b + b●b)★ = 0`;
+* `●-mult`/`●-goM-★` (§6.1): the PAIR-SET SPECTRUM of a star over a
+  single-valued body — its related differences are exactly the multiples
+  of the body length — walked against the complete pair-distance decision
+  of the right factor: complete at a BOUNDED right side (the side bound
+  caps the range), immediate at a PUMPED one (period × body length is a
+  multiple of the period, so `Dist?` realises it), component-wise at a
+  UNION. §7 reads `mgapSC (b2b★ ● (ε + (b●b)●(b●b))) = 0`, a node whose
+  balance uses the difference `4` — no minimum pair of the left carries
+  it and the fixed anchors miss it (`●-dist` says `nothing` there);
 * the computed statuses `KnownM?`/`KnownD?` (star-free exact both
   verdicts, star roots always, the `●` shapes above, `+` through
   `+-go`/`+-lb`/`+-rb` whenever either side is bounded, `+` through
@@ -1757,11 +1881,14 @@ Open:
   witnesses — so a `nothing` from `●-dist` REFUTES the tried
   differences when the right side data is computable; what remains
   is ENUMERATING which differences a related pair of `l` can have
-  (pair sets, not length sets: item 1(b)). The single-valued
-  right-factor rule is the one shape where that enumeration is
-  PROVABLY unnecessary — the node's pair set IS the left's
-  (`mgap-●-lift`) — and it is the case the `+`-of-two-stars
-  dispatch reaches.
+  (pair sets, not length sets: item 1(b)). Two shapes escape that
+  enumeration: a SINGLE-VALUED right factor with no related pair,
+  where the node's pair set IS the left's (`mgap-●-lift`); and a star
+  over a single-valued body, whose differences are the multiples of
+  the body length and are WALKED completely at a bounded right side
+  (`●-mult`, `mgap-●-spectrum`). The general pair-set spectrum —
+  arbitrary left factors, and a positive minimum when no balance
+  exists — is still open.
 * the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
   `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
   and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),

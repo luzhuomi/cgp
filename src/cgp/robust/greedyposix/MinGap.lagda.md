@@ -1836,7 +1836,23 @@ Open:
    `●-pad-sem`. What is left open here is ENUMERATING the
    differences: which `g` a related pair of the left can have is a
    question about PAIR sets, not length sets — the two-dimensional
-   construction named in Semilinear §9.
+   construction named in Semilinear §9. A PART of that enumeration is
+   now built (`SumCompose` §6.1 `●-mult`/`●-goM-★`): at a star `m ★`
+   over a SINGLE-VALUED body (`flatVal m (suc p)`) every tree of the
+   body measures `suc p`, so every forest of the star — and so every
+   length difference of a related pair — is a multiple of `suc p`, and
+   every positive multiple occurs (`star-cons-nil` relates `(suc k)`
+   copies of a body tree to the empty forest, no premise). The scan
+   walks those multiples against the complete pair-distance decision of
+   the right: EXHAUSTIVE at a bounded side (the side bound caps the
+   range), immediate at a pumped one (`period · suc p` is a multiple of
+   the period, so `Dist?` realises it), component-wise at a union —
+   read back in SumCompose §7 as
+   `mgapSC (b2b★ ● (ε + (b●b)●(b●b))) = 0`, a balance at difference
+   `4`, which NO minimum pair of the left carries and which the fixed
+   anchors miss. Still open in `1(b)`: left factors with no single
+   body length, and the POSITIVE minimum of a `●` node when no balance
+   exists (that needs the min-gap scan over pairs, not the gap-0 test).
    The DGP side of `●` is CLOSED: both hypotheses of `dgp-●ʳ` are
    computed data (`rp?`, and `uniq?` for the uniqueness), read back in
    SumCompose §7 as `dgapSC (b2b ● b2b★) = 2` and as a published
@@ -1848,8 +1864,10 @@ Open:
    computable sides, and item 1(b) is closed whenever one child of the
    `●` is settled at a ZERO minimum, or the exact-distance search finds
    a balance, or the right factor is single-valued with no related pair
-   (the left status transports through `mgp-●ˡ-flat`). What blocks it:
-   ENUMERATING the differences of item
+   (the left status transports through `mgp-●ˡ-flat`), or the left is a
+   star over a single-valued body and the right has computable side
+   data (the spectrum scan `●-mult`). What blocks it: ENUMERATING the
+   differences of item
    1(b) (the pair-set spectrum above) and `Sem-side` at a `mon` over
    a PUMPED body (the Apéry bound covers bounded bodies,
    `Semilinear` §7). The pair-distance DECISION is no longer a

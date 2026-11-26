@@ -1992,23 +1992,37 @@ Open:
    `●-pad-sem`. What is left open here is ENUMERATING the
    differences: which `g` a related pair of the left can have is a
    question about PAIR sets, not length sets — the two-dimensional
-   construction named in Semilinear §9. A PART of that enumeration is
-   now built (`SumCompose` §6.1 `●-mult`/`●-goM-★`): at a star `m ★`
-   over a SINGLE-VALUED body (`flatVal m (suc p)`) every tree of the
-   body measures `suc p`, so every forest of the star — and so every
-   length difference of a related pair — is a multiple of `suc p`, and
-   every positive multiple occurs (`star-cons-nil` relates `(suc k)`
-   copies of a body tree to the empty forest, no premise). The scan
-   walks those multiples against the complete pair-distance decision of
-   the right: EXHAUSTIVE at a bounded side (the side bound caps the
-   range), immediate at a pumped one (`period · suc p` is a multiple of
-   the period, so `Dist?` realises it), component-wise at a union —
-   read back in SumCompose §7 as
-   `mgapSC (b2b★ ● (ε + (b●b)●(b●b))) = 0`, a balance at difference
+   construction named in Semilinear §9. Note that the balance equation
+   constrains only the NUMBER `g = |u| ∸ |v|`, so an enumeration of the
+   differences that occur suffices to reduce the question to the
+   decidable one above. A PART of that enumeration is now built
+   (`SumCompose` §6.1 `●-mult`/`●-goM-★`): at a star `m ★` a related
+   pair whose derivation reaches the EMPTY forest differs by a FOREST
+   of body trees, i.e. by a LENGTH of the star — and the length
+   description of the star decides exactly which lengths occur
+   (`lenSL (m ★) = mon (lenSL m)`, `Sem-dec`, `realize`). So the scan
+   walks the DESCRIPTION, with no assumption about the body, against
+   the complete pair-distance decision of the right: EXHAUSTIVE at a
+   bounded side (the side bound caps the range), immediate at a pumped
+   one (`q` copies of the shortest body tree is a star length and a
+   multiple of the period, so `Dist?` realises it), component-wise at a
+   union. At a left of the form `(m ★) ● r` the star's witnesses are
+   carried through the extra factor by padding BOTH sides with the same
+   tree (`rp-●-pad`: `seq₁` places no condition on the padding and it
+   cancels in the difference). Read back in SumCompose §7 as
+   `mgapSC (b2b★ ● (ε + (b●b)●(b●b))) = 0` — a balance at difference
    `4`, which NO minimum pair of the left carries and which the fixed
-   anchors miss. Still open in `1(b)`: left factors with no single
-   body length, and the POSITIVE minimum of a `●` node when no balance
-   exists (that needs the min-gap scan over pairs, not the gap-0 test).
+   anchors miss — as `mgapSC (((b2b + b3) ★) ● (ε + (b2b ● b3))) = 0`,
+   where the body has lengths `{2, 3}` and the difference `5` is a
+   forest of two DIFFERENT body trees, and as
+   `mgapSC ((b2b★ ● b) ● (ε + (b●b)●(b●b))) = 0`, where that
+   difference reaches the node only through the padding. Still open in
+   `1(b)`: the differences of `star-head`/`star-tail` steps, which pair
+   two NON-EMPTY forests and belong to the pair set of the star's BODY
+   rather than to its lengths; left factors not built over a star,
+   where no length set describes the pair set; and the POSITIVE minimum
+   of a `●` node when no balance exists (that needs the min-gap scan
+   over pairs, not the gap-0 test).
    The DGP side of `●` is CLOSED in both directions that the computed
    data decides: both hypotheses of `dgp-●ʳ` are computed data (`rp?`,
    and `uniq?` for the uniqueness), read back in SumCompose §7 as
@@ -2028,10 +2042,10 @@ Open:
    computable sides, and item 1(b) is closed whenever one child of the
    `●` is settled at a ZERO minimum, or the exact-distance search finds
    a balance, or the right factor is single-valued with no related pair
-   (the left status transports through `mgp-●ˡ-flat`), or the left is a
-   star over a single-valued body and the right has computable side
-   data (the spectrum scan `●-mult`). What blocks it: ENUMERATING the
-   differences of item
+   (the left status transports through `mgp-●ˡ-flat`), or the left is
+   built over a star — bare, or a star with one more factor on its
+   right — and the right has computable side data (the spectrum scan
+   `●-mult`). What blocks it: ENUMERATING the differences of item
    1(b) (the pair-set spectrum above). The pair-distance DECISION is
    no longer a blocker — it is complete at computable sides
    (`Semilinear` §8, `dist-ub` and the union-cross scan) and the side

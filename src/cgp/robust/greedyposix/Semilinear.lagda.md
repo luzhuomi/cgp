@@ -2761,11 +2761,20 @@ Open (what is honestly NOT decided):
   optimization, not decidability.
 * the gap and difference spectra for item 1(b): the SIGNED DIFFERENCES
   `g` of the related pairs of a regex — the values the pair-distance
-  decision above must be run at — are not yet enumerated: that needs
-  the same construction on the PAIR sets `{ ( |u| , |v| ) : u >ᵍ v }`
-  instead of the length sets, a two-dimensional version of `SL`
-  (`NRP` at `+`, `●` and `★` then compose as relations, and the
-  minimum is taken of a linear functional over them). Within one
+  decision above must be run at — are not yet enumerated in general:
+  that needs the same construction on the PAIR sets
+  `{ ( |u| , |v| ) : u >ᵍ v }` instead of the length sets, a
+  two-dimensional version of `SL` (`NRP` at `+`, `●` and `★` then
+  compose as relations, and the minimum is taken of a linear functional
+  over them). One case needs no such machinery and is done in
+  SumCompose §6.1 (`●-mult`): at a star `m ★` the differences of the
+  related pairs whose derivation reaches the empty forest are exactly
+  the star's LENGTHS, so the description built here (`mon`, `Sem-dec`,
+  `realize`) enumerates them, and the balance equation — which
+  constrains only the number `|u| ∸ |v|` — decides the rest. What still
+  needs the two-dimensional construction: the differences of
+  `star-head`/`star-tail` steps, which live in the pair set of the
+  star's body, and left factors not built over a star. Within one
   length set, `Dist?` is now COMPLETE at every computable side
   (bounded scan; a single pump by the `dist-ub` descent to the head
   bound; union crosses by the full union scan). The only remaining

@@ -1679,11 +1679,12 @@ Open:
    of gap 0 exists exactly when the length set of the right realises
    the PAIR `(n, n + g)` for a signed difference `g` of a related pair
    of the left. That pair-distance question now has a DECISION
-   FRAGMENT (`Semilinear` §8: complete scan at a bounded side, exact
-   period-multiples at a pump, crosses enumerated from a bounded
-   component; `realize` turns witnesses into trees), consumed by
-   `●-pad-sem`; a pump at a non-multiple distance and a
-   pump-vs-unbounded cross are still don't-knows.
+   FRAGMENT (`Semilinear` §8: complete scan at a bounded side,
+   COMPLETE at a single pump — non-multiple distances decided by the
+   scan at the head bound, complete by `dist-ub` — crosses
+   enumerated from a bounded component; `realize` turns witnesses
+   into trees), consumed by `●-pad-sem`; only a union with BOTH
+   components unbounded keeps a don't-know.
    The DGP side of `●` is CLOSED: both hypotheses of `dgp-●ʳ` are
    computed data (`rp?`, and `uniq?` for the uniqueness), read back in
    SumCompose §7 as `dgapSC (b2b ● b2b★) = 2` and as a published

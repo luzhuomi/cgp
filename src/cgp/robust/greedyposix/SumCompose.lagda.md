@@ -1120,8 +1120,8 @@ min-rp _ = nothing
 --   DESCRIPTION (Semilinear §8 `Dist?`): when the side data realises
 --   the pair (n, n + g), `realize` returns trees of exactly those
 --   lengths and ●-bal runs on them. This subsumes the fixed anchors
---   whenever the right factor's side data is computable (bounded:
---   complete; star: every multiple of the period).
+--   whenever the right factor's side data is computable (bounded or
+--   a single pump: the pair search is COMPLETE there).
 -- Used by: ●-try.
 ●-pad-sem : ∀ { l s : RE } { loc : ℕ }
   → ( q : RP l ) → ( g : ℕ ) → Maybe ( MGP ( l ● s ` loc ) )
@@ -1427,12 +1427,14 @@ What the witness search does NOT close is the completeness of the
 balance question: the balance exists exactly when the LENGTH SET of
 `s` realises the PAIR `(n, n + g)` for some signed difference `g` of
 a related pair of `l`. `Semilinear` §8 decides that PAIR-DISTANCE
-question when the description's side data is in its fragment —
-complete at a BOUNDED side, exact period-multiples at a PUMP,
-crosses enumerated from a BOUNDED component — but a pump at a
-NON-multiple distance and a pump-vs-unbounded cross are don't-knows,
-so a `nothing` from `●-dist` is no refutation (the general
-two-variable question over the two length sets remains open: §8).
+question COMPLETELY whenever the description's side data is in its
+fragment — complete at a BOUNDED side, COMPLETE at a single PUMP
+(multiples realized by `mult?`, non-multiples decided by the scan
+at the head bound, complete by `dist-ub`), crosses enumerated from
+a BOUNDED component — so only a union whose components are BOTH
+unbounded keeps a don't-know, and a `nothing` from `●-dist` is no
+refutation only then (the general two-variable question over the
+two length sets remains open: §8).
 
 ## 7. Machine checks
 
@@ -1679,11 +1681,13 @@ Open:
   difference `g` of a related pair of `l`. That pair-distance
   question is decided by `Semilinear` §8 (`Dist?` + `realize` →
   `●-pad-sem`) for its fragment — COMPLETE at a bounded side
-  (exhaustive scan), exact period-multiples at a pump, crosses
-  enumerated from a bounded component — and the `minTree`-anchor
-  `at-dec` searches catch the rest of the computed witnesses; a pump
-  at a non-multiple distance and a pump-vs-unbounded cross remain
-  don't-knows, so a `nothing` from `●-dist` is not a refutation.
+  (exhaustive scan), COMPLETE at a single pump (multiples via
+  `mult?`, non-multiples decided by the scan at the head bound,
+  complete by `dist-ub`), crosses enumerated from a bounded
+  component — and the `minTree`-anchor `at-dec` searches catch the
+  rest of the computed witnesses; only a union with BOTH components
+  unbounded keeps a don't-know, so a `nothing` from `●-dist` is not
+  a refutation only then.
 * the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
   `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
   and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),

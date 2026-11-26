@@ -2175,10 +2175,13 @@ win-ub-0 = refl
 -- witnesses (as `Sem` proofs, which `realize` turns into trees).
 -- This fragment decides it from side data:
 --   · a BOUNDED side: the scan over n ≤ u is COMPLETE;
---   · a PUMP side: every MULTIPLE of the period is realized
---     (`mult?` computes the multiplier, `Closed` is iterated from
---     `minVal`'s member); a non-multiple is a don't-know (the head
---     region could carry a pair);
+--   · a PUMP side: COMPLETE at the head bound. A MULTIPLE of the
+--     period is realized directly (`mult?` computes the multiplier,
+--     `Closed` is iterated from `minVal`'s member); otherwise the
+--     scan runs up to `hb` and is complete by `dist-ub`: drop the
+--     SHORTER chain index from both values at once (membership
+--     survives via `closed-*ˡ`, the difference is preserved), so a
+--     pair exists iff one exists with first value ≤ hb.
 --   · a UNION: recurse in each component; when a component is
 --     BOUNDED it is ENUMERATED and the other side is tested by the
 --     complete `Sem-dec` (pairs whose first value lies in the bounded
@@ -2237,17 +2240,93 @@ dist-scan A B g (suc u) with dist-at A B g (suc u)
 ... | just ( m , m′ ) = just ( suc u , ( m , m′ ) )
 ... | nothing = dist-scan A B g u
 
+-- Lemma (why the pump scan up to hb is COMPLETE): a pair of members
+--   at exact distance g descends to a pair whose FIRST value is at
+--   most the head bound. Both values decompose into chains
+--   (`chain-of`); the SHORTER chain index is dropped from BOTH
+--   values at once — membership survives via `closed-*ˡ` from the
+--   head, the difference g is preserved exactly (both values lose
+--   the same number of periods) — and the shorter chain then sits
+--   at its HEAD, which `head-bdd` bounds by hb. (The same
+--   pair-shift reduction as `shrink`, with the gap fixed instead of
+--   bounded.)
+-- Used by: Dist? (the pump case), the §9 prose.
+dist-ub : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( Closed A p )
+  → ( hb : ℕ ) → head-bdd A p hb → ( g n : ℕ )
+  → ( ma : Sem A n ) → ( mb : Sem A ( n + g ) )
+  → Σ[ n′ ∈ ℕ ] ( Sem A n′ × Sem A ( n′ + g ) × n′ ≤ hb )
+dist-ub A p p+ cl hb hA g n ma mb
+  with chain-of A p p+ n n ≤-refl ma
+...   | ( ha , ( hma , ¬preha , ( ta , eqa ) ) )
+      with chain-of A p p+ (n + g) (n + g) ≤-refl mb
+...   | ( hc , ( hmc , ¬prehc , ( tc , eqb ) ) )
+      with tc <? ta
+...   | yes tc<ta = n′ , ( n′m , ( n′g , n′≤hb ) )
+  where
+  swp : ( x y z : ℕ ) → x + (y + z) ≡ y + (x + z)
+  swp x y z = trans (+-comm x (y + z))
+          (trans (+-assoc y z x) (cong (y +_) (+-comm z x)))
+  tc≤ta : tc ≤ ta
+  tc≤ta = <⇒≤ tc<ta
+  k : ℕ
+  k = ta ∸ tc
+  pta≡ : p * ta ≡ p * tc + p * k
+  pta≡ = trans (cong (p *_) (sym (m+[n∸m]≡n tc≤ta)))
+             (*-distribˡ-+ p tc k)
+  n′ : ℕ
+  n′ = ha + p * k
+  n′m : Sem A n′
+  n′m = closed-*ˡ A p cl k ha hma
+  rearrF : (ha + p * ta) + g ≡ p * tc + ((ha + p * k) + g)
+  rearrF = trans (cong (_+ g) (cong (ha +_) pta≡))
+      (trans (+-assoc ha (p * tc + p * k) g)
+        (trans (cong (ha +_) (+-assoc (p * tc) (p * k) g))
+          (trans (swp ha (p * tc) (p * k + g))
+                 (cong (p * tc +_) (sym (+-assoc ha (p * k) g))))))
+  rawE : (ha + p * ta) + g ≡ hc + p * tc
+  rawE = trans (cong (_+ g) (sym eqa)) eqb
+  eqc : n′ + g ≡ hc
+  eqc = +-cancelˡ-≡ (p * tc) ((ha + p * k) + g) hc
+          (trans (sym rearrF) (trans rawE (+-comm hc (p * tc))))
+  n′g : Sem A (n′ + g)
+  n′g = subst (Sem A) (sym eqc) hmc
+  n′≤hb : n′ ≤ hb
+  n′≤hb = ≤-trans (subst ( λ z → n′ ≤ z ) eqc (m≤m+n n′ g))
+                  (hA hc hmc ¬prehc)
+...   | no ¬tc< = ha , ( hma , ( n′g , hA ha hma ¬preha ) )
+  where
+  swp : ( x y z : ℕ ) → x + (y + z) ≡ y + (x + z)
+  swp x y z = trans (+-comm x (y + z))
+          (trans (+-assoc y z x) (cong (y +_) (+-comm z x)))
+  ta≤tc : ta ≤ tc
+  ta≤tc = ¬<→≥ tc ta ¬tc<
+  k : ℕ
+  k = tc ∸ ta
+  ptc≡ : p * tc ≡ p * ta + p * k
+  ptc≡ = trans (cong (p *_) (sym (m+[n∸m]≡n ta≤tc)))
+             (*-distribˡ-+ p ta k)
+  rawE : (ha + p * ta) + g ≡ hc + (p * ta + p * k)
+  rawE = trans (trans (cong (_+ g) (sym eqa)) eqb) (cong (hc +_) ptc≡)
+  eqc : ha + g ≡ hc + p * k
+  eqc = +-cancelˡ-≡ (p * ta) (ha + g) (hc + p * k)
+          (trans (sym (trans (+-assoc ha (p * ta) g) (swp ha (p * ta) g)))
+            (trans rawE (swp hc (p * ta) (p * k))))
+  n′g : Sem A (ha + g)
+  n′g = subst (Sem A) (sym eqc) (closed-*ˡ A p cl k hc hmc)
+
 -- Purpose: the pair-distance search over a description, from side
---   data (see the block header). `nothing` is a DON'T-KNOW except at
---   a bounded enumerated side, where the scan is complete. The result
+--   data (see the block header). `nothing` is a REAL NO at a bounded
+--   enumerated side and at a single PUMP side (the scan at `hb` is
+--   complete by `dist-ub`); it remains a DON'T-KNOW only for the
+--   cross of a UNION whose components are both unbounded. The result
 --   carries SEM witnesses; `realize` turns them into trees of exactly
 --   those lengths (SumCompose §6.1 `●-pad-sem`).
 -- Used by: SumCompose ●-try, the checks below.
 Dist? : ( A : SL ) → ( g : ℕ ) → ( sA : Side A )
   → Maybe ( Σ[ n ∈ ℕ ] ( Sem A n × Sem A ( n + g ) ) )
 Dist? A g (sdd-bdd u _) = dist-scan A A g u
-Dist? A g (sdd-pmp p ( p+ , cl ) _ _) with mult? p p+ g g
-... | nothing = nothing
+Dist? A g (sdd-pmp p ( p+ , cl ) hb hA) with mult? p p+ g g
+... | nothing = dist-scan A A g hb
 ... | just ( k , pk )
     = let ( n₀ , ( m₀ , _ ) ) = minVal A in
       just ( n₀ , ( m₀ , subst (Sem A) (cong (n₀ +_) pk)
@@ -2272,16 +2351,17 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
 ```agda
 -- the pair-distance fragment on real shapes: the star's OWN period
 --   (2) is realized as the pair (0, 2) — the empty forest and one
---   body — and the non-multiple 1 is (correctly) not found; the
---   bounded body {2} scans completely, so distance 1 there is a real
---   NO.
+--   body — and the non-multiple 1 is a REAL NO, not a don't-know:
+--   the pump scan at the head bound (0 for this star) is complete by
+--   `dist-ub`, and (0, 1) fails membership. The bounded body {2}
+--   scans completely, so distance 1 there is a real NO too.
 dist-★-yes : Maybe.map ( λ s → is-just (Dist? (lenSL star-b2b) (suc (suc zero)) s) )
                 (Sem-side (lenSL star-b2b)) ≡ just true
 dist-★-yes = refl
 
-dist-★-dk : Maybe.map ( λ s → is-just (Dist? (lenSL star-b2b) (suc zero) s) )
-               (Sem-side (lenSL star-b2b)) ≡ just false
-dist-★-dk = refl
+dist-★-no : Maybe.map ( λ s → is-just (Dist? (lenSL star-b2b) (suc zero) s) )
+              (Sem-side (lenSL star-b2b)) ≡ just false
+dist-★-no = refl
 
 dist-bdd-no : Maybe.map ( λ s → is-just (Dist? (lenSL b2b) (suc zero) s) )
                   (Sem-side (lenSL b2b)) ≡ just false
@@ -2355,16 +2435,19 @@ Closed here:
 * the PAIR-DISTANCE fragment (§8, `Dist?`): the two-membership
   question `∃ n. n ∈ A × n + g ∈ A` decided from side data —
   COMPLETE scan at a bounded side (`dist-scan` counting down from
-  the bound), exact PERIOD-MULTIPLES at a pump (`mult?` computes the
-  multiplier, `dist-iter` iterates `Closed` from `minVal`'s member),
+  the bound), COMPLETE at a single pump side (`mult?` realizes a
+  period multiple directly; otherwise the scan runs to the head
+  bound, complete by `dist-ub`: dropping the shorter chain index
+  from both values preserves the difference and lands a chain on
+  its head),
   recursion in a union plus a cross enumerated from a BOUNDED
   component (the other side tested by the complete `Sem-dec`). The
   witnesses are `Sem` proofs and `realize` turns them into trees —
   this is what `SumCompose` §6.1 `●-pad-sem` consumes for the
   balance search at `●`. Checked: the star's own period is realized
-  as the pair `(0, 2)`, a non-multiple at the same star and a
-  distance at the bounded body `{2}` are computed `nothing` (the
-  latter a real NO — the scan is complete).
+  as the pair `(0, 2)`; a non-multiple at the same star and a
+  distance at the bounded body `{2}` are computed `nothing` — both
+  REAL NOs (each scan is complete).
 
 Open (what is honestly NOT decided):
 
@@ -2394,7 +2477,7 @@ Open (what is honestly NOT decided):
   instead of the length sets, a two-dimensional version of `SL`
   (`NRP` at `+`, `●` and `★` then compose as relations, and the
   minimum is taken of a linear functional over them). Within one
-  length set, the remaining don't-knows of `Dist?` are a PUMP at a
-  NON-multiple distance (the head region could carry a pair: same
-  Apéry computation as the previous open item) and a pump-vs-unbounded
-  cross.
+  length set, `Dist?` is now COMPLETE at every computable side
+  (bounded scan; a single pump by the `dist-ub` descent to the head
+  bound); the only remaining don't-know is the cross of a UNION
+  whose components are BOTH unbounded.

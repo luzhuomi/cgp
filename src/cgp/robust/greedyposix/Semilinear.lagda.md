@@ -38,16 +38,20 @@ This module supplies the description:
   measures 6, and 3 is rejected at the body.
 
 and the ENGINE (§6): `Sem-dec` decides `Sem (lenSL r) n` for every
-description and every number — the `mon` case runs the search under a
-GAS (a bound on the length of the witness list), the same fuel
-pattern as `LenSearch`'s `AtF`, and its completeness is the trimming
-lemma (`MonF-trim`: zeros drop, positives are worth at least one).
+description and every number — the `mon` case searches
+TARGET-DIRECTED (peel a positive summand, recurse on the remainder,
+with the target itself as the fuel), and its completeness is the
+trimming lemma (`Mon-trim`: zeros drop, positives are worth at least
+one) plus the head-peeling lemma (`Mon-head`).
 and the WINDOW decisions (§8): `chain-of` decomposes a value into a
 HEAD plus period steps; `head-bdd` proves syntactic bounds on heads;
 `Sem-side` computes for every side of a window either a bound
 (`sdd-bdd`) or a period with a head bound (`sdd-pmp`), or a union
 decomposition (`sdd-sum`); `WindowS?` then scans completely, and
-`Window-dec` answers `Dec (Window r₁ r₂ k)` at the regex level. The
+`Window-dec` answers `Dec (Window r₁ r₂ k)` at the regex level — with
+`pair₂-ub`, `WindowSide?` and `minDiff-ub?` as the form the `+`
+dispatch of `SumCompose` consumes (two unbounded sides, no `MaxLen`
+in sight). The
 one honest gap (`nothing`): a `mon` whose body is not pinned to one
 value — its head bound would be an Apéry computation.
 
@@ -69,6 +73,7 @@ import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( wlen; len-ListU
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
+        ; Unbounded; bigTree; anyTree
         ; b2b; mb2; nε-mb2; star-b2b; star-★-mb2; star-●-b1)
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
@@ -76,7 +81,9 @@ open LenSearch
   using (lenU; _∈l_; upto; ∈-upto; ∈l-upto≤)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
-open WindowDecide using (Window; dec-×; SRl; found; none; srch-list; sr→dec)
+open WindowDecide
+  using ( Window; Pair₂; gapped; MinD; minDiff⊎?
+        ; dec-×; SRl; found; none; srch-list; sr→dec)
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using (is-yes; is-no)
@@ -96,7 +103,7 @@ open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s)
 import Data.Nat.Properties as NP
 open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-pred; ≤-<-trans
               ; <-≤-trans; <⇒≤; n<1+n
-              ; m≤m+n; m≤n+m; m+n∸m≡n; m+[n∸m]≡n; m<m+n
+              ; m≤m+n; m≤n+m; m+n∸m≡n; m+[n∸m]≡n; m∸n≤m; m<m+n
               ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
               ; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; +-cancelˡ-≤; +-cancelˡ-<
               ; *-monoʳ-≤; *-distribˡ-+)
@@ -322,81 +329,109 @@ in★-0 = [] , ( [] , nil )
 `Sem-dec` answers "is `m` a value of the description `A`?" exactly.
 The `pt`, `∪` and `⊕` cases are structural — a `⊕`-split of `m` has
 both parts in `0..m`, so the two `upto` scans are complete (the
-bounds come from `p ≤ p + q`). The `mon` case is the numerical one,
-and it searches under a GAS: `MonF A ℓ m` says `m` is a sum of AT
-MOST `ℓ` elements of `Sem A`. The gas `m` suffices for `m > 0`: a
-witness list has its zeros dropped (they move no sum) and every
-remaining element is positive (`MonF-trim`), so a sum of `m` never
-needs more than `m` summands. `MonF-dec` takes the body's own
-membership test as a PARAMETER, so nothing is mutually recursive:
-`Sem-dec` supplies itself at its `mon` clause.
+bounds come from `p ≤ p + q`), and the sum test runs BEFORE the two
+recursive calls, so only summands that add up to the target are
+explored. The `mon` case is the numerical one, and it is searched
+TARGET-DIRECTED: peel a POSITIVE summand `g` (the body's own test
+decides it) and recurse on the remainder `m ∸ g`, which is strictly
+smaller. The fuel is the target itself — a zero-free sum of `m` has at
+most `m` summands (`Mon-trim`: zeros drop, positives are worth at
+least one) — which keeps the recursion structural; completeness is the
+same trimming plus `Mon-head` (any witness list is trimmed, then
+peeled head by head). The search takes the body's own membership test
+as a PARAMETER, so nothing is mutually recursive: `Sem-dec` supplies
+itself at its `mon` clause.
+
+Contrast with the first version of this engine, which searched under a
+GAS (`MonF A ℓ m` = a sum of at most `ℓ` elements): that formulation
+spends gas WITHOUT consuming a summand, so its tree has `m^m` nodes
+even when the body has a single value. Measured on this module: a full
+check was 2 min / 12.8 GB, against 8 s / 0.83 GB now — the difference
+shows where §8 calls this engine `M²` times.
 
 ```agda
--- Purpose: gas-bounded monoid sums: m is a sum of at most ℓ elements
---   of the set Sem A (the inl branch spends less gas).
--- Used by: MonF-dec, MonF-exact, MonF-to-Sem, the mon case of Sem-dec.
-MonF : (A : SL) → (ℓ m : ℕ) → Set
-MonF A zero     m = m ≡ zero
-MonF A (suc ℓ)  m = MonF A ℓ m ⊎ Σ[ g ∈ ℕ ]
-  ( g ≤ m × Sem A g × MonF A ℓ (m ∸ g) )
-
--- helper: every gas proof has an explicit LIST behind it: the gas
---   bounds the number of summands, it invents no values.
--- Used by: Sem-dec (the mon case, found branch).
-MonF-to-Sem : (A : SL) → (ℓ m : ℕ) → MonF A ℓ m → Sem (mon A) m
-MonF-to-Sem A zero      m       eq
-  = [] , ([] , subst (λ z → Tot [] z) (sym eq) nil)
-MonF-to-Sem A (suc ℓ)   m       (inj₁ mf)      = MonF-to-Sem A ℓ m mf
-MonF-to-Sem A (suc ℓ)   m       (inj₂ (g , (le , (p , mf))))
-    with MonF-to-Sem A ℓ (m ∸ g) mf
-...   | ws , (ap , tot)
-    = (g ∷ ws) , ( p ∷ ap
-                 , subst (λ z → Tot (g ∷ ws) z) (m+[n∸m]≡n le) (cons tot) )
-
--- helper: a list that sums to m witnesses the gas at ℓ = its length.
--- Used by: Sem-dec (the mon case, none branch).
-MonF-exact : (A : SL) → (xs : List ℕ) → (ap : AllP (Sem A) xs)
-  → ∀ { m } → (tot : Tot xs m) → MonF A (length xs) m
-MonF-exact A []        []                nil              = refl
-MonF-exact A (x ∷ xs)  (p ∷ ap)  (cons {n = n} tot)
-  = inj₂ ( x , ( m≤m+n x n
-               , ( p , subst (MonF A (length xs)) (sym (m+n∸m≡n x n))
-                     (MonF-exact A xs ap tot) ) ) )
-
--- helper: the completeness bound of the gas search: every summing
---   list can be trimmed to length ≤ the sum (zeros dropped, positive
---   summands count at least one each).
--- Used by: Sem-dec (the mon case, none branch).
-MonF-trim : (A : SL) → (xs : List ℕ) → (ap : AllP (Sem A) xs)
+-- helper: every summing list can be trimmed to a ZERO-FREE one whose
+--   length is at most the sum (zeros move no sum; positive summands
+--   count at least one each). This is what makes the TARGET a legal
+--   fuel for the search below.
+-- Used by: Mon-dec (the none branch).
+Mon-trim : (A : SL) → (xs : List ℕ) → (ap : AllP (Sem A) xs)
   → ∀ { m } → (tot : Tot xs m)
   → Σ[ ys ∈ List ℕ ] ( AllP (Sem A) ys × Tot ys m × length ys ≤ m )
-MonF-trim A []          []           nil          = [] , ([] , nil , z≤n)
-MonF-trim A (zero ∷ xs) (_ ∷ ap)  (cons tot)
-    with MonF-trim A xs ap tot
+Mon-trim A []          []           nil          = [] , ([] , nil , z≤n)
+Mon-trim A (zero ∷ xs) (_ ∷ ap)  (cons tot)
+    with Mon-trim A xs ap tot
 ...   | ys , (ap′ , tot′ , len) = ys , (ap′ , tot′ , len)
-MonF-trim A (suc x ∷ xs) (p ∷ ap) (cons {n = n} tot)
-    with MonF-trim A xs ap tot
+Mon-trim A (suc x ∷ xs) (p ∷ ap) (cons {n = n} tot)
+    with Mon-trim A xs ap tot
 ...   | ys , (ap′ , tot′ , len)
     = (suc x ∷ ys) , ( p ∷ ap′ , cons tot′
                      , ≤-trans (s≤s len) (s≤s (m≤n+m n x)) )
 
--- Purpose: the gas search, given the body's membership test: the gas
---   ℓ and the scan bound m make the search finite and complete (a
---   summand of a sum equal to m is at most m).
+-- helper: the head of a summing list: zero heads are skipped, and the
+--   first POSITIVE one is a body value whose remainder is witnessed by
+--   the tail.
+-- Used by: Mon-complete.
+Mon-head : (A : SL) → (xs : List ℕ) → (ap : AllP (Sem A) xs)
+  → ∀ { m } → (tot : Tot xs m) → ¬ ( m ≡ zero )
+  → Σ[ g ∈ ℕ ] ( zero < g × Sem A g × Sem (mon A) (m ∸ g) × g ≤ m )
+Mon-head A []           []          nil                  ¬m0
+    = ⊥-elim (¬m0 refl)
+Mon-head A (zero ∷ xs)  (_ ∷ ap)   (cons tot)           ¬m0
+    with Mon-head A xs ap tot ¬m0
+...   | g , ( g>0 , ag , rest , g≤ ) = g , ( g>0 , ag , rest , g≤ )
+Mon-head A (suc x ∷ xs) (p ∷ ap)   (cons {n = n} tot)   ¬m0
+    = suc x , ( s≤s z≤n , p
+              , subst (Sem (mon A)) (sym (m+n∸m≡n (suc x) n))
+                      ( xs , ( ap , tot ) )
+              , m≤m+n (suc x) n )
+
+-- helper: the fuel bound of one step: peeling `suc h` off a sum at
+--   most `suc fuel` leaves a sum at most `fuel`.
+-- Used by: Mon-dec.
+≤-∸ˢ : ( m fuel h : ℕ ) → suc m ≤ suc fuel → m ∸ h ≤ fuel
+≤-∸ˢ m fuel h prf = ≤-trans (m∸n≤m m h) (≤-pred prf)
+
+-- helper: completeness of the target-directed search: the head of a
+--   (already trimmed) witness list is `suc h` with h ≤ m and its tail
+--   witnesses `m ∸ h` — exactly the candidate the scan rejected.
+-- Used by: Mon-dec (the none branch, after Mon-trim).
+Mon-complete : (A : SL) → (m : ℕ)
+  → ¬ ( Σ[ h ∈ ℕ ] ( h ∈l upto m
+             × ( Sem A (suc h) × Sem (mon A) (m ∸ h) ) ) )
+  → ( xs : List ℕ ) → ( ap : AllP (Sem A) xs ) → ( tot : Tot xs (suc m) )
+  → ⊥
+Mon-complete A m ¬q xs ap tot
+    with Mon-head A xs ap tot (λ ())
+...   | zero    , ( () , _ , _ , _ )
+...   | suc h   , ( _ , ag , rest , g≤ )
+    = ¬q ( h , ( ∈-upto (≤-pred g≤) , ( ag , rest ) ) )
+
+-- Purpose: the mon search, TARGET-DIRECTED: the target is `suc m`, a
+--   positive summand is `suc h` (the body's own test decides it) and
+--   the remainder `m ∸ h` is strictly smaller — the fuel is the target
+--   itself, which keeps the recursion structural. The scan of `h` over
+--   `upto m` is complete: a summand of a sum `suc m` is at most `m`.
+--   The tree is the compositions of the target that the body actually
+--   accepts — for a body with ONE value (a star over `pt n`) it is a
+--   single chain, where the gas formulation explored `m^m` nodes.
 -- Used by: Sem-dec (the mon case).
-MonF-dec : (A : SL) → (ℓ m : ℕ) → (( g : ℕ ) → Dec ( Sem A g ))
-  → Dec ( MonF A ℓ m )
-MonF-dec A zero      m A? with m ≟ zero
-...   | yes eq = yes eq
-...   | no ¬eq = no ¬eq
-MonF-dec A (suc ℓ)   m A? with MonF-dec A ℓ m A? | srch-list (upto m) (λ g → dec-× (A? g) (MonF-dec A ℓ (m ∸ g) A?))
-...   | yes mf | _
-    = yes (inj₁ mf)
-...   | no ¬mf | found {i = g} g∈ ( p , mf′ )
-    = yes (inj₂ ( g , ( ∈l-upto≤ g∈ , ( p , mf′ ) ) ))
-...   | no ¬mf | none ¬q
-    = no ( λ { (inj₁ mf) → ¬mf mf
-             ; (inj₂ (g , (le , (p , mf)))) → ¬q (g , (∈-upto le , (p , mf))) } )
+Mon-dec : (A : SL) → (fuel m : ℕ) → m ≤ fuel
+  → (( g : ℕ ) → Dec ( Sem A g )) → Dec ( Sem (mon A) m )
+Mon-dec A zero       zero      _        A? = yes ([] , ([] , nil))
+Mon-dec A zero       (suc m)   ()       A?
+Mon-dec A (suc fuel) zero      _        A? = yes ([] , ([] , nil))
+Mon-dec A (suc fuel) (suc m)   m≤1+fuel A?
+    with srch-list (upto m)
+      ( λ h → dec-× (A? (suc h))
+                 (Mon-dec A fuel (m ∸ h) (≤-∸ˢ m fuel h m≤1+fuel) A?) )
+...   | found {i = h} h∈ ( ag , ( xs , ( ap , tot ) ) )
+    = yes ( (suc h ∷ xs) , ( ag ∷ ap
+        , subst (λ z → Tot (suc h ∷ xs) z)
+                  (m+[n∸m]≡n (s≤s (∈l-upto≤ h∈))) (cons tot) ) )
+...   | none ¬q = no ( λ { ( xs , ( ap , tot ) ) →
+        let ys , ( ap′ , tot′ , len ) = Mon-trim A xs ap tot
+        in Mon-complete A m ¬q ys ap′ tot′ } )
 
 -- Purpose: THE ENGINE, membership half: membership in the length
 --   description of EVERY semilinear expression is decidable.
@@ -409,20 +444,17 @@ Sem-dec (A ∪ B)    m with Sem-dec A m | Sem-dec B m
 ...   | yes p | _      = yes (inj₁ p)
 ...   | no ¬p | yes q  = yes (inj₂ q)
 ...   | no ¬p | no ¬q  = no (λ { (inj₁ p) → ¬p p ; (inj₂ q) → ¬q q })
-Sem-dec (A ⊕ B)    m with srch-list (upto m) (λ p → sr→dec (srch-list (upto m) (λ q → dec-× (Sem-dec A p) (dec-× (Sem-dec B q) ((p + q) ≟ m)))))
-...   | found {i = p} _ ( q , ( _ , ( pa , ( qb , eq ) ) ) )
+-- The sum test comes FIRST: it is the cheap one, and it is the only
+--   one that prunes — the two recursive calls are evaluated just for
+--   the summands that actually add up to m.
+Sem-dec (A ⊕ B)    m with srch-list (upto m) (λ p → sr→dec (srch-list (upto m) (λ q → dec-× ((p + q) ≟ m) (dec-× (Sem-dec A p) (Sem-dec B q)))))
+...   | found {i = p} _ ( q , ( _ , ( eq , ( pa , qb ) ) ) )
     = yes ( p , ( q , ( pa , ( qb , eq ) ) ) )
 ...   | none ¬q = no (λ { ( p , ( q , ( pa , ( qb , eq ) ) ) ) →
     ¬q ( p , ( ∈-upto (subst (p ≤_) eq (m≤m+n p q))
        , ( q , ( ∈-upto (subst (q ≤_) eq (m≤n+m q p))
-         , ( pa , ( qb , eq ) ) ) ) ) ) })
-Sem-dec (mon A)    m with m ≟ zero
-...   | yes refl = yes ([] , ([] , nil))
-...   | no ¬m0 with srch-list (upto m) (λ ℓ → MonF-dec A ℓ m (Sem-dec A))
-...   | found {i = ℓ} ℓ∈ mf = yes (MonF-to-Sem A ℓ m mf)
-...   | none ¬q = no (λ { ( xs , ( ap , tot ) ) →
-      let ys , ( ap′ , tot′ , len ) = MonF-trim A xs ap tot
-      in ¬q ( length ys , ( ∈-upto len , MonF-exact A ys ap′ tot′ ) ) })
+         , ( eq , ( pa , qb ) ) ) ) ) ) })
+Sem-dec (mon A)    m = Mon-dec A m m ≤-refl (Sem-dec A)
 ```
 
 The parity facts of §5, now COMPUTED rather than hand-proved. The
@@ -1413,6 +1445,64 @@ win-sum-0 = refl
 --   side: the `mon` head bound would be an Apéry computation.
 sd-open : Sem-side ( lenSL ( mb2 * nε-mb2 ` 211 ) ) ≡ nothing
 sd-open = refl
+
+-- ===== The wiring for SumCompose: windows at two UNBOUNDED regex sides. =====
+
+-- Purpose: at two unbounded regexes a cross pair ALWAYS exists with a
+--   COMPUTABLE gap: grow the left side past the length of a fixed
+--   right-side tree (`bigTree` at that bound), pair with it.
+-- Used by: WindowSide?.
+pair₂-ub : ( r₁ r₂ : RE ) → ( h₁ : Unbounded r₁ ) → ( h₂ : Unbounded r₂ )
+  → Pair₂ r₁ r₂
+pair₂-ub r₁ r₂ h₁ h₂
+  = let v₂ = anyTree r₂
+        v₁ , le₁ = bigTree r₁ h₁ (lenU {r₂} v₂)
+    in v₁ , ( v₂ , <⇒≤ le₁ )
+
+-- Purpose: the TOTAL window decision at two regexes whose
+--   descriptions have computable sides — exactly the shape the `+`
+--   dispatch of SumCompose reaches when BOTH sides are unbounded (the
+--   bounded scans of WindowDecide need a `MaxLen`, which an
+--   unbounded regex does not have). The `()` clauses are unreachable:
+--   a side witness IN HAND means the search succeeds.
+-- Used by: SumCompose (+-go), the §8 checks.
+WindowSide? : ( r₁ r₂ : RE )
+  → ( sa : Side ( lenSL r₁ ) ) → ( sb : Side ( lenSL r₂ ) )
+  → ( k : ℕ ) → Dec ( Window r₁ r₂ k )
+WindowSide? r₁ r₂ sa sb k with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
+...   | yes w = yes (win→ w)
+...   | no ¬w = no ( λ w → ¬w (win← w) )
+
+-- Purpose: the min-diff scan for TWO UNBOUNDED sides. `WindowDecide`
+--   anchors its scan at a `MaxLen`; there is none here, so the scan
+--   bound comes from the other direction: the CONSTRUCTED pair
+--   `pair₂-ub` has a computable gap M, every pair gap is a minimum
+--   candidate only below it — scanning up to M covers the true
+--   minimum (≤ M, attained by that pair). The no-side is a fallback
+--   the constructed pair makes unreachable; it is kept because the
+--   generic scan (`minDiff⊎?`) states it.
+-- Used by: SumCompose (+-go).
+minDiff-ub? : ∀ { r₁ r₂ }
+  → ( h₁ : Unbounded r₁ ) → ( h₂ : Unbounded r₂ )
+  → ( w? : ( k : ℕ ) → Dec ( Window r₁ r₂ k ) )
+  → MinD r₁ r₂ ( gapped (pair₂-ub r₁ r₂ h₁ h₂) )
+  ⊎ ( ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ gapped (pair₂-ub r₁ r₂ h₁ h₂) → ⊥ )
+minDiff-ub? {r₁} {r₂} h₁ h₂ w? = minDiff⊎? {r₁} {r₂} w? _
+
+-- the wiring check: the item-1(a) shape against ITSELF — both sides
+--   unbounded — decides through the side data in hand: the pair
+--   (2, 2) has gap 0 (yes at k=1, no at k=0).
+win-ub : let r = b2b ● star-b2b ` 212
+         in Maybe.map is-yes
+              (Maybe.map ( λ s → WindowSide? r r s s 1 ) (Sem-side (lenSL r)))
+            ≡ just true
+win-ub = refl
+win-ub-0 : let r = b2b ● star-b2b ` 212
+           in Maybe.map is-no
+                (Maybe.map ( λ s → WindowSide? r r s s zero ) (Sem-side (lenSL r)))
+              ≡ just true
+win-ub-0 = refl
+
 ```
 
 ## 9. Status
@@ -1429,10 +1519,22 @@ Closed here:
   tree `realize` produces measures exactly the claimed length, and
   rejection is proved at the body (`¬ Sem (lenSL b2b) 3`);
 * the membership engine `Sem-dec` (§6): `Dec (Sem (lenSL r) n)` for
-  every description and every number, with the `mon` case searched
-  under a gas bound whose completeness is the trimming lemma. The
+  every description and every number, the `mon` case searched
+  target-directed with the trimming lemma (`Mon-trim`) and the head
+  lemma (`Mon-head`) for completeness. The
   parity of `(b●b)★`, the odd-only spectrum of `(b●b)★ ● b` and the
   `{2,4,6,…}` of the item-1(a) shape `(b●b) ● (b●b)★` are computations;
+* the SEARCH SHAPE of that engine (cost, not decidability): the `mon`
+  search is TARGET-DIRECTED — a positive summand `suc h` is peeled and
+  the search recurses on the strictly smaller remainder `m ∸ h`, with
+  the target as the fuel — so the tree is the compositions the body
+  actually accepts (a chain, for a body with one value). The first
+  version searched under a GAS and spent gas WITHOUT consuming a
+  summand: `m^m` nodes. At `⊕` the sum test runs BEFORE the two
+  recursive calls, so only summands that add up to the target are
+  explored. Measured on this module: a full check went from 2 min /
+  12.8 GB to 8 s / 0.83 GB with the same checks; the `+` composition
+  of `SumCompose` from 5 min / 61 GB (killed) to 8 s / 1 GB.
 * the periodic data (§7): `minVal` (the exact minimum of every
   description), `posVal` (a positive value when one exists) and
   `Sem-pump` (a shift period with its closure proof — none exactly
@@ -1456,7 +1558,16 @@ Closed here:
   through `realize`/`len∈`. All four shape combinations and the
   mixed union are computations: self, mixed and bounded pairs of
   the item-1(a) shape `(b●b) ● (b●b)★`, and `(b●b)★ + (b●b)`
-  against `(b●b)` (yes at k=1, no at k=0).
+  against `(b●b)` (yes at k=1, no at k=0);
+* the REGEX-level wiring for `SumCompose` (the shape its `+` dispatch
+  reaches when BOTH sides are unbounded and no zero rule fires):
+  `pair₂-ub` (a cross pair at two unbounded regexes, with a
+  computable gap: grow the left side past a fixed right tree),
+  `WindowSide?` (the TOTAL window decision given the two sides in
+  hand — no `MaxLen` needed), and `minDiff-ub?` (the min-diff scan
+  anchored at that constructed gap: the true minimum is at most it,
+  so the scan covers it). Checked at the item-1(a) shape against
+  itself: `win-ub` / `win-ub-0`.
 
 Open (what is honestly NOT decided):
 
@@ -1469,10 +1580,13 @@ Open (what is honestly NOT decided):
   progressions), which feeds `sdd-pmp` and closes the last
   `nothing` for one-dimensional length sets.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
-  (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window
-  costs about `M²` membership tests. The syntactic bounds are sound
-  but crude (the product period stands in for the Bezout gcd);
-  sharpening them is optimization, not decidability.
+  (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
+  about `M²` membership tests — each one now cheap (previous bullet),
+  but the quadratic shape stands. The obvious sharpening, NOT done
+  here: the window itself bounds the inner scan (`a − k < b ≤ a`, so
+  `k` candidates instead of `a`), and the syntactic bound `M` is crude
+  (the product period stands in for the Bezout gcd). Both are
+  optimization, not decidability.
 * the gap and difference spectra for item 1(b): the same construction on
   the PAIR sets `{ ( |u| , |v| ) : u >ᵍ v }` instead of the length sets,
   so `SL` needs a two-dimensional version (`NRP` at `+`, `●` and `★`

@@ -80,6 +80,10 @@ open WindowDecide
 import cgp.robust.greedyposix.LenSearch as LenSearch
 open LenSearch using (lenU; at-dec)
 
+import cgp.robust.greedyposix.Semilinear as Semilinear
+open Semilinear
+  using ( lenSL; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?)
+
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
 
@@ -864,9 +868,30 @@ dgp-+ {l} {s} {loc} kl ks =
                              -- is unreachable for KNOWN statuses at +;
                              -- kept as a don't-know.
 
+-- the two-UNBOUNDED-sides scan: there is no `MaxLen` to anchor a
+--   WindowDecide scan, so the window decision comes from the LENGTH
+--   DESCRIPTIONS (Semilinear §8: `Sem-side` and `WindowSide?`) and
+--   the scan bound from the pair `pair₂-ub` constructs — its gap
+--   bounds the minimum, so the scan of `minDiff-ub?` covers it. The
+--   no-side is unreachable (the constructed pair IS a pair at that
+--   bound). A `nothing` is the honest gap: a description whose side
+--   is not computable (a `mon` over a body not pinned to one value).
+-- Used by: +-go.
++-ub : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s )
+  → ( hl : Unbounded l ) → ( hs : Unbounded s )
+  → Maybe ( KGap ( l + s ` loc ) )
++-ub {l} {s} {loc} kl ks hl hs with Sem-side (lenSL l) | Sem-side (lenSL s)
+...   | nothing | _ = nothing
+...   | just sl | nothing = nothing
+...   | just sl | just ss
+    with minDiff-ub? {r₁ = l} {r₂ = s} hl hs (WindowSide? l s sl ss)
+...     | inj₁ md = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
+...     | inj₂ P  = ⊥-elim (P (pair₂-ub l s hl hs) ≤-refl)
+
 -- the + dispatch: left-bounded anchors the scan at the max; else the
 --   right-bounded scan anchors at a KNOWN child minimum; two
---   unbounded sides are the open item (a) — don't-know.
+--   unbounded sides go through the description engine (`+-ub`).
 -- Used by: KnownM?.
 +-go : ∀ { l s : RE } { loc : ℕ }
   → ( kl : KGap l ) → ( ks : KGap s )
@@ -875,7 +900,7 @@ dgp-+ {l} {s} {loc} kl ks =
 ... | inj₂ ( jl , ( _ , ( m₁ , _ ) ) ) = +-lb {l} {s} {loc} kl ks m₁
 ... | inj₁ hl with bounds s
 ...   | inj₂ ( js , ( _ , ( m₂ , _ ) ) ) = +-rb {l} {s} {loc} kl ks m₂
-...   | inj₁ hs = nothing                 -- open item (a)
+...   | inj₁ hs = +-ub {l} {s} {loc} kl ks hl hs
 
 -- ===== ZERO MINIMA: exact answers with NO window question. =====
 
@@ -1272,12 +1297,14 @@ mgap-●-nz = refl
 mgap-●-zero-sf : mgapSC ( ( b2b + b2b ` 201 ) ● b3 ` 202 ) ≡ just 0
 mgap-●-zero-sf = refl
 
--- the remaining shape of item 1(a) EXACTLY: both sides have KNOWN
---   statuses, both are unbounded, NEITHER has an ε-tree (lengths ≥ 4)
---   and no zero minimum anywhere (both minima are 2) — no rule fires
---   and the cross window is undecided.
+-- the shape of item 1(a) EXACTLY: both sides have KNOWN statuses,
+--   both are unbounded, NEITHER has an ε-tree (lengths ≥ 2) and no
+--   zero minimum on either side (both minima are 2). No zero rule
+--   fires; the cross window is decided by the description engine
+--   (`+-ub`), and the minimum is 0 — the two sides have the SAME
+--   length set {2, 4, 6, …}.
 mgap-+-nz : mgapSC ( ( b2b ● b2b★ ` 203 ) + ( b2b ● b2b★ ` 203 ) ` 204 )
-  ≡ nothing
+  ≡ just 0
 mgap-+-nz = refl
 
 -- the same pair of factors with a right side whose minimum IS 0 (the
@@ -1332,8 +1359,10 @@ Closed here:
   with a related pair is exactly what `●-go` cannot see;
 * the computed statuses `KnownM?`/`KnownD?` (star-free exact both
   verdicts, star roots always, the `●` shapes above, `+` through
-  `+-go`/`+-lb`/`+-rb` whenever either side is bounded, and the
-  ε-cross rule above) and their readbacks §7;
+  `+-go`/`+-lb`/`+-rb` whenever either side is bounded, `+` through
+  `+-ub` when BOTH sides are unbounded and their length descriptions
+  have computable sides, and the ε-cross rule above) and their
+  readbacks §7;
 * `●-goD` + `uniq?` (MinGap): the DGP side of `●` over a
   derivation-free LEFT is COMPUTED — both hypotheses of `dgp-●ʳ`
   (`¬ RP l` from the complete `rp?`, and `Uniq l` from `uniq?`, decided
@@ -1348,18 +1377,17 @@ Closed here:
 
 Open:
 
-* `KnownM?` at `+` with BOTH sides unbounded, NO ε-tree on either side
-  and NO zero minimum on either side (`mgap-+-nz`, locs 203–204). The
-  cross family is REALISED there (`pair₂-uu` of WindowDecide §4, from
-  the StarBound §8 pump), so a witness and a legal scan bound are
-  available — what is missing is `Dec (Window r₁ r₂ k)` itself, i.e.
-  the semilinear length sets of the two sides (MinGap §7 item 1(a)):
-  the description of those sets is built in `Semilinear` (`lenSL`,
-  `len∈`, `realize`) and its membership decider is built too
-  (`Sem-dec`, Semilinear §6); what is missing is the minimum-DISTANCE
-  lemma that bounds the window scan over the two descriptions.
-  As SOON as one side has a zero minimum the node is settled without
-  any window (`mgp-+ʳ0`, read back at locs 205–206). `KnownD?` needs
+* `KnownM?` at `+` with BOTH sides unbounded is CLOSED whenever the two
+  length descriptions have computable sides (`+-ub`: `Sem-side` +
+  `WindowSide?` + `minDiff-ub?` of `Semilinear` §8, the scan anchored
+  at the gap of the pair `pair₂-ub` constructs) — `mgap-+-nz` reads
+  `just 0` at locs 203–204, the shape with no ε-tree and no zero
+  minimum on either side. What is left is the honest gap of that
+  engine: `Sem-side` answers `nothing` for a `mon` whose body is not
+  pinned to one value (`((b●b) + b)★`: body lengths {1, 2}) — its head
+  bound needs an Apéry computation over `mon` (`Semilinear` §9). As
+  SOON as one side has a zero minimum the node is settled without any
+  window (`mgp-+ʳ0`, read back at locs 205–206). `KnownD?` needs
   no window — the RL family is unconditional — so the DGP side of `+`
   is complete.
 * `KnownM?` at `●` over a RELATED left factor whose minimum is

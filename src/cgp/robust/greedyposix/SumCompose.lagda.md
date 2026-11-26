@@ -72,7 +72,7 @@ open StarFreeDecide using ( StarFree; sf?)
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP)
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?)
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
@@ -80,7 +80,8 @@ open MinGap
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
         ; nrp-●ʳ-pad; gap-●-pad
         ; inv-NRP-●; dgp-●ʳ; inv-DNP-●; uniq?; gapP
-        ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat)
+        ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
+        ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -1233,6 +1234,40 @@ min-rp _ = nothing
 ... | yes ul = ●-goD-go {l} {s} {loc} ¬rl ul ks
 ... | no ¬ul = nothing
 
+-- Purpose: the DGP-side companion of `●-goM-flat`: `●` over a
+--   SINGLE-VALUED right factor (`flatVal? s` — every tree of `s` has
+--   one flat length). Two disjoint cases, both exact:
+--   * the right factor HAS a DNP pair (`dnp? s`): the node's DGP is
+--     `zero` — that pair, padded by the same left tree, is a DNP pair
+--     of the node and its long-gap is n ∸ n = 0, the least possible
+--     (`dgp-●ˡ-flat0`); no min-gap scan, no window;
+--   * the right factor has AT MOST ONE tree (`uniq? s`): the node's
+--     DNP pairs are exactly the seq₁-lifts of the left's, so the left
+--     DGP transports and a left EMPTY verdict composes
+--     (`dgp-●ˡ-uniq`, `dgp-●ˡ-uniq-no`).
+--   A single-valued right factor that is neither (more than one tree,
+--   and `dnp?` declining to find a pair) is left to the other rules.
+-- the second case of ●-goD-flat (the right factor is single-tree); the
+--   first case is in ●-goD-flat. Used by: ●-goD-flat.
+●-goD-uniq : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KLong l ) ) → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-uniq {l} {s} {loc} kl with uniq? s
+... | yes uq with kl
+...   | just (inj₁ q)  = just ( inj₁ ( dgp-●ˡ-uniq {l} {s} {loc} q uq ) )
+...   | just (inj₂ ¬q) = just ( inj₂ ( dgp-●ˡ-uniq-no {l} {s} {loc} ¬q uq ) )
+...   | nothing        = nothing
+●-goD-uniq {l} {s} {loc} kl | no ¬uq = nothing
+
+-- Used by: KnownD?.
+●-goD-flat : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KLong l ) )
+  → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-flat {l} {s} {loc} kl (just ( n , fv )) with dnp? s
+... | just p = just ( inj₁ ( dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p ) )
+... | nothing = ●-goD-uniq {l} {s} {loc} kl
+●-goD-flat {l} {s} {loc} kl nothing = nothing
+
 -- Purpose: the star-free exact search, in status form (both verdicts).
 -- Used by: KnownM?, KnownD?.
 sfM : ( r : RE ) → ( sf : StarFree r ) → Maybe ( KGap r )
@@ -1459,14 +1494,19 @@ KnownM? r with sf? r
 
 -- Purpose: the KNOWN DGP status: star-free exact (both verdicts,
 --   MinGap §7), star roots always a DGP (MinGap §6), + unconditionally
---   a DGP once both statuses are known (dgp-+), and ● over a
+--   a DGP once both statuses are known (dgp-+), ● over a
 --   derivation-free LEFT factor through the seq₂-lift (dgp-●ʳ — both
 --   of its hypotheses, ¬ RP l and Uniq l, are decided by rp?/uniq?),
---   with the exact star-free search as fallback at a RELATED left.
+--   and ● over a SINGLE-VALUED RIGHT factor (flatVal?, `●-goD-flat`):
+--   a right DNP pair settles the node at 0 (dgp-●ˡ-flat0), a single-
+--   tree right factor transports the left verdict (dgp-●ˡ-uniq /
+--   dgp-●ˡ-uniq-no). The exact star-free search is the remaining
+--   fallback at a RELATED left.
 --   nothing = DON'T-KNOW at a ● over a NON-unique left factor (only a
---   star-containing left can be derivation-free and non-unique), at a
---   related-left ● that is not star-free, or when the right status is
---   unknown.
+--   star-containing left can be derivation-free and non-unique) whose
+--   right factor is not single-valued, or where the right factor is
+--   single-valued but `dnp?` found no pair and it is not single-tree,
+--   or when the left status is unknown at a single-tree right factor.
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
 KnownD? : ( r : RE ) → Maybe ( KLong r )
 KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
@@ -1476,8 +1516,12 @@ KnownD? ( l + s ` loc ) with KnownD? l | KnownD? s
 ... | just kl | just ks = just ( inj₁ ( dgp-+ {l} {s} {loc} kl ks ) )
 ... | _ | _ = nothing
 KnownD? ( l ● s ` loc ) with rp? l
-... | no ¬rl = ●-goD {l} {s} {loc} ¬rl (KnownD? s)
-... | yes rp = sfD-go ( l ● s ` loc )
+... | no ¬rl with ●-goD {l} {s} {loc} ¬rl (KnownD? s)
+...   | just k = just k
+...   | nothing = ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
+KnownD? ( l ● s ` loc ) | yes rp with ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
+...   | just k = just k
+...   | nothing = sfD-go ( l ● s ` loc )
 KnownD? r with sf? r
 ... | yes sf = sfD r sf
 ... | no ¬sf = nothing
@@ -1596,7 +1640,7 @@ needs the general min-gap scan over pairs, which is not implemented.
 
 `b3` is a single-tree (derivation-free, DNP-free) three-letter
 sequence; every cross minimum below is realized against a star body or
-refuted by the disjoint ranges. Locations 170–206 and 220–222 are
+refuted by the disjoint ranges. Locations 170–206 and 220–228 are
 fresh labels.
 
 ```agda
@@ -1696,6 +1740,23 @@ mgap-●-lift = refl
 mgap-●-spectrum : mgapSC ( b2b★ ● ( ε + ( b2b ● b2b ` 222 ) ` 221 ) ` 220 )
   ≡ just 0
 mgap-●-spectrum = refl
+
+-- the DGP side of the same shape: (b●b)★ ● b. The right factor `b` is
+--   single-TREE, so the node's DNP pairs are exactly the seq₁-lifts of
+--   the star's and the left DGP transports (`dgp-●ˡ-uniq`): the star's
+--   2, exactly as `dgapZ b2b★` publishes for the star itself.
+dgap-●-lift : dgapSC StarBound.star-●-b1 ≡ just 2
+dgap-●-lift = refl
+
+-- a single-VALUED but multi-tree right factor settles the node at 0:
+--   `b + b` has one length (1) and two distinct trees, and the
+--   reversed pair (RightU b, LeftU b) is a DNP pair (`no-ᵍ-+RL`);
+--   padded by the same star forest its long-gap is 1 ∸ 1 = 0, the
+--   least a long-gap can be, so the node DGP is published WITHOUT any
+--   min-gap scan (`dgp-●ˡ-flat0`).
+dgap-●-flat0 : dgapSC ( b2b★ ● ( ( $ 'b' ` 227 ) + ( $ 'b' ` 228 ) ` 226 )
+                        ` 225 ) ≡ just 0
+dgap-●-flat0 = refl
 
 -- the `●` rule of item 1(b): the left factor HAS related pairs (a star
 --   over a derivable body), its minimum is 0, and the seq₁-padding
@@ -1824,6 +1885,19 @@ Closed here:
   UNION. §7 reads `mgapSC (b2b★ ● (ε + (b●b)●(b●b))) = 0`, a node whose
   balance uses the difference `4` — no minimum pair of the left carries
   it and the fixed anchors miss it (`●-dist` says `nothing` there);
+* `●-goD-flat` with MinGap's `dgp-●ˡ-uniq`/`dgp-●ˡ-uniq-no`/
+  `dgp-●ˡ-flat0` (and the pad/inversion lemmas `dnp-●ˡ-pad`,
+  `dgap-●-padˡ`, `inv-DNP-●ˡ-uniq`, `dnp-●ʳ-pad0`): the DGP side of `●`
+  over a SINGLE-VALUED right factor — the companion of `●-goM-flat`,
+  and the first DGP rule at a `●` whose LEFT has related pairs, where
+  nothing applied before. A right DNP pair (`dnp?`) padded by the same
+  left tree is a node DNP pair whose long-gap is `n ∸ n = 0`, the least
+  a long-gap can be, so the node DGP is published with no scan at all;
+  a single-TREE right factor (`uniq?`) makes the node's DNP pairs
+  exactly the seq₁-lifts of the left's, so the left DGP transports and a
+  left EMPTY verdict composes. §7 reads `dgapSC ((b●b)★ ● b) = 2` (the
+  star's own DGP moved through a single letter) and
+  `dgapSC (b2b★ ● (b + b)) = 0`;
 * the computed statuses `KnownM?`/`KnownD?` (star-free exact both
   verdicts, star roots always, the `●` shapes above, `+` through
   `+-go`/`+-lb`/`+-rb` whenever either side is bounded, `+` through

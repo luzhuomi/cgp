@@ -1554,6 +1554,157 @@ dgp-●ʳ {l} {s} {loc} ¬rl uniq ( p , best )
                    Nat.≤ z)
                 (proj₂ (inv-DNP-● ¬rl uniq q)) ≤-refl))
 
+-- ===== ● with a SINGLE-TREE right factor: the DGP side of ●-goM-flat =====
+
+-- helper: a DNP pair lifts through ● at a FIXED right tree. No
+--   hypothesis: the seq₁ case contradicts the pair itself, and the
+--   seq₂ case would relate the right tree to ITSELF.
+-- Used by: dgp-●ˡ-uniq.
+dnp-●ˡ-pad : ∀ { l s : RE } { loc : ℕ } { w : U s }
+  → ( p : DNP l ) → DNP ( l ● s ` loc )
+dnp-●ˡ-pad {l} {s} {loc} {w} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
+  = PairU {l} {s} {loc} u w , ( PairU {l} {s} {loc} v w
+    , ( ( λ eq → ¬e₁ (PairU-injˡ eq) ) , ¬der ) )
+  where
+  ¬der : ¬ ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} u w >ᵍ PairU v w )
+  ¬der d with inv-●-der {l} {s} {loc} {u} {v} {w} {w} d
+  ... | inj₁ d₁ = ¬d₁ d₁
+  ... | inj₂ ( e₁₂ , d₂ ) = ⊥-elim (GreedyOrder.>→¬≡ d₂ refl)
+
+-- helper: the long-gap of the same-tree-padded pair IS the long-gap of
+--   the pair (the equal right trees cancel).  Used by: dgp-●ˡ-uniq.
+dgap-●-padˡ : ∀ { l s : RE } { loc : ℕ } { w : U s }
+  → ( p : DNP l )
+  → dgapP ( l ● s ` loc )
+      ( proj₁ (dnp-●ˡ-pad {l} {s} {loc} {w} p)
+      , proj₁ (proj₂ (dnp-●ˡ-pad {l} {s} {loc} {w} p) ) )
+    ≡ dgapP l ( proj₁ p , proj₁ (proj₂ p) )
+dgap-●-padˡ {l} {s} {loc} {w} ( u , ( v , _ ) )
+  = trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {v} {w})
+                     (flat-PairU-len {l} {s} {loc} {u} {w}))
+      (trans (cong₂ _∸_
+          (+-comm (length (proj₁ (flat {l} v)))
+                  (length (proj₁ (flat {s} w))))
+          (+-comm (length (proj₁ (flat {l} u)))
+                  (length (proj₁ (flat {s} w)))))
+        ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {s} w)))
+           (length (proj₁ (flat {l} v))) (length (proj₁ (flat {l} u)))))
+
+-- helper: inversion of a DNP pair at ● under a SINGLE-TREE right
+--   factor: both components of an unequal pair must differ on the LEFT
+--   (equal left trees would make the pair equal, since the right trees
+--   are equal), and the left relation lifts through seq₁. The long-gap
+--   is preserved EXACTLY (the equal right trees cancel).
+-- Used by: dgp-●ˡ-uniq, dgp-●ˡ-uniq-no.
+inv-DNP-●ˡ-uniq : ∀ { l s : RE } { loc : ℕ }
+  → ( uniq : Uniq s )
+  → ( q : DNP ( l ● s ` loc ) )
+  → Σ[ q₁ ∈ DNP l ]
+      ( dgapP l ( proj₁ q₁ , proj₁ (proj₂ q₁) )
+      ≡ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) ) )
+inv-DNP-●ˡ-uniq {l} {s} {loc} uniq ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
+  with u | v
+... | PairU u₁ u₂ | PairU v₁ v₂
+    = ( u₁ , ( v₁ , ( ¬e₂ , ¬d₂ ) ) ) , sym eg
+  where
+  e₂ : u₂ ≡ v₂
+  e₂ = uniq u₂ v₂
+  ¬e₂ : ¬ ( u₁ ≡ v₁ )
+  ¬e₂ eq₁ = ¬e₁ (cong₂ (PairU {l} {s} {loc}) eq₁ e₂)
+  ¬d₂ : ¬ ( l ⊢ u₁ >ᵍ v₁ )
+  ¬d₂ d₁ = ¬d₁ (GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc}
+                     {u₁} {v₁} {u₂} {v₂} d₁))
+  eg : dgapP ( l ● s ` loc ) ( PairU {l} {s} {loc} u₁ u₂
+                             , PairU {l} {s} {loc} v₁ v₂ )
+    ≡ dgapP l ( u₁ , v₁ )
+  eg = trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {v₁} {v₂})
+                        (flat-PairU-len {l} {s} {loc} {u₁} {u₂}))
+      (trans (cong ( λ x → ( length (proj₁ (flat {l} v₁)) Nat.+ x )
+                       Nat.∸
+                     ( length (proj₁ (flat {l} u₁))
+                       Nat.+ length (proj₁ (flat {s} u₂)) ) )
+             (cong ( λ x → length (proj₁ (flat {s} x))) (sym e₂)))
+        (trans (cong₂ _∸_
+                  (+-comm (length (proj₁ (flat {l} v₁)))
+                          (length (proj₁ (flat {s} u₂))))
+                  (+-comm (length (proj₁ (flat {l} u₁)))
+                          (length (proj₁ (flat {s} u₂)))))
+          ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {s} u₂)))
+             (length (proj₁ (flat {l} v₁))) (length (proj₁ (flat {l} u₁))))))
+
+-- Purpose: the DGP of a concatenation whose RIGHT factor has at most
+--   one tree (`Uniq`, decided by `uniq?`): exactly the seq₁-lift of the
+--   left DGP — the mirror of `dgp-●ʳ` with the factors swapped, where
+--   the uniqueness hypothesis sits on the RIGHT and the equal padding
+--   cancels in the long-gap.
+-- Used by: ●-goD-flat (SumCompose).
+dgp-●ˡ-uniq : ∀ { l s : RE } { loc : ℕ }
+  → ( q : DGP l ) → ( uniq : Uniq s ) → DGP ( l ● s ` loc )
+dgp-●ˡ-uniq {l} {s} {loc} ( p , best ) uniq
+  = dnp-●ˡ-pad {l} {s} {loc} {anyTree s} p , max-q
+  where
+  max-q : ( q : DNP ( l ● s ` loc ) )
+    → dgapP ( l ● s ` loc )
+        ( proj₁ (dnp-●ˡ-pad {l} {s} {loc} {anyTree s} p)
+        , proj₁ (proj₂ (dnp-●ˡ-pad {l} {s} {loc} {anyTree s} p) ) )
+      Nat.≤ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  max-q q = subst₂ _≤_ (sym (dgap-●-padˡ {l} {s} {loc} {anyTree s} p))
+                       (proj₂ (inv-DNP-●ˡ-uniq {l} {s} {loc} uniq q))
+                       (best (proj₁ (inv-DNP-●ˡ-uniq {l} {s} {loc} uniq q)))
+
+-- the EMPTY verdict composes the same way: with no DNP pair at the
+--   left, a single-tree right factor adds none.
+-- Used by: ●-goD-flat (SumCompose).
+dgp-●ˡ-uniq-no : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬nl : ¬ DNP l ) → ( uniq : Uniq s ) → ¬ DNP ( l ● s ` loc )
+dgp-●ˡ-uniq-no {l} {s} {loc} ¬nl uniq q
+  = ¬nl (proj₁ (inv-DNP-●ˡ-uniq {l} {s} {loc} uniq q))
+
+-- helper: a DNP pair of the RIGHT factor at a FIXED left tree (no
+--   hypothesis: the seq₁ case would relate that left tree to itself).
+-- Used by: dgp-●ˡ-flat0.
+dnp-●ʳ-pad0 : ∀ { l s : RE } { loc : ℕ } { e : U l }
+  → ( p : DNP s ) → DNP ( l ● s ` loc )
+dnp-●ʳ-pad0 {l} {s} {loc} {e} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
+  = PairU {l} {s} {loc} e u , ( PairU {l} {s} {loc} e v
+    , ( ( λ eq → ¬e₁ (PairU-injʳ eq) ) , ¬der ) )
+  where
+  ¬der : ¬ ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} e u >ᵍ PairU e v )
+  ¬der d with inv-●-der {l} {s} {loc} {e} {e} {u} {v} d
+  ... | inj₁ d₁ = ⊥-elim (GreedyOrder.>→¬≡ d₁ refl)
+  ... | inj₂ ( e₁₂ , d₂ ) = ¬d₁ d₂
+
+-- Purpose: a concatenation whose RIGHT factor is SINGLE-VALUED
+--   (flatVal) has DGP `zero` as soon as the right factor has ANY DNP
+--   pair: that pair, padded by the same left tree, is a DNP pair of
+--   the node (above) and its long-gap is n ∸ n = 0 — the least a
+--   long-gap can be, so no min-gap scan is needed. This is the DGP
+--   companion of the single-valued-right-factor rule: where `Uniq s`
+--   transports the left verdict, a multi-tree single-valued right
+--   factor settles the node at 0.
+-- Used by: ●-goD-flat (SumCompose).
+dgp-●ˡ-flat0 : ∀ { l s : RE } { loc : ℕ } { n : ℕ }
+  → ( fv : flatVal s n ) → ( p : DNP s ) → DGP ( l ● s ` loc )
+dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p
+  = dnp-●ʳ-pad0 {l} {s} {loc} {anyTree l} p , max-q
+  where
+  p₊ = dnp-●ʳ-pad0 {l} {s} {loc} {anyTree l} p
+  e = anyTree l
+  eq0 : dgapP ( l ● s ` loc ) ( proj₁ p₊ , proj₁ (proj₂ p₊) ) ≡ zero
+  eq0 = trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {e} {proj₁ (proj₂ p)})
+                         (flat-PairU-len {l} {s} {loc} {e} {proj₁ p}))
+      (trans (cong₂ ( λ x y → ( length (proj₁ (flat {l} e)) Nat.+ x )
+                        Nat.∸
+                      ( length (proj₁ (flat {l} e)) Nat.+ y ) )
+                    (fv (proj₁ (proj₂ p))) (fv (proj₁ p)))
+             (n∸n≡0 ( length (proj₁ (flat {l} e)) Nat.+ n )))
+  max-q : ( q : DNP ( l ● s ` loc ) )
+    → dgapP ( l ● s ` loc ) ( proj₁ p₊ , proj₁ (proj₂ p₊) )
+      Nat.≤ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  max-q q = subst ( λ z → z Nat.≤ dgapP ( l ● s ` loc )
+                           ( proj₁ q , proj₁ (proj₂ q) ) )
+              (sym eq0) z≤n
+
 -- Purpose: MGP for EVERY regex of this computed shape: a star ROOT
 --   (mgpZ?, every body) or a concatenation over a left factor with no
 --   related pair (recursively). nothing here means NOT COMPUTED — it
@@ -1853,10 +2004,18 @@ Open:
    anchors miss. Still open in `1(b)`: left factors with no single
    body length, and the POSITIVE minimum of a `●` node when no balance
    exists (that needs the min-gap scan over pairs, not the gap-0 test).
-   The DGP side of `●` is CLOSED: both hypotheses of `dgp-●ʳ` are
-   computed data (`rp?`, and `uniq?` for the uniqueness), read back in
-   SumCompose §7 as `dgapSC (b2b ● b2b★) = 2` and as a published
-   EMPTY verdict at `b2b ● c`. Star-free children need no such
+   The DGP side of `●` is CLOSED in both directions that the computed
+   data decides: both hypotheses of `dgp-●ʳ` are computed data (`rp?`,
+   and `uniq?` for the uniqueness), read back in SumCompose §7 as
+   `dgapSC (b2b ● b2b★) = 2` and as a published EMPTY verdict at
+   `b2b ● c`; and symmetrically at a SINGLE-VALUED right factor
+   (`flatVal?`), where a right DNP pair settles the node at long-gap
+   `0` (`dgp-●ˡ-flat0`, `dnp-●ʳ-pad0`) or a single-tree right factor
+   transports the left verdict (`inv-DNP-●ˡ-uniq`, `dgp-●ˡ-uniq`,
+   `dgp-●ˡ-uniq-no`) — read back as `dgapSC ((b●b)★ ● b) = 2` and
+   `dgapSC (b2b★ ● (b + b)) = 0`. The first is the DGP counterpart of
+   the `mgp-●ˡ-flat` rule and is the FIRST DGP rule at a `●` whose left
+   factor has related pairs. Star-free children need no such
    machinery (finite enumeration, §3).
 2. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
    `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at

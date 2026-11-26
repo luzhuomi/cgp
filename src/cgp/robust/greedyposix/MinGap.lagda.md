@@ -52,7 +52,7 @@ open StarBound
   using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
         ; bounds; minTree; bigTree; anyTree; len-ListU; wlen
         ; inv-★-der; no-ᵍ-nilL; mb2; b2b; star-★-mb2; nε-mb2
-        ; flat-PairU-len )
+        ; flat-PairU-len; flat-LeftU-len; flat-RightU-len )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide
@@ -76,7 +76,7 @@ import Data.Maybe as Maybe
 open Maybe using (Maybe; just; nothing; is-just)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_)
+open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_; _≟_)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties
@@ -1257,6 +1257,145 @@ mgp-●ʳ {l} {s} {loc} ¬rl ( p , best )
     (≤-trans (best (proj₁ (inv-NRP-● ¬rl q)))
        (proj₂ (inv-NRP-● ¬rl q)))
 
+-- ===== ● with a SINGLE-VALUED right factor: the seq₁ lift is EXACT =====
+
+-- Purpose: every tree of r has the same flat length n. At such a
+--   right factor the seq₁ padding CANCELS in both the NRP slack and
+--   the gap, and (with ¬ RP s, decided by the complete `rp?`) the
+--   inversion inv-●-der makes the node's ordered pairs exactly the
+--   seq₁-lifts of the left's — so the left MGP transports.
+-- Used by: flatVal?, mgp-●ˡ-flat, ●-goM-r (SumCompose).
+flatVal : RE → ℕ → Set
+flatVal r n = ( u : U r ) → length (proj₁ (flat {r} u)) ≡ n
+
+-- helper: the flat length of the ε-tree is 0.  Used by: flatVal?.
+fv-ε : flatVal RE.ε zero
+fv-ε EmptyU = refl
+
+-- helper: the flat length of a letter tree is 1.  Used by: flatVal?.
+fv-$ : ∀ { c loc } → flatVal ( $ c ` loc ) (suc zero)
+fv-$ (LetterU c) = refl
+
+-- Purpose: compute a single flat length when one exists: ε (0), a
+--   letter (1), a sum of two factors with the SAME value, a
+--   concatenation (the sum of the values). A star is never
+--   single-valued (the empty forest has length 0, a one-tree forest
+--   has length ≥ 1) — reported as `nothing`. A sum whose factors
+--   disagree or are unknown is conservatively `nothing`.
+-- Used by: ●-goM-r (SumCompose).
+flatVal? : ( r : RE ) → Maybe ( Σ[ n ∈ ℕ ] ( flatVal r n ) )
+flatVal? RE.ε          = just ( zero , fv-ε )
+flatVal? ( $ c ` loc ) = just ( suc zero , fv-$ )
+flatVal? ( l + s ` loc ) with flatVal? l | flatVal? s
+... | just ( n₁ , fl ) | just ( n₂ , fs ) with n₁ ≟ n₂
+...   | yes refl = just ( n₁ , λ { (LeftU u)  → trans (flat-LeftU-len {l} {s} {loc} {u})
+                                          (fl u)
+                                ; (RightU v) → trans (flat-RightU-len {l} {s} {loc} {v})
+                                          (fs v) } )
+...   | no  _    = nothing
+flatVal? ( l + s ` loc ) | _ | _ = nothing
+flatVal? ( l ● s ` loc ) with flatVal? l | flatVal? s
+... | just ( n₁ , fl ) | just ( n₂ , fs )
+    = just ( n₁ + n₂
+           , λ { (PairU u v) → trans (flat-PairU-len {l} {s} {loc} {u} {v})
+                                      (cong₂ _+_ (fl u) (fs v)) } )
+... | _ | _ = nothing
+flatVal? ( m * nε ` loc ) = nothing
+
+-- helper: seq₁-lift of an NRP pair through ● at a FIXED right tree.
+-- Used by: mgp-●ˡ-flat.
+nrp-●ˡ-pad : ∀ { l s : RE } { loc : ℕ } { w : U s } → ( p : NRP l )
+  → NRP ( l ● s ` loc )
+nrp-●ˡ-pad {l} {s} {loc} {w} ( u , ( v , ( d , le ) ) )
+  = PairU {l} {s} {loc} u w , ( PairU {l} {s} {loc} v w
+    , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u} {v} {w} {w} d)
+      , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {v} {w}))
+                   (sym (flat-PairU-len {l} {s} {loc} {u} {w}))
+                   (+-mono-≤ le ≤-refl) ) )
+
+-- helper: the gap of the seq₁-padded pair IS the gap of the pair
+--   (the equal right trees cancel).  Used by: mgp-●ˡ-flat.
+gap-●-padˡ : ∀ { l s : RE } { loc : ℕ } { w : U s } ( p : NRP l )
+  → gapP ( l ● s ` loc )
+      ( proj₁ (nrp-●ˡ-pad {l} {s} {loc} {w} p)
+      , proj₁ (proj₂ (nrp-●ˡ-pad {l} {s} {loc} {w} p) ) )
+    ≡ gapP l ( proj₁ p , proj₁ (proj₂ p) )
+gap-●-padˡ {l} {s} {loc} {w} ( u , ( v , _ ) )
+  = trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {u} {w})
+                     (flat-PairU-len {l} {s} {loc} {v} {w}))
+      (trans (cong₂ _∸_
+          (+-comm (length (proj₁ (flat {l} u)))
+                  (length (proj₁ (flat {s} w))))
+          (+-comm (length (proj₁ (flat {l} v)))
+                  (length (proj₁ (flat {s} w)))))
+        ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {s} w)))
+           (length (proj₁ (flat {l} u))) (length (proj₁ (flat {l} v)))))
+
+-- helper: inversion of an ordered pair at ● under a single-valued
+--   right factor with NO related pair: the seq₂ case is excluded;
+--   the seq₁ case re-reads the pair at l, its gap equal to the
+--   node's (the padding cancels).
+-- Used by: mgp-●ˡ-flat, ●-goM-r (the ¬NRP arm).
+inv-NRP-●ˡ-flat : ∀ { l s : RE } { loc : ℕ } { n : ℕ }
+  → ( ¬rs : ¬ RP s ) → ( fv : flatVal s n )
+  → ( q : NRP ( l ● s ` loc ) )
+  → Σ[ q₁ ∈ NRP l ]
+      ( gapP l ( proj₁ q₁ , proj₁ (proj₂ q₁) )
+      Nat.≤ gapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) ) )
+inv-NRP-●ˡ-flat {l} {s} {loc} {n} ¬rs fv ( u , ( v , ( d , le ) ) )
+  with u | v
+... | PairU u₁ u₂ | PairU v₁ v₂
+    with inv-●-der {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d
+...   | inj₁ d₁ = ( u₁ , ( v₁ , ( d₁ , le₁ ) ) ) , gap≤
+  where
+  le₁ : length (proj₁ (flat {l} v₁)) Nat.≤ length (proj₁ (flat {l} u₁))
+  le₁ = +-cancelˡ-≤ n (length (proj₁ (flat {l} v₁)))
+          (length (proj₁ (flat {l} u₁)))
+          (subst₂ _≤_
+             (trans (cong (length (proj₁ (flat {l} v₁)) +_) (fv v₂))
+                    (+-comm (length (proj₁ (flat {l} v₁))) n))
+             (trans (cong (length (proj₁ (flat {l} u₁)) +_) (fv u₂))
+                    (+-comm (length (proj₁ (flat {l} u₁))) n))
+             (subst₂ _≤_ (flat-PairU-len {l} {s} {loc} {v₁} {v₂})
+                         (flat-PairU-len {l} {s} {loc} {u₁} {u₂}) le))
+  gap≤ : gapP l ( u₁ , v₁ )
+    Nat.≤ gapP ( l ● s ` loc ) ( PairU {l} {s} {loc} u₁ u₂
+                               , PairU {l} {s} {loc} v₁ v₂ )
+  gap≤ = subst ( λ z → gapP l ( u₁ , v₁ ) Nat.≤ z )
+      (sym (trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {u₁} {u₂})
+                              (flat-PairU-len {l} {s} {loc} {v₁} {v₂}))
+             (trans (cong₂ _∸_ (cong (length (proj₁ (flat {l} u₁)) +_) (fv u₂))
+                                (cong (length (proj₁ (flat {l} v₁)) +_) (fv v₂)))
+               (trans (cong₂ _∸_
+                   (+-comm (length (proj₁ (flat {l} u₁))) n)
+                   (+-comm (length (proj₁ (flat {l} v₁))) n))
+                 ([m+n]∸[m+o]≡n∸o n (length (proj₁ (flat {l} u₁)))
+                    (length (proj₁ (flat {l} v₁))))))))
+      ≤-refl
+...   | inj₂ ( e₁₂ , d₂ ) = ⊥-elim (¬rs ( u₂ , ( v₂ , d₂ ) ))
+
+-- Purpose: the MGP of a concatenation whose RIGHT factor is
+--   single-valued and has NO related pair: exactly the seq₁-lift of
+--   the MGP of the LEFT factor (the rule of mgp-●ʳ, mirrored and
+--   made EXACT by the cancelling padding).
+-- Used by: ●-goM-r (SumCompose).
+mgp-●ˡ-flat : ∀ { l s : RE } { loc : ℕ } { n : ℕ }
+  → ( q : MGP l ) → ( ¬rs : ¬ RP s ) → ( fv : flatVal s n )
+  → MGP ( l ● s ` loc )
+mgp-●ˡ-flat {l} {s} {loc} {n} ( p , best ) ¬rs fv
+  = nrp-●ˡ-pad {l} {s} {loc} {anyTree s} p , min-q
+  where
+  min-q : ( q : NRP ( l ● s ` loc ) )
+    → gapP ( l ● s ` loc )
+        ( proj₁ (nrp-●ˡ-pad {l} {s} {loc} {anyTree s} p)
+        , proj₁ (proj₂ (nrp-●ˡ-pad {l} {s} {loc} {anyTree s} p) ) )
+      Nat.≤ gapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  min-q q = subst ( λ z → z Nat.≤
+                gapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) ) )
+    (sym (gap-●-padˡ {l} {s} {loc} {anyTree s} p))
+    (≤-trans (best (proj₁ (inv-NRP-●ˡ-flat {l} {s} {loc} {n} ¬rs fv q)))
+       (proj₂ (inv-NRP-●ˡ-flat {l} {s} {loc} {n} ¬rs fv q)))
+
 -- helper: DNP pairs lift through ● at a FIXED left tree, under
 --   ¬ RP l (no length fields; a derivation of the padded pair is a
 --   derivation at l or at s).
@@ -1665,8 +1804,19 @@ Open:
    (mb2)★) = 0` — a star over a derivable body always has minimum 0,
    its pair being the swapped forests `u∷v∷[]`/`v∷u∷[]` of
    `lift-swap`); a star-free node is answered by the exact
-   enumeration (the `sfM-go` fallback, `mgapSC (mb2 ● b3) = 1`); and
-   the EXACT-DISTANCE rule (`●-bal`/`●-dist`, SumCompose §6.1) settles
+   enumeration (the `sfM-go` fallback, `mgapSC (mb2 ● b3) = 1`); a
+   right factor that is SINGLE-VALUED (`flatVal?` — every tree of it
+   has ONE flat length: ε, letters, same-value sums, products; never a
+   star, since the empty forest and a one-tree forest differ) and has
+   NO related pair transports the LEFT status WHOLE: `inv-●-der`
+   refutes the `seq₂` case and the `seq₁` padding CANCELS in the
+   node's length field (`[m+n]∸[m+o]≡n∸o`), so the node's ordered
+   pairs and gaps ARE the left's (`inv-NRP-●ˡ-flat`, `mgp-●ˡ-flat`);
+   that decides a node whose left factor is starful —
+   `mgapSC ((b●b)★ ● b) = 2`, the star's own minimum (SumCompose §7
+   `mgap-●-lift`), and from it `mgapSC ((b●b)★ ● b + (b + b●b)★) = 0`;
+   and the EXACT-DISTANCE rule (`●-bal`/`●-dist`, SumCompose §6.1)
+   settles
    the node whenever a related pair of the left — ordered OR a
    DEFICIT pair `len v > len u`, which no published minimum of the
    left carries — balances against a realisable tree pair of the
@@ -1696,8 +1846,10 @@ Open:
    `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
    star-free roots — item 1(a) is CLOSED for descriptions with
    computable sides, and item 1(b) is closed whenever one child of the
-   `●` is settled at a ZERO minimum or the exact-distance search finds
-   a balance. What blocks it: ENUMERATING the differences of item
+   `●` is settled at a ZERO minimum, or the exact-distance search finds
+   a balance, or the right factor is single-valued with no related pair
+   (the left status transports through `mgp-●ˡ-flat`). What blocks it:
+   ENUMERATING the differences of item
    1(b) (the pair-set spectrum above) and `Sem-side` at a `mon` over
    a PUMPED body (the Apéry bound covers bounded bodies,
    `Semilinear` §7). The pair-distance DECISION is no longer a

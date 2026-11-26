@@ -79,7 +79,8 @@ open MinGap
   using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
         ; nrp-●ʳ-pad; gap-●-pad
-        ; inv-NRP-●; dgp-●ʳ; inv-DNP-●; uniq?; gapP)
+        ; inv-NRP-●; dgp-●ʳ; inv-DNP-●; uniq?; gapP
+        ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -1282,18 +1283,46 @@ sfD-go r with sf? r
 ...   | just k = just k
 ...   | nothing = nothing
 
--- the rest of the `●` dispatch at a related left: the zero minimum of
--- the RIGHT (no window, §6.1), then the exact-distance search (the
--- balance equation of §6.1 run as a search over the complete tree
--- test `at-dec`), then the exact star-free enumeration.
+-- the exact lift at a SINGLE-VALUED right factor (flatVal?, MinGap):
+-- when every tree of `s` has one flat length and `s` has NO related
+-- pair (the complete `rp?`), the node's ordered pairs are exactly the
+-- seq₁-lifts of the left's (inv-●-der + the cancelling padding):
+-- the left status transports WHOLESALE (mgp-●ˡ-flat / inv-NRP-●ˡ-flat).
+-- No window, no distance search, no enumeration. `nothing` only when
+-- the left status is unknown — the old dispatch then continues.
+-- Used by: ●-goM-r.
+●-goM-flat : ∀ { l s : RE } { loc : ℕ } { n : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ¬rs : ¬ ( RP s ) ) → ( flatVal s n )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-goM-flat {l} {s} {loc} {n} (just (inj₁ q)) ¬rs fv
+  = just ( inj₁ ( mgp-●ˡ-flat {l} {s} {loc} {n} q ¬rs fv ) )
+●-goM-flat {l} {s} {loc} {n} (just (inj₂ ¬ns)) ¬rs fv
+  = just ( inj₂ ( λ q → ¬ns ( proj₁ (inv-NRP-●ˡ-flat {l} {s} {loc} {n} ¬rs fv q) ) ) )
+●-goM-flat {l} {s} {loc} nothing ¬rs fv = nothing
+
+-- the dispatch before the exact lift: the zero minimum of the RIGHT,
+-- then the exact-distance search, then the star-free enumeration.
+-- Used by: ●-goM-r.
+●-goM-r0 : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-goM-r0 {l} {s} {loc} kl (just ks) p with zeroMin? ks
+... | just ( q , eq ) = just ( inj₁ ( mgp-●-0ʳ {l} {s} {loc} q eq ) )
+... | nothing = ●-goM-d {l} {s} {loc} kl p
+●-goM-r0 {l} {s} {loc} kl nothing p = ●-goM-d {l} {s} {loc} kl p
+
+-- the rest of the `●` dispatch at a related left: FIRST the exact
+-- single-valued-right-factor lift; else the dispatch above.
 -- Used by: ●-goM.
 ●-goM-r : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
   → Maybe ( KGap ( l ● s ` loc ) )
-●-goM-r {l} {s} {loc} kl (just ks) p with zeroMin? ks
-... | just ( q , eq ) = just ( inj₁ ( mgp-●-0ʳ {l} {s} {loc} q eq ) )
-... | nothing = ●-goM-d {l} {s} {loc} kl p
-●-goM-r {l} {s} {loc} kl nothing p = ●-goM-d {l} {s} {loc} kl p
+●-goM-r {l} {s} {loc} kl ks p with rp? s | flatVal? s
+...   | no ¬rs | just ( n , fv )
+    with ●-goM-flat {l} {s} {loc} {n} kl ¬rs fv
+...     | just k = just k
+...     | nothing = ●-goM-r0 {l} {s} {loc} kl ks p
+●-goM-r {l} {s} {loc} kl ks p | _ | _ = ●-goM-r0 {l} {s} {loc} kl ks p
 
 -- the `●` dispatch at a RELATED left factor (the item-1(b) shape): a
 -- zero minimum of the LEFT propagates through seq₁ (mgp-●-0), a zero
@@ -1333,7 +1362,12 @@ sfD-go r with sf? r
 --   minimum on either side; a ● whose balance search (the fixed
 --   minTree anchors, §6.1) found no pair of right trees at the needed
 --   distance and whose node is not star-free; an unknown right status
---   at ● with no balance rule.
+--   at ● with no balance rule.  A ● over a right factor that is
+--   SINGLE-VALUED (every tree has one flat length) and has NO related
+--   pair never fails this way: the node's ordered pairs are exactly
+--   the seq₁-lifts of the left's, so the left status transports
+--   wholesale (`●-goM-flat`) — that is where the left status was
+--   before, unknown or not.
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
 KnownM? : ( r : RE ) → Maybe ( KGap r )
 KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
@@ -1437,6 +1471,27 @@ ENUMERATING the differences: the signed differences range over the
 PAIR sets of `l`, not its length set (item 1(b), MinGap §7; the
 two-dimensional construction is named in Semilinear §9).
 
+One shape skips the enumeration entirely. If `s` is SINGLE-VALUED
+(`flatVal?`: one flat length `n` for EVERY tree of `s` — decided for
+ε, letters, same-value sums and products; declined for a sum whose
+branches disagree; NEVER for a star, whose empty forest and one-tree
+forest differ) and has NO related pair (`rp? s = no`), then the
+`seq₂` case of `inv-●-der` is impossible and every ordered pair of
+the node is a `seq₁`-lift of an ordered pair of `l` — and the
+padding CANCELS in the node's length field (`[m+n]∸[m+o]≡n∸o`), so
+the node's gaps are exactly the left's. The left status therefore
+transports wholesale: `inv-NRP-●ˡ-flat` (inversion, gap-preserving)
+and `mgp-●ˡ-flat` (the MGP lifts), used by `●-goM-flat` before the
+search. This is not a fold of a published number either — it moves
+the whole status, and it decides a node whose left factor is itself
+starful: `(b●b)★ ● b` has minimum exactly the star's `2`
+(`mgap-●-lift`), which in turn settles the sum
+`(b●b)★ ● b + (b + b●b)★` at `0` (`mgap-+-noε`). Its scope is
+narrow by construction — a star right factor is never single-valued,
+and `flatVal?` declines a sum whose branches disagree on length —
+but it decides concatenations over a one-length right factor, the
+shape §7's `mgap-+-noε` needs.
+
 ## 7. Machine checks
 
 `b3` is a single-tree (derivation-free, DNP-free) three-letter
@@ -1513,13 +1568,19 @@ mgap-+-both★ : mgapSC ( b2b★ + StarBound.star-★-mb2 ` 196 ) ≡ just 0
 mgap-+-both★ = refl
 
 -- the same node with a left factor that has NO ε-tree ((b●b)★ ● b,
---   lengths 1, 3, 5, …): no rule fires here — that left factor is
---   itself the item-1(b) shape (its left (b●b)★ is related and has
---   minimum 2, and the node is starful), so its status is unknown and
---   the sum inherits the don't-know.
+--   lengths 1, 3, 5, …): that left factor is now DECIDED — its right
+--   factor `b` is single-valued with no related pair, so the node's
+--   ordered pairs are exactly the seq₁-lifts of the star's (`●-goM-flat`
+--   through `mgp-●ˡ-flat`, minimum 2, check below) — and this `+` node
+--   then takes the RIGHT child's zero minimum (`mgp-+ʳ0`): `just 0`.
 mgap-+-noε : mgapSC ( StarBound.star-●-b1 + StarBound.star-★-mb2 ` 197 )
-  ≡ nothing
+  ≡ just zero
 mgap-+-noε = refl
+
+-- the exact lift itself, read at the child: (b●b)★ ● b has minimum
+--   exactly the star's 2 (the seq₁-lift, nothing else exists).
+mgap-●-lift : mgapSC StarBound.star-●-b1 ≡ just 2
+mgap-●-lift = refl
 
 -- the `●` rule of item 1(b): the left factor HAS related pairs (a star
 --   over a derivable body), its minimum is 0, and the seq₁-padding
@@ -1631,6 +1692,14 @@ Closed here:
   (a star over a derivable body always is: `lift-swap`'s swapped
   forests); a left with a related pair is exactly what `●-go` cannot
   see;
+* `●-goM-flat` with MinGap's `flatVal?`/`mgp-●ˡ-flat`/`inv-NRP-●ˡ-flat`:
+  `●` over a right factor that is SINGLE-VALUED and has NO related
+  pair — the node's ordered pairs are exactly the `seq₁`-lifts of the
+  left's and the padding cancels in the node's length field, so the
+  LEFT status transports whole (§6.1). No window, no pair-distance
+  question, no enumeration of differences; §7 reads `mgapSC ((b●b)★ ● b)
+  = 2` — the star's own minimum moved through the padding — and from it
+  the sum `(b●b)★ ● b + (b + b●b)★ = 0`;
 * the computed statuses `KnownM?`/`KnownD?` (star-free exact both
   verdicts, star roots always, the `●` shapes above, `+` through
   `+-go`/`+-lb`/`+-rb` whenever either side is bounded, `+` through
@@ -1688,7 +1757,11 @@ Open:
   witnesses — so a `nothing` from `●-dist` REFUTES the tried
   differences when the right side data is computable; what remains
   is ENUMERATING which differences a related pair of `l` can have
-  (pair sets, not length sets: item 1(b)).
+  (pair sets, not length sets: item 1(b)). The single-valued
+  right-factor rule is the one shape where that enumeration is
+  PROVABLY unnecessary — the node's pair set IS the left's
+  (`mgap-●-lift`) — and it is the case the `+`-of-two-stars
+  dispatch reaches.
 * the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
   `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
   and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),

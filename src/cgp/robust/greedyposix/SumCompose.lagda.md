@@ -27,13 +27,16 @@ known.
 `nothing` from `KnownM?`/`KnownD?` below is a DON'T-KNOW; it is never
 claimed to be the exact no-verdict. The shapes that still fail are
 listed in §8: at `+`, a both-unbounded cross window whose descriptions
-have an unclosed `mon` side; at `●`, a RELATED left factor with a
-NON-zero minimum, a NON-zero (or unknown) minimum on the right and a
-starful node — a question about the SIGNED difference sets of both
-factors (§6.1). Everything the structural rules can reach — the
+have an unclosed `mon` side; at `●` with a RELATED left, the case
+where the exact-distance search finds no pair of right trees at the
+needed SIGNED difference and the node is not star-free — the complete
+verdict there is a two-variable (pair-distance) question over the two
+length sets (§6.1). Everything the structural rules can reach — the
 zero-minimum propagations of the `seq₁`/`seq₂`/injection lifts (a
 gap-0 pair is automatically minimal, so those need no window at all),
-the derivation-free `●` lefts on BOTH sides, the exact star-free
+the exact-distance balance of §6.1 (a related left pair — ordered or
+DEFICIT — balanced against a realisable tree pair of the right), the
+derivation-free `●` lefts on BOTH sides, the exact star-free
 enumerations — is decided.
 
 ```agda
@@ -98,7 +101,7 @@ import Data.Maybe as Maybe
 open Maybe using (Maybe; just; nothing; is-just)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_)
+open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_; _≟_)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties
@@ -1035,6 +1038,111 @@ mgp-●-0ʳ {l} {s} {loc} q eq
              (trans (sym eq) (sym (gap-●-pad {l} {s} {loc} {anyTree l} q)))
              z≤n)
 
+-- ===== EXACT DISTANCE across the two factors (§6.1) =====
+--
+-- The `seq₁` premise is ONLY the left derivation — it places no
+-- condition on the padding at all — and the record's length field of a
+-- `●` pair is an inequality between the TOTALS. So a related pair of
+-- the left and ANY pair of right trees whose totals are NUMERICALLY
+-- EQUAL is an ordered pair of the node with gap `m ∸ m ≡ 0`, hence a
+-- MINIMUM. This is the balance equation of §6.1 read as a SEARCH: the
+-- helpers below fix one right tree at `anyTree s` and ask the
+-- complete tree-existence test `at-dec` for the other at the
+-- compensating length (up or down by the pair's SIGNED difference).
+
+-- Purpose: the balance test: a related pair of the left and two right
+--   trees with EQUAL TOTALS build, through seq₁, an ordered node pair
+--   (the length field is the balance equation read through ≤-refl)
+--   whose key is `m ∸ m ≡ 0` — a minimum by mgp-from0. The equality
+--   is TESTED on computed numbers (`_≟_`); the tree lengths run
+--   through the bridge `flat-PairU-len`.
+-- Used by: ●-pad-up, ●-pad-dn.
+●-bal : ∀ { l s : RE } { loc : ℕ }
+  → ( p : RP l ) → ( w w′ : U s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-bal {l} {s} {loc} ( u , ( v , d ) ) w w′
+    with (lenU {l} u + lenU {s} w) ≟ (lenU {l} v + lenU {s} w′)
+... | yes eq
+    = just ( mgp-from0
+        ( PairU u w , ( PairU v w′
+            , ( GreedyOrder.sub
+                  (GreedyOrder.seq₁ {l} {s} {loc} {u} {v} {w} {w′} d)
+            , subst₂ _≤_
+                (sym (flat-PairU-len {l} {s} {loc} {v} {w′}))
+                (sym (flat-PairU-len {l} {s} {loc} {u} {w}))
+                (subst (λ z → (lenU {l} v + lenU {s} w′) ≤ z) (sym eq) ≤-refl) ) ) )
+        (trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {u} {w})
+                          (flat-PairU-len {l} {s} {loc} {v} {w′}))
+               (trans (cong (λ z → z ∸ (lenU {l} v + lenU {s} w′)) eq)
+                      (m≤n⇒m∸n≡0 (≤-refl {lenU {l} v + lenU {s} w′}))) ))
+... | no ¬eq = nothing
+
+-- helpers: the two directions of the balance search at a related pair
+--   whose left difference is the NON-NEGATIVE number g (the ordered
+--   direction) or d (the DEFICIT direction, len v > len u — excluded
+--   from every published minimum yet legal through seq₁): fix the
+--   FIRST right tree at `anyTree s` and search the second UP by the
+--   difference (●-pad-up), or fix the SECOND and search the first UP
+--   (●-pad-dn — covering both signs from one template). A `no` from
+--   at-dec means NO tree of that length exists, so that candidate is
+--   genuinely out of reach.
+-- Used by: ●-dist.
+●-pad-up : ∀ { l s : RE } { loc : ℕ }
+  → ( p : RP l ) → ( g : ℕ ) → Maybe ( MGP ( l ● s ` loc ) )
+●-pad-up {l} {s} {loc} p g with at-dec s (lenU {s} (anyTree s) + g)
+... | yes ( w′ , _ ) = ●-bal {l} {s} {loc} p (anyTree s) w′
+... | no ¬at = nothing
+
+●-pad-dn : ∀ { l s : RE } { loc : ℕ }
+  → ( p : RP l ) → ( g : ℕ ) → Maybe ( MGP ( l ● s ` loc ) )
+●-pad-dn {l} {s} {loc} p g with at-dec s (lenU {s} (anyTree s) + g)
+... | yes ( w , _ ) = ●-bal {l} {s} {loc} p w (anyTree s)
+... | no ¬at = nothing
+
+-- helper: the published minimum of a KNOWN status as a BARE related
+--   pair (minimality and length field dropped); nothing for an unknown
+--   or EMPTY status. Used by: ●-dist.
+min-rp : ∀ { r } → ( kl : Maybe ( KGap r ) ) → Maybe ( RP r )
+min-rp (just (inj₁ ( ( u , ( v , ( d , _ ) ) ) , _ ))) = just ( u , ( v , d ) )
+min-rp _ = nothing
+
+-- helper: keep the first answer. Used by: ●-dist.
+●-or : ∀ { a } { A : Set a } → Maybe A → Maybe A → Maybe A
+●-or (just q) _ = just q
+●-or nothing  q = q
+
+-- helper: the direction test for one left witness — the signed
+--   difference of the pair is TESTED (both `lenU`s are computed
+--   numbers) and both fix-points are tried. Used by: ●-dist.
+●-try : ∀ { l s : RE } { loc : ℕ }
+  → ( q : RP l ) → Maybe ( MGP ( l ● s ` loc ) )
+●-try {l} {s} {loc} q with lenU {l} (proj₁ (proj₂ q)) ≤? lenU {l} (proj₁ q)
+... | yes _ = ●-or (●-pad-up {l} {s} {loc} q
+                      (lenU {l} (proj₁ q) ∸ lenU {l} (proj₁ (proj₂ q))))
+                   (●-pad-dn {l} {s} {loc} q
+                      (lenU {l} (proj₁ q) ∸ lenU {l} (proj₁ (proj₂ q))))
+... | no  _ = ●-or (●-pad-dn {l} {s} {loc} q
+                      (lenU {l} (proj₁ (proj₂ q)) ∸ lenU {l} (proj₁ q)))
+                   (●-pad-up {l} {s} {loc} q
+                      (lenU {l} (proj₁ (proj₂ q)) ∸ lenU {l} (proj₁ q)))
+
+-- Purpose: the exact-distance search at a RELATED left: run the
+--   balance in both directions for BOTH left witnesses — the
+--   published minimum (always an ordered pair) and the structural
+--   `rp?` witness (which may be a DEFICIT pair no minimum carries).
+--   The signed difference is TESTED (`lenU` of a pair is a computed
+--   number), not hypothesised. A `nothing` here means these four
+--   candidates are out of reach — it does NOT refute the rule
+--   (other paddings may exist: §8).
+-- Used by: ●-goM-d.
+●-dist : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( p : RP l )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-dist {l} {s} {loc} kl p with p | min-rp kl
+... | ( u , ( v , d ) ) | just ( u₁ , ( v₁ , d₁ ) )
+    = ●-or (●-try {l} {s} {loc} ( u₁ , ( v₁ , d₁ ) ))
+           (●-try {l} {s} {loc} ( u , ( v , d ) ))
+... | ( u , ( v , d ) ) | nothing = ●-try {l} {s} {loc} ( u , ( v , d ) )
+
 -- the Maybe-lifting of the `+` dispatch: the node is KNOWN only when
 --   both children are. The ZERO tests run FIRST — the ε-cross pair of
 --   two ε-trees, then the propagation of a child minimum of 0 — both
@@ -1132,50 +1240,67 @@ sfD-go r with sf? r
 ... | yes sf = sfD r sf
 ... | no ¬sf = nothing
 
+-- the last structural clause at a related left: exact distance first,
+-- the star-free enumeration last. Used by: ●-goM-r.
+●-goM-d : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( p : RP l )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-goM-d {l} {s} {loc} kl p with ●-dist {l} {s} {loc} kl p
+... | just m = just ( inj₁ m )
+... | nothing with sfM-go ( l ● s ` loc )
+...   | just k = just k
+...   | nothing = nothing
+
 -- the rest of the `●` dispatch at a related left: the zero minimum of
--- the RIGHT (no window, §6.1), then the exact star-free enumeration.
+-- the RIGHT (no window, §6.1), then the exact-distance search (the
+-- balance equation of §6.1 run as a search over the complete tree
+-- test `at-dec`), then the exact star-free enumeration.
 -- Used by: ●-goM.
 ●-goM-r : ∀ { l s : RE } { loc : ℕ }
-  → ( ks : Maybe ( KGap s ) ) → Maybe ( KGap ( l ● s ` loc ) )
-●-goM-r {l} {s} {loc} (just ks) with zeroMin? ks | sfM-go ( l ● s ` loc )
-... | just ( q , eq ) | _ = just ( inj₁ ( mgp-●-0ʳ {l} {s} {loc} q eq ) )
-... | nothing | just k = just k
-... | nothing | nothing = nothing
-●-goM-r {l} {s} {loc} _ with sfM-go ( l ● s ` loc )
-... | just k = just k
-... | nothing = nothing
+  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-goM-r {l} {s} {loc} kl (just ks) p with zeroMin? ks
+... | just ( q , eq ) = just ( inj₁ ( mgp-●-0ʳ {l} {s} {loc} q eq ) )
+... | nothing = ●-goM-d {l} {s} {loc} kl p
+●-goM-r {l} {s} {loc} kl nothing p = ●-goM-d {l} {s} {loc} kl p
 
 -- the `●` dispatch at a RELATED left factor (the item-1(b) shape): a
 -- zero minimum of the LEFT propagates through seq₁ (mgp-●-0), a zero
--- minimum of the RIGHT propagates through seq₂ (mgp-●-0ʳ) — both
--- without a window and without the enumeration, because a gap-0 pair
--- is automatically minimal; otherwise the exact star-free search
--- answers the node when it is star-free. The child statuses are
--- passed in (KnownM? is not yet in scope here).
+-- minimum of the RIGHT propagates through seq₂ (mgp-●-0ʳ), the
+-- exact-distance rule (●-dist) balances a related left pair across the
+-- right factor — all without a window and without the enumeration,
+-- because a gap-0 pair is automatically minimal; otherwise the exact
+-- star-free search answers the node when it is star-free. The child
+-- statuses and the `rp?` witness are passed in (KnownM? is not yet in
+-- scope here).
 -- Used by: KnownM?.
 ●-goM : ∀ { l s : RE } { loc : ℕ }
-  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) )
+  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
   → Maybe ( KGap ( l ● s ` loc ) )
-●-goM {l} {s} {loc} (just kl) ks with zeroMin? kl
+●-goM {l} {s} {loc} (just kl) ks p with zeroMin? kl
 ... | just ( q , eq ) = just ( inj₁ ( mgp-●-0 {l} {s} {loc} q eq ) )
-... | nothing = ●-goM-r {l} {s} {loc} ks
-●-goM _ _ = nothing
+... | nothing = ●-goM-r {l} {s} {loc} (just kl) ks p
+●-goM {l} {s} {loc} nothing ks p = ●-goM-r {l} {s} {loc} nothing ks p
 
 -- Purpose: the KNOWN MGP status of a regex, computed: star-free gets
 --   the exact finite search (both verdicts); a star root always HAS
 --   the star minimum (MinGap §6); ● over a derivation-free left
---   composes in BOTH right directions (●-go); at ● with a RELATED left
---   a ZERO minimum of EITHER factor settles the node (●-goM /
---   mgp-●-0 through seq₁, ●-goM-r / mgp-●-0ʳ through seq₂) and
---   otherwise the exact star-free search answers a star-free node; +
---   composes through the window decision when either
+--   composes in BOTH right directions (●-go); at ● with a RELATED
+--   left a ZERO minimum of EITHER factor settles the node (●-goM /
+--   mgp-●-0 through seq₁, ●-goM-r / mgp-●-0ʳ through seq₂), else the
+--   EXACT-DISTANCE rule (●-dist, §6.1) balances a related left pair —
+--   including a DEFICIT pair no minimum carries — against a tree pair
+--   of the right factor (witnesses searched by the complete tree test
+--   `at-dec`), and otherwise the exact star-free search answers a
+--   star-free node; + composes through the window decision when either
 --   side is bounded, and takes gap 0 from a ZERO minimum whenever one
 --   is in reach (mgp-+-0: the ε-cross pair of two ε-trees;
 --   mgp-+ˡ0/mgp-+ʳ0: lifting a child's zero minimum). nothing =
 --   DON'T-KNOW: the both-unbounded cross window at + with no zero
---   minimum on either side; a ● whose left has a NON-zero minimum,
---   whose right has no zero minimum, and whose node is not star-free;
---   an unknown right status at ●.
+--   minimum on either side; a ● whose balance search (the fixed
+--   minTree anchors, §6.1) found no pair of right trees at the needed
+--   distance and whose node is not star-free; an unknown right status
+--   at ● with no balance rule.
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
 KnownM? : ( r : RE ) → Maybe ( KGap r )
 KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
@@ -1183,7 +1308,7 @@ KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
 ... | nothing = nothing
 KnownM? ( l ● s ` loc ) with rp? l | KnownM? l | KnownM? s
 ... | no ¬rl | _ | ks = ●-go {l} {s} {loc} ¬rl ks
-... | yes rp | kl | ks = ●-goM {l} {s} {loc} kl ks
+... | yes rp | kl | ks = ●-goM {l} {s} {loc} kl ks rp
 KnownM? ( l + s ` loc ) = +-goM (KnownM? l) (KnownM? s)
 KnownM? r with sf? r
 ... | yes sf = sfM r sf
@@ -1228,48 +1353,49 @@ dgapSC r with KnownD? r
 ... | just (inj₂ ¬q) = nothing
 ```
 
-## 6.1 `●` with a RELATED left factor (§8 item 1(b))
+## 6.1 `●` with a RELATED left factor: the balance equation (§8 item 1(b))
 
-At `(l ● s)` the `seq₁` rule pads the right component ARBITRARILY, so
-a related pair of `l` extends to an ordered pair of the node with ANY
-pair of trees of `s` — the only extra condition is the record's length
-field `len v + len w′ ≤ len u + len w`. That makes the general `seq₁`
-minimum a TWO-DIMENSIONAL question, and in particular NOT a fold of
-the two children's published minima:
+At `(l ● s)` the `seq₁` premise is ONLY a derivation `l ⊢ u > v` — it
+places NO condition on the padding — and the record's length field of
+the NODE pair is an inequality between the TOTALS. So the whole
+`seq₁` family is described by one equation: for a related pair of `l`
+(signed length difference `len u ∸ len v`, which may be a DEFICIT pair
+`len v > len u` that no published minimum of `l` carries, or an
+ordered pair) and ANY pair of trees of `s`,
 
-* a child's published minimum ranges over its ORDERED pairs whose
-  length field is valid (`NRP`); a related pair with `len v > len u`
-  is excluded there, yet it IS usable through `seq₁` — the padding can
-  pay for the deficit;
-* so a node pair can have gap `0` while neither factor has a zero
-  minimum: `b + (b●b)` has NO ordered pair satisfying its length field
-  (its only related pair is `(b , b●b)` with `1 < 2`), and
-  `(b●b) + b` has minimum `1` — but the pair
-  `(PairU (LeftU b) (LeftU (PairU b b)) ,`
-  `PairU (RightU (PairU b b)) (RightU b))` IS ordered by `seq₁` and
-  has totals `1 + 2 = 2 + 1`, hence gap `0`. The node minimum is
-  CREATED at the node.
+    (PairU u w , PairU v w′) is an ordered node pair of gap 0
+    exactly when   len u + len w ≡ len v + len w′  as numbers.
 
-What IS one-sided, and needs no window at all, is the ZERO verdict: an
-ordered pair of gap `0` is automatically MINIMAL, because the length
-field of every `NRP` bounds its own gap below by `0`. So a zero
-minimum in EITHER factor settles the node — MinGap's `mgp-●-0`
-propagates a zero minimum of the LEFT through `seq₁`, and the rule
-`mgp-●-0ʳ` (stated with the other `●` rules in §6, built from MinGap's
-`nrp-●ʳ-pad` + `gap-●-pad`) lifts a zero minimum of the RIGHT through
-`seq₂`. Neither needs a window, a bound, or the enumeration; together
-they answer the starful shapes whose children are settled at `0` (a
-star over a derivable body always is: its pair is the swapped forests
-of `lift-swap`).
+A gap-0 pair is automatically a MINIMUM (the length field of an `NRP`
+bounds its own gap below by `0`), so the equation is the whole rule —
+and it is NOT a fold of the children's published minima:
 
-What remains open here is exactly the two-dimensional question: the
-minimum of `len u + len w ∸ (len v + len w′)` over the RELATED pairs
-of `l` and the tree pairs of `s` subject to `len v + len w′ ≤
-len u + len w` — the SIGNED difference sets of both factors (the
-constructed pair above is the witness that no fold of one-sided data
-computes it). `Semilinear` describes single length sets; the missing
-piece is a two-variable difference-set version of its §8 window
-decision.
+* `ε + (b●b)` has NO ordered pair at all (its only related pair, the
+  ε-tree against the `b●b` tree, is a DEFICIT pair `0 < 2`), and
+  `(b●b)★` has minimum `2` — yet the balance `0 + 2 = 2 + 0` over the
+  star's own minimum pair gives a node pair of gap `0`
+  (`mgap-●-def`); likewise `b2b★ ● b2b★` balances at `2 + 0 = 0 + 2`
+  (`mgap-●-dist`). The node minimum is CREATED at the node.
+
+The rule `●-bal` implements the equation with the equality TESTED on
+computed numbers (`_≟_`, bridged by `flat-PairU-len`), and `●-dist`
+SEARCHES for the witnesses: for both left witnesses (the published
+minimum when known, and the structural `rp?` witness, which may be a
+deficit pair) it fixes one right tree at `minTree s` and asks the
+complete tree-existence test `at-dec` for the other at the
+compensating length. The zero-minimum rules of §6 (`mgp-●-0` through
+`seq₁`, `mgp-●-0ʳ` through `seq₂`) are the `g = 0` instances with
+constructive witnesses and run FIRST; they need no search at all.
+
+What is NOT closed is the completeness of that search: the balance
+exists exactly when the LENGTH SET of `s` realises the PAIR
+`(n, n + g)` for some signed difference `g` of a related pair of `l` —
+a two-variable question about the length sets of both factors. The
+fixed anchors (`minTree`) decide many shapes (both checks above), but
+a `nothing` from `●-dist` is no refutation. `Semilinear` §8 decides
+single-set membership and window questions; what is missing is its
+PAIR-DISTANCE version: `∃ n. n ∈ Len(s) × n + g ∈ Len(s)` over
+semilinear length sets.
 
 ## 7. Machine checks
 
@@ -1378,6 +1504,26 @@ mgap-●-nz = refl
 mgap-●-zero-sf : mgapSC ( ( b2b + b2b ` 201 ) ● b3 ` 202 ) ≡ just 0
 mgap-●-zero-sf = refl
 
+-- BOTH factors are stars with NON-zero minima (each 2), and the node
+--   is starful: neither zero rule fires and the finite enumeration
+--   cannot apply. The EXACT-DISTANCE rule settles it: the left
+--   factor's minimum pair (lengths 2, 0) is balanced by a right tree
+--   of length 2 (found by `at-dec`) — the pair of totals `2 + 0 =
+--   0 + 2` is ordered by seq₁ and has gap 0.
+mgap-●-dist : mgapSC ( b2b★ ● b2b★ ` 208 ) ≡ just 0
+mgap-●-dist = refl
+
+-- the §6.1 shape: the left factor has NO ordered pair at all — its
+--   only related pair (ε-tree , b2b-tree) is a DEFICIT pair (lengths
+--   0 < 2), so its status is the EMPTY verdict and no minimum of it
+--   is ever published — and the right factor is a star with NON-zero
+--   minimum 2. The rule still fires on the `rp?` WITNESS: the deficit
+--   pair is balanced by the star's own minimum pair (lengths 2, 0):
+--   totals `0 + 2 = 2 + 0`, gap 0. The node is starful, so neither
+--   zero rule nor the finite enumeration could have answered it.
+mgap-●-def : mgapSC ( ( ε + b2b ` 216 ) ● b2b★ ` 217 ) ≡ just 0
+mgap-●-def = refl
+
 -- the shape of item 1(a) EXACTLY: both sides have KNOWN statuses,
 --   both are unbounded, NEITHER has an ε-tree (lengths ≥ 2) and no
 --   zero minimum on either side (both minima are 2). No zero rule
@@ -1481,18 +1627,20 @@ Open:
 * `KnownM?` at `●` over a RELATED left factor whose minimum is
   NON-zero and whose node is not star-free: CLOSED when either child
   is settled at `0` (`mgp-●-0` through `seq₁`, `mgp-●-0ʳ` through
-  `seq₂`; `mgap-●-nz` at loc 199 now reads `just 0` — a non-zero LEFT
-  minimum, a starful node, and a right star over a derivable body of
-  minimum 0). A star-free node is answered by the enumeration (loc
-  193), a derivation-free left by `●-go`/`●-goD`. What is NOT closed
-  is the general `seq₁` minimum, which is TWO-DIMENSIONAL: §6.1 builds
-  a node pair of gap `0` out of a left factor with NO ordered pair at
-  all (`b + (b●b)`) and a right factor whose minimum is `1`
-  (`(b●b) + b`), so no fold of one-sided data computes it. The
-  question is the minimum of `len u + len w ∸ (len v + len w′)` over
-  the RELATED pairs of the left and the tree pairs of the right — the
-  SIGNED difference sets of both factors, which `Semilinear` (single
-  length sets) cannot state yet.
+  `seq₂`; `mgap-●-nz` at loc 199 reads `just 0`) AND whenever the
+  EXACT-DISTANCE rule finds a balance (`●-dist`, §6.1: the minimum
+  pairs of two stars balance at `2 + 0 = 0 + 2`, `mgap-●-dist` loc
+  208; a left factor with NO ordered pair — only a DEFICIT pair —
+  balances across a star, `mgap-●-def` loc 217). A star-free node is
+  answered by the enumeration (loc 193), a derivation-free left by
+  `●-go`/`●-goD`. What is NOT closed is the COMPLETENESS of the
+  balance search: a node pair of gap `0` exists exactly when the
+  length set of `s` realises a PAIR `(n, n + g)` for a signed
+  difference `g` of a related pair of `l` — a two-variable question
+  over the two length sets, for which `Semilinear` (single-set
+  membership, window questions) has no decision yet. The search uses
+  the fixed `minTree` anchors, so a `nothing` from `●-dist` is not a
+  refutation.
 * the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
   `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
   and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),

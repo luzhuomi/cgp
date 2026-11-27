@@ -2103,10 +2103,22 @@ Open:
    KNOWN status — `★-der-diff` below collapses every `seq₁` pair's
    difference to one forest weight, and the record scan in SumCompose
    §6.2 (`●-min-★`, read back as `mgapSC (((b●b●b)★ ● ((b●b●b) + b)))
-   = 1` and two more) is exhaustive over a finite pool. Still open in
-   `1(b)`: that scan at a PADDED left `(m ★) ● r` or an UNBOUNDED
-   right, and a left factor that is not built over a star, where no
-   length set describes the pair set.
+   = 1` and two more) is exhaustive over a finite pool. CLOSED since
+   also for a left NOT built over a star that IS star-free: its pair set
+   is a finite list (`allTrees`/`allPairs` above) and every pair is
+   decided (`dec-ᵍ`, StarFreeDecide §4), so the record scan becomes the
+   PAIR SET itself at an UNBOUNDED right with a PUMP side — SumCompose
+   §6.3 (`●-min-pair`, read back as `mgapSC (mb2 ● b2b★) = 1` and
+   `mgapSC (((b●b)●(b●b) + b) ● b2b★) = 1`): the pool is the left's
+   pairs against right trees at the lengths `0..hb + maxLen l`,
+   exhaustive because a pair of right LENGTHS descends at its own
+   difference (`Semilinear` `dist-ub`) and that difference is bounded by
+   the left's `maxLen`. (A star-free left with a BOUNDED right needs
+   none of this: the node is star-free and §3's enumeration answers it.)
+   Still open in `1(b)`: that scan at a PADDED left `(m ★) ● r`, at an
+   ordered pair carrying the LONGER tree SECOND (its record would need
+   the SMALLEST realised distance AT OR ABOVE a bound), and at a right
+   whose side is a MIXED UNION.
    The DGP side of `●` is CLOSED in both directions that the computed
    data decides: both hypotheses of `dgp-●ʳ` are computed data (`rp?`,
    and `uniq?` for the uniqueness), read back in SumCompose §7 as
@@ -2130,7 +2142,10 @@ Open:
    built over a star — bare, or a star with one more factor on its
    right — and the right has computable side data (the spectrum scan
    `●-mult`; at a BARE star over a pair-free body even a REFUTATION is
-   closed, by the positive-minimum record scan of SumCompose §6.2). What blocks it: ENUMERATING the differences of item
+   closed, by the positive-minimum record scan of SumCompose §6.2), or
+   the left is STAR-FREE with a LENGTH-ORDERED pair set against a right
+   with a PUMP side (the pair-set scan of SumCompose §6.3). What blocks
+   it: ENUMERATING the differences of item
    1(b) (the pair-set spectrum above). The pair-distance DECISION is
    no longer a blocker — it is complete at computable sides
    (`Semilinear` §8, `dist-ub` and the union-cross scan) and the side

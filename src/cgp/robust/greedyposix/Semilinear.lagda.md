@@ -2782,9 +2782,19 @@ Open (what is honestly NOT decided):
   forest weights (MinGap `★-der-diff`), enumerated over the `mon`
   length set by the same `Sem-dec`/`realize-Tot` machinery against
   the right factor's tree pairs (`at-dec`) — done in SumCompose §6.2
-  (`●-min-★`). What still needs the two-dimensional construction is
-  a left factor that is not built over a star, and the positive
-  minimum at a padded left `(m ★) ● r` or an unbounded right.
+  (`●-min-★`). The two-dimensional construction EXISTS and is used
+  where no length set describes the candidates: at a STAR-FREE left over
+  an UNBOUNDED right with a PUMP side the candidate set is the left's
+  PAIR LIST against the trees `atT` picks at the lengths `0..hb + maxLen
+  l`, and the descent to the head bound (`dist-ub`, at the pair's own
+  difference — which its admissibility bounds by the left's `maxLen`) is
+  what makes that range complete: done in SumCompose §6.3
+  (`●-min-pair`). What is still NOT reached there: a left that is
+  neither star-free nor a bare star (a padded `(m ★) ● r` — `allTrees`
+  and the pair decision both need star-freeness), an ordered pair with
+  the LONGER tree second (that record would need the SMALLEST realised
+  distance AT OR ABOVE a bound, which a side does not give), and a right
+  whose side is a MIXED UNION.
   Within one length set, `Dist?` is
   now COMPLETE at every computable side
   (bounded scan; a single pump by the `dist-ub` descent to the head

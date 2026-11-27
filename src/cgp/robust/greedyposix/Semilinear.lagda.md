@@ -357,10 +357,21 @@ itself at its `mon` clause.
 
 Contrast with the first version of this engine, which searched under a
 GAS (`MonF A ℓ m` = a sum of at most `ℓ` elements): that formulation
-spends gas WITHOUT consuming a summand, so its tree has `m^m` nodes
-even when the body has a single value. Measured on this module: a full
-check was 2 min / 12.8 GB, against 8 s / 0.83 GB now — the difference
-shows where §8 calls this engine `M²` times.
+spends gas WITHOUT consuming a summand, so the same target `m` is
+re-searched at every gas level. Measured on this module: a full check
+was 2 min / 12.8 GB, against 8 s / 0.83 GB now — the difference shows
+where §8 calls this engine `M²` times. Measured in ISOLATION (the
+standalone copy of both engines, `memexp/MonSearchOOM.lagda.md` on the
+`agda-memory-bug` branch): the gas counter alone does NOT multiply the
+tree — the scan under it is pruned by the body's own membership test,
+so a single-valued body stays flat (0.34 GB at target 18 and at 20).
+The multiplication needs an
+unpruned inner scan as well, and the first version had one at `⊕`: both
+recursive calls ran for EVERY pair in `(m+1)²` before the test
+`p + q ≟ m`. With both shapes present the peak RSS grows ×6 per +2 of
+the target (9.7 GB at 18, 36 GB at 20) against a flat 0.34 GB — so the
+fix needs BOTH halves: fuel tied to the target, and the pruning test
+first.
 
 ```agda
 -- helper: every summing list can be trimmed to a ZERO-FREE one whose
@@ -427,7 +438,12 @@ Mon-complete A m ¬q xs ap tot
 --   `upto m` is complete: a summand of a sum `suc m` is at most `m`.
 --   The tree is the compositions of the target that the body actually
 --   accepts — for a body with ONE value (a star over `pt n`) it is a
---   single chain, where the gas formulation explored `m^m` nodes.
+--   single chain. (The gas formulation re-searched the target at every
+--   gas level; that alone stays cheap for a single-valued body, because
+--   the body's own test prunes the scan. What multiplied it was the `⊕`
+--   clause running BOTH recursive calls before the sum test — see the
+--   §6 note, and the isolated measurement in `memexp/MonSearchOOM`
+--   (branch `agda-memory-bug`)).
 -- Used by: Sem-dec (the mon case).
 Mon-dec : (A : SL) → (fuel m : ℕ) → m ≤ fuel
   → (( g : ℕ ) → Dec ( Sem A g )) → Dec ( Sem (mon A) m )
@@ -2670,11 +2686,19 @@ Closed here:
   the target as the fuel — so the tree is the compositions the body
   actually accepts (a chain, for a body with one value). The first
   version searched under a GAS and spent gas WITHOUT consuming a
-  summand: `m^m` nodes. At `⊕` the sum test runs BEFORE the two
-  recursive calls, so only summands that add up to the target are
-  explored. Measured on this module: a full check went from 2 min /
-  12.8 GB to 8 s / 0.83 GB with the same checks; the `+` composition
-  of `SumCompose` from 5 min / 61 GB (killed) to 8 s / 1 GB.
+  summand, re-searching the same target at every gas level. At `⊕` the
+  sum test runs BEFORE the two recursive calls, so only summands that
+  add up to the target are explored; the first version ran both calls
+  for every pair in `(m+1)²` first. Measured on this module: a full
+  check went from 2 min / 12.8 GB to 8 s / 0.83 GB with the same
+  checks; the `+` composition of `SumCompose` from 5 min / 61 GB
+  (killed) to 8 s / 1 GB. Bisected in ISOLATION
+  (the standalone copy of both engines, `memexp/MonSearchOOM.lagda.md`
+  on the `agda-memory-bug` branch, no regex machinery):
+  the gas shape alone is FLAT (0.34 GB at target 18 and 20) — the body's
+  own test prunes its scan — and the multiplication needs the unpruned
+  `⊕` scan as well; together they cost ×6 peak RSS per +2 of the target
+  (9.7 GB at 18, 36 GB at 20). Both halves of the fix are needed.
 * the periodic data (§7): `minVal` (the exact minimum of every
   description), `posVal` (a positive value when one exists) and
   `Sem-pump` (a shift period with its closure proof — none exactly

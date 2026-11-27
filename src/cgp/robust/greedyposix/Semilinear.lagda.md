@@ -119,7 +119,7 @@ open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-p
               ; m≤m+n; m≤n+m; m+n∸m≡n; m+n∸n≡m; m+[n∸m]≡n; m∸n≤m; m<m+n
               ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
               ; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; +-cancelˡ-≤; +-cancelˡ-<
-              ; +-cancelˡ-≡; +-cancelʳ-<; *-monoʳ-≤; *-monoˡ-≤; *-distribˡ-+)
+              ; +-cancelˡ-≡; +-cancelʳ-<; *-mono-≤; *-monoʳ-≤; *-monoˡ-≤; *-distribˡ-+)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
@@ -2659,6 +2659,70 @@ dist-∪-no : let r = lenSL ( ( b2b ● star-b2b ` 218 ) + b2b ` 219 )
                  (Sem-side r) ≡ just false
 dist-∪-no = refl
 
+-- helper: a number is at most every POSITIVE MULTIPLE of itself.
+-- Used by: dist-ge, SumCompose §6.3 (the pump range covers `maxLen l`).
+d≤p*d : ( p : ℕ ) → ( zero < p ) → ( d : ℕ ) → d ≤ p * d
+d≤p*d (suc p) p+ zero    = z≤n
+d≤p*d (suc p) p+ (suc d) = s≤s (≤-trans (d≤p*d (suc p) p+ d) step)
+  where
+  step : suc p * d ≤ d + p * suc d
+  step = +-mono-≤ (≤-refl {d})
+           (*-mono-≤ (≤-refl {p}) (m≤n⇒m≤1+n (≤-refl {d})))
+
+-- Lemma (a distance AT OR ABOVE a bound, realized INSIDE the head
+--   bound). `Dist?` answers an EXACT distance; the record scan of
+--   SumCompose §6.3 needs a distance at or above a bound, and it needs
+--   it below the bound its own scan reaches. At a PUMP side every
+--   MULTIPLE of the period is a realized distance: `minVal` supplies a
+--   member and the period closure iterates it (`dist-iter`) — no
+--   head bound is needed for the pair to EXIST — and `dist-ub` then
+--   descends the pair to its own first value at most `hb`, so the
+--   witness sits inside the same range the exact scan uses. The
+--   distance itself is returned with its value (`e ≡ p · d`): the
+--   witness computation is stuck at a variable side.
+-- Used by: SumCompose §6.3 (the DEFICIT-pair family).
+dist-ge : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( Closed A p )
+        → ( hb : ℕ ) → ( head-bdd A p hb ) → ( d : ℕ )
+        → Σ[ e ∈ ℕ ] ( e ≡ p Nat.* d
+                     × Σ[ n ∈ ℕ ]
+                          ( d Nat.≤ e × Sem A n × Sem A ( n Nat.+ e )
+                          × n Nat.≤ hb ) )
+dist-ge A p p+ cl hb hA d with minVal A
+...   | ( n₀ , ( m₀ , mn ) )
+    with dist-ub A p p+ cl hb hA (p * d) n₀ m₀ (dist-iter A p cl d n₀ m₀)
+...   | ( n₁ , ( n₁m , ( n₁g , n₁≤ ) ) )
+    = ( p * d
+      , ( refl , ( n₁ , ( d≤p*d p p+ d , ( n₁m , ( n₁g , n₁≤ ) ) ) ) ) )
+
+-- the distance-at-or-above fragment on the star `b2b★`: at bound 1 the
+--   period 2 is the multiple taken, and the descended witness is the
+--   pair with first value 0 inside the head bound (0 for this star).
+dge₁-★ : ( sd : Side (lenSL star-b2b) ) → Maybe ℕ
+dge₁-★ sd with sd
+...   | sdd-pmp p ( p+ , cl ) hb hA
+    = just ( proj₁ (dist-ge (lenSL star-b2b) p p+ cl hb hA (suc zero)) )
+...   | sdd-bdd _ _ = nothing
+
+dge₂-★ : ( sd : Side (lenSL star-b2b) ) → Maybe ℕ
+dge₂-★ sd with sd
+...   | sdd-pmp p ( p+ , cl ) hb hA
+    = just ( proj₁ (proj₂ (proj₂ (dist-ge (lenSL star-b2b) p p+ cl hb hA
+                                           (suc zero)))) )
+...   | sdd-bdd _ _ = nothing
+
+-- (a plain bind: the stdlib `_>>=_` is an infix-level operator and does
+--   not parse inside a `_≡_` equation).
+mbind : { A B : Set } → Maybe A → ( A → Maybe B ) → Maybe B
+mbind nothing  f = nothing
+mbind (just x) f = f x
+
+dist-ge-★ : mbind (Sem-side (lenSL star-b2b)) dge₁-★
+            ≡ just ( suc (suc zero) )
+dist-ge-★ = refl
+
+dist-ge-★-hb : mbind (Sem-side (lenSL star-b2b)) dge₂-★ ≡ just zero
+dist-ge-★-hb = refl
+
 ```
 
 ## 9. Status
@@ -2752,6 +2816,18 @@ Closed here:
   side of `((b●b) + b)★` is decided yes (`dist-★mb2-yes`), and the
   mixed union `b2b ● (b●b)★` summed with `{2}` is a real NO
   (`dist-∪-no`).
+* the distance-AT-OR-ABOVE-A-BOUND fragment (`dist-ge`, same section):
+  `Dist?` answers an EXACT distance, but a record scan at a DEFICIT pair
+  needs a realized distance at or above a bound and inside the range the
+  scan itself reaches. At a pump side every MULTIPLE of the period is
+  such a distance: `minVal` gives a member, the period closure iterates
+  it (`dist-iter`) so no head bound is needed for the pair to exist, and
+  `dist-ub` descends it to a witness with first value at most `hb`. The
+  distance is returned WITH its value (`e ≡ p · d`), which a variable
+  side cannot compute. Checked at the star: bound 1 returns the distance
+  `2` and the descended pair with first value `0` inside the head bound
+  (`dist-ge-★`, `dist-ge-★-hb`). Consumed by `SumCompose` §6.3, where it
+  replaces the length-order gate on the left's pairs.
 
 Open (what is honestly NOT decided):
 
@@ -2809,15 +2885,18 @@ Open (what is honestly NOT decided):
   (`●-min-★`). The two-dimensional construction EXISTS and is used
   where no length set describes the candidates: at a STAR-FREE left over
   an UNBOUNDED right with a PUMP side the candidate set is the left's
-  PAIR LIST against the trees `atT` picks at the lengths `0..hb + maxLen
-  l`, and the descent to the head bound (`dist-ub`, at the pair's own
-  difference — which its admissibility bounds by the left's `maxLen`) is
-  what makes that range complete: done in SumCompose §6.3
-  (`●-min-pair`). What is still NOT reached there: a left that is
-  neither star-free nor a bare star (a padded `(m ★) ● r` — `allTrees`
-  and the pair decision both need star-freeness), an ordered pair with
-  the LONGER tree second (that record would need the SMALLEST realised
-  distance AT OR ABOVE a bound, which a side does not give), and a right
+  PAIR LIST against the trees `atT` picks at the lengths
+  `0..hb + per · suc (maxLen l)`; the descent to the head bound
+  (`dist-ub`, at the pair's own difference — which its admissibility
+  bounds by the left's `maxLen`) is what makes the length-ordered part
+  of that range complete, and `dist-ge` covers the deficit pairs at the
+  pump distance: done in SumCompose §6.3
+  (`●-min-pair`) — INCLUDING the ordered pairs carrying the LONGER tree
+  second, whose record needs the SMALLEST realised distance AT OR ABOVE a
+  bound: `dist-ge` gives it at the pump distance and the descent puts the
+  witness inside the same scan range. What is still NOT reached there: a
+  left that is neither star-free nor a bare star (a padded `(m ★) ● r` —
+  `allTrees` and the pair decision both need star-freeness), and a right
   whose side is a MIXED UNION.
   Within one length set, `Dist?` is
   now COMPLETE at every computable side

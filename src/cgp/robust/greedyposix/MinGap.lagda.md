@@ -2110,15 +2110,20 @@ Open:
    PAIR SET itself at an UNBOUNDED right with a PUMP side — SumCompose
    §6.3 (`●-min-pair`, read back as `mgapSC (mb2 ● b2b★) = 1` and
    `mgapSC (((b●b)●(b●b) + b) ● b2b★) = 1`): the pool is the left's
-   pairs against right trees at the lengths `0..hb + maxLen l`,
-   exhaustive because a pair of right LENGTHS descends at its own
-   difference (`Semilinear` `dist-ub`) and that difference is bounded by
-   the left's `maxLen`. (A star-free left with a BOUNDED right needs
-   none of this: the node is star-free and §3's enumeration answers it.)
-   Still open in `1(b)`: that scan at a PADDED left `(m ★) ● r`, at an
-   ordered pair carrying the LONGER tree SECOND (its record would need
-   the SMALLEST realised distance AT OR ABOVE a bound), and at a right
-   whose side is a MIXED UNION.
+   pairs against right trees at the lengths
+   `0..hb + per · suc (maxLen l)`, exhaustive because a pair of right
+   LENGTHS descends at its own difference (`Semilinear` `dist-ub`) and
+   that difference is bounded by the left's `maxLen`. A pair carrying
+   the LONGER tree SECOND is included: it can only be padded TOWARD the
+   deficit, its gap is the padding difference MINUS the deficit, and the
+   record AT the pump distance `per · suc δ` — which `Semilinear`
+   `dist-ge` realizes below the head bound — is admissible and
+   strictly smaller whenever the pair's own padding sits above the scan
+   range (read back as `mgapSC (((b●b) + (b●b)●b) ● b2b★) = 1`). (A
+   star-free left with a BOUNDED right needs none of this: the node is
+   star-free and §3's enumeration answers it.) Still open in `1(b)`:
+   that scan at a PADDED left `(m ★) ● r`, and at a right whose side is
+   a MIXED UNION.
    The DGP side of `●` is CLOSED in both directions that the computed
    data decides: both hypotheses of `dgp-●ʳ` are computed data (`rp?`,
    and `uniq?` for the uniqueness), read back in SumCompose §7 as

@@ -36,7 +36,8 @@ over the two length sets is open (§6.1), and after a refutation the
 POSITIVE minimum is computed only at a bare-star left with a bounded
 right (§6.2) or at a star-free left — every one of its ordered pairs,
 length-ordered or deficit — against a pump-side right, or a MIXED
-UNION of one pumped and one bounded branch (§6.3). Everything the
+UNION: one pumped leaf, possibly NESTED inside the `+` spine, beside
+bounded branches (§6.3). Everything the
 structural rules can reach — the
 zero-minimum propagations of the `seq₁`/`seq₂`/injection lifts (a
 gap-0 pair is automatically minimal, so those need no window at all),
@@ -104,7 +105,7 @@ open Semilinear
         ; Dist?; realize; realize-Tot; Sem-dec; minVal
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
-        ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum
+        ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; _∪_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d)
 
 import Data.Bool as Bool
@@ -2045,12 +2046,17 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 -- length-ordered ones (|v| ≤ |u|) and the DEFICIT ones (|v| > |u|, a
 -- shape no other ● rule reaches: a deficit pair is no pair of the LEFT
 -- at all, so the left's own status says nothing about it); a right
--- whose side is a PUMP, or a MIXED UNION of one pumped and one
--- bounded branch (the union clause: `Sem-side` merges two pumps into
--- one pump and two bounds into one bound, so a union of two
--- computable sides is exactly one of PUMP, BOUND, MIXED or a nested
--- sum — the mixed shape runs the same search at the LARGER branch
--- bound through `●-min-pair-∪` below); and a KNOWN status for the
+-- whose side is a PUMP, or a MIXED UNION — ONE pumped branch beside
+-- one bounded one, or NESTED along the `+` spine with one pumped LEAF
+-- and every other branch bounded (the union clause: `Sem-side` merges
+-- two pumps into one pump and two bounds into one bound, so a nested
+-- union of computable branches is one of PUMP, BOUND, MIXED, a
+-- single-pumped-leaf `sdd-sum` of that shape — which runs the same
+-- search at the LARGER bound through `●-min-pair-∪` below — or a
+-- `sdd-sum` with TWO pumped leaves, which never needs a scan: both
+-- halves of its top union are stars with an ε-tree, the right's own
+-- status is 0 (`mgp-+-0`) and the zero rule `mgp-●-0ʳ` settles the
+-- node first — §7 `mgap-●-mix₅`); and a KNOWN status for the
 -- right factor. A
 -- star-shaped left has no pair decision at all (`dec-ᵍ` needs the
 -- star-free proof).
@@ -2084,15 +2090,22 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
 
 -- helper: the BOUNDED side data of a side description: a computed upper
 --   bound on every realised length, if it has one.
--- Used by: mix-side.
+-- Used by: mix-side, mix-∪.
 bnd-side : ( A : SL ) → ( sd : Side A )
   → Maybe ( Σ[ u ∈ ℕ ] ( ( n : ℕ ) → Sem A n → n Nat.≤ u ) )
 bnd-side A (sdd-bdd u b)     = just ( u , b )
 bnd-side A (sdd-pmp _ _ _ _) = nothing
 bnd-side A (sdd-sum _ _ _ _) = nothing
 
+-- the same on a MAYBE side (the `Sem-side` result).
+-- Used by: mix-∪.
+bnd? : ( A : SL ) → ( sd : Maybe ( Side A ) )
+  → Maybe ( Σ[ u ∈ ℕ ] ( ( n : ℕ ) → Sem A n → n Nat.≤ u ) )
+bnd? A (just sd) = bnd-side A sd
+bnd? A nothing   = nothing
+
 -- the PUMP data of a description, the shape `pmp-side` computes.
--- Used by: mix-side, ●-min-pair-∪.
+-- Used by: mix-side, mix-union?, ●-min-pair-∪.
 PMPD : SL → Set
 PMPD A = Σ[ p ∈ ℕ ] Σ[ hb ∈ ℕ ] ( zero < p × Closed A p × head-bdd A p hb )
 
@@ -2103,7 +2116,7 @@ PMPD A = Σ[ p ∈ ℕ ] Σ[ hb ∈ ℕ ] ( zero < p × Closed A p × head-bdd A
 --   mixed union side (`sdd-sum` from two computable sides) is exactly
 --   this shape. The `mi-pb`/`mi-bp` injection marks which branch is
 --   pumped.
--- Used by: mix-side.
+-- Used by: mix-side, mix-union? (the flat case).
 data MixD : ( A₁ A₂ : SL ) → Set where
   mi-pb : ∀ { A₁ A₂ } → ( pd : PMPD A₁ ) → ( ub : ℕ )
     → ( ( n : ℕ ) → Sem A₂ n → n Nat.≤ ub ) → MixD A₁ A₂
@@ -2114,7 +2127,7 @@ data MixD : ( A₁ A₂ : SL ) → Set where
 -- the MIXED-side decision on two computed sides (pumped + bounded,
 --   either way round); nothing for two bounds, two pumps (merged
 --   already by `Sem-side`) or a side that is itself a union.
--- Used by: ●-min-pair (the union clause).
+-- Used by: mix-union? (the flat case).
 mix2 : ( A₁ A₂ : SL ) → ( sd₁ : Side A₁ ) → ( sd₂ : Side A₂ )
      → Maybe ( MixD A₁ A₂ )
 mix2 A₁ A₂ sd₁ sd₂ with pmp-side A₁ sd₁ | pmp-side A₂ sd₂
@@ -2133,8 +2146,9 @@ mix-side A₁ A₂ _          nothing   = nothing
 --   which branch a realised length comes from (`brk`), and the reading
 --   of a branch member back as a member of the whole (`useA`, `useB`)
 --   — the trees `atT` are built from those. `brk∪`/`brk∪swap` are the
---   two orientations.
--- Used by: ●-min-pair (the union clause).
+--   two flat orientations, `nest∪ˡ`/`nest∪ʳ` below glue a branch's
+--   view into the larger union.
+-- Used by: ●-min-pair-∪ (its branch parameter), mix-union?.
 record SplitOf ( s : RE ) : Set₁ where
   field
     A    : SL
@@ -2159,16 +2173,103 @@ brk∪swap s₁ s₂ loc = record
   ; useA = λ n m → inj₂ m
   ; useB = λ n m → inj₁ m }
 
+-- the NESTED branch view: given a view of the LEFT (resp. RIGHT)
+--   branch of a union, the view of the WHOLE with the SAME pumped
+--   branch and the whole complement — the other branch plus the inner
+--   bounded one. `brk` composes the inner case split with the
+--   injection.
+-- Used by: mix-union?.
+brk-∪ˡ : ( t s₂ : RE ) → ( loc : ℕ ) → ( tv : SplitOf t )
+  → ( n : ℕ ) → Sem (lenSL ( t + s₂ ` loc )) n
+  → Sem (SplitOf.A tv) n ⊎ Sem (SplitOf.B tv ∪ lenSL s₂) n
+brk-∪ˡ t s₂ loc tv n (inj₁ m) with SplitOf.brk tv n m
+... | inj₁ a = inj₁ a
+... | inj₂ b = inj₂ (inj₁ b)
+brk-∪ˡ t s₂ loc tv n (inj₂ m) = inj₂ (inj₂ m)
+
+brk-∪ʳ : ( s₁ t : RE ) → ( loc : ℕ ) → ( tv : SplitOf t )
+  → ( n : ℕ ) → Sem (lenSL ( s₁ + t ` loc )) n
+  → Sem (SplitOf.A tv) n ⊎ Sem (lenSL s₁ ∪ SplitOf.B tv) n
+brk-∪ʳ s₁ t loc tv n (inj₁ m) = inj₂ (inj₁ m)
+brk-∪ʳ s₁ t loc tv n (inj₂ m) with SplitOf.brk tv n m
+... | inj₁ a = inj₁ a
+... | inj₂ b = inj₂ (inj₂ b)
+
+nest∪ˡ : ( t s₂ : RE ) → ( loc : ℕ ) → ( tv : SplitOf t )
+  → SplitOf ( t + s₂ ` loc )
+nest∪ˡ t s₂ loc tv = record
+  { A    = SplitOf.A tv
+  ; B    = SplitOf.B tv ∪ lenSL s₂
+  ; brk  = brk-∪ˡ t s₂ loc tv
+  ; useA = λ n a → inj₁ (SplitOf.useA tv n a)
+  ; useB = λ { n (inj₁ b) → inj₁ (SplitOf.useB tv n b)
+            ; n (inj₂ m) → inj₂ m } }
+
+nest∪ʳ : ( s₁ t : RE ) → ( loc : ℕ ) → ( tv : SplitOf t )
+  → SplitOf ( s₁ + t ` loc )
+nest∪ʳ s₁ t loc tv = record
+  { A    = SplitOf.A tv
+  ; B    = lenSL s₁ ∪ SplitOf.B tv
+  ; brk  = brk-∪ʳ s₁ t loc tv
+  ; useA = λ n a → inj₂ (SplitOf.useA tv n a)
+  ; useB = λ { n (inj₁ m) → inj₁ m
+            ; n (inj₂ b) → inj₂ (SplitOf.useB tv n b) } }
+
+-- Purpose: the PUMP-BOUNDED view of a (possibly NESTED) union: ONE
+--   leaf branch PUMPED (its pump data) with every OTHER branch
+--   BOUNDED (a common bound on the complement `SplitOf.B`). `Sem-side`
+--   merges two bounds and two pumps at a node whose two sides merge,
+--   so a side that is a `sdd-sum` of computable branches and is
+--   neither ONE pump nor ONE bound has exactly this shape: exactly one
+--   pumped leaf. `MixD` is the flat case; `mix-union?` walks the `+`
+--   spine and glues the nested views with `nest∪ˡ`/`nest∪ʳ`.
+-- Used by: mix-union?, ●-min-pair-∪?.
+data MixN : ( s : RE ) → Set₁ where
+  mn : ∀ { s : RE } → ( sp : SplitOf s ) → ( pd : PMPD (SplitOf.A sp) )
+    → ( ub : ℕ ) → ( ( n : ℕ ) → Sem (SplitOf.B sp) n → n Nat.≤ ub )
+    → MixN s
+
+-- the pump-bounded decision along the `+` spine: the FLAT mixed shape
+--   (`mix-side` of the two branch sides) or ONE side NESTED
+--   (`mix-union?` of that branch) beside the other side BOUNDED
+--   (`bnd?`) — the views glue along the spine, the bounds merge by
+--   `⊔`. A nested branch that is not mixed is bounded already
+--   (`Sem-side` merged its bounded branches into one bound); any
+--   other regex shape has none.
+-- Used by: ●-min-pair-∪?.
+mix-union? : ( s : RE ) → Maybe ( MixN s )
+mix-union? ( s₁ + s₂ ` loc )
+    with mix-side (lenSL s₁) (lenSL s₂)
+           (Sem-side (lenSL s₁)) (Sem-side (lenSL s₂))
+     | mix-union? s₁ | bnd? (lenSL s₂) (Sem-side (lenSL s₂))
+     | mix-union? s₂ | bnd? (lenSL s₁) (Sem-side (lenSL s₁))
+...   | just (mi-pb pd ub bB) | _ | _ | _ | _
+      = just ( mn (brk∪ s₁ s₂ loc) pd ub bB )
+...   | just (mi-bp ub bB pd) | _ | _ | _ | _
+      = just ( mn (brk∪swap s₁ s₂ loc) pd ub bB )
+...   | nothing | just (mn sp pd ub bB) | just ( ub₂ , bnd₂ ) | _ | _
+      = just ( mn (nest∪ˡ s₁ s₂ loc sp) pd (ub Nat.⊔ ub₂)
+          λ { n (inj₁ m) → ≤-trans (bB n m) (m≤m⊔n ub ub₂)
+            ; n (inj₂ k) → ≤-trans (bnd₂ n k) (m≤n⊔m ub ub₂) } )
+...   | nothing | _ | _ | just (mn sp pd ub bB) | just ( ub₁ , bnd₁ )
+      = just ( mn (nest∪ʳ s₁ s₂ loc sp) pd (ub₁ Nat.⊔ ub)
+          λ { n (inj₁ k) → ≤-trans (bnd₁ n k) (m≤m⊔n ub₁ ub)
+            ; n (inj₂ m) → ≤-trans (bB n m) (m≤n⊔m ub₁ ub) } )
+...   | _ | _ | _ | _ | _ = nothing
+mix-union? _ = nothing
+
 -- Purpose: the exact positive minimum at `l ● s` over a STAR-FREE left
---   and a right factor whose side is a MIXED UNION (one branch pumped,
---   one bounded): the same record search as `●-min-pair`, at the bound
---   made from the LARGER of the two branch bounds. Every node pair is
+--   and a right factor carrying a PUMP-BOUNDED view (`MixN`: one
+--   pumped branch, every other branch BOUNDED — a flat MIXED UNION or
+--   a NESTED one through a view glued by `nest∪ˡ`/`nest∪ʳ`): the same
+--   record search as `●-min-pair`, at the bound
+--   made from the LARGER of the branch bounds. Every node pair is
 --   covered: inside the scan range by its own lengths (`fam-T`), at a
 --   shared pumped branch by the §6.3 descent/pump argument AT THAT
---   BRANCH, and split across the branches by the bounded branch's own
+--   BRANCH, and split across the branches by the bounded side's own
 --   bound (which sits inside the scan) or, for a deficit pair, by the
 --   record at the top pump distance (`fam-X`).
--- Used by: ●-min-pair (the union clause).
+-- Used by: ●-min-pair (the union clause, through ●-min-pair-∪?).
 ●-min-pair-∪ : (l s : RE) → (sf : StarFree l) → (loc : ℕ)
   → (rpW : RP l) → (ks : KGap s) → (j : ℕ) → (mj : MaxLen l j)
   → ( sp : SplitOf s )
@@ -3039,7 +3140,8 @@ brk∪swap s₁ s₂ loc = record
               (≤-trans (bB (lenU {s} v₂) nb) ub≤B)))
             (bB (lenU {s} v₂) nb)
 
-    -- the seq₁ family at a MIXED UNION right: first the trivial arm
+    -- the seq₁ family at a PUMP-BOUNDED right (flat or nested view):
+    --   first the trivial arm
     --   (both right lengths inside the scan range, any branches);
     --   otherwise the branch view of the two derivations. SAME pumped
     --   branch: the §6.3 argument at that branch's pump data. SAME
@@ -3105,34 +3207,37 @@ brk∪swap s₁ s₂ loc = record
           | inj₂ ¬rs
           = ⊥-elim (¬rs (proj₁ (inv2P e e′ u₂ v₂ d₂ eq le)))
   buildP (none noq) = ⊥-elim (noq seedR seed∈ seed-P)
--- Purpose: dispatch the MIXED-UNION arms of §6.3: compute the two
---   branch sides, keep the MIXED shape in either orientation
---   (`mix-side`) and run the mixed search with the matching branch
---   view. A side already merged to ONE pump (or one bound) is decided
---   by `●-min-pair` itself; nested `sdd-sum` sides reach no dispatch.
+-- Purpose: dispatch the MIXED-UNION arms of §6.3: find the PUMP-BOUNDED
+--   view of the right factor's side — FLAT (one pumped branch beside one
+--   bounded one) or NESTED (one pumped leaf anywhere in the `+` spine,
+--   every other branch bounded, the branch views glued by
+--   `nest∪ˡ`/`nest∪ʳ`) — and run the mixed search with that view. A
+--   side already merged to ONE pump (or one bound) is decided by
+--   `●-min-pair` itself.
 -- Used by: ●-min-pair (the union clause).
-●-min-pair-∪? : ( l s₁ s₂ : RE ) → ( loc₂ loc : ℕ )
+●-min-pair-∪? : ( l s : RE ) → ( loc : ℕ )
   → ( sf : StarFree l ) → ( rpW : RP l )
-  → ( ks : KGap ( s₁ + s₂ ` loc₂ ) ) → ( j : ℕ ) → ( mj : MaxLen l j )
-  → ( sd₁ : Maybe ( Side (lenSL s₁) ) ) → ( sd₂ : Maybe ( Side (lenSL s₂) ) )
-  → Maybe ( MGP ( l ● ( s₁ + s₂ ` loc₂ ) ` loc ) )
-●-min-pair-∪? l s₁ s₂ loc₂ loc sf rpW ks j mj sd₁ sd₂
-    with mix-side (lenSL s₁) (lenSL s₂) sd₁ sd₂
-...   | just (mi-pb pd ub bB) = ●-min-pair-∪ l (s₁ + s₂ ` loc₂) sf loc
-                                rpW ks j mj (brk∪ s₁ s₂ loc₂) pd ub bB
-...   | just (mi-bp ub bB pd) = ●-min-pair-∪ l (s₁ + s₂ ` loc₂) sf loc
-                                rpW ks j mj (brk∪swap s₁ s₂ loc₂) pd ub bB
+  → ( ks : KGap s ) → ( j : ℕ ) → ( mj : MaxLen l j )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-min-pair-∪? l s loc sf rpW ks j mj with mix-union? s
+...   | just ( mn sp pd ub bB ) = ●-min-pair-∪ l s sf loc rpW ks j mj
+                                    sp pd ub bB
 ...   | nothing = nothing
 
 -- Purpose: the exact positive minimum at `l ● s` over a STAR-FREE left
 --   (ordered pairs of EITHER length shape) and an unbounded right: a
 --   PUMP side runs the record minimum over the pair-set pool here,
 --   folded against the right factor's KNOWN status; a MIXED-UNION side
---   (one branch pumped, one bounded) hands the same search to
+--   — one pumped branch beside a bounded one, or one pumped LEAF
+--   anywhere in a NESTED `+` spine with the other branches bounded —
+--   hands the same search to
 --   `●-min-pair-∪` through the `●-min-pair-∪?` dispatch, at the
---   LARGER of the two branch bounds. `nothing` when the right's side
---   is neither shape (two nested unions stay out of reach) or the left
---   has no known maximum tree length. No status
+--   LARGER of the branch bounds. `nothing` when the right's side has
+--   neither shape (no computable description at all, or TWO pumped
+--   leaves — immaterial there: the right's own status is 0 and the
+--   zero rule `mgp-●-0ʳ` settles the node before this dispatch) or
+--   the left has
+--   no known maximum tree length. No status
 --   for the LEFT is asked for: the pool covers every pair of it.
 -- Used by: ●-min-pair-go.
 ●-min-pair : ( l s : RE ) → ( sf : StarFree l ) → ( loc : ℕ )
@@ -3143,9 +3248,8 @@ brk∪swap s₁ s₂ loc = record
 ...   | _ | inj₁ u¬ = nothing
 ...   | just sd | inj₂ ( j , ( _ , ( mj , _ ) ) )
       with s | pmp-side (lenSL s) sd
-...     | s@ ( s₁ + s₂ ` loc₂ ) | nothing
-          = ●-min-pair-∪? l s₁ s₂ loc₂ loc sf rpW ks j mj
-              (Sem-side (lenSL s₁)) (Sem-side (lenSL s₂))
+...     | s@ ( _ + _ ` _ ) | nothing
+          = ●-min-pair-∪? l s loc sf rpW ks j mj
 ...     | _ | nothing = nothing
 ...     | s | just ( per , ( hb , ( p+ , ( cl , hA ) ) ) )
           = just ( buildP (srch RecP recP-val recP-P recP-P? poolP) )
@@ -3815,8 +3919,9 @@ brk∪swap s₁ s₂ loc = record
 -- star-pair records (§6.2, a bare-star left with a pair-free body and
 -- a KNOWN right status) and over the PAIR-SET pool (§6.3, any
 -- star-free left with an ordered pair, against an unbounded right
--- with a PUMP side or a MIXED UNION of one pumped and one bounded
--- branch — the left's own status is NOT an input there).
+-- with a PUMP side or a MIXED UNION — one pumped leaf beside
+-- bounded branches, possibly nested in the `+` spine — the left's
+-- own status is NOT an input there).
 -- Used by: ●-goM-r.
 ●-goM-r0 : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
@@ -3879,11 +3984,13 @@ brk∪swap s₁ s₂ loc = record
 --   POSITIVE-minimum record scan of §6.2 (`●-min-★`) computes the
 --   node; else at a STAR-FREE left — EVERY one of its ordered pairs,
 --   LENGTH-ORDERED or DEFICIT — and an UNBOUNDED right with a PUMP
---   side, or a MIXED UNION of one pumped and one bounded branch, the
+--   side, or a MIXED UNION — one pumped leaf beside bounded branches,
+--   possibly nested in the `+` spine — the
 --   PAIR-SET scan of §6.3 (`●-min-pair`) computes it (the left's
 --   pairs against right trees up to `hb + per · suc (maxLen l)` at a
 --   single pump, `(hb ⊔ ub) + per · suc (maxLen l)` at a mixed
---   union — complete by `dist-ub` and `dist-ge`);
+--   union, `ub` the merged bound of all bounded branches — complete
+--   by `dist-ub` and `dist-ge`);
 --   + composes through the window decision when either
 --   side is bounded, and takes gap 0 from a ZERO minimum whenever one
 --   is in reach (mgp-+-0: the ε-cross pair of two ε-trees;
@@ -3895,8 +4002,11 @@ brk∪swap s₁ s₂ loc = record
 --   none either, whose node is not star-free, and to which neither
 --   record scan applies (§6.2 needs a bare star over a pair-free body
 --   with a BOUNDED right; §6.3 needs a star-free left and a right
---   whose side is a PUMP or a MIXED UNION of one pumped and one
---   bounded branch — two nested unions are not reached); an
+--   whose side is a PUMP or a MIXED UNION whose branches hold exactly
+--   ONE pumped leaf — a nested `+` spine is walked by `mix-union?`;
+--   a side with TWO pumped leaves needs no scan (its MGP is 0 and
+--   the zero rule settles the node, §7 `mgap-●-mix₅`); a side with
+--   no computable description is not reached); an
 --   unknown right
 --   status at ● with no balance rule.  A ● over a right factor that is
 --   SINGLE-VALUED (every tree has one flat length) and has NO related
@@ -4354,7 +4464,6 @@ mgap-●-pair-def = refl
 --   is `sdd-sum` — neither ONE pump nor ONE bound — so the pump-side
 --   extraction fails and the dispatch runs the mixed search at
 --   `B = (hb ⊔ ub) + per · suc (maxLen l)`. The left `b5 + b4` has
--- the left `b5 + b4` has
 --   one ordered pair (trees 5 ▹ 4, difference 1): the right realises
 --   NO distance 1 (its distances are the multiples of 4 and the even
 --   cross differences), so no gap-0 balance exists, and the record of
@@ -4371,7 +4480,7 @@ mgap-●-mix₁ : mgapSC ( ( ( ( b2b ● b2b ` 305 ) ● ( $ 'b' ` 306 ) ` 304 )
 mgap-●-mix₁ = refl
 
 -- the same MIXED right, a DEFICIT left: `(b●b) + ((b●b)●b)` carries
---   its one ordered pair with the LONGER tree second (deficit 0). The
+--   its one ordered pair with the LONGER tree second (deficit 1). The
 --   pair only becomes admissible once padded TOWARD the deficit; the
 --   record at right lengths (2, 0) — the bounded branch first, the
 --   pumped one (its ε-tree) last — closes it to gap `|2 + 2 ∸ 3| = 1`,
@@ -4381,6 +4490,51 @@ mgap-●-mix₂ : mgapSC ( ( b2b + ( b2b ● ( $ 'b' ` 313 ) ` 314 ) ` 312 )
                       ● ( b2b + b4★ ` 315 )
                       ` 311 ) ≡ just 1
 mgap-●-mix₂ = refl
+
+-- the NESTED-UNION right (§6.3, union clause, recursive case): the
+--   PUMPED leaf sits INSIDE a branch: `b2b + (b4★ + b6)` — the side is
+--   a `sdd-sum` of a bound and a `sdd-sum` (a pump and a bound), which
+--   no merge rule collapses (`Sem-side` merges bounds and pumps only
+--   pairwise). The spine walk (`mix-union?`) still finds exactly ONE
+--   pumped leaf (the star, period 4, head value 0) beside BOUNDED
+--   branches, glues the branch views (`nest∪ʳ`) and runs the same
+--   search at `B = (hb ⊔ ub) + per · suc (maxLen l)` with the MERGED
+--   complement bound `ub = 2 ⊔ 6`. The two bounded leaves have EVEN
+--   lengths (2 and 6) and the star the multiples of 4, so the right
+--   realises no ODD distance and no pair of its lengths balances the
+--   left's difference 1; its own minimum is 2. The record at the
+--   star's two ε-trees gives gap 1. Before this increment the side
+--   was a nested `sdd-sum` and this answered `nothing`.
+b6 : RE
+b6 = ( b2b ● b2b ` 341 ) ● b2b ` 342
+
+mgap-●-mix₃ : mgapSC ( StarBound.mb2
+                     ● ( b2b + ( b4★ + b6 ` 332 ) ` 331 )
+                     ` 330 ) ≡ just 1
+mgap-●-mix₃ = refl
+
+-- the same NESTED right, a DEFICIT left: the pair (trees 2 ◃ 3) has
+--   no gap-0 record (odd distance 1 again unrealised), and the record
+--   at (0, 0) — the star's ε-trees, inside the scan through the
+--   branch view — gives gap `|2 ∸ 3| = 1`.
+mgap-●-mix₄ : mgapSC ( ( b2b + ( b2b ● ( $ 'b' ` 336 ) ` 337 ) ` 335 )
+                      ● ( b2b + ( b4★ + b6 ` 334 ) ` 333 )
+                      ` 332 ) ≡ just 1
+mgap-●-mix₄ = refl
+
+-- TWO pumped leaves in the spine — the shape ONE pump view cannot
+--   bound — never reaches the search either: every pump leaf is a
+--   star, so BOTH halves of the top union carry an ε-tree, the
+--   right's own status is `0` (`mgp-+-0`: the `choice-lr` cross pair
+--   of the two ε-trees has gap `0 ∸ 0 = 0`), and that ZERO minimum
+--   lifts through `seq₂` (`mgp-●-0ʳ`, run by `●-goM-r0` before the
+--   scan dispatch) to settle the NODE at 0 — which is the truth:
+--   `((w ● ε₁) , (w ● ε₂))` is an ordered node pair of gap 0. No
+--   two-pump arm is needed.
+mgap-●-mix₅ : mgapSC ( StarBound.mb2
+                     ● ( ( b4★ + b2b ` 352 ) + ( b6 + b4★ ` 351 ) ` 350 )
+                     ` 349 ) ≡ just 0
+mgap-●-mix₅ = refl
 
 -- the DGP side of the same shape: (b●b)★ ● b. The right factor `b` is
 --   single-TREE, so the node's DNP pairs are exactly the seq₁-lifts of
@@ -4561,7 +4715,9 @@ Closed here:
 * `●-min-pair`/`●-min-pair-go` (§6.3): the POSITIVE minimum at a `●`
   whose left is STAR-FREE — so its whole PAIR SET is enumerable
   (`allTrees` lists every tree, `dec-ᵍ` decides every pair) — and whose
-  right is UNBOUNDED with a PUMP side or a MIXED-UNION side (§6.3):
+  right is UNBOUNDED with a PUMP side or a MIXED-UNION side — one
+  pumped LEAF, possibly NESTED in the `+` spine, beside bounded
+  branches (§6.3):
   the shape §6.2 cannot reach (an
   unbounded right has no finite tree list) and the enumeration cannot
   (the node is starful). The pool is two-dimensional: the left's pairs
@@ -4598,17 +4754,22 @@ Closed here:
   1`. It answered `nothing` too, at the length-order gate this increment
   removed. THE MIXED-UNION right: `Sem-side` merges two pumped branches
   into ONE pump and two bounded branches into ONE bound, so a union of
-  one PUMPED and one BOUNDED branch is a `sdd-sum` of EXACTLY that
-  mixed shape — the union clause computes the two branch sides, keeps
-  the mixed shape in either orientation (`mix-side`: pump data `PMPD`
-  plus a length bound), and `●-min-pair-∪` runs the same search at
+  computable branches that is neither ONE pump nor ONE bound has AT
+  LEAST ONE and possibly SEVERAL pumped leaves — the union clause
+  walks the `+` spine (`mix-union?`) and builds a PUMP-BOUNDED view
+  (`MixN`): the branch data of ONE pumped leaf (pump data `PMPD`) plus
+  a MERGED length bound on every other branch (flat `mix-side` in
+  either orientation, or the nested views glued by `nest∪ˡ`/`nest∪ʳ`
+  with the bounds combined by `⊔`), and `●-min-pair-∪` runs the same
+  search at
   `B = (hb ⊔ ub) + per · suc (maxLen l)`, reading branch members back
-  as members of the whole (`SplitOf`/`brk∪`). Every node pair is
+  as members of the whole (`SplitOf`/`brk∪`, `nest∪ˡ`/`nest∪ʳ`). Every
+  node pair is
   covered: at right lengths INSIDE the scan its own record reproduces
   the gap whatever branch carries them (`fam-T`); at a shared pumped
   branch the §6.3 argument runs AT THAT BRANCH (`dist-ub`/`dist-ge`
   there); SPLIT across the branches the bounded length is at most `ub`,
-  inside the scan — an ordered split pair with the BOUNDED branch first
+  inside the scan — an ordered split pair with the BOUNDED side first
   cannot exist (admissibility bounds the padding difference by
   `maxLen l`, so the pumped length would be bounded too), with the
   pumped branch first an equal-padding record or a contradiction, and a
@@ -4618,9 +4779,17 @@ Closed here:
   record's value `per · suc j ∸ suc δ` is below the pair's own gap
   (`fam-X`). §7 reads `mgapSC (((b2b●b2b)●b + b2b●b2b) ● (b2b +
   (b2b●b2b)★)) = 1` (an ordered pair the right balances at no distance
-  1) and the DEFICIT shape at the same MIXED right — both answered
-  `nothing` before this increment. TWO nested unions (a branch side
-  that is itself a sum) stay open.
+  1) and the DEFICIT shape at the same MIXED right; the NESTED shape
+  `mgapSC (mb2 ● (b2b + (b4★ + b6))) = 1` — the pumped leaf inside a
+  branch of the union, the bounded leaves of EVEN lengths 2 and 6 so
+  the right realises no odd distance — and its DEFICIT variant (the
+  search at the merged complement bound `2 ⊔ 6`) — all answered
+  `nothing` before. A union with TWO pumped leaves needs no arm of
+  its own: both halves of its top union are stars with an ε-tree, so
+  the right's status is `0` (`mgp-+-0`) and the zero rule `mgp-●-0ʳ`
+  settles the node before the dispatch — §7 reads
+  `mgapSC (mb2 ● (((b2b●b2b)★ + b2b) + (b6 + (b2b●b2b)★))) = 0`
+  (`mgap-●-mix₅`).
 * `●-goD-flat` with MinGap's `dgp-●ˡ-uniq`/`dgp-●ˡ-uniq-no`/
   `dgp-●ˡ-flat0` (and the pad/inversion lemmas `dnp-●ˡ-pad`,
   `dgap-●-padˡ`, `inv-DNP-●ˡ-uniq`, `dnp-●ʳ-pad0`): the DGP side of `●`
@@ -4722,15 +4891,14 @@ Open:
   WHOLE difference set. Outside the star case a STAR-FREE left is now
   enumerated through its PAIR SET directly (§6.3) — its trees and its
   pairs are finite lists and `dec-ᵍ` decides every one of them — at any
-  right whose side is a PUMP or a MIXED UNION of one pumped and one
-  bounded branch, for ordered pairs of EITHER length shape
+  right whose side is a PUMP or a MIXED UNION — one pumped LEAF,
+  possibly NESTED in the `+` spine, beside bounded branches —
+  for ordered pairs of EITHER length shape
   (the deficit ones included by the pump-distance record of
   `Semilinear.dist-ge`). (A star-free left with a BOUNDED right needs no
   such scan: the node is star-free, and the exact enumeration answers it
   — as does `mgp-●ˡ-flat` at a single-valued right.) What remains there:
-  a right whose side is a NESTED UNION (a branch of the `sdd-sum` is
-  itself a sum, which no merge rule collapses) or has no computable
-  side at all;
+  a right whose side has no computable description at all;
   and a left that is neither star-free nor a bare star (a padded
   `(m ★) ● r` with `r` star-free), for which no complete pair list
   exists — `allTrees` and `dec-ᵍ` both need the star-free proof.

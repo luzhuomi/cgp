@@ -2120,18 +2120,26 @@ Open:
    `dist-ge` realizes below the head bound — is admissible and
    strictly smaller whenever the pair's own padding sits above the scan
    range (read back as `mgapSC (((b●b) + (b●b)●b) ● b2b★) = 1`). The
-   same scan covers a right whose side is a MIXED UNION of one pumped
-   and one bounded branch — SumCompose §6.3's union clause (`mix-side`
-   keeps the two branch data apart, `●-min-pair-∪` scans at the LARGER
-   branch bound `(hb ⊔ ub) + per · suc (maxLen l)`, and a pair split
-   across the branches is covered by the bounded branch's own bound or,
+   same scan covers a right whose side is a MIXED UNION — one pumped
+   branch beside a bounded one, or ONE pumped LEAF anywhere in a NESTED
+   `+` spine with every other branch bounded — SumCompose §6.3's union
+   clause (`mix-union?` walks the spine, `●-min-pair-∪` scans at the
+   LARGER bound `(hb ⊔ ub) + per · suc (maxLen l)` with `ub` the
+   merged bound of the bounded branches, and a pair split
+   across the branches is covered by the bounded side's own bound or,
    for a deficit pair, by the record at the top pump distance — read
-   back as `mgapSC (((b2b●b2b)●b + b2b●b2b) ● (b2b + (b2b●b2b)★)) = 1`
-   and the deficit shape at the same right). (A
+   back as `mgapSC (((b2b●b2b)●b + b2b●b2b) ● (b2b + (b2b●b2b)★)) = 1`,
+   the deficit shape at the same right, and the NESTED shape
+   `mgapSC (mb2 ● (b2b + ((b2b●b2b)★ + b6))) = 1` with its deficit
+   variant). (A
    star-free left with a BOUNDED right needs none of this: the node is
    star-free and §3's enumeration answers it.) Still open in `1(b)`:
-   that scan at a PADDED left `(m ★) ● r`, and at a right whose side
-   is a NESTED UNION or has no computable description at all.
+   that scan at a PADDED left `(m ★) ● r`, and at a right with no
+   computable description at all. (A union side with TWO pumped leaves
+   needs no scan either: both halves of its top union are stars with
+   an ε-tree, the right's status is `0` and the zero rule settles the
+   node — read back as
+   `mgapSC (mb2 ● (((b2b●b2b)★ + b2b) + (b6 + (b2b●b2b)★))) = 0`.)
    The DGP side of `●` is CLOSED in both directions that the computed
    data decides: both hypotheses of `dgp-●ʳ` are computed data (`rp?`,
    and `uniq?` for the uniqueness), read back in SumCompose §7 as
@@ -2156,8 +2164,9 @@ Open:
    right — and the right has computable side data (the spectrum scan
    `●-mult`; at a BARE star over a pair-free body even a REFUTATION is
    closed, by the positive-minimum record scan of SumCompose §6.2), or
-   the left is STAR-FREE with a LENGTH-ORDERED pair set against a right
-   with a PUMP side (the pair-set scan of SumCompose §6.3). What blocks
+   the left is STAR-FREE with ordered pairs of EITHER length shape
+   against a right with a PUMP side, or a MIXED UNION with a single
+   pumped leaf (the pair-set scan of SumCompose §6.3). What blocks
    it: ENUMERATING the differences of item
    1(b) (the pair-set spectrum above). The pair-distance DECISION is
    no longer a blocker — it is complete at computable sides

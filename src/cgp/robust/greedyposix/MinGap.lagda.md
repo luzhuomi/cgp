@@ -2006,8 +2006,9 @@ Open:
    descriptions is therefore decided — `mgapSC ((b●b)●(b●b)★ +
    (b●b)●(b●b)★) = 0` (SumCompose §7), the shape with no ε-tree and no
    zero minimum on either side. The honest remainder of that engine:
-   `Sem-side` answers `nothing` only where a `mon`'s BODY side is a
-   NESTED union or unknown. The former residuals are CLOSED: a body that
+   `Sem-side` answers `nothing` only where a `mon`'s BODY has no
+   positive value — no ε-free star body is one. The residuals are
+   CLOSED: a body that
    is BOUNDED (`((b●b) + b)★`, lengths {1, 2}) has heads bounded by the
    APÉRY computation (`Semilinear` §7 `hb-mon-bdd`: a head above `p·u`
    has `suc p` positive summands, two prefix sums share a residue mod
@@ -2024,7 +2025,11 @@ Open:
    the SAME two-moduli computation at the LARGER branch bound
    `u ⊔ (hbA + addP p pA)` (`Semilinear` §7 `hb-mon-∪`, `hb-mon-∪ᵖ`:
    a summand above that bound cannot come from the bounded branch; read
-   back as `Semilinear` §9 `sd-∪ᵇᵖ`, `sd-∪ᵖᵇ`). (Only the MGP
+   back as `Semilinear` §9 `sd-∪ᵇᵖ`, `sd-∪ᵖᵇ`), and ANY deeper union
+   spine by the SPINE VIEW at the largest leaf cap (`Semilinear` §7
+   `spine-of?`, `hb-mon-∪ⁿ`: the descent follows whichever pumped leaf
+   carries the big summand, any number of pump leaves allowed; read
+   back as `Semilinear` §9 `sd-∪ⁿ`, `sd-∪ⁿ²`). (Only the MGP
    side of `+` needs a window — and it needs no window at all when one
    side has a ZERO minimum, which is TESTED (`keyN` is a computed
    number): the `mgp-from0`/`mgp-+ˡ0`/`mgp-+ʳ0` rules of `SumCompose`

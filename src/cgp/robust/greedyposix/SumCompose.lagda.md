@@ -953,11 +953,11 @@ dgp-+ {l} {s} {loc} kl ks =
 --   bounds the minimum, so the scan of `minDiff-ub?` covers it. The
 --   no-side is unreachable (the constructed pair IS a pair at that
 --   bound). A `nothing` is the honest gap: a description whose side
---   is not computable (a `mon` whose BODY side is itself a NESTED
---   union, or a body with no positive value — bounded bodies are
---   closed by the Apéry head bound, pumped bodies by the two-moduli
---   bound, and MIXED-UNION bodies by the same computation at the
---   larger branch bound, Semilinear §7).
+--   is not computable — after the Semilinear §7 closures (bounded
+--   bodies by the Apéry head bound, pumped bodies by the two-moduli
+--   bound, union spines of any depth by the spine view at the largest
+--   leaf cap) that shape is only a body with NO positive value, and
+--   an ε-free star body never is.
 -- Used by: +-go.
 +-ub : ∀ { l s : RE } { loc : ℕ }
   → ( kl : KGap l ) → ( ks : KGap s )
@@ -4840,8 +4840,10 @@ Open:
   `win-★-pmp`), and likewise over a MIXED UNION body (one branch
   bounded, one pumped) at the LARGER branch bound (`Semilinear` §7
   `hb-mon-∪`, `hb-mon-∪ᵖ`, read back as `sd-∪ᵇᵖ`, `sd-∪ᵖᵇ`). A
-  `Sem-side` `nothing` now only occurs where the body's own side is
-  itself a NESTED union, or the body has no positive value. As
+  `Sem-side` `nothing` now only occurs where the body has no positive
+  value — every union spine, at any depth, closes at the largest leaf
+  cap (`Semilinear` §7 `spine-of?`, `hb-mon-∪ⁿ`, read back as
+  `sd-∪ⁿ`, `sd-∪ⁿ²`). As
   SOON as one side has a zero minimum the node is settled without any
   window (`mgp-+ʳ0`, read back at locs 205–206). `KnownD?` needs
   no window — the RL family is unconditional — so the DGP side of `+`
@@ -4902,7 +4904,11 @@ Open:
   `Semilinear.dist-ge`). (A star-free left with a BOUNDED right needs no
   such scan: the node is star-free, and the exact enumeration answers it
   — as does `mgp-●ˡ-flat` at a single-valued right.) What remains there:
-  a right whose side has no computable description at all;
+  a right whose side has no computable description at all — a shape
+  that no longer occurs for regexes: after the spine closure
+  `Sem-side` answers for every regex (the only `nothing` left is a
+  `mon` body with no positive value, and a star body is ε-free by
+  the star rule — `Semilinear` §9);
   and a left that is neither star-free nor a bare star (a padded
   `(m ★) ● r` with `r` star-free), for which no complete pair list
   exists — `allTrees` and `dec-ᵍ` both need the star-free proof.

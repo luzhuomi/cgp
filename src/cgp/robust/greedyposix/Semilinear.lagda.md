@@ -60,9 +60,13 @@ head bound `+ p` copies of the body's period descends `p` steps while
 `p · pA` is `pA` copies of the mon's own period; the same argument
 runs over a MIXED UNION body (one branch pumped, one bounded) at the
 LARGER branch bound `u ⊔ (hbA + addP p pA)` (`hb-mon-∪`,
-`hb-mon-∪ᵖ`) — a large summand can only come from the pumped branch.
-The remaining honest gap (`nothing`): a `mon` whose body's side is a
-NESTED union, or whose body has no positive value at all.
+`hb-mon-∪ᵖ`) — a large summand can only come from the pumped branch;
+and every DEEPER union spine is closed the same way by the spine view
+at the largest leaf cap (`spine-of?`, `hb-mon-∪ⁿ`): the descent
+follows whichever pumped leaf carries the big summand, and two
+pumped leaves (or more) are no obstacle. The remaining honest gap
+(`nothing`): a `mon` whose body has NO positive value (recursively) —
+no ε-free star body is one.
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -1242,7 +1246,7 @@ S-bd u []       []           = z≤n
 S-bd u (y ∷ ys) (p ∷ ap)     = +-mono-≤ p (S-bd u ys ap)
 
 -- helper: no number is strictly below itself.
--- Used by: len≥p, shrink-at-∪, shrink-at-∪ᵖ.
+-- Used by: len≥p, shrink-at-∪, shrink-at-∪ᵖ, sp-desc.
 ¬<→⊥ : { n : ℕ } → n < n → ⊥
 ¬<→⊥ {zero}    ()
 ¬<→⊥ {suc n}   (s≤s le) = ¬<→⊥ {n} le
@@ -1861,7 +1865,7 @@ pred-below pA k hbA y s lt eq
 -- helper: k descents at the body's period: a value more than k copies
 --   of pA above the body's head bound is STILL a body value, k copies
 --   down.
--- Used by: shrink-at.
+-- Used by: shrink-at, shrink-at-∪, shrink-at-∪ᵖ, sp-desc.
 desc-pmp : ( A : SL ) → ( pA hbA : ℕ ) → ( hA : head-bdd A pA hbA )
   → ( k : ℕ ) → ( y : ℕ ) → ( yh : Sem A y )
   → ( hbA + addP pA k < y )
@@ -2139,15 +2143,153 @@ data Side : SL → Set where
     → head-bdd A p hb → Side A
   sdd-sum : ( A₁ A₂ : SL ) → Side A₁ → Side A₂ → Side ( A₁ ∪ A₂ )
 
+-- ===== A UNION SPINE OF COMPUTABLE LEAVES ===============================
+--
+-- The ∪ case of `Sem-side` merges two bounds and two pumps pairwise, so
+--   an `sdd-sum` is always an INTERNAL node of a union spine whose
+--   leaves carry `sdd-bdd` or `sdd-pmp` data — at any nesting depth.
+--   A `mon` over such a spine needs no case analysis on the depth:
+--   the two-moduli argument runs at the LARGEST leaf cap (a bounded
+--   leaf at its bound u, a pumped leaf at `hbA + addP p pA`), because
+--   a summand above that cap lives in a PUMPED leaf and descends `p`
+--   steps at THAT leaf's period, a bounded leaf contradicts at its
+--   own bound, and the block argument needs only positivity plus the
+--   spine's own positive value `hp`.
+--
+-- Purpose: the spine view of a side: every leaf of the union spine
+--   keeps its data — a bound, or a period with a head bound.
+-- Used by: spine-of? (the decision), hb-mon-∪ⁿ.
+data Spine : SL → Set where
+  sp-bdd : ∀ {A} → ( u : ℕ ) → ( ( n : ℕ ) → Sem A n → n ≤ u ) → Spine A
+  sp-pmp : ∀ {A} → ( pA : ℕ ) → ( pA+ : zero < pA ) → ( hbA : ℕ )
+    → ( hA : head-bdd A pA hbA ) → Spine A
+  sp-∪ : ∀ {A₁ A₂} → Spine A₁ → Spine A₂ → Spine ( A₁ ∪ A₂ )
+
+-- helper: the merged cap of a spine at the mon's period p.
+-- Used by: sp-desc, sp-cut, hb-mon-∪ⁿ.
+sp-cap : ∀ {A} → ( v : Spine A ) → ( p : ℕ ) → ℕ
+sp-cap ( sp-bdd u _ )        p = u
+sp-cap ( sp-pmp pA _ hbA _ ) p = hbA + addP p pA
+sp-cap ( sp-∪ v₁ v₂ )        p = sp-cap v₁ p ⊔ sp-cap v₂ p
+
+-- helper: a membership at a spine whose value is above the cap lands
+--   in a bounded leaf (contradiction from its own bound) or descends
+--   `p` steps at the period of the pumped leaf it lives in.
+-- Used by: sp-cut.
+sp-desc : ( A : SL ) → ( v : Spine A ) → ( p cap : ℕ )
+  → ( lc : sp-cap v p ≤ cap )
+  → ( y : ℕ ) → ( m : Sem A y ) → ( lt : cap < y )
+  → Σ[ A₂ ∈ SL ] ( Σ[ pA ∈ ℕ ] ( zero < pA
+                × Σ[ y′ ∈ ℕ ] ( Sem A y′ × y ≡ y′ + addP p pA ) ) )
+sp-desc A ( sp-bdd u b ) p cap lc y m lt
+    = ⊥-elim (¬<→⊥ (≤-<-trans (≤-trans (b y m) lc) lt))
+sp-desc A ( sp-pmp pA pA+ hbA hA ) p cap lc y m lt
+    with desc-pmp A pA hbA hA p y m
+           (subst (λ z → hbA + z < y) (addP-comm p pA) (≤-<-trans lc lt))
+...   | y′ , ( yh′ , eqy )
+    = A , ( pA , ( pA+ , ( y′ , ( yh′
+                    , trans eqy (cong (y′ +_) (addP-comm pA p)) ) ) ) )
+sp-desc A ( sp-∪ v₁ v₂ ) p cap lc y (inj₁ m₁) lt
+    with sp-desc _ v₁ p cap
+           (≤-trans (m≤m⊔n (sp-cap v₁ p) (sp-cap v₂ p)) lc) y m₁ lt
+...   | A₂ , ( pA , ( pA+ , ( y′ , ( mem′ , eqy ) ) ) )
+    = A₂ , ( pA , ( pA+ , ( y′ , ( inj₁ mem′ , eqy ) ) ) )
+sp-desc A ( sp-∪ v₁ v₂ ) p cap lc y (inj₂ m₂) lt
+    with sp-desc _ v₂ p cap
+           (≤-trans (m≤n⊔m (sp-cap v₁ p) (sp-cap v₂ p)) lc) y m₂ lt
+...   | A₂ , ( pA , ( pA+ , ( y′ , ( mem′ , eqy ) ) ) )
+    = A₂ , ( pA , ( pA+ , ( y′ , ( inj₂ mem′ , eqy ) ) ) )
+
+-- helper: the cut at a spine list: ONE entry above the cap is replaced
+--   by its descent (the list surgery as in shrink-at), and the leaf's
+--   period is reported with the shortened list.
+-- Used by: hb-mon-∪ⁿ.
+sp-cut : ( A : SL ) → ( v : Spine A ) → ( p cap : ℕ )
+  → ( lc : sp-cap v p ≤ cap )
+  → ( ys : List ℕ ) → ( ap : AllP (Sem A) ys )
+  → ( Any (λ y → cap < y) ys )
+  → Σ[ pA ∈ ℕ ] ( zero < pA
+                × Σ[ ys′ ∈ List ℕ ] ( AllP (Sem A) ys′
+                                    × S ys ≡ S ys′ + addP p pA ) )
+sp-cut A v p cap lc (y ∷ ys) (am ∷ ap) (here lt)
+    with sp-desc A v p cap lc y am lt
+...   | _ , ( pA , ( pA+ , ( y′ , ( mem′ , eqy ) ) ) )
+    = pA , ( pA+ , ( ( y′ ∷ ys ) , ( mem′ ∷ ap
+                    , trans (cong (_+ S ys) eqy)
+                        (+-swap-mid y′ (addP p pA) (S ys)) ) ) )
+sp-cut A v p cap lc (y ∷ ys) (am ∷ ap) (there i)
+    with sp-cut A v p cap lc ys ap i
+...   | pA , ( pA+ , ( ys′ , ( ap′ , eqS ) ) )
+    = pA , ( pA+ , ( ( y ∷ ys′ ) , ( am ∷ ap′
+                    , trans (cong (y +_) eqS)
+                        (sym (+-assoc y (S ys′) (addP p pA))) ) ) )
+
+-- PURPOSE: the head bound of a `mon` whose body's side is a union
+--   SPINE of computable leaves — the general form of every union
+--   body: the two-moduli computation run at the merged leaf cap. A
+--   head with `suc p` positive summands still loses an Apéry block
+--   (the block argument uses only positivity and the spine's own
+--   positive value `hp`); a head with a summand above the cap
+--   descends `p` steps at the period of the pumped leaf the summand
+--   lives in, and closing the shortened multiset up with `pA−1`
+--   copies of `p` gives a strict predecessor. Every head is at most
+--   `p · sp-cap`.
+-- Used by: mon-side (the spine catch-all).
+hb-mon-∪ⁿ : ( A : SL ) → ( v : Spine A ) → ( p : ℕ ) → ( p+ : zero < p )
+  → ( hp : Sem A p )
+  → head-bdd ( mon A ) p ( p * sp-cap v p )
+hb-mon-∪ⁿ A v p p+ hp c ( xs , ( ap , tot ) ) ¬pre
+    with p * sp-cap v p <? c
+... | no ¬lt = ¬<→≥ ( p * sp-cap v p ) c ¬lt
+... | yes lt with trim-zero A c xs ap tot
+...   | ys , ( ap′ , tot′ , pb ) with suc p ≤? length ys
+...     | yes len≥
+        = ⊥-elim (hb-mon-blk A p p+ hp c ys ap′ tot′ pb len≥ ¬pre)
+...     | no ¬len≥ with any-dec (λ y → sp-cap v p <? y) ys
+...       | no ¬big = ⊥-elim (¬<→⊥ (<-≤-trans lt
+            (≤-trans (subst (λ z → z ≤ length ys * sp-cap v p)
+                            (Tot-S ys tot′)
+                            (S-bd (sp-cap v p) ys
+                              (all-below (sp-cap v p) ys ¬big)))
+              (*-monoˡ-≤ (sp-cap v p) (¬<→≥ p (length ys) ¬len≥)))))
+...       | yes big with sp-cut A v p (sp-cap v p) ≤-refl ys ap′ big
+...         | pA , ( pA+ , ( ys′ , ( ap″ , eqS ) ) )
+              with <-pos pA pA+
+...               | pA′ , eqpA = ⊥-elim (¬pre s ( s , ( mem , eqc ) ))
+            where
+            s : ℕ
+            s = S ys′ + addP p pA′
+            mem : Sem ( mon A ) s
+            mem = closed-ⁿ ( mon A ) p (closed-mon A p hp) pA′ (S ys′)
+                    ( ys′ , ( ap″ , S-Tot ys′ (S ys′) refl ) )
+            eqc : c ≡ s + p
+            eqc = trans (sym (Tot-S ys tot′))
+                  (trans eqS (trans (cong (S ys′ +_)
+                                    (trans (cong (addP p) eqpA)
+                                           (addP-suc p pA′)))
+                               (trans (sym (+-assoc (S ys′) p (addP p pA′)))
+                                 (+-swap-mid (S ys′) p (addP p pA′)))))
+
+-- helper: the spine view of a side, whenever every leaf of the spine
+--   computes (the only `nothing` is a leaf with no computable side).
+-- Used by: mon-side (the spine catch-all).
+spine-of? : ( A : SL ) → ( sa : Side A ) → Maybe ( Spine A )
+spine-of? A ( sdd-bdd u b )                 = just ( sp-bdd u b )
+spine-of? A ( sdd-pmp pA ( pA+ , _ ) hbA hA ) = just ( sp-pmp pA pA+ hbA hA )
+spine-of? A ( sdd-sum A₁ A₂ sa sb ) with spine-of? A₁ sa | spine-of? A₂ sb
+...   | just v₁ | just v₂ = just ( sp-∪ v₁ v₂ )
+...   | _       | _       = nothing
+
 -- helper: a `mon` whose body is pinned to one positive value is
 --   pumped with head bound zero; over a body bounded by u the head
 --   bound p·u is the Apéry computation (hb-mon-bdd); over a body that
 --   is itself PUMPED (period pA, head bound hbA) the head bound is
 --   the two-moduli computation p·(hbA + p·pA) (hb-mon-pmp); over a
 --   MIXED UNION body (one branch pumped, one bounded) it is the same
---   computation at the LARGER branch bound (hb-mon-∪, hb-mon-∪ᵖ). Only
---   a body whose side is a NESTED union, or with no positive value,
---   stays nothing.
+--   computation at the LARGER branch bound (hb-mon-∪, hb-mon-∪ᵖ), and
+--   over ANY deeper union spine at the LARGEST leaf cap (spine-of?
+--   is total on `Side`; hb-mon-∪ⁿ). The helper stays nothing only
+--   for a body with no positive value.
 -- Used by: Sem-side.
 mon-side : ( A : SL ) → ( p : ℕ ) → Sem A p → zero < p
   → Side A → Maybe ( Side ( mon A ) )
@@ -2165,7 +2307,12 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 ...   | fail  | sdd-sum A₁ A₂ ( sdd-pmp pA ( pA+ , clA₁ ) hbA hA ) ( sdd-bdd u bA₂ )
     = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (u ⊔ (hbA + addP p pA)) )
                ( hb-mon-∪ᵖ A₁ A₂ p p+ hp pA hbA pA+ hA u bA₂ ) )
-...   | fail  | sdd-sum _ _ _ _ = nothing
+...   | fail  | sdd-sum A₁ A₂ sa₁ sb with spine-of? ( A₁ ∪ A₂ )
+                                        ( sdd-sum A₁ A₂ sa₁ sb )
+...     | just v  = just ( sdd-pmp p ( p+ , closed-mon ( A₁ ∪ A₂ ) p hp )
+                            ( p * sp-cap v p )
+                            ( hb-mon-∪ⁿ ( A₁ ∪ A₂ ) v p p+ hp ) )
+...     | nothing = nothing
 
 -- Purpose: the side data of a description, whenever it is
 --   syntactically computable: points are bounded; ⊕ combines any
@@ -2178,12 +2325,11 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 --   any positive body value p with the Apéry head bound p·u; a mon
 --   over a body that is itself PUMPED (period pA, head bound hbA)
 --   pumps by any positive body value p with the two-moduli head bound
---   p · (hbA + addP p pA) (hb-mon-pmp), and likewise over a MIXED
---   union body — one branch pumped, one bounded — at the LARGER branch
---   bound (hb-mon-∪, hb-mon-∪ᵖ). A mon whose body's side is a NESTED
---   union, or whose body has no positive value, stays nothing (a
---   window over a union decomposes along the injection: sdd-sum
---   handles it downstream).
+--   p · (hbA + addP p pA) (hb-mon-pmp), likewise over a MIXED union
+--   body at the LARGER branch bound (hb-mon-∪, hb-mon-∪ᵖ), and over
+--   ANY union spine of computable leaves at the largest leaf cap
+--   (spine-of?, hb-mon-∪ⁿ). A mon stays nothing only when its body
+--   has no positive value.
 -- Used by: Window-dec, the §8 checks.
 Sem-side : ( A : SL ) → Maybe ( Side A )
 Sem-side ( pt p )      = just ( sdd-bdd p ( λ m eq → subst (m ≤_) (sym eq) ≤-refl ) )
@@ -2561,6 +2707,32 @@ sd-∪ᵖᵇ : Maybe.map (λ _ → true)
                   * ( ε∉_+_ ( ε∉fst nε-b2b ) nε-mb2 ) ` 245 ) ))
   ≡ just true
 sd-∪ᵖᵇ = refl
+
+-- a star whose body is a NESTED union spine: the mixed sum
+--   `(b●b) ● (b●b)★ + ((b●b) + b)` — an `sdd-sum` — summed again with
+--   the bounded `b●b`. The top `sdd-sum` matches no flat arm (its
+--   left is itself an `sdd-sum`); the spine view walks it: two bounded
+--   leaves and ONE pumped leaf, head bound `p · (2 ⊔ 2 ⊔ (2 + addP 2 2))`
+--   = 12 (spine-of?, hb-mon-∪ⁿ) — the shape that stopped at `nothing`.
+sd-∪ⁿ : Maybe.map (λ _ → true)
+    (Sem-side ( lenSL ( ( ( ( b2b ● star-b2b ` 260 ) + mb2 ` 261 )
+                    + b2b ` 262 )
+                  * ( ε∉_+_ ( ε∉_+_ ( ε∉fst nε-b2b ) nε-mb2 ) nε-b2b )
+                  ` 263 ) ))
+  ≡ just true
+sd-∪ⁿ = refl
+
+-- TWO pumped leaves across the spine: `((b●b) ● (b●b)★ + (b●b) + b) +
+--   (b●b) ● (b●b)★`. The merged cap is the LARGER pump threshold; the
+--   descent follows whichever pumped leaf carries the big summand
+--   (sp-desc), so the same computation closes this shape too.
+sd-∪ⁿ² : Maybe.map (λ _ → true)
+    (Sem-side ( lenSL ( ( ( ( b2b ● star-b2b ` 264 ) + mb2 ` 265 )
+                    + ( b2b ● star-b2b ` 266 ) ` 267 )
+                  * ( ε∉_+_ ( ε∉_+_ ( ε∉fst nε-b2b ) nε-mb2 )
+                      ( ε∉fst nε-b2b ) ) ` 268 ) ))
+  ≡ just true
+sd-∪ⁿ² = refl
 
 -- ===== The wiring for SumCompose: windows at two UNBOUNDED regex sides. =====
 
@@ -3020,11 +3192,22 @@ Closed here:
 
 Open (what is honestly NOT decided):
 
-* `Sem-side` returns `nothing` exactly for a `mon` whose body's side
-  is a NESTED union (an `sdd-sum` whose components include an
-  `sdd-sum`) or whose body has no positive value at all (`posVal`
-  fails — for `lenSL` that means a body whose only length is 0, which
-  an ε-free star body never is). A `mon` over a BOUNDED
+* `Sem-side` returns `nothing` exactly for a `mon` whose body has NO
+  positive value (`posVal` fails — for `lenSL` that means a body
+  whose only length is 0, which an ε-free star body never is): the
+  UNION cases are CLOSED at every nesting. `Spine`/`spine-of?` read
+  any `sdd-sum` spine (at any depth) as a tree of leaf data — a
+  bound, or a period with a head bound — and `hb-mon-∪ⁿ` runs the
+  two-moduli argument at the LARGEST leaf cap: a summand above that
+  cap lives in a PUMPED leaf and descends `p` steps at THAT leaf's
+  period (`sp-desc`, list surgery `sp-cut`), a bounded leaf
+  contradicts at its own bound, and the block argument needs only
+  positivity plus the spine's positive value `hp` — so any number of
+  pumped leaves is no obstacle. Checked: `sd-∪ⁿ` — `((b●b) ● (b●b)★ +
+  ((b●b) + b)) + b●b` starred, ONE pumped leaf between two bounded
+  ones (head bound `2 · (2 ⊔ 2 ⊔ (2 + addP 2 2))` = 12) — and
+  `sd-∪ⁿ²`, the same spine with TWO pumped leaves; both are
+  `nothing` with the spine arm of `mon-side` stubbed. A `mon` over a BOUNDED
   body computes by the one-dimensional Apéry computation: `sd-mb2` —
   `((b●b) + b)★`, body lengths {1, 2} — gets period 2 and the head
   bound `p·u` (`hb-mon-bdd`): the head's witness list has `suc p`

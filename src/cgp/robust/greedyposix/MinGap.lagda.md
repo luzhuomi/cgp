@@ -2119,11 +2119,19 @@ Open:
    record AT the pump distance `per · suc δ` — which `Semilinear`
    `dist-ge` realizes below the head bound — is admissible and
    strictly smaller whenever the pair's own padding sits above the scan
-   range (read back as `mgapSC (((b●b) + (b●b)●b) ● b2b★) = 1`). (A
+   range (read back as `mgapSC (((b●b) + (b●b)●b) ● b2b★) = 1`). The
+   same scan covers a right whose side is a MIXED UNION of one pumped
+   and one bounded branch — SumCompose §6.3's union clause (`mix-side`
+   keeps the two branch data apart, `●-min-pair-∪` scans at the LARGER
+   branch bound `(hb ⊔ ub) + per · suc (maxLen l)`, and a pair split
+   across the branches is covered by the bounded branch's own bound or,
+   for a deficit pair, by the record at the top pump distance — read
+   back as `mgapSC (((b2b●b2b)●b + b2b●b2b) ● (b2b + (b2b●b2b)★)) = 1`
+   and the deficit shape at the same right). (A
    star-free left with a BOUNDED right needs none of this: the node is
    star-free and §3's enumeration answers it.) Still open in `1(b)`:
-   that scan at a PADDED left `(m ★) ● r`, and at a right whose side is
-   a MIXED UNION.
+   that scan at a PADDED left `(m ★) ● r`, and at a right whose side
+   is a NESTED UNION or has no computable description at all.
    The DGP side of `●` is CLOSED in both directions that the computed
    data decides: both hypotheses of `dgp-●ʳ` are computed data (`rp?`,
    and `uniq?` for the uniqueness), read back in SumCompose §7 as

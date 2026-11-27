@@ -2155,8 +2155,13 @@ Open:
    spine `X` a BOUNDED known right is closed by SumCompose §6.2-ter
    (`●-min-★tail`: the spine cancels, one star forest per record),
    read back as `mgapSC (((c●c) ● (d●d)★) ● (b⁶ + b³)) = 1`, while a
-   spine WITH related pairs stays open (two independent star forests
-   per record — the pair-set enumeration); and at a right with no
+   spine WITH related pairs is closed at a BOUNDED known right by
+   SumCompose §6.2-quater (`●-min-★spine`: TWO independent star
+   forests per record — the pair-set enumeration — with the two right
+   trees independent and the forest difference capped by the spines'
+   max lengths), read back as `mgapSC (((c²+c) ● (d●d)★)
+   ● (b⁶ + b³)) = 0` and `… ● b³ = 1`; at an UNBOUNDED right such
+   a spine stays open; and at a right with no
    computable description at all. (A union side with TWO pumped leaves
    needs no scan either: both halves of its top union are stars with
    an ε-tree, the right's status is `0` and the zero rule settles the

@@ -2179,7 +2179,9 @@ Open:
    pumped leaf (the pair-set scan of SumCompose §6.3). What blocks
    it: ENUMERATING the differences of item
    1(b) (the pair-set spectrum above). The pair-distance DECISION is
-   no longer a blocker — it is complete at computable sides
-   (`Semilinear` §8, `dist-ub` and the union-cross scan) and the side
+   no longer a blocker — it is complete at computable sides, at any
+   union nesting
+   (`Semilinear` §8, `dist-ub` and the union-cross scan, closed at
+   nested unions by `dist-ub-∪ⁿ`) and the side
    data now reaches a `mon` over a PUMPED body too (`Semilinear` §7
    `hb-mon-pmp`).

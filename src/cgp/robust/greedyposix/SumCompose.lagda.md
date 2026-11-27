@@ -4864,7 +4864,8 @@ Open:
   question is decided COMPLETELY by `Semilinear` §8 (`Dist?` +
   `realize` → `●-pad-sem`) at every computable side (bounded scan;
   a single pump, non-multiples decided at the head bound by
-  `dist-ub`; crosses by the full union scan), and the `minTree`-
+  `dist-ub`; crosses by the full union scan, at ANY nesting by the
+  spine descent `dist-ub-∪ⁿ`), and the `minTree`-
   anchor `at-dec` searches catch the rest of the computed
   witnesses — so a `nothing` from `●-dist` REFUTES the tried
   differences when the right side data is computable; what remains

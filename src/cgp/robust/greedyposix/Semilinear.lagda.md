@@ -123,7 +123,7 @@ open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s; _⊔_
 import Data.Nat.Properties as NP
 open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-pred; ≤-<-trans
               ; <-≤-trans; <⇒≤; n<1+n
-              ; m≤m⊔n; m≤n⊔m
+              ; m≤m⊔n; m≤n⊔m; ⊔-mono-≤
               ; m≤m+n; m≤n+m; m+n∸m≡n; m+n∸n≡m; m+[n∸m]≡n; m∸n≤m; m<m+n
               ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
               ; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; +-cancelˡ-≤; +-cancelˡ-<
@@ -670,7 +670,7 @@ closed-⊕ʳ A B p clB m ( a , ( b , ( pa , ( pb , eq ) ) ) )
   eq′ = trans (sym (+-assoc a b p)) (cong (λ z → z + p) eq)
 
 -- helper: the product of two positive numbers is positive.
--- Used by: Sem-pump (the ∪ case).
+-- Used by: Sem-pump (the ∪ case), dist-ub-∪ⁿ.
 0<*′ : ( a b : ℕ ) → zero < a → zero < b → zero < a * b
 0<*′ a (suc b) a+ b+
   = subst (zero <_) (sym (*-suc a b)) (<-≤-trans a+ (m≤m+n a (a * b)))
@@ -1246,7 +1246,7 @@ S-bd u []       []           = z≤n
 S-bd u (y ∷ ys) (p ∷ ap)     = +-mono-≤ p (S-bd u ys ap)
 
 -- helper: no number is strictly below itself.
--- Used by: len≥p, shrink-at-∪, shrink-at-∪ᵖ, sp-desc.
+-- Used by: len≥p, shrink-at-∪, shrink-at-∪ᵖ, sp-desc, sp-lp≡, sp-lp≤.
 ¬<→⊥ : { n : ℕ } → n < n → ⊥
 ¬<→⊥ {zero}    ()
 ¬<→⊥ {suc n}   (s≤s le) = ¬<→⊥ {n} le
@@ -1825,7 +1825,7 @@ pred-of A pA hbA hA c ch lt
 
 -- helper: `addP p k` is k copies of p, so WHICH period the copies are
 --   counted in does not matter.
--- Used by: hb-mon-pmp, shrink-at.
+-- Used by: hb-mon-pmp, shrink-at, dist-ub-∪ⁿ.
 addP-*-eq : ( p k : ℕ ) → addP p k ≡ p * k
 addP-*-eq p zero    = sym (*-zeroʳ p)
 addP-*-eq p (suc k) = trans (cong (p +_) (addP-*-eq p k))
@@ -2175,7 +2175,7 @@ sp-cap ( sp-∪ v₁ v₂ )        p = sp-cap v₁ p ⊔ sp-cap v₂ p
 -- helper: a membership at a spine whose value is above the cap lands
 --   in a bounded leaf (contradiction from its own bound) or descends
 --   `p` steps at the period of the pumped leaf it lives in.
--- Used by: sp-cut.
+-- Used by: sp-cut, sp-lp, dist-ub-∪ⁿ.
 sp-desc : ( A : SL ) → ( v : Spine A ) → ( p cap : ℕ )
   → ( lc : sp-cap v p ≤ cap )
   → ( y : ℕ ) → ( m : Sem A y ) → ( lt : cap < y )
@@ -2279,6 +2279,146 @@ spine-of? A ( sdd-pmp pA ( pA+ , _ ) hbA hA ) = just ( sp-pmp pA pA+ hbA hA )
 spine-of? A ( sdd-sum A₁ A₂ sa sb ) with spine-of? A₁ sa | spine-of? A₂ sb
 ...   | just v₁ | just v₂ = just ( sp-∪ v₁ v₂ )
 ...   | _       | _       = nothing
+
+-- helper: the LARGEST leaf period (1 if all bounded): stepping both
+--   coordinates of a pair by another leaf's period is always legal
+--   at it, which is what makes a common descent possible.
+-- Used by: sp-lp≤, dist-ub-∪ⁿ.
+sp-per : ∀ {A} → ( v : Spine A ) → ℕ
+sp-per ( sp-bdd _ _ )      = 1
+sp-per ( sp-pmp pA _ _ _ ) = pA
+sp-per ( sp-∪ v₁ v₂ )      = sp-per v₁ ⊔ sp-per v₂
+
+-- helper: the descent caps are monotone in the multiplier.
+-- Used by: dist-ub-∪ⁿ.
+sp-cap≤ : ∀ {A} → ( v : Spine A ) → ( dk dk′ : ℕ )
+  → dk ≤ dk′ → sp-cap v dk ≤ sp-cap v dk′
+sp-cap≤ ( sp-bdd u _ ) dk dk′ le = ≤-refl
+sp-cap≤ ( sp-pmp pA _ hbA _ ) dk dk′ le
+    = +-monoʳ-≤ hbA (subst (λ z → z ≤ addP dk′ pA) (sym (addP-*-eq dk pA))
+                (subst (dk * pA ≤_) (sym (addP-*-eq dk′ pA))
+                   (*-mono-≤ le ≤-refl)))
+sp-cap≤ ( sp-∪ v₁ v₂ ) dk dk′ le
+    = ⊔-mono-≤ (sp-cap≤ v₁ dk dk′ le) (sp-cap≤ v₂ dk dk′ le)
+
+-- accessor: the LEAF PERIOD that the descent walk `sp-desc` reports
+--   for a membership (it depends only on where the membership lives,
+--   see `sp-lp≡`; the step parameter and bound witnesses are inert).
+-- Used by: sp-lp≡, sp-lp≤, dist-ub-∪ⁿ.
+sp-lp : ( A : SL ) → ( v : Spine A ) → ( p cap : ℕ )
+  → ( lc : sp-cap v p ≤ cap )
+  → ( y : ℕ ) → ( m : Sem A y ) → ( lt : cap < y ) → ℕ
+sp-lp A v p cap lc y m lt = proj₁ (proj₂ (sp-desc A v p cap lc y m lt))
+
+-- Lemma: the reported leaf period is independent of the step
+--   parameter and the bound witnesses of the walk.
+-- Used by: dist-ub-∪ⁿ.
+sp-lp≡ : ( A : SL ) → ( v : Spine A ) → ( p₁ p₂ cap : ℕ )
+  → ( lc₁ : sp-cap v p₁ ≤ cap ) → ( lc₂ : sp-cap v p₂ ≤ cap )
+  → ( y : ℕ ) → ( m : Sem A y ) → ( lt₁ : cap < y ) → ( lt₂ : cap < y )
+  → sp-lp A v p₁ cap lc₁ y m lt₁ ≡ sp-lp A v p₂ cap lc₂ y m lt₂
+sp-lp≡ A ( sp-bdd u b ) p₁ p₂ cap lc₁ lc₂ y m lt₁ lt₂
+    = ⊥-elim (¬<→⊥ (≤-<-trans (≤-trans (b y m) lc₁) lt₁))
+sp-lp≡ A ( sp-pmp pA _ _ _ ) p₁ p₂ cap lc₁ lc₂ y m lt₁ lt₂ = refl
+sp-lp≡ A ( sp-∪ v₁ v₂ ) p₁ p₂ cap lc₁ lc₂ y (inj₁ m₁) lt₁ lt₂
+    = sp-lp≡ _ v₁ p₁ p₂ cap _ _ y m₁ lt₁ lt₂
+sp-lp≡ A ( sp-∪ v₁ v₂ ) p₁ p₂ cap lc₁ lc₂ y (inj₂ m₂) lt₁ lt₂
+    = sp-lp≡ _ v₂ p₁ p₂ cap _ _ y m₂ lt₁ lt₂
+
+-- Lemma: every reported leaf period is at most sp-per — which is
+--   what makes the descent caps of `sp-cap≤` apply at that period.
+-- Used by: dist-ub-∪ⁿ.
+sp-lp≤ : ( A : SL ) → ( v : Spine A ) → ( p cap : ℕ )
+  → ( lc : sp-cap v p ≤ cap )
+  → ( y : ℕ ) → ( m : Sem A y ) → ( lt : cap < y )
+  → sp-lp A v p cap lc y m lt ≤ sp-per v
+sp-lp≤ A ( sp-bdd u b ) p cap lc y m lt
+    = ⊥-elim (¬<→⊥ (≤-<-trans (≤-trans (b y m) lc) lt))
+sp-lp≤ A ( sp-pmp pA _ _ _ ) p cap lc y m lt = ≤-refl
+sp-lp≤ A ( sp-∪ v₁ v₂ ) p cap lc y (inj₁ m₁) lt
+    = ≤-trans (sp-lp≤ _ v₁ p cap _ y m₁ lt)
+        (m≤m⊔n (sp-per v₁) (sp-per v₂))
+sp-lp≤ A ( sp-∪ v₁ v₂ ) p cap lc y (inj₂ m₂) lt
+    = ≤-trans (sp-lp≤ _ v₂ p cap _ y m₂ lt)
+        (m≤n⊔m (sp-per v₁) (sp-per v₂))
+
+-- helper: step down a strict successor bound.
+-- Used by: dist-ub-∪ⁿ.
+≤-pred′ : { a b : ℕ } → suc a ≤ suc b → a ≤ b
+≤-pred′ (s≤s le) = le
+
+-- Lemma (why the union scan at the spine cap is COMPLETE): a pair of
+--   members at exact distance g over a SPINE descends to a pair whose
+--   FIRST value is at most `sp-cap v (sp-per v)`. Above the cap both
+--   values sit in PUMPED leaves (a bounded leaf contradicts its own
+--   bound, sp-desc); the first value drops q₂ copies of its leaf
+--   period q₁, the second q₁ copies of ITS leaf period q₂ — each
+--   drop is legal at its own leaf (sp-desc: the cap dominates every
+--   leaf's head bound plus the step), and the two drops remove the
+--   SAME amount (addP-comm), so the difference g is preserved
+--   exactly while the first value strictly decreases. (The same
+--   two-leaf pairing as `hb-mon-∪ⁿ`, run on a pair instead of a
+--   sum.)
+-- Used by: Dist? (the nested union cross), the §9 prose.
+dist-ub-∪ⁿ : ( A : SL ) → ( v : Spine A ) → ( g : ℕ )
+  → ( fuel : ℕ ) → ( n : ℕ ) → ( n≤ : n ≤ fuel )
+  → ( ma : Sem A n ) → ( mb : Sem A ( n + g ) )
+  → Σ[ n′ ∈ ℕ ] ( Sem A n′ × Sem A ( n′ + g )
+                × n′ ≤ sp-cap v (sp-per v) )
+dist-ub-∪ⁿ A v g zero    zero  zero≤0 ma mb = zero , ( ma , ( mb , z≤n ) )
+dist-ub-∪ⁿ A v g (suc fuel) n n≤ ma mb
+    with sp-cap v (sp-per v) <? n
+...   | no ¬lt = n , ( ma , ( mb , ¬<→≥ (sp-cap v (sp-per v)) n ¬lt ) )
+...   | yes lt
+    = let ( _ , ( q₁ , ( q₁+ , ( _ , ( _ , _ ) ) ) ) )
+                = sp-desc A v zero cap₀ lc₀ n ma lt
+          ( _ , ( q₂ , ( q₂+ , ( _ , ( _ , _ ) ) ) ) )
+                = sp-desc A v zero cap₀ lc₀ (n + g) mb lt′
+          ( _ , ( _ , ( _ , ( y₁ , ( m₁ , eqr₁ ) ) ) ) )
+                = sp-desc A v q₂ cap₀ (sp-cap≤ v q₂ (sp-per v) q₂≤p) n ma lt
+          ( _ , ( _ , ( _ , ( y₂ , ( m₂ , eqr₂ ) ) ) ) )
+                = sp-desc A v q₁ cap₀ (sp-cap≤ v q₁ (sp-per v) q₁≤p) (n + g)
+                    mb lt′
+          eqy₁ : n ≡ y₁ + addP q₂ q₁
+          eqy₁ = subst (λ w → n ≡ y₁ + addP q₂ w)
+                   (sym (sp-lp≡ A v zero q₂ cap₀ lc₀
+                          (sp-cap≤ v q₂ (sp-per v) q₂≤p) n ma lt lt)) eqr₁
+          eqy₂ : n + g ≡ y₂ + addP q₁ q₂
+          eqy₂ = subst (λ w → n + g ≡ y₂ + addP q₁ w)
+                   (sym (sp-lp≡ A v zero q₁ cap₀ lc₀
+                          (sp-cap≤ v q₁ (sp-per v) q₁≤p) (n + g) mb lt′ lt′))
+                     eqr₂
+          posD : zero < addP q₂ q₁
+          posD = subst (zero <_) (sym (addP-*-eq q₂ q₁))
+                     (0<*′ q₂ q₁ q₂+ q₁+)
+          y₁+D< : y₁ < y₁ + addP q₂ q₁
+          y₁+D< = m<m+n y₁ posD
+          eqg : y₂ ≡ y₁ + g
+          eqg = +-cancelˡ-≡ (addP q₁ q₂) y₂ (y₁ + g)
+                  (trans (+-comm (addP q₁ q₂) y₂)
+                    (trans (sym eqy₂)
+                      (trans (cong (_+ g) eqy₁)
+                        (trans (+-assoc y₁ (addP q₂ q₁) g)
+                          (trans (swp y₁ (addP q₂ q₁) g)
+                            (cong (_+ (y₁ + g)) (addP-comm q₂ q₁)))))))
+          ( n′ , ( n′m , ( n′g , n′≤ ) ) )
+                = dist-ub-∪ⁿ A v g fuel y₁
+                    (≤-pred′ (<-≤-trans (subst (y₁ <_) (sym eqy₁) y₁+D<) n≤))
+                    m₁ (subst (Sem A) eqg m₂)
+      in n′ , ( n′m , ( n′g , n′≤ ) )
+  where
+  swp : ( x y z : ℕ ) → x + (y + z) ≡ y + (x + z)
+  swp x y z = trans (+-comm x (y + z))
+          (trans (+-assoc y z x) (cong (y +_) (+-comm z x)))
+  cap₀ = sp-cap v (sp-per v)
+  lc₀ : sp-cap v zero ≤ cap₀
+  lc₀ = sp-cap≤ v zero (sp-per v) z≤n
+  lt′ : cap₀ < n + g
+  lt′ = <-≤-trans lt (m≤m+n n g)
+  q₁≤p : sp-lp A v zero cap₀ lc₀ n ma lt ≤ sp-per v
+  q₁≤p = sp-lp≤ A v zero cap₀ lc₀ n ma lt
+  q₂≤p : sp-lp A v zero cap₀ lc₀ (n + g) mb lt′ ≤ sp-per v
+  q₂≤p = sp-lp≤ A v zero cap₀ lc₀ (n + g) mb lt′
 
 -- helper: a `mon` whose body is pinned to one positive value is
 --   pumped with head bound zero; over a body bounded by u the head
@@ -2946,13 +3086,13 @@ dist-ub A p p+ cl hb hA g n ma mb
 -- Purpose: the pair-distance search over a description, from side
 --   data (see the block header). `nothing` is a REAL NO at every
 --   computable side: the bounded scan, a single pump (the scan at
---   `hb`, complete by `dist-ub`), and crosses of a union (the
---   bounded side, or the product-period head bound). It remains a
---   DON'T-KNOW only when one component's side is itself a MIXED
---   nested union (bounded ∪ pumped — `Sem-side` builds that shape)
---   and neither top component is bounded; no real shape reaches it.
---   The result carries SEM witnesses; `realize` turns them into
---   trees of exactly those lengths (SumCompose §6.1 `●-pad-sem`).
+--   `hb`, complete by `dist-ub`), and crosses of a union — bounded,
+--   pumped, or ANY nested union spine (the scan at the merged spine
+--   cap, complete by `dist-ub-∪ⁿ`). A DON'T-KNOW only survives for
+--   a degenerate side a `mon` with no positive value would carry,
+--   which `Sem-side` never builds. The result carries SEM
+--   witnesses; `realize` turns them into trees of exactly those
+--   lengths (SumCompose §6.1 `●-pad-sem`).
 -- Used by: SumCompose ●-try, the checks below.
 Dist? : ( A : SL ) → ( g : ℕ ) → ( sA : Side A )
   → Maybe ( Σ[ n ∈ ℕ ] ( Sem A n × Sem A ( n + g ) ) )
@@ -2978,7 +3118,11 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
 ...     | sdd-pmp pA ( pA+ , clA ) hbA _ | sdd-pmp pB ( pB+ , clB ) hbB _
         = dist-scan (A₁ ∪ A₂) (A₁ ∪ A₂) g
             ( hbA + pA * pB + ( hbB + pB * pA ) )
-...     | _ | _ = nothing
+...     | _ | _ with spine-of? _ s₁ | spine-of? _ s₂
+...       | just v₁ | just v₂
+            = dist-scan (A₁ ∪ A₂) (A₁ ∪ A₂) g
+                (sp-cap (sp-∪ v₁ v₂) (sp-per (sp-∪ v₁ v₂)))
+...       | _       | _       = nothing
 ```
 
 ```agda
@@ -3019,6 +3163,34 @@ dist-∪-no : let r = lenSL ( ( b2b ● star-b2b ` 218 ) + b2b ` 219 )
             in Maybe.map ( λ s → is-just (Dist? r (suc zero) s) )
                  (Sem-side r) ≡ just false
 dist-∪-no = refl
+
+-- a body of EXACT length 3: the period-3 companion of `b2b`.
+-- Used by: the nested-side check below.
+b3b : RE
+b3b = b2b ● ( $ 'b' ` 269 ) ` 270
+
+star-b3b : RE
+star-b3b = b3b * ( ε∉fst nε-b2b ) ` 271
+
+--   (c) a NESTED union side: the left half `(b●b) + (b●b)★` realizes
+--   only EVEN distances (bounded leaf {2}, pumped leaf even), the
+--   right half `((b●b)●b)★` has period 3 — neither half realizes the
+--   distance 1. The CROSS does: 2 ∈ b●b and 3 is one body of the
+--   period-3 star. The flat arms stop at `nothing` (the top-left
+--   side is itself an `sdd-sum`); the spine arm scans at the merged
+--   cap and answers `just` — a REAL YES (previously a don't-know).
+--   The sides are assembled by hand: `Sem-side` would MERGE the top
+--   union into a single pump, whose arm was never the gap.
+dist-nst : Maybe.map ( λ s₁ → Maybe.map ( λ s₂ → Maybe.map ( λ s₃ →
+                 is-just (Dist? ( ( lenSL b2b ∪ lenSL star-b2b )
+                          ∪ lenSL star-b3b ) (suc zero)
+                    ( sdd-sum ( lenSL b2b ∪ lenSL star-b2b ) (lenSL star-b3b)
+                        (sdd-sum (lenSL b2b) (lenSL star-b2b) s₁ s₂) s₃) ) )
+                 (Sem-side (lenSL star-b3b)) )
+                 (Sem-side (lenSL star-b2b)) )
+                 (Sem-side (lenSL b2b))
+           ≡ just (just (just true))
+dist-nst = refl
 
 -- helper: a number is at most every POSITIVE MULTIPLE of itself.
 -- Used by: dist-ge, SumCompose §6.3 (the pump range covers `maxLen l`).
@@ -3282,7 +3454,15 @@ Open (what is honestly NOT decided):
   Within one length set, `Dist?` is
   now COMPLETE at every computable side
   (bounded scan; a single pump by the `dist-ub` descent to the head
-  bound; union crosses by the full union scan). The only remaining
-  don't-know is a cross at a MIXED NESTED union — one component's
-  own side is itself an `sdd-sum` (bounded ∪ pumped) and neither
-  top component is bounded; no real shape reaches it.
+  bound; union crosses by the full union scan — at ANY nesting:
+  `dist-ub-∪ⁿ` descends a pair at a SPINE to the merged cap
+  `sp-cap v (sp-per v)`, each coordinate dropping copies of the
+  OTHER leaf's period — the two drops coincide (`addP-comm`) and the
+  walks agree with the descent steps (`sp-lp≡`, `sp-lp≤`). Checked:
+  `dist-nst`, a hand-assembled nested side — `(b●b) + (b●b)★` unioned
+  with `((b●b)●b)★` at distance 1: neither half realizes 1, the cross
+  does, and the spine arm answers a REAL `just` where the old flat
+  arm stopped at `nothing`. A `Sem-side` never itself builds the
+  nested shape (it merges two pumps into one), so the check assembles
+  the sides by hand. No don't-know remains at any
+  `Sem-side`-computable side.

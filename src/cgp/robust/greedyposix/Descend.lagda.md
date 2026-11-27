@@ -1361,4 +1361,11 @@ of IsoCheck §5 (item 3); `sp?`, `lp?`, `nrp?` answer `nothing` there,
 so a `true` from `dec-Iso★` is a sound robustness verdict only when
 no such `●` node was reached. The `a2 ● mb2` witnesses on both sides
 (`sp-●-a2mb2`, `lp-●-a2mb2`) show the residual is genuinely
-reachable, not an artifact.
+reachable, not an artifact. One slice of the FUEL half of that
+question is answered in `cgp.robust.greedyposix.SumCompose` §6.4: the
+leg `sp-●-right` re-run with the min-gap status of the left as fuel
+(`minNrp?`/`sp-●-right-min`) — its bounds test is monotone in the
+fuel's gap, so at a KNOWN left status the published minimum pair is
+the best possible fuel and the leg misses no witness through a
+first-found pair of a larger gap. `nrp?`, `sp?` and `lp?` themselves
+still answer with their structural searches.

@@ -65,7 +65,7 @@ import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
 import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck using ( tri)
+open IsoCheck using ( tri; ShortPair)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
@@ -78,7 +78,8 @@ open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ)
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?)
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
+        ; sp-●-right)
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
@@ -5388,12 +5389,62 @@ and §6.2 computes exactly that value at the BARE star over a
 pair-free body with a bounded right; a left factor that is not built
 over a star has no length set to walk at all.
 
+## 6.4 Min-gap fuel for the search's `ShortPair` residual
+
+The `●` residual of the witness search (Descend §7, `sp-●-right`)
+consumes an `NRP` pair of the LEFT factor as fuel and asks whether the
+right factor's length range absorbs the head pair's gap: the bounded
+test is `len u + minLen s < len v + maxLen s`. That test is MONOTONE
+in the fuel's gap, but `Descend.nrp?` returns the FIRST pair its
+structural rules reach — a sum's inner pair before any outer cross
+pair — so a large-gap pair can FAIL the test while another pair of
+the same left factor would witness the node. The min-gap status
+publishes exactly the better fuel: `KnownM? l = just (inj₁ mgp)`
+carries a pair MINIMIZING the gap at `l`, and the test on IT is the
+test on every pair (if the minimum pair fails, all fail; and an
+`inj₂` status is a COMPLETE refutation — no fuel exists). `minNrp?`
+serves the search that fuel, falling back to the structural search
+only where the status is unknown; `sp-●-right-min` is the residual
+leg using it. Scope: the leg, not the whole search — Descend cannot
+import this module (the min-gap machinery imports Descend), so
+re-wiring `sp?`/`find-witness?` behind this fuel stays open. The §7
+checks exhibit the gap: at `lM = (d³ + d²) ● (e + e²)` the published
+minimum is `0` (a `●-dist` balance, `mgap-lM`), the structural pair
+has gap `1` and FAILS the bounds test at `rM = c + ε` (range `1`),
+and the minimum pair passes it (`resid-lM-new` vs. `resid-lM-old`).
+
+```agda
+-- Purpose: the NRP fuel of the ● ShortPair residual, served OPTIMAL
+--   first: when the min-gap status of the left is KNOWN its record
+--   carries a MINIMAL-gap pair, and the residual's bounds test is
+--   monotone in the fuel gap — a failed test at the minimum pair is
+--   a failed test at EVERY pair, and an inj₂ status refutes the
+--   fuel's existence outright. Only at an unknown status does the
+--   structural search stand in.
+-- Used by: sp-●-right-min, the §7 checks.
+minNrp? : ( r : RE ) → Maybe ( NRP r )
+minNrp? r with KnownM? r
+... | just (inj₁ mgp) = just ( proj₁ mgp )
+... | just (inj₂ ¬nrp) = nothing
+... | nothing = nrp? r
+
+-- Purpose: the ● residual leg of the witness search (Descend
+--   `sp-●-right`) fed by `minNrp?`. At a left with a KNOWN min-gap
+--   status the leg is EXACT for its shape: `nothing` means no
+--   seq₁-residual witness exists at the node (no fuel, or no pair
+--   of right trees absorbs even the minimum head gap).
+-- Used by: the §7 checks (witness and ablation).
+sp-●-right-min : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( ShortPair ( l ● s ` loc ) )
+sp-●-right-min {l} {s} {loc} = sp-●-right {l} {s} {loc} (minNrp? l)
+```
+
 ## 7. Machine checks
 
 `b3` is a single-tree (derivation-free, DNP-free) three-letter
 sequence; every cross minimum below is realized against a star body or
 refuted by the disjoint ranges. Locations 170–206, 220–228, 232–250,
-270–282 and 290–298 are fresh labels.
+270–282, 290–298 and 401–422 are fresh labels.
 
 ```agda
 b3 : RE
@@ -5838,6 +5889,58 @@ mgap-+-0r : mgapSC ( ( b2b ● b2b★ ` 205 ) + StarBound.star-★-mb2 ` 206 )
 mgap-+-0r = refl
 ```
 
+```agda
+-- ===== §6.4 checks: min-gap fuel at the residual =====
+
+-- data: A1 = d³ + d² has exactly one ordered pair, its cross pair
+--   (gap 1); B1 = e + e² has lengths {1, 2}, so the ●-dist balance
+--   fires at lM = A1 ● B1 and the published minimum of the NODE is
+--   the gap-0 pair (d³-tree ● e-tree , d²-tree ● e²-tree), both of
+--   length 4.
+d3 : RE
+d3 = ( $ 'd' ` 401 ) ● ( ( $ 'd' ` 402 ) ● ( $ 'd' ` 403 ) ` 404 ) ` 405
+
+d2 : RE
+d2 = ( $ 'd' ` 406 ) ● ( $ 'd' ` 407 ) ` 408
+
+A1 : RE
+A1 = d3 + d2 ` 409
+
+B1 : RE
+B1 = ( $ 'e' ` 410 ) + ( ( $ 'e' ` 411 ) ● ( $ 'e' ` 412 ) ` 413 ) ` 414
+
+lM : RE
+lM = A1 ● B1 ` 415
+
+-- right factor of range 1 (lengths 1 and 0):
+rM : RE
+rM = ( $ 'c' ` 416 ) + ε ` 417
+
+-- right factor of a single length 2:
+rM2 : RE
+rM2 = ( $ 'c' ` 420 ) ● ( $ 'c' ` 421 ) ` 422
+
+mgap-lM : mgapSC lM ≡ just 0
+mgap-lM = refl
+
+-- the fuel pair the structural search reaches FIRST (the A1 pair,
+--   gap 1) FAILS the bounds test at rM (range 1): the unfueled leg
+--   answers nothing.
+resid-lM-old : is-just (sp-●-right {lM} {rM} {418} (nrp? lM)) ≡ false
+resid-lM-old = refl
+
+-- the MINIMUM pair (gap 0) passes the same test: the fueled leg
+--   builds the ShortPair witness at node 418.
+resid-lM-new : is-just (sp-●-right-min {lM} {rM} {418}) ≡ true
+resid-lM-new = refl
+
+-- and at a single-length right even the minimum pair finds no
+--   partner: the nothing here is the decided verdict for the shape,
+--   not a stop.
+resid-lM-no : is-just (sp-●-right-min {lM} {rM2} {419}) ≡ false
+resid-lM-no = refl
+```
+
 ## 8. Status
 
 Closed here:
@@ -6077,7 +6180,17 @@ Closed here:
 * `sfM-go`/`sfD-go`: `●` whose left factor HAS a related pair falls
   back to the exact finite search whenever the node is star-free
   (`mgapSC (mb2 ● b3) = 1`, §7 — `mb2` has the `choice-lr` derivation,
-  so the node's only ordered pairs are the 5/4-letter trees).
+  so the node's only ordered pairs are the 5/4-letter trees);
+* `minNrp?`/`sp-●-right-min` (§6.4): the `●` residual leg of the
+  witness search (Descend `sp-●-right`) fed by the min-gap status
+  instead of the first pair the structural search reaches. The leg's
+  bounds test is monotone in the fuel gap, so the published MINIMUM
+  pair is the best possible fuel: the leg is exact at every left with
+  a KNOWN status (a failed test at the minimum pair fails at every
+  pair; an `inj₂` status refutes the fuel itself). §7 reads the
+  witness at `lM = (d³ + d²) ● (e + e²)` over `c + ε`: the structural
+  pair (gap `1`) fails the test at range `1` and the unfueled leg
+  answers nothing, the published gap-`0` pair passes it.
 
 Open:
 

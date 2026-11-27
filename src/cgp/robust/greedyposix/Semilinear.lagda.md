@@ -57,9 +57,12 @@ a head bound, no upper bound) pumps with the TWO-MODULI head bound
 `p · (hbA + addP p pA)` (`hb-mon-pmp`): the block argument caps the
 number of summands of a head at `p`, and a summand above the body's
 head bound `+ p` copies of the body's period descends `p` steps while
-`p · pA` is `pA` copies of the mon's own period. The remaining honest
-gap (`nothing`): a `mon` whose body's side is a UNION (`sdd-sum`), or
-whose body has no positive value at all.
+`p · pA` is `pA` copies of the mon's own period; the same argument
+runs over a MIXED UNION body (one branch pumped, one bounded) at the
+LARGER branch bound `u ⊔ (hbA + addP p pA)` (`hb-mon-∪`,
+`hb-mon-∪ᵖ`) — a large summand can only come from the pumped branch.
+The remaining honest gap (`nothing`): a `mon` whose body's side is a
+NESTED union, or whose body has no positive value at all.
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -69,7 +72,7 @@ module cgp.robust.greedyposix.Semilinear where
 
 ```agda
 import cgp.RE as RE
-open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉fst)
+open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉fst; ε∉_+_)
 
 import cgp.ParseTree as ParseTree
 open ParseTree
@@ -111,11 +114,12 @@ import Data.List.Relation.Unary.Any as ListAny
 open ListAny using (Any; here; there)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s)
+open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s; _⊔_)
 
 import Data.Nat.Properties as NP
 open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-pred; ≤-<-trans
               ; <-≤-trans; <⇒≤; n<1+n
+              ; m≤m⊔n; m≤n⊔m
               ; m≤m+n; m≤n+m; m+n∸m≡n; m+n∸n≡m; m+[n∸m]≡n; m∸n≤m; m<m+n
               ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
               ; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; +-cancelˡ-≤; +-cancelˡ-<
@@ -1238,7 +1242,7 @@ S-bd u []       []           = z≤n
 S-bd u (y ∷ ys) (p ∷ ap)     = +-mono-≤ p (S-bd u ys ap)
 
 -- helper: no number is strictly below itself.
--- Used by: len≥p.
+-- Used by: len≥p, shrink-at-∪, shrink-at-∪ᵖ.
 ¬<→⊥ : { n : ℕ } → n < n → ⊥
 ¬<→⊥ {zero}    ()
 ¬<→⊥ {suc n}   (s≤s le) = ¬<→⊥ {n} le
@@ -1971,6 +1975,161 @@ hb-mon-pmp A p p+ hp pA hbA pA+ hA c ( xs , ( ap , tot ) ) ¬pre
                                (trans (sym (+-assoc (S ys′) p (addP p pA′)))
                                  (+-swap-mid (S ys′) p (addP p pA′)))))
 
+-- ===== A MON OVER A MIXED UNION BODY: PUMP BESIDE BOUND ============
+--
+-- A body whose side is a flat MIXED `sdd-sum` (one branch PUMPED —
+--   period pA, head bound hbA — the other BOUNDED, every value at
+--   most u) has no upper bound (the pump branch is unbounded), so the
+--   two-moduli computation of `hb-mon-pmp` still runs, with ONE
+--   change: a large summand can only come from the PUMPED branch —
+--   the bounded branch's values sit below the merged bound — so the
+--   descent applies to it alone, and every bounded-branch summand is
+--   small already. Cap the summands at the LARGER branch bound
+--   `u ⊔ (hbA + addP p pA)` and the SAME block argument closes: the
+--   head bound is `p · (u ⊔ (hbA + addP p pA))`.
+
+-- helper: the cut at a MIXED union list: the large entry found is NOT
+--   a member of the bounded branch (it exceeds that branch's bound,
+--   which sits inside the merged one), so it IS a member of the pumped
+--   branch and descends `p` steps at its period. `shrink-at-∪` has the
+--   bounded branch on the LEFT, `shrink-at-∪ᵖ` on the RIGHT.
+-- Used by: hb-mon-∪, hb-mon-∪ᵖ.
+shrink-at-∪ : ( A₁ A₂ : SL ) → ( p pA hbA u : ℕ )
+  → ( ( n : ℕ ) → Sem A₁ n → n ≤ u )
+  → ( hA : head-bdd A₂ pA hbA )
+  → ( ys : List ℕ ) → ( ap : AllP (Sem ( A₁ ∪ A₂ )) ys )
+  → ( Any (λ y → (u ⊔ (hbA + addP p pA)) < y) ys )
+  → Σ[ ys′ ∈ List ℕ ] ( AllP (Sem ( A₁ ∪ A₂ )) ys′
+                      × S ys ≡ S ys′ + addP p pA )
+shrink-at-∪ A₁ A₂ p pA hbA u bA₁ hA (y ∷ ys) (inj₁ m ∷ ap) (here lt)
+    = ⊥-elim (¬<→⊥ (≤-<-trans
+        (≤-trans (bA₁ y m) (m≤m⊔n u (hbA + addP p pA))) lt))
+shrink-at-∪ A₁ A₂ p pA hbA u bA₁ hA (y ∷ ys) (inj₂ m ∷ ap) (here lt)
+    with desc-pmp A₂ pA hbA hA p y m
+           (subst (λ z → hbA + z < y) (addP-comm p pA)
+             (≤-<-trans (m≤n⊔m u (hbA + addP p pA)) lt))
+...   | y′ , ( yh′ , eqy )
+    = ( y′ ∷ ys ) , ( (inj₂ yh′ ∷ ap)
+                    , trans (cong (_+ S ys) eqy)
+                        (trans (+-swap-mid y′ (addP pA p) (S ys))
+                               (cong ((y′ + S ys) +_) (addP-comm pA p))) )
+shrink-at-∪ A₁ A₂ p pA hbA u bA₁ hA (y ∷ ys) (yh ∷ ap) (there i)
+    with shrink-at-∪ A₁ A₂ p pA hbA u bA₁ hA ys ap i
+...   | ys′ , ( ap′ , eqS )
+    = ( y ∷ ys′ ) , ( yh ∷ ap′
+                    , trans (cong (y +_) eqS)
+                        (sym (+-assoc y (S ys′) (addP p pA))) )
+
+shrink-at-∪ᵖ : ( A₁ A₂ : SL ) → ( p pA hbA u : ℕ )
+  → ( hA : head-bdd A₁ pA hbA )
+  → ( ( n : ℕ ) → Sem A₂ n → n ≤ u )
+  → ( ys : List ℕ ) → ( ap : AllP (Sem ( A₁ ∪ A₂ )) ys )
+  → ( Any (λ y → (u ⊔ (hbA + addP p pA)) < y) ys )
+  → Σ[ ys′ ∈ List ℕ ] ( AllP (Sem ( A₁ ∪ A₂ )) ys′
+                      × S ys ≡ S ys′ + addP p pA )
+shrink-at-∪ᵖ A₁ A₂ p pA hbA u hA bA₂ (y ∷ ys) (inj₂ m ∷ ap) (here lt)
+    = ⊥-elim (¬<→⊥ (≤-<-trans
+        (≤-trans (bA₂ y m) (m≤m⊔n u (hbA + addP p pA))) lt))
+shrink-at-∪ᵖ A₁ A₂ p pA hbA u hA bA₂ (y ∷ ys) (inj₁ m ∷ ap) (here lt)
+    with desc-pmp A₁ pA hbA hA p y m
+           (subst (λ z → hbA + z < y) (addP-comm p pA)
+             (≤-<-trans (m≤n⊔m u (hbA + addP p pA)) lt))
+...   | y′ , ( yh′ , eqy )
+    = ( y′ ∷ ys ) , ( (inj₁ yh′ ∷ ap)
+                    , trans (cong (_+ S ys) eqy)
+                        (trans (+-swap-mid y′ (addP pA p) (S ys))
+                               (cong ((y′ + S ys) +_) (addP-comm pA p))) )
+shrink-at-∪ᵖ A₁ A₂ p pA hbA u hA bA₂ (y ∷ ys) (yh ∷ ap) (there i)
+    with shrink-at-∪ᵖ A₁ A₂ p pA hbA u hA bA₂ ys ap i
+...   | ys′ , ( ap′ , eqS )
+    = ( y ∷ ys′ ) , ( yh ∷ ap′
+                    , trans (cong (y +_) eqS)
+                        (sym (+-assoc y (S ys′) (addP p pA))) )
+
+-- PURPOSE: the head bound of a `mon` whose body's side is a MIXED
+--   UNION — bounded branch A₁ (bound u) beside pumped branch A₂
+--   (period pA, head bound hbA): the two-moduli computation at the
+--   LARGER branch bound.
+-- Used by: mon-side (the mixed-body case).
+hb-mon-∪ : ( A₁ A₂ : SL ) → ( p : ℕ ) → ( p+ : zero < p )
+  → ( hp : Sem ( A₁ ∪ A₂ ) p )
+  → ( u : ℕ ) → ( bA₁ : ( n : ℕ ) → Sem A₁ n → n ≤ u )
+  → ( pA hbA : ℕ ) → ( pA+ : zero < pA ) → ( hA : head-bdd A₂ pA hbA )
+  → head-bdd ( mon ( A₁ ∪ A₂ ) ) p ( p * (u ⊔ (hbA + addP p pA)) )
+hb-mon-∪ A₁ A₂ p p+ hp u bA₁ pA hbA pA+ hA c ( xs , ( ap , tot ) ) ¬pre
+    with p * (u ⊔ (hbA + addP p pA)) <? c
+... | no ¬lt = ¬<→≥ ( p * (u ⊔ (hbA + addP p pA)) ) c ¬lt
+... | yes lt with trim-zero ( A₁ ∪ A₂ ) c xs ap tot
+...   | ys , ( ap′ , tot′ , pb ) with suc p ≤? length ys
+...     | yes len≥
+        = ⊥-elim (hb-mon-blk ( A₁ ∪ A₂ ) p p+ hp c ys ap′ tot′ pb len≥ ¬pre)
+...     | no ¬len≥ with any-dec (λ y → (u ⊔ (hbA + addP p pA)) <? y) ys
+...       | no ¬big = ⊥-elim (¬<→⊥ (<-≤-trans lt
+            (≤-trans (subst (λ z → z ≤ length ys * (u ⊔ (hbA + addP p pA)))
+                            (Tot-S ys tot′)
+                            (S-bd (u ⊔ (hbA + addP p pA)) ys
+                              (all-below (u ⊔ (hbA + addP p pA)) ys ¬big)))
+              (*-monoˡ-≤ (u ⊔ (hbA + addP p pA)) (¬<→≥ p (length ys) ¬len≥)))))
+...       | yes big with <-pos pA pA+
+...         | pA′ , eqpA
+            with shrink-at-∪ A₁ A₂ p pA hbA u bA₁ hA ys ap′ big
+...           | ys′ , ( ap″ , eqS ) = ⊥-elim (¬pre s ( s , ( mem , eqc ) ))
+            where
+            s : ℕ
+            s = S ys′ + addP p pA′
+            mem : Sem ( mon ( A₁ ∪ A₂ ) ) s
+            mem = closed-ⁿ ( mon ( A₁ ∪ A₂ ) ) p
+                    (closed-mon ( A₁ ∪ A₂ ) p hp) pA′ (S ys′)
+                    ( ys′ , ( ap″ , S-Tot ys′ (S ys′) refl ) )
+            eqc : c ≡ s + p
+            eqc = trans (sym (Tot-S ys tot′))
+                  (trans eqS (trans (cong (S ys′ +_)
+                                    (trans (cong (addP p) eqpA)
+                                           (addP-suc p pA′)))
+                               (trans (sym (+-assoc (S ys′) p (addP p pA′)))
+                                 (+-swap-mid (S ys′) p (addP p pA′)))))
+
+-- the mirror: pumped branch A₁ (period pA, head bound hbA) beside the
+--   bounded branch A₂ (bound u).
+-- Used by: mon-side (the mixed-body case, other orientation).
+hb-mon-∪ᵖ : ( A₁ A₂ : SL ) → ( p : ℕ ) → ( p+ : zero < p )
+  → ( hp : Sem ( A₁ ∪ A₂ ) p )
+  → ( pA hbA : ℕ ) → ( pA+ : zero < pA ) → ( hA : head-bdd A₁ pA hbA )
+  → ( u : ℕ ) → ( bA₂ : ( n : ℕ ) → Sem A₂ n → n ≤ u )
+  → head-bdd ( mon ( A₁ ∪ A₂ ) ) p ( p * (u ⊔ (hbA + addP p pA)) )
+hb-mon-∪ᵖ A₁ A₂ p p+ hp pA hbA pA+ hA u bA₂ c ( xs , ( ap , tot ) ) ¬pre
+    with p * (u ⊔ (hbA + addP p pA)) <? c
+... | no ¬lt = ¬<→≥ ( p * (u ⊔ (hbA + addP p pA)) ) c ¬lt
+... | yes lt with trim-zero ( A₁ ∪ A₂ ) c xs ap tot
+...   | ys , ( ap′ , tot′ , pb ) with suc p ≤? length ys
+...     | yes len≥
+        = ⊥-elim (hb-mon-blk ( A₁ ∪ A₂ ) p p+ hp c ys ap′ tot′ pb len≥ ¬pre)
+...     | no ¬len≥ with any-dec (λ y → (u ⊔ (hbA + addP p pA)) <? y) ys
+...       | no ¬big = ⊥-elim (¬<→⊥ (<-≤-trans lt
+            (≤-trans (subst (λ z → z ≤ length ys * (u ⊔ (hbA + addP p pA)))
+                            (Tot-S ys tot′)
+                            (S-bd (u ⊔ (hbA + addP p pA)) ys
+                              (all-below (u ⊔ (hbA + addP p pA)) ys ¬big)))
+              (*-monoˡ-≤ (u ⊔ (hbA + addP p pA)) (¬<→≥ p (length ys) ¬len≥)))))
+...       | yes big with <-pos pA pA+
+...         | pA′ , eqpA
+            with shrink-at-∪ᵖ A₁ A₂ p pA hbA u hA bA₂ ys ap′ big
+...           | ys′ , ( ap″ , eqS ) = ⊥-elim (¬pre s ( s , ( mem , eqc ) ))
+            where
+            s : ℕ
+            s = S ys′ + addP p pA′
+            mem : Sem ( mon ( A₁ ∪ A₂ ) ) s
+            mem = closed-ⁿ ( mon ( A₁ ∪ A₂ ) ) p
+                    (closed-mon ( A₁ ∪ A₂ ) p hp) pA′ (S ys′)
+                    ( ys′ , ( ap″ , S-Tot ys′ (S ys′) refl ) )
+            eqc : c ≡ s + p
+            eqc = trans (sym (Tot-S ys tot′))
+                  (trans eqS (trans (cong (S ys′ +_)
+                                    (trans (cong (addP p) eqpA)
+                                           (addP-suc p pA′)))
+                               (trans (sym (+-assoc (S ys′) p (addP p pA′)))
+                                 (+-swap-mid (S ys′) p (addP p pA′)))))
+
 -- Purpose: the decidable shape of one side of a window: either a
 --   computed upper bound, or a period with a head bound.
 -- Used by: WindowS?.
@@ -1984,9 +2143,11 @@ data Side : SL → Set where
 --   pumped with head bound zero; over a body bounded by u the head
 --   bound p·u is the Apéry computation (hb-mon-bdd); over a body that
 --   is itself PUMPED (period pA, head bound hbA) the head bound is
---   the two-moduli computation p·(hbA + p·pA) (hb-mon-pmp). Only a
---   UNION of known sides stays nothing: a window over a union
---   decomposes along the injection (sdd-sum).
+--   the two-moduli computation p·(hbA + p·pA) (hb-mon-pmp); over a
+--   MIXED UNION body (one branch pumped, one bounded) it is the same
+--   computation at the LARGER branch bound (hb-mon-∪, hb-mon-∪ᵖ). Only
+--   a body whose side is a NESTED union, or with no positive value,
+--   stays nothing.
 -- Used by: Sem-side.
 mon-side : ( A : SL ) → ( p : ℕ ) → Sem A p → zero < p
   → Side A → Maybe ( Side ( mon A ) )
@@ -1998,6 +2159,12 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 ...   | fail  | sdd-pmp pA ( pA+ , clA ) hbA hA
     = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (hbA + addP p pA) )
                ( hb-mon-pmp A p p+ hp pA hbA pA+ hA ) )
+...   | fail  | sdd-sum A₁ A₂ ( sdd-bdd u bA₁ ) ( sdd-pmp pA ( pA+ , clA₂ ) hbA hA )
+    = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (u ⊔ (hbA + addP p pA)) )
+               ( hb-mon-∪ A₁ A₂ p p+ hp u bA₁ pA hbA pA+ hA ) )
+...   | fail  | sdd-sum A₁ A₂ ( sdd-pmp pA ( pA+ , clA₁ ) hbA hA ) ( sdd-bdd u bA₂ )
+    = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (u ⊔ (hbA + addP p pA)) )
+               ( hb-mon-∪ᵖ A₁ A₂ p p+ hp pA hbA pA+ hA u bA₂ ) )
 ...   | fail  | sdd-sum _ _ _ _ = nothing
 
 -- Purpose: the side data of a description, whenever it is
@@ -2011,8 +2178,10 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 --   any positive body value p with the Apéry head bound p·u; a mon
 --   over a body that is itself PUMPED (period pA, head bound hbA)
 --   pumps by any positive body value p with the two-moduli head bound
---   p · (hbA + addP p pA) (hb-mon-pmp). A mon whose body's side is a
---   UNION, or whose body has no positive value, stays nothing (a
+--   p · (hbA + addP p pA) (hb-mon-pmp), and likewise over a MIXED
+--   union body — one branch pumped, one bounded — at the LARGER branch
+--   bound (hb-mon-∪, hb-mon-∪ᵖ). A mon whose body's side is a NESTED
+--   union, or whose body has no positive value, stays nothing (a
 --   window over a union decomposes along the injection: sdd-sum
 --   handles it downstream).
 -- Used by: Window-dec, the §8 checks.
@@ -2372,6 +2541,26 @@ win-★-pmp-0 : Maybe.map is-no
     (Window-dec ( ( b2b ● star-b2b ` 230 ) * ( ε∉fst nε-b2b ) ` 231 ) b2b zero)
   ≡ just true
 win-★-pmp-0 = refl
+
+-- a star whose body is a MIXED UNION: the bounded branch `mb2`
+--   (lengths {1, 2}) beside the pumped branch `(b●b) ● (b●b)★`
+--   (lengths {2, 4, …}). The body's side is an `sdd-sum`, and its
+--   mon is PUMPED with the two-moduli head bound at the LARGER
+--   branch bound 2 ⊔ (2 + addP 2 2) = 6, so 2 · 6 = 12 (hb-mon-∪):
+--   the shape that used to stop at `nothing` in `mon-side`.
+sd-∪ᵇᵖ : Maybe.map (λ _ → true)
+    (Sem-side ( lenSL ( ( mb2 + ( b2b ● star-b2b ` 240 ) ` 241 )
+                  * ( ε∉_+_ nε-mb2 ( ε∉fst nε-b2b ) ) ` 242 ) ))
+  ≡ just true
+sd-∪ᵇᵖ = refl
+
+-- the mirror orientation: pumped branch on the LEFT (hb-mon-∪ᵖ).
+--   The mon period p = 2 now comes from the pumped branch.
+sd-∪ᵖᵇ : Maybe.map (λ _ → true)
+    (Sem-side ( lenSL ( ( ( b2b ● star-b2b ` 243 ) + mb2 ` 244 )
+                  * ( ε∉_+_ ( ε∉fst nε-b2b ) nε-mb2 ) ` 245 ) ))
+  ≡ just true
+sd-∪ᵖᵇ = refl
 
 -- ===== The wiring for SumCompose: windows at two UNBOUNDED regex sides. =====
 
@@ -2832,9 +3021,10 @@ Closed here:
 Open (what is honestly NOT decided):
 
 * `Sem-side` returns `nothing` exactly for a `mon` whose body's side
-  is a UNION (`sdd-sum`) or whose body has no positive value at all
-  (`posVal` fails — for `lenSL` that means a body whose only length is
-  0, which an ε-free star body never is). A `mon` over a BOUNDED
+  is a NESTED union (an `sdd-sum` whose components include an
+  `sdd-sum`) or whose body has no positive value at all (`posVal`
+  fails — for `lenSL` that means a body whose only length is 0, which
+  an ε-free star body never is). A `mon` over a BOUNDED
   body computes by the one-dimensional Apéry computation: `sd-mb2` —
   `((b●b) + b)★`, body lengths {1, 2} — gets period 2 and the head
   bound `p·u` (`hb-mon-bdd`): the head's witness list has `suc p`
@@ -2850,7 +3040,15 @@ Open (what is honestly NOT decided):
   the shortened multiset up with `pA−1` copies of `p` gives a strict
   predecessor. `win-★-pmp`/`win-★-pmp-0` decide a window at that same
   nested star against the bounded set `{2}` (both were `nothing`
-  before: no head bound, no scan bound).
+  before: no head bound, no scan bound). A `mon` over a MIXED UNION
+  body — one branch BOUNDED, one branch PUMPED — computes as well:
+  `sd-∪ᵇᵖ`/`sd-∪ᵖᵇ` — `((b●b) + b) + (b●b) ● (b●b)★` starred, in
+  BOTH orientations — with the same two-moduli computation run at the
+  LARGER branch bound `u ⊔ (hbA + addP p pA)` (`hb-mon-∪`,
+  `hb-mon-∪ᵖ`): a summand above that bound cannot come from the
+  bounded branch (its values sit below the merged bound), so the
+  descent applies to the pumped branch alone, and every bounded-branch
+  summand is small already.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

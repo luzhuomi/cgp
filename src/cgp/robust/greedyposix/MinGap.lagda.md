@@ -2007,7 +2007,7 @@ Open:
    (b●b)●(b●b)★) = 0` (SumCompose §7), the shape with no ε-tree and no
    zero minimum on either side. The honest remainder of that engine:
    `Sem-side` answers `nothing` only where a `mon`'s BODY side is a
-   UNION or unknown. The former residuals are both CLOSED: a body that
+   NESTED union or unknown. The former residuals are CLOSED: a body that
    is BOUNDED (`((b●b) + b)★`, lengths {1, 2}) has heads bounded by the
    APÉRY computation (`Semilinear` §7 `hb-mon-bdd`: a head above `p·u`
    has `suc p` positive summands, two prefix sums share a residue mod
@@ -2019,7 +2019,12 @@ Open:
    argument caps a head at `p` summands, and a summand above the body's
    head bound `+ p` copies of the body's period descends `p` steps —
    `p · pA` being `pA` copies of the mon's own period; read back as
-   `Semilinear` §9 `sd-★-pmp`, `win-★-pmp`). (Only the MGP
+   `Semilinear` §9 `sd-★-pmp`, `win-★-pmp`), and a body that is a
+   MIXED UNION (one branch bounded, one pumped) has heads bounded by
+   the SAME two-moduli computation at the LARGER branch bound
+   `u ⊔ (hbA + addP p pA)` (`Semilinear` §7 `hb-mon-∪`, `hb-mon-∪ᵖ`:
+   a summand above that bound cannot come from the bounded branch; read
+   back as `Semilinear` §9 `sd-∪ᵇᵖ`, `sd-∪ᵖᵇ`). (Only the MGP
    side of `+` needs a window — and it needs no window at all when one
    side has a ZERO minimum, which is TESTED (`keyN` is a computed
    number): the `mgp-from0`/`mgp-+ˡ0`/`mgp-+ʳ0` rules of `SumCompose`

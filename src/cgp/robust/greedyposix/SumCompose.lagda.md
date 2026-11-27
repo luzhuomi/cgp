@@ -2646,6 +2646,522 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 ...   | _      | _      = nothing
 ●-min-★seq-go {s} {loc} l ks = nothing
 
+-- ===== POSITIVE MINIMUM at ● over a TRAILING STAR `X ● (m ★)` whose
+--   spine `X` has NO related pair (§6.2-ter) =====
+
+-- Purpose: the node is `(X ● (m ★)) ● s`: the star is the RIGHT
+--   factor of the left spine — neither the whole left (§6.2) nor a
+--   padded one (§6.2-bis). The left spine's pair status splits its
+--   own derivations: `rp? X = no` makes the seq₁-at-`X ● ★` shape
+--   impossible (its premise IS a pair of `X`), so EVERY related pair
+--   of `X ● (m ★)` is a seq₂ over EQUAL spine trees and a star pair.
+--   `★-der-diff` collapses that star pair to ONE non-empty forest
+--   (as §6.2), and the equal spine cancels through `[m+n]∸[m+o]`:
+--     records = (star forests) × (right trees at 0..maxLen s)
+--     value   = (wlen ws + |u₂|) ∸ |v₂|
+--   An out-of-range forest BEATS the seed: the record value is at
+--   least `wlen ws ∸ maxLen s`, and §6.2's seed (the body's minimum
+--   forest, value `b₀`) sits inside the range `b₀ + maxLen s`. The
+--   seq₂ family at the top is the right's KNOWN status, as everywhere
+--   at `●`.
+-- SCOPE: BOUNDED right with KNOWN status, pair-free star body — and
+--   a pair-free spine `X`. With a RELATED pair of `X` the seq₁
+--   records at the spine carry TWO INDEPENDENT star forests (seq₁
+--   places no condition on the right components), and the minimum
+--   over PAIRS of forest lengths is exactly the pair-set question of
+--   open item 1(b); the record scan does not reach it, so the rule
+--   refuses that input. (This rule does NOT decide the padded-star
+--   left at an unbounded right either: §6.2-bis requires a BOUNDED
+--   right factor and only the zero-minimum rule `mgp-●-0ʳ` settles
+--   such nodes when the right's own minimum is 0.)
+-- Used by: ●-min-★tail-go, ●-goM-r0.
+-- Proof idea: as §6.2: one exhaustive record pool with a seed, plus
+--   the pair-status inversion of the left spine.
+●-min-★tail : ( X : RE ) → ( ¬rpX : ¬ RP X ) → ( m : RE ) → ( nε : ε∉ m )
+  → ( loc₂ loc₃ loc : ℕ ) → ( ¬rp : ¬ RP m )
+  → ( s : RE ) → ( ks : KGap s )
+  → Maybe ( MGP ( ( X ● ( m * nε ` loc₂ ) ` loc₃ ) ● s ` loc ) )
+●-min-★tail X ¬rpX m nε loc₂ loc₃ loc ¬rp s ks with bounds s
+...   | inj₁ _ = nothing
+...   | inj₂ ( j , ( _ , ( mj , _ ) ) )
+    with minTree s
+...   | ( i , ( sb , ( mi , esb ) ) )
+    = just ( build (srch Rec rec-val rec-P rec-P? pool) )
+  where
+  ★ : RE
+  ★ = m * nε ` loc₂
+  X★ : RE
+  X★ = X ● ★ ` loc₃
+  node : RE
+  node = X★ ● s ` loc
+
+  -- the body's minimum forest (the scan seed), exactly as §6.2; the
+  --   scan bound only ADDS `maxLen s` — the spine trees cancel, there
+  --   is no padding shift term.
+  vb : U m
+  vb = proj₁ (proj₂ (minTree m))
+  b₀ : ℕ
+  b₀ = wlen {m} (vb List.∷ List.[])
+  evb₀ : b₀ ≡ proj₁ (minTree m)
+  evb₀ = trans (+-identityʳ (length (proj₁ (flat {m} vb))))
+               (proj₂ (proj₂ (proj₂ (minTree m))))
+  mb : MinLen m b₀
+  mb = subst (MinLen m) (sym evb₀) (proj₁ (proj₂ (proj₂ (minTree m))))
+  nmax = b₀ Nat.+ j
+
+  -- the scan witnesses: a forest per scanned weight, a tree of `s`
+  --   per scanned length (both as §6.2).
+  Fc : Set
+  Fc = Σ[ v ∈ U m ] ( List (U m) )
+  fc-w : Fc → List (U m)
+  fc-w ( v , ts ) = v List.∷ ts
+  fc-l : Fc → ℕ
+  fc-l fg = wlen {m} (fc-w fg)
+  fc : ( n : ℕ ) → Fc
+  fc zero = vb , List.[]
+  fc (suc n) with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = vb , List.[]
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , _ = x , ts
+  fc-lt : ( n : ℕ ) → Sem (lenSL ★) n → suc zero Nat.≤ n
+    → fc-l (fc n) ≡ n
+  fc-lt zero _ ()
+  fc-lt (suc n) p _ with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = ⊥-elim (¬p p)
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , tot′
+          = sym (Tot-unique tot′ (Tot-wlen (x List.∷ ts)))
+  sem-of : ( w : U m ) → ( ts : List ( U m ) )
+    → Sem (lenSL ★) (wlen {m} (w List.∷ ts))
+  sem-of w ts = subst (Sem (lenSL ★))
+                  (len-ListU {m} {nε} {loc₂} (w List.∷ ts))
+                  (len∈ {★} (ListU {m} {nε} {loc₂} (w List.∷ ts)))
+  ≥1-of : ( w : U m ) → ( ts : List ( U m ) )
+    → suc zero Nat.≤ wlen {m} (w List.∷ ts)
+  ≥1-of w ts = m≤n⇒m≤n+o (wlen {m} ts) (len≥1 nε w)
+  tl : ( a : ℕ ) → U s
+  tl a with at-dec s a
+  ...   | no ¬at      = anyTree s
+  ...   | yes ( w , _ ) = w
+  tl-eq : ( a : ℕ ) → ( u : U s ) → lenU {s} u ≡ a → lenU {s} (tl a) ≡ a
+  tl-eq a u eu with at-dec s a
+  ...   | no ¬at         = ⊥-elim (¬at ( u , eu ))
+  ...   | yes ( w , ew ) = ew
+
+  -- a spine tree for the constructed pairs — ANY tree of `X` works,
+  --   the value does not read it (equal both sides).
+  x₀ : U X
+  x₀ = anyTree X
+
+  -- the records: one non-empty star forest against the right trees.
+  Rec : Set
+  Rec = Fc × ( U s × U s )
+  rec-val : Rec → ℕ
+  rec-val ( fg , ( w , w′ ) )
+    = (fc-l fg Nat.+ lenU {s} w) Nat.∸ lenU {s} w′
+  rec-P : Rec → Set
+  rec-P ( fg , ( w , w′ ) )
+    = lenU {s} w′ Nat.≤ fc-l fg Nat.+ lenU {s} w
+  rec-P? : ( rq : Rec ) → Dec (rec-P rq)
+  rec-P? ( fg , ( w , w′ ) )
+    with lenU {s} w′ Nat.≤? ( fc-l fg Nat.+ lenU {s} w )
+  ...   | yes le = yes le
+  ...   | no ¬le = no ¬le
+  flist : List Fc
+  flist = List.map fc (nums nmax)
+  tlist : List (U s)
+  tlist = List.map tl (nums j)
+  pool : List Rec
+  pool = pr flist (pr tlist tlist)
+  ∈-flist : ( n : ℕ ) → n MinGap.∈l nums nmax → fc n MinGap.∈l flist
+  ∈-flist n n∈ = ∈l-map fc (nums nmax) n∈
+  ∈-tlist : ( a : ℕ ) → a MinGap.∈l nums j → tl a MinGap.∈l tlist
+  ∈-tlist a a∈ = ∈l-map tl (nums j) a∈
+
+  -- the length of a record pair projection: the node tree of a star
+  --   forest over the fixed spine tree, through the right factor.
+  -- Used by: rec-nrp, rec-gap, famA transports, min-q.
+  len-sp : ( xs : List ( U m ) ) → ( x : U X ) → ( w : U s )
+    → length (proj₁ (flat {node}
+          (PairU {X★} {s} {loc}
+             (PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)) w)))
+        ≡ (lenU {X} x Nat.+ wlen {m} xs) Nat.+ lenU {s} w
+  len-sp xs x w
+    = trans (flat-PairU-len {X★} {s} {loc}
+               {PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)} {w})
+        (cong ( λ p → p Nat.+ lenU {s} w )
+           (trans (flat-PairU-len {X} {★} {loc₃}
+                     {x} {ListU {m} {nε} {loc₂} xs})
+                  (cong ( lenU {X} x Nat.+_ )
+                     (len-ListU {m} {nε} {loc₂} xs))))
+
+  -- the record admissibility, PADDED through the spine tree and the
+  --   empty forest (the spine terms and the zero weight cancel).
+  -- Used by: rec-nrp.
+  sp-ad : ( A : ℕ ) → ( w w′ : U s )
+    → ( lenU {s} w′ Nat.≤ A Nat.+ lenU {s} w )
+    → ( ( lenU {X} x₀ Nat.+ wlen {m} List.[] ) Nat.+ lenU {s} w′ )
+      Nat.≤ ( ( lenU {X} x₀ Nat.+ A ) Nat.+ lenU {s} w )
+  sp-ad A w w′ ad
+    = subst₂ ( λ P Q → P Nat.≤ Q )
+        (trans (cong ( lenU {X} x₀ Nat.+_ )
+                 (sym (NatProperties.+-identityˡ (lenU {s} w′))))
+           (sym (+-assoc (lenU {X} x₀) (wlen {m} List.[]) (lenU {s} w′))))
+        (sym (+-assoc (lenU {X} x₀) A (lenU {s} w)))
+        (+-mono-≤ ≤-refl ad)
+  rec-nrp : ( rq : Rec ) → ( rec-P rq ) → NRP node
+  rec-nrp ( ( v , ts ) , ( w , w′ ) ) ad
+    = PairU {X★} {s} {loc}
+        (PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} (v List.∷ ts))) w
+      , ( PairU {X★} {s} {loc}
+            (PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} List.[])) w′
+        , ( GreedyOrder.sub (GreedyOrder.seq₁ {X★} {s} {loc}
+              {PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} (v List.∷ ts))}
+              {PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} List.[])}
+              {w} {w′}
+              (GreedyOrder.sub (GreedyOrder.seq₂ {X} {★} {loc₃}
+                 {x₀} {x₀} {ListU {m} {nε} {loc₂} (v List.∷ ts)}
+                 {ListU {m} {nε} {loc₂} List.[]} refl
+                 (GreedyOrder.sub
+                    (GreedyOrder.star-cons-nil
+                       {m} {loc₂} {nε} {v} {ts})))))
+          , subst₂ ( λ P Q → P Nat.≤ Q )
+              (sym (len-sp List.[] x₀ w′))
+              (sym (len-sp (v List.∷ ts) x₀ w))
+              (sp-ad (wlen {m} (v List.∷ ts)) w w′ ad) ) )
+  cancel-sp : ( A a b : ℕ )
+    → ((lenU {X} x₀ Nat.+ A) Nat.+ a) Nat.∸ ((lenU {X} x₀ Nat.+ 0) Nat.+ b)
+      ≡ (A Nat.+ a) Nat.∸ b
+  cancel-sp A a b
+    = trans (cong ( λ z → ((lenU {X} x₀ Nat.+ A) Nat.+ a) Nat.∸ z )
+             (cong ( λ z → z Nat.+ b ) (+-identityʳ (lenU {X} x₀))))
+        (trans (cong ( λ z → z Nat.∸ (lenU {X} x₀ Nat.+ b) )
+                 (+-assoc (lenU {X} x₀) A a))
+               ([m+n]∸[m+o]≡n∸o (lenU {X} x₀) (A Nat.+ a) b))
+  rec-gap : ( rq : Rec ) → ( ad : rec-P rq )
+    → keyN {node} (rec-nrp rq ad) ≡ rec-val rq
+  rec-gap ( ( v , ts ) , ( w , w′ ) ) ad
+    = trans (cong₂ _∸_ (len-sp (v List.∷ ts) x₀ w) (len-sp List.[] x₀ w′))
+        (cancel-sp (wlen {m} (v List.∷ ts)) (lenU {s} w) (lenU {s} w′))
+
+  -- the seed: the body's minimum forest against the right factor's
+  --   minimum-length tree TWICE (the right shift cancels). Its value
+  --   is b₀ — same as §6.2.
+  i≤j : i Nat.≤ j
+  i≤j = ≤-trans (len-MinLen mi sb) (len-MaxLen mj sb)
+  seedR : Rec
+  seedR = fc zero , ( tl i , tl i )
+  seed∈ : seedR MinGap.∈l pool
+  seed∈ = ∈-pr flist (pr tlist tlist) (fc zero) ( tl i , tl i )
+            (∈-flist zero (z∈-nums nmax))
+            (∈-pr tlist tlist (tl i) (tl i)
+               (∈-tlist i (∈-nums i j i≤j)) (∈-tlist i (∈-nums i j i≤j)))
+  seed-adm : rec-P seedR
+  seed-adm = m≤n+m (lenU {s} (tl i)) (wlen {m} (vb List.∷ List.[]))
+  seed-val : rec-val seedR ≡ b₀
+  seed-val = m+n∸n≡m (wlen {m} (vb List.∷ List.[]) ) (lenU {s} (tl i))
+
+  -- the record of a node pair: the collapsed forest at its own
+  --   weight, the trees `tl` picks at the pair's OWN right lengths.
+  -- arithmetic: the equal left weights CANCEL (as §6.2-bis), and the
+  --   collapsed star difference substitutes in.
+  -- Used by: gap-sp.
+  cancel-gap : ( A B a b : ℕ ) → B Nat.≤ A
+    → ( A Nat.+ a ) Nat.∸ ( B Nat.+ b )
+      ≡ ( ( A Nat.∸ B ) Nat.+ a ) Nat.∸ b
+  cancel-gap A B a b B≤
+    = trans (cong ( λ z → z Nat.∸ ( B Nat.+ b ) ) E)
+        ([m+n]∸[m+o]≡n∸o B (( A Nat.∸ B ) Nat.+ a ) b)
+    where
+    E : A Nat.+ a ≡ B Nat.+ ( ( A Nat.∸ B ) Nat.+ a )
+    E = trans (cong ( _+ a ) (sym (m∸n+n≡m B≤)))
+        (trans (cong ( _+ a ) (+-comm ( A Nat.∸ B ) B))
+               (+-assoc B ( A Nat.∸ B ) a))
+
+  -- the gap of a spine pair: the equal spine trees cancel through
+  --   `[m+n]∸[m+o]`, the star pair collapses through `eqd`.
+  gap-sp : ( x x′ : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+    → ( w : U m ) → ( ts : List ( U m ) )
+    → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys
+            ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+        Nat.∸ ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) ) )
+      ≡ ( ( wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂ )
+          Nat.∸ lenU {s} v₂ )
+  gap-sp x x′ xs ys u₂ v₂ w ts eqx eqd B≤
+    = trans (cong ( λ z → (lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂))
+                      Nat.∸ (z Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂)) )
+               (sym eqx))
+        (trans ([m+n]∸[m+o]≡n∸o (lenU {X} x)
+                  (wlen {m} xs Nat.+ lenU {s} u₂)
+                  (wlen {m} ys Nat.+ lenU {s} v₂))
+               (trans (cancel-gap (wlen {m} xs) (wlen {m} ys)
+                          (lenU {s} u₂) (lenU {s} v₂) B≤)
+                      (cong ( λ z → (z Nat.+ lenU {s} u₂)
+                                    Nat.∸ lenU {s} v₂ ) eqd)))
+
+  rwA-rec : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s ) → Rec
+  rwA-rec w ts u₂ v₂ = fc (wlen {m} (w List.∷ ts))
+                       , ( tl (lenU {s} u₂) , tl (lenU {s} v₂) )
+  rwA-∈ : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s )
+    → ( w≤ : wlen {m} (w List.∷ ts) Nat.≤ nmax )
+    → rwA-rec w ts u₂ v₂ MinGap.∈l pool
+  rwA-∈ w ts u₂ v₂ w≤
+    = ∈-pr flist (pr tlist tlist) (fc G) ( tl a , tl b )
+        (∈-flist G (∈-nums G nmax w≤))
+        (∈-pr tlist tlist (tl a) (tl b)
+           (∈-tlist a (∈-nums a j (len-MaxLen mj u₂)))
+           (∈-tlist b (∈-nums b j (len-MaxLen mj v₂))))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  rwA-adm : ( xs ys : List ( U m ) ) → ( w : U m ) → ( ts : List ( U m ) )
+    → ( x x′ : U X ) → ( u₂ v₂ : U s )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( leN : ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+            Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+    → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+    → rec-P (rwA-rec w ts u₂ v₂)
+  rwA-adm xs ys w ts x x′ u₂ v₂ eqd B≤ leN eqx
+    = subst₂ ( λ P Q → P Nat.≤ Q )
+        (sym (tl-eq (lenU {s} v₂) v₂ refl))
+        (trans (cong ( λ z → z Nat.+ lenU {s} u₂ )
+                 (sym (fc-lt G (sem-of w ts) (≥1-of w ts))))
+           (cong ( fc-l (fc G) Nat.+_ )
+              (sym (tl-eq (lenU {s} u₂) u₂ refl))))
+        (subst ( λ z → lenU {s} v₂ Nat.≤ z Nat.+ lenU {s} u₂ ) eqd
+           (ad-core xs ys u₂ v₂ B≤
+              (subst ( λ z → (z Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂))
+                           Nat.≤
+                           (lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂)) )
+                 (sym eqx) leN)))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    -- admissibility, read as the DEFICIT bound `v₂ ≤ (xs ∸ ys) + u₂`.
+    ad-core : ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+      → ( lenU {X} x Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂)
+          Nat.≤ lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+      → lenU {s} v₂ Nat.≤ (wlen {m} xs Nat.∸ wlen {m} ys) Nat.+ lenU {s} u₂
+    ad-core xs ys u₂ v₂ B≤ leN
+      = +-cancelˡ-≤ (wlen {m} ys) (lenU {s} v₂)
+          ((wlen {m} xs Nat.∸ wlen {m} ys) Nat.+ lenU {s} u₂)
+          (subst (λ z → (wlen {m} ys Nat.+ lenU {s} v₂) Nat.≤ z)
+             (trans (cong ( λ z → z Nat.+ lenU {s} u₂ )
+                      (trans (sym (m∸n+n≡m B≤))
+                         (+-comm (wlen {m} xs Nat.∸ wlen {m} ys)
+                            (wlen {m} ys))))
+                    (+-assoc (wlen {m} ys)
+                       (wlen {m} xs Nat.∸ wlen {m} ys) (lenU {s} u₂)))
+             (+-cancelˡ-≤ (lenU {X} x)
+                (wlen {m} ys Nat.+ lenU {s} v₂)
+                (wlen {m} xs Nat.+ lenU {s} u₂) leN))
+  rwA-val : ( xs ys : List ( U m ) ) → ( x x′ : U X ) → ( u₂ v₂ : U s )
+    → ( w : U m ) → ( ts : List ( U m ) )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+    → rec-val (rwA-rec w ts u₂ v₂)
+        ≡ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+              Nat.∸ ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) ) )
+  rwA-val xs ys x x′ u₂ v₂ w ts eqd B≤ eqx
+    = trans rwL (sym (gap-sp x x′ xs ys u₂ v₂ w ts eqx eqd B≤))
+    where
+    rwL : rec-val (rwA-rec w ts u₂ v₂)
+        ≡ ( wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂ )
+            Nat.∸ lenU {s} v₂
+    rwL
+      = trans (cong₂ ( λ p q → (p Nat.+ q)
+                          Nat.∸ lenU {s} (tl (lenU {s} v₂)) )
+                 (fc-lt (wlen {m} (w List.∷ ts)) (sem-of w ts) (≥1-of w ts))
+                 (tl-eq (lenU {s} u₂) u₂ refl))
+          (cong ( (wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂) Nat.∸_ )
+             (tl-eq (lenU {s} v₂) v₂ refl))
+
+  build : SR rec-val rec-P pool → MGP node
+  build (found rwin r∈ adwin best) = proj₁ wg , (λ q → min-q ks f₂ f₁
+                                                        eq-wg q)
+    where
+    c₁ : NRP-Cand node
+    c₁ = rec-nrp rwin adwin , ( rec-val rwin , rec-gap rwin adwin )
+    liftC-●ʳ : ( pS : MGP s ) → NRP-Cand node
+    liftC-●ʳ pS = nrp-●ʳ-pad {l = X★} {s} {loc} {anyTree X★} (proj₁ pS)
+                , ( keyN {s} (proj₁ pS)
+                  , gap-●-pad {l = X★} {s} {loc} {anyTree X★} (proj₁ pS) )
+    c₂? : ( ksc : KGap s ) → Maybe ( NRP-Cand node )
+    c₂? ksc with ksc
+    ...   | inj₁ pS  = just ( liftC-●ʳ pS )
+    ...   | inj₂ ¬rs = nothing
+    pk : Σ[ c ∈ NRP-Cand node ]
+           ( belowG (c₂? ks) (numG c) × numG c Nat.≤ numG c₁ )
+    pk = pick₁m {A = NRP node} {key = keyN {node}} (c₂? ks) c₁
+    wg : NRP-Cand node
+    wg = proj₁ pk
+    f₂ : belowG (c₂? ks) (numG wg)
+    f₂ = proj₁ (proj₂ pk)
+    f₁ : numG wg Nat.≤ numG c₁
+    f₁ = proj₂ (proj₂ pk)
+    eq-wg : keyN {node} (proj₁ wg) ≡ numG wg
+    eq-wg = proj₂ (proj₂ wg)
+
+    -- the seq₁-at-the-top family, split at the left spine: seq₁ at
+    --   `X ● ★` is refuted by ¬rpX; seq₂ carries the star pair,
+    --   collapsed by `★-der-diff` into ONE forest — in range the
+    --   record reproduces the gap, out of range the pair beats the
+    --   seed (the forest weight dominates the right shift `j`).
+    famA-core : ( x x′ : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( w : U m ) → ( ts : List ( U m ) )
+      → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+      → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys
+              ≡ wlen {m} (w List.∷ ts) )
+      → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+      → ( leN : ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+              Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( lenU {X} x′ Nat.+ (wlen {m} ys
+                           Nat.+ lenU {s} v₂) ) )
+    famA-core x x′ xs ys u₂ v₂ w ts eqx eqd B≤ leN
+        with (wlen {m} (w List.∷ ts)) Nat.≤? nmax
+    ...   | no ¬w≤
+        = subst (numG wg Nat.≤_)
+            (sym (gap-sp x x′ xs ys u₂ v₂ w ts eqx eqd B≤))
+            (≤-trans
+              (≤-trans
+                (subst (numG wg Nat.≤_) seed-val
+                   (≤-trans f₁ (best seedR seed∈ seed-adm)))
+                (≤-trans
+                  (subst ( λ z → z Nat.≤ wlen {m} (w List.∷ ts) Nat.∸ j )
+                     (m+n∸n≡m b₀ j)
+                     (∸-monoˡ-≤ j
+                       (≤-trans (m≤n⇒m≤1+n (≤-refl {x = b₀ Nat.+ j}))
+                          (≰⇒> ¬w≤))))
+                  (∸-monoʳ-≤ (wlen {m} (w List.∷ ts))
+                     (len-MaxLen mj v₂))))
+              (∸-monoˡ-≤ (lenU {s} v₂)
+                 (m≤m+n (wlen {m} (w List.∷ ts)) (lenU {s} u₂))))
+    ...   | yes w≤
+        = subst (numG wg Nat.≤_)
+            (rwA-val xs ys x x′ u₂ v₂ w ts eqd B≤ eqx)
+            (≤-trans f₁
+               (best (rwA-rec w ts u₂ v₂)
+                 (rwA-∈ w ts u₂ v₂ w≤)
+                 (rwA-adm xs ys w ts x x′ u₂ v₂ eqd B≤ leN eqx)))
+
+    famA : ( x y : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( dR : X★ ⊢ PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)
+                 >ᵍ PairU {X} {★} {loc₃} y (ListU {m} {nε} {loc₂} ys) )
+      → ( leN : ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+              Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys
+                           Nat.+ lenU {s} v₂) ) )
+    famA x y xs ys u₂ v₂
+        (GreedyOrder.sub (GreedyOrder.seq₁ {X} {★} {loc₃} {x} {y}
+            {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} ys} dX))
+        leN
+      = ⊥-elim (¬rpX ( x , ( y , dX ) ))
+    famA x x′ xs ys u₂ v₂
+        (GreedyOrder.sub (GreedyOrder.seq₂ {X} {★} {loc₃} {x} {x′}
+            {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} ys} eq sp))
+        leN
+      with ★-der-diff {m} {nε} {loc₂} ¬rp xs ys sp
+    ...   | ( w , ( ts , eqd ) )
+        = famA-core x x′ xs ys u₂ v₂ w ts (cong (lenU {X}) eq) eqd
+            (≤-trans (m≤m+n (wlen {m} ys) b₀)
+               (★-min-bound {m} {nε} {loc₂} mb ¬rp xs ys sp))
+            leN
+
+    -- the seq₂ inversion at the top node (MinGap `inv-NRP-●ˢ`).
+    inv2 : ( e e′ : U X★ ) → ( u₂ v₂ : U s )
+      → ( d₂ : s ⊢ u₂ >ᵍ v₂ ) → ( eq : e ≡ e′ )
+      → ( le : length (proj₁ (flat {node}
+                    (PairU {X★} {s} {loc} e′ v₂)))
+             Nat.≤
+             length (proj₁ (flat {node}
+                    (PairU {X★} {s} {loc} e u₂))) )
+      → Σ[ q₂ ∈ NRP s ]
+          ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+          Nat.≤ gapP node ( PairU {X★} {s} {loc} e u₂
+                          , PairU {X★} {s} {loc} e′ v₂ ) )
+    inv2 e e′ u₂ v₂ d₂ eq le
+      = inv-NRP-●ˢ {l = X★} {s} {loc} {e} {e′} {u₂} {v₂}
+          (subst₂ _≤_
+             (flat-PairU-len {X★} {s} {loc} {e′} {v₂})
+             (flat-PairU-len {X★} {s} {loc} {e} {u₂}) le)
+          eq d₂
+
+    -- the split of a node pair is on the DERIVATION: seq₁ at the top
+    --   hands the pair to `famA` (which splits the left spine), seq₂
+    --   is the right factor's own pair (its winner, or a
+    --   contradiction at `inj₂ ¬rs`) — as §6.2.
+    min-q : ( ksc : KGap s )
+      → ( f₂c : belowG ( c₂? ksc ) (numG wg) )
+      → ( f₁c : numG wg Nat.≤ numG c₁ )
+      → ( eq-c : keyN {node} (proj₁ wg) ≡ numG wg )
+      → ( q : NRP node )
+      → keyN {node} (proj₁ wg) Nat.≤ keyN {node} q
+    min-q ksc f₂c f₁c eq-c ( u , ( v , ( d , le ) ) )
+      with d | ksc
+    ...   | GreedyOrder.sub (GreedyOrder.seq₁ {X★} {s} {loc}
+                {PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)}
+                {PairU {X} {★} {loc₃} y (ListU {m} {nε} {loc₂} ys)}
+                {u₂} {v₂} dR)
+              | _
+              = subst₂ ( λ A B → keyN {node} (proj₁ wg) Nat.≤ A Nat.∸ B )
+                  (trans (sym (+-assoc (lenU {X} x) (wlen {m} xs)
+                              (lenU {s} u₂)))
+                     (sym (len-sp xs x u₂)))
+                  (trans (sym (+-assoc (lenU {X} y) (wlen {m} ys)
+                              (lenU {s} v₂)))
+                     (sym (len-sp ys y v₂)))
+                  (ineqA eq-c
+                    (famA x y xs ys u₂ v₂ dR
+                      (subst₂ _≤_
+                         (trans (len-sp ys y v₂)
+                            (+-assoc (lenU {X} y) (wlen {m} ys)
+                               (lenU {s} v₂)))
+                         (trans (len-sp xs x u₂)
+                            (+-assoc (lenU {X} x) (wlen {m} xs)
+                               (lenU {s} u₂)))
+                         le)))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {X★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+              | inj₁ pS
+              = ineqA eq-c
+                  (≤-trans (below-mp {a? = c₂? (inj₁ pS)} {g = numG wg}
+                              f₂c (liftC-●ʳ pS) refl)
+                     (≤-trans (proj₂ pS (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+                        (proj₂ (inv2 e e′ u₂ v₂ d₂ eq le))))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {X★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+              | inj₂ ¬rs
+              = ⊥-elim (¬rs (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+  build (none noq) = ⊥-elim (noq seedR seed∈ seed-adm)
+
+-- the §6.2-ter rule READY FOR THE DISPATCH: the left is matched
+--   against the TRAILING-STAR shape; both pair-freenesses are decided
+--   on the spot.
+-- Used by: ●-goM-r0.
+●-min-★tail-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-min-★tail-go {s} {loc} ( X ● ( m * nε ` loc₂ ) ` loc₃ ) ks
+    with rp? X | rp? m
+...   | no ¬rpX | no ¬rp = ●-min-★tail X ¬rpX m nε loc₂ loc₃ loc ¬rp s ks
+...   | _       | _      = nothing
+●-min-★tail-go {s} {loc} l ks = nothing
+
 -- ===== POSITIVE MINIMUM at ● over a STAR-FREE left: the PAIR SET (§6.3) =====
 
 -- §6.2 gets away with a scan over LENGTHS because the bare star's
@@ -4562,8 +5078,10 @@ mix-union? _ = nothing
 -- enumeration (in ●-goM-d), then the POSITIVE minimum over the
 -- star-pair records (§6.2, a bare-star left with a pair-free body and
 -- a KNOWN right status), at a PADDED-star left `(m ★) ● r` (§6.2-bis:
--- pair-free body, star-free BOUNDED padding, BOUNDED KNOWN right) and
--- over the PAIR-SET pool (§6.3, any
+-- pair-free body, star-free BOUNDED padding, BOUNDED KNOWN right),
+-- at a TRAILING-STAR left `X ● (m ★)` (§6.2-ter: PAIR-FREE spine X,
+-- pair-free body m, BOUNDED KNOWN right) and over the PAIR-SET pool
+-- (§6.3, any
 -- star-free left with an ordered pair, against an unbounded right
 -- with a PUMP side or a MIXED UNION — one pumped leaf beside
 -- bounded branches, possibly nested in the `+` spine — the left's
@@ -4580,9 +5098,11 @@ mix-union? _ = nothing
 ...     | just m  = just ( inj₁ m )
 ...     | nothing with ●-min-★seq-go {s} {loc} l ks
 ...       | just m  = just ( inj₁ m )
-...       | nothing with ●-min-pair-go {s} {loc} l kl ks
+...       | nothing with ●-min-★tail-go {s} {loc} l ks
 ...         | just m  = just ( inj₁ m )
-...         | nothing = nothing
+...         | nothing with ●-min-pair-go {s} {loc} l kl ks
+...           | just m  = just ( inj₁ m )
+...           | nothing = nothing
 ●-goM-r0 {l} {s} {loc} kl nothing p = ●-goM-d {l} {s} {loc} kl p
 
 -- the rest of the `●` dispatch at a related left: FIRST the exact
@@ -4649,7 +5169,9 @@ mix-union? _ = nothing
 --   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
 --   none either, whose node is not star-free, and to which neither
 --   record scan applies (§6.2 needs a bare star over a pair-free body
---   with a BOUNDED right; §6.3 needs a star-free left and a right
+--   with a BOUNDED right; §6.2-ter needs a PAIR-FREE spine beside a
+--   bare star over a pair-free body, with a BOUNDED known right;
+--   §6.3 needs a star-free left and a right
 --   whose side is a PUMP or a MIXED UNION whose branches hold exactly
 --   ONE pumped leaf — a nested `+` spine is walked by `mix-union?`;
 --   a side with TWO pumped leaves needs no scan (its MGP is 0 and
@@ -5087,6 +5609,38 @@ mgap-●-pmin₄ : mgapSC ( ( b3★ ● StarBound.mb2 ` 360 )
   ≡ just 0
 mgap-●-pmin₄ = refl
 
+-- TRAILING-STAR left (§6.2-ter): `((c●c) ● (d●d)★) ● (b⁶+b³)`.
+--   The spine `c●c` and the body `d●d` are pair-free, the right
+--   factor is multi-valued (lengths 6 and 3, own minimum 3 — the
+--   cross pair), and the spine pairs a single non-empty star forest
+--   against the right's trees: the minimum `1` is carried by the
+--   record with forest weight 4 — `(4 + 3) ∸ 6 = 1`, admissible since
+--   `6 ≤ 4 + 3` — while the star's own minimum forest (weight 2)
+--   cannot balance a length-6 right tree: `2 + 3 < 6` (that pairing
+--   is a DEFICIT node pair, no minimum carries it). The seq₂ family
+--   is the right's own minimum 3. No earlier rule reaches this node:
+--   the left is neither a bare star, a padded star nor a star-free
+--   regex, no factor has a zero minimum (2 and 3), and the
+--   distance/flat rules need shapes this node does not have.
+mgap-●-pmin₅ : mgapSC ( ( ( ( $ 'c' ` 369 ) ● ( $ 'c' ` 370 ) ` 368 )
+                          ● ( ( ( $ 'd' ` 366 ) ● ( $ 'd' ` 367 ) ` 365 )
+                              * ( RE.ε∉fst RE.ε∉$ ) ` 362 ) ` 363 )
+                          ● ( ( ( $ 'b' ` 373 )
+                              ● ( ( $ 'b' ` 374 )
+                                ● ( ( $ 'b' ` 379 )
+                                  ● ( ( $ 'b' ` 380 )
+                                    ● ( ( $ 'b' ` 381 ) ● ( $ 'b' ` 382 )
+                                        ` 383 )
+                                    ` 384 )
+                                  ` 385 )
+                                ` 386 )
+                              ` 377 )
+                            + ( ( $ 'b' ` 387 )
+                              ● ( ( $ 'b' ` 388 ) ● ( $ 'b' ` 389 ) ` 390 )
+                              ` 391 ) ` 371 ) ` 364 )
+  ≡ just 1
+mgap-●-pmin₅ = refl
+
 -- the PAIR-SET rule (§6.3): a STAR-FREE left with related pairs and an
 --   UNBOUNDED right. `mb2 = (b●b) + b` has exactly ONE ordered pair —
 --   the cross pair of its injections, trees of length 2 and 1 (its
@@ -5395,7 +5949,27 @@ Closed here:
   2 + 3` — an equal-length node pair that no earlier rule finds (no
   factor has a zero minimum, `●-dist` balances its two left witnesses
   against right distances ±2 only); it answered `nothing` before. A
-  PADDED left with an UNBOUNDED right stays open;
+  PADDED left with an UNBOUNDED right stays open to this scan — only
+  the zero rule (`mgp-●-0ʳ`) settles such a node, and only when the
+  right's OWN minimum is 0;
+* `●-min-★tail`/`●-min-★tail-go` (§6.2-ter): the same scan at a
+  TRAILING-STAR left `((X ● (m ★)) ● s)` — the bare star with a
+  PAIR-FREE spine `X` on its LEFT — pair-free body `m`, BOUNDED
+  known right `s`. The spine's pair status splits its inversion:
+  `seq₁` at `X ● ★` would carry a spine pair (refuted by `¬ rpX`),
+  and `seq₂` forces EQUAL spine trees — so only the star pair
+  survives, `★-der-diff` collapses it to ONE non-empty forest and
+  the spine cancels through `[m+n]∸[m+o]`: §6.2's single-family
+  record pool UNCHANGED, no shift term, bound `minLen m + maxLen s`.
+  A spine WITH related pairs would need TWO independent star forests
+  per record — the pair-set/spectrum enumeration of §8 item 1(b) —
+  so the rule refuses that left. §7 reads `mgapSC (((c●c) ● (d●d)★)
+  ● (b⁶ + b³)) = 1`: won by a forest of weight 4 against the right's
+  length-6 tree (`(4 + 3) ∸ 6 = 1`, admissible since `6 ≤ 7`), while
+  the star's own minimum forest `2 + 3 < 6` pairs DEFICIT (no
+  minimum carries it) and the `seq₂` family only reaches the right's
+  own minimum 3; the node answered `nothing` before. A TRAILING-STAR
+  left whose spine has a related pair stays open (item 1(b));
 * `●-min-pair`/`●-min-pair-go` (§6.3): the POSITIVE minimum at a `●`
   whose left is STAR-FREE — so its whole PAIR SET is enumerable
   (`allTrees` lists every tree, `dec-ᵍ` decides every pair) — and whose

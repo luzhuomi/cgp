@@ -2149,7 +2149,14 @@ Open:
    splits the pool into the star-pair family with ARBITRARY paddings
    (a shift bounded by `maxLen r`) and a THIRD family, the pairs of
    `r` at equal star trees, read back as
-   `mgapSC ((b3★ ● mb2) ● (b³ + b)) = 0`; and at a right with no
+   `mgapSC ((b3★ ● mb2) ● (b³ + b)) = 0` (at an UNBOUNDED right such
+   a node is settled only when the right's own minimum is 0, by the
+   zero rule); at a TRAILING-STAR left `X ● (m ★)` with PAIR-FREE
+   spine `X` a BOUNDED known right is closed by SumCompose §6.2-ter
+   (`●-min-★tail`: the spine cancels, one star forest per record),
+   read back as `mgapSC (((c●c) ● (d●d)★) ● (b⁶ + b³)) = 1`, while a
+   spine WITH related pairs stays open (two independent star forests
+   per record — the pair-set enumeration); and at a right with no
    computable description at all. (A union side with TWO pumped leaves
    needs no scan either: both halves of its top union are stars with
    an ε-tree, the right's status is `0` and the zero rule settles the

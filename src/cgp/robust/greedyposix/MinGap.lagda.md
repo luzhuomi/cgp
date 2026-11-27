@@ -2144,7 +2144,12 @@ Open:
    variant). (A
    star-free left with a BOUNDED right needs none of this: the node is
    star-free and §3's enumeration answers it.) Still open in `1(b)`:
-   that scan at a PADDED left `(m ★) ● r`, and at a right with no
+   that scan at a PADDED left `(m ★) ● r` at an UNBOUNDED right — at a
+   BOUNDED right it is closed: SumCompose §6.2-bis (`●-min-★seq`)
+   splits the pool into the star-pair family with ARBITRARY paddings
+   (a shift bounded by `maxLen r`) and a THIRD family, the pairs of
+   `r` at equal star trees, read back as
+   `mgapSC ((b3★ ● mb2) ● (b³ + b)) = 0`; and at a right with no
    computable description at all. (A union side with TWO pumped leaves
    needs no scan either: both halves of its top union are stars with
    an ε-tree, the right's status is `0` and the zero rule settles the

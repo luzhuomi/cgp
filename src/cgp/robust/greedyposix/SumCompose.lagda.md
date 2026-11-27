@@ -34,8 +34,8 @@ DECIDES the pair-distance question for a bounded right factor (and
 period-multiples at a star, Semilinear §8), but the general verdict
 over the two length sets is open (§6.1), and after a refutation the
 POSITIVE minimum is computed only at a bare-star left with a bounded
-right (§6.2) or at a star-free, length-ordered left with a pump-side
-right (§6.3). Everything the structural rules can reach — the
+right (§6.2) or at a star-free left — every one of its ordered pairs,
+length-ordered or deficit — against a pump-side right (§6.3). Everything the structural rules can reach — the
 zero-minimum propagations of the `seq₁`/`seq₂`/injection lifts (a
 gap-0 pair is automatically minimal, so those need no window at all),
 the exact-distance balance of §6.1 (a related left pair — ordered or
@@ -103,7 +103,7 @@ open Semilinear
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum
-        ; Closed; head-bdd; dist-ub)
+        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -123,9 +123,11 @@ open NatProperties
         ; ∸-monoˡ-≤; ∸-monoʳ-≤; m∸n≤m; ≤-antisym
         ; ≤-<-trans; ≰⇒>; _≤?_
         ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0; m≤n⇒m≤n+o; m≤m+n; m≤n+m
-        ; +-comm; +-monoˡ-≤; +-mono-≤; [m+n]∸[m+o]≡n∸o
-        ; +-assoc; +-identityʳ; +-cancelˡ-≤; m∸n+n≡m; m+n∸n≡m
-        ; m+n∸m≡n; m+[n∸m]≡n )
+        ; +-comm; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; [m+n]∸[m+o]≡n∸o
+        ; +-assoc; +-suc; +-identityʳ; +-cancelˡ-≤; +-cancelˡ-<
+        ; m∸n+n≡m; m+n∸n≡m
+        ; m+n∸m≡n; m+[n∸m]≡n; ∸-+-assoc
+        ; *-monoʳ-≤; ∸-monoˡ-< )
 
 import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
@@ -2021,58 +2023,45 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 -- difference whose SMALLER value is at most hb, and that difference is
 -- bounded by the left's `maxLen` through the pair's own
 -- admissibility. Hence
---     B = hb + maxLen l
--- loses no gap: a node pair whose right trees sit at (a, b) with
--- a ≤ b is matched EXACTLY (same gap) by the descended record
--- (x ≤ hb, x + c); with a > b its gap is at least the left pair's
--- own, which the same left pair at EQUAL right padding realises.
--- SCOPE: a star-free left whose every ordered pair is LENGTH-ORDERED
--- (|v| ≤ |u| — checked on the pair list by `ord-chk`: an unordered
--- pair wants a padding LONGER on its own left side, and matching it at
--- an unbounded right asks for the SMALLEST realised distance AT OR
--- ABOVE a bound, which the side data does not offer); a right whose
--- side is a PUMP (`Sem-side` reports a bounded or MIXED-UNION side
--- otherwise); and KNOWN statuses for both factors. A star-shaped left
--- has no pair decision at all (`dec-ᵍ` needs the star-free proof).
+--     B = hb + p · (suc (maxLen l))
+-- loses no gap. A LENGTH-ORDERED left pair (|v| ≤ |u|): its right
+-- trees sit at (a, b) with a ≤ b and are matched EXACTLY (same gap) by
+-- the descended record (x ≤ hb, x + c); with a > b its gap is at least
+-- the left pair's own, which the same left pair at EQUAL right padding
+-- realises. A DEFICIT pair (|v| = |u| + suc δ) can only be padded
+-- TOWARD the deficit: its right trees sit at (a + e, a) with
+-- e ≥ suc δ, and its gap is `e ∸ suc δ` — independent of WHERE the
+-- pair sits. Either the descended pair is inside the scan range and the
+-- record again reproduces the gap exactly, or e is above the range, and
+-- then it is above the distance `p · suc δ` that `Semilinear` `dist-ge`
+-- realizes at the head bound for this very pair — an admissible record
+-- whose value is smaller. The scan bound covers that distance, and no
+-- KNOWN status for the LEFT is needed: the seed is built from the
+-- `rp?` witness itself.
+-- SCOPE: a star-free left and ANY of its ordered pairs — the
+-- length-ordered ones (|v| ≤ |u|) and the DEFICIT ones (|v| > |u|, a
+-- shape no other ● rule reaches: a deficit pair is no pair of the LEFT
+-- at all, so the left's own status says nothing about it); a right
+-- whose side is a PUMP (`Sem-side` reports a bounded or MIXED-UNION
+-- side otherwise); and a KNOWN status for the right factor. A
+-- star-shaped left has no pair decision at all (`dec-ᵍ` needs the
+-- star-free proof).
 
--- helper: the step case of the pair-list scan below (the head pair
---   contributes its own fact, the tail its induction hypothesis).
--- Used by: ord-chk.
-ord-cons : ( l : RE ) → ( u v : U l ) → ( xs : List ( U l × U l ) )
-  → ( h : ( u′ v′ : U l ) → ( u′ , v′ ) MinGap.∈l xs
-        → ( d : l ⊢ u′ >ᵍ v′ ) → lenU {l} v′ Nat.≤ lenU {l} u′ )
-  → ( self : ( d : l ⊢ u >ᵍ v ) → lenU {l} v Nat.≤ lenU {l} u )
-  → ( u′ v′ : U l ) → ( u′ , v′ ) MinGap.∈l ( ( u , v ) List.∷ xs )
-  → ( d : l ⊢ u′ >ᵍ v′ ) → lenU {l} v′ Nat.≤ lenU {l} u′
-ord-cons l u v xs h self .u .v ∈l-ˡ d = self d
-ord-cons l u v xs h self u′ v′ (∈l-ʳ ∈xs) d = h u′ v′ ∈xs d
-
--- helper: what ONE pair of the list contributes to the length-order
---   fact below: a rejected pair contributes its negation (which
---   contradicts any derivation shown later), an ordered pair its own
---   length comparison, and a pair with a derivation and a LONGER
---   second tree contributes nothing.
--- Used by: ord-chk.
-ord-pair : ( l : RE ) → ( sf : StarFree l ) → ( u v : U l )
-  → Maybe ( ( d : l ⊢ u >ᵍ v ) → lenU {l} v Nat.≤ lenU {l} u )
-ord-pair l sf u v with dec-ᵍ l sf u v | (lenU {l} v) Nat.≤? (lenU {l} u)
-...   | no ¬d | _      = just ( λ d → ⊥-elim (¬d d) )
-...   | yes d′ | yes le = just ( λ _ → le )
-...   | yes d′ | no ¬le = nothing
-
--- Purpose: decide, AS EVIDENCE, that no pair of the list is ordered
---   with the LONGER tree second (that shape is left to the other
---   rules).
--- Used by: ●-min-pair.
-ord-chk : ( l : RE ) → ( sf : StarFree l )
-  → ( xs : List ( U l × U l ) )
-  → Maybe ( ( u v : U l ) → ( u , v ) MinGap.∈l xs
-          → ( d : l ⊢ u >ᵍ v ) → lenU {l} v Nat.≤ lenU {l} u )
-ord-chk l sf List.[] = just ( λ u v () )
-ord-chk l sf ( ( u , v ) List.∷ xs )
-    with ord-pair l sf u v | ord-chk l sf xs
-...   | just self | just h = just (ord-cons l u v xs h self)
-...   | _ | _              = nothing
+-- helper: the TWO shapes an ordered pair of the left factor can have,
+--   read off the pair's own lengths (both are computed numbers): the
+--   LENGTH-ORDERED case is the comparison itself, the DEFICIT case
+--   states how much MORE its second tree measures.
+-- Used by: ●-min-pair (the seed and the seq₁ family).
+prk : ( l : RE ) → ( u v : U l )
+    → ( lenU {l} v Nat.≤ lenU {l} u )
+      ⊎ ( Σ[ δ ∈ ℕ ] ( lenU {l} v ≡ lenU {l} u Nat.+ suc δ ) )
+prk l u v with lenU {l} v Nat.≤? lenU {l} u
+...   | yes le = inj₁ le
+...   | no ¬le
+    = inj₂ ( ( lenU {l} v Nat.∸ suc (lenU {l} u) )
+           , trans (sym (m+[n∸m]≡n (≰⇒> ¬le)))
+               (sym (+-suc (lenU {l} u)
+                   ( lenU {l} v Nat.∸ suc (lenU {l} u) ))) )
 
 -- Purpose: the PUMP data of a side description (period, its closure,
 --   head bound), if it has one: a bounded or MIXED-UNION side has no
@@ -2085,35 +2074,40 @@ pmp-side A (sdd-bdd _ _)                 = nothing
 pmp-side A (sdd-sum _ _ _ _)             = nothing
 pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) ) ) )
 
--- Purpose: the exact positive minimum at `l ● s` over a star-free,
---   LENGTH-ORDERED left and an unbounded right with a PUMP side: the
---   record minimum over the pair-set pool, folded against the right
---   factor's KNOWN status. `nothing` when the right's side is not a
---   pump, when the left has no known maximum tree length, or when the
---   left has an ordered pair with the LONGER tree second.
+-- Purpose: the exact positive minimum at `l ● s` over a STAR-FREE left
+--   (ordered pairs of EITHER length shape) and an unbounded right with a
+--   PUMP side: the record minimum over the pair-set pool, folded against
+--   the right factor's KNOWN status. `nothing` when the right's side is
+--   not a pump or the left has no known maximum tree length. No status
+--   for the LEFT is asked for: the pool covers every pair of it.
 -- Used by: ●-min-pair-go.
 ●-min-pair : ( l s : RE ) → ( sf : StarFree l ) → ( loc : ℕ )
-  → ( pL : MGP l ) → ( ks : KGap s )
+  → ( rpW : RP l ) → ( ks : KGap s )
   → Maybe ( MGP ( l ● s ` loc ) )
-●-min-pair l s sf loc pL ks with Sem-side (lenSL s) | bounds l
+●-min-pair l s sf loc rpW ks with Sem-side (lenSL s) | bounds l
 ...   | nothing | _ = nothing
 ...   | _ | inj₁ u¬ = nothing
 ...   | just sd | inj₂ ( j , ( _ , ( mj , _ ) ) )
       with pmp-side (lenSL s) sd
 ...     | nothing = nothing
-...     | just ( p , ( hb , ( p+ , ( cl , hA ) ) ) )
-        with ord-chk l sf (allPairs (allTrees l sf))
-...       | nothing = nothing
-...       | just ok
-            = just ( buildP (srch RecP recP-val recP-P recP-P? poolP) )
+...     | just ( per , ( hb , ( p+ , ( cl , hA ) ) ) )
+          = just ( buildP (srch RecP recP-val recP-P recP-P? poolP) )
   where
   node : RE
   node = l ● s ` loc
 
-  -- the scan bound: the side's head bound, plus the largest gap any
-  --   left pair can carry (`maxLen l` bounds every left tree).
+  -- the scan bound: the side's head bound, plus the largest distance a
+  --   record ever needs. `maxLen l` bounds every left tree, so a
+  --   length-ordered pair's padding carries a difference of at most `j`
+  --   (`gap-bd` below), and the deficit pair at deficit δ is recorded at
+  --   the pump distance `per · suc δ` with `suc δ ≤ suc j`.
   B : ℕ
-  B = hb Nat.+ j
+  B = hb Nat.+ (per Nat.* suc j)
+
+  -- the pump range covers `maxLen l` itself: the period is positive.
+  -- Used by: fam-A (the padding difference is inside the scan range).
+  j≤pj : j Nat.≤ per Nat.* suc j
+  j≤pj = ≤-trans (m≤n⇒m≤1+n ≤-refl) (d≤p*d per p+ (suc j))
 
   -- the pair list and the tree list: the first is COMPLETE (`allTrees∈`
   --   and `allPairs∈` — a star-free regex has finitely many trees, all
@@ -2124,8 +2118,6 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
   ppool = allPairs llist
   ∈-ppool : ( u v : U l ) → ( u , v ) MinGap.∈l ppool
   ∈-ppool u v = allPairs∈ llist (allTrees∈ l sf u) (allTrees∈ l sf v)
-  ord : ( u v : U l ) → ( d : l ⊢ u >ᵍ v ) → lenU {l} v Nat.≤ lenU {l} u
-  ord u v d = ok u v (∈-ppool u v) d
   tlist : List ( U s )
   tlist = List.map (atT s) (nums B)
   ∈-tlist : ( a : ℕ ) → a MinGap.∈l nums B → atT s a MinGap.∈l tlist
@@ -2188,18 +2180,95 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
     → recP-P (recL u v x y)
   recL-P u v x y d le = d , le
 
-  -- the seed: the left's KNOWN winner at equal right padding — the
-  --   padding cancels in the length field, so it is ALWAYS admissible
-  --   and the search never comes back `none`.
+  -- the tree `atT` picks at a REALISED length measures exactly that
+  --   length (`at-dec` is the complete existence test).
+  atT-len : ( a : ℕ ) → ( m : Sem (lenSL s) a ) → lenU {s} (atT s a) ≡ a
+  atT-len a m = atT-eq s a (proj₁ (realize s a m)) (proj₂ (realize s a m))
+
+  -- the arithmetic of a DEFICIT padding: at a left pair with
+  --   |v| = |u| + suc δ and right lengths (n + e, n) whose difference e
+  --   covers the deficit, the record IS admissible.
+  -- Used by: seed-▷, fam-C.
+  rw-pad : ( a e n : ℕ ) → ( a Nat.+ e ) Nat.+ n
+         ≡ a Nat.+ ( n Nat.+ e )
+  rw-pad a e n = trans (+-assoc a e n) (cong ( a Nat.+_ ) (+-comm e n))
+  ad-def : ( u v : U l ) → ( n e δ : ℕ )
+         → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+         → ( e≥ : suc δ Nat.≤ e )
+         → lenU {l} v Nat.+ n Nat.≤ lenU {l} u Nat.+ ( n Nat.+ e )
+  ad-def u v n e δ eq e≥
+       = subst ( lenU {l} v Nat.+ n Nat.≤_ ) (rw-pad (lenU {l} u) e n)
+           (+-mono-≤ (subst ( λ z → z Nat.≤ lenU {l} u Nat.+ e ) (sym eq)
+                          (+-monoʳ-≤ (lenU {l} u) e≥))
+                   ≤-refl)
+
+  -- the seed: an admissible record for the left's own ordered pair (the
+  --   `rp?` witness). A length-ordered pair takes EQUAL right padding —
+  --   it cancels in the length field, so the record is always
+  --   admissible. A DEFICIT pair must be padded TOWARD the deficit, and
+  --   `dist-ge` realizes a distance of at least `suc δ` inside the head
+  --   bound, hence inside the scan range. Either way the search never
+  --   comes back `none`.
+  SeedP : Set
+  SeedP = Σ[ r ∈ RecP ] ( r MinGap.∈l poolP × recP-P r )
+
+  seed-◁ : ( u v : U l ) → ( d : l ⊢ u >ᵍ v )
+         → ( le : lenU {l} v Nat.≤ lenU {l} u ) → SeedP
+  seed-◁ u v d le = recL u v zero zero
+                  , ( recL-∈ u v zero zero (z∈-nums B) (z∈-nums B)
+                    , ( d , +-mono-≤ le ≤-refl ) )
+
+  seed-▷ : ( u v : U l ) → ( δ : ℕ ) → ( d : l ⊢ u >ᵍ v )
+         → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ ) → SeedP
+  seed-▷ u v δ d eq = recL u v (k Nat.+ e) k
+                    , ( recL-∈ u v (k Nat.+ e) k
+                          (∈-nums (k Nat.+ e) B k+e≤B) (∈-nums k B k≤B)
+                      , ( d , subst₂ ( λ X Y → lenU {l} v Nat.+ X
+                                            Nat.≤ lenU {l} u Nat.+ Y )
+                                (sym (atT-len k k∈)) (sym (atT-len (k Nat.+ e) kg))
+                                (ad-def u v k e δ eq e≥) ) )
+    where
+    -- the pump distance at the pair's deficit and the facts that put it
+    --   inside the scan range: the deficit is a difference of left
+    --   trees, hence at most `maxLen l`.
+    dge  = dist-ge (lenSL s) per p+ cl hb hA (suc δ)
+    e    = proj₁ dge
+    ed   = proj₂ dge
+    e-def = proj₁ ed
+    inn  = proj₂ ed
+    k    = proj₁ inn
+    e≥   = proj₁ (proj₂ inn)
+    k∈   = proj₁ (proj₂ (proj₂ inn))
+    kg   = proj₁ (proj₂ (proj₂ (proj₂ inn)))
+    k≤hb = proj₂ (proj₂ (proj₂ (proj₂ inn)))
+    -- the pair's deficit is no more than the second tree's length, and
+    --   every left tree is at most `maxLen l`, so the pump distance
+    --   `per · suc δ` is inside the scan range.
+    δ≤v : suc δ Nat.≤ lenU {l} v
+    δ≤v rewrite eq = m≤n+m (suc δ) (lenU {l} u)
+    δ≤j : suc δ Nat.≤ suc j
+    δ≤j = ≤-trans δ≤v (m≤n⇒m≤1+n (len-MaxLen mj v))
+
+    e≤ : e Nat.≤ per Nat.* suc j
+    e≤ rewrite e-def = *-monoʳ-≤ per δ≤j
+    k≤B : k Nat.≤ B
+    k≤B = ≤-trans k≤hb (m≤m+n hb (per Nat.* suc j))
+    k+e≤B : k Nat.+ e Nat.≤ B
+    k+e≤B = +-mono-≤ k≤hb e≤
+
+  seed : SeedP
+  seed with prk l ( proj₁ rpW ) ( proj₁ (proj₂ rpW) )
+  ...   | inj₁ le
+      = seed-◁ ( proj₁ rpW ) ( proj₁ (proj₂ rpW) ) ( proj₂ (proj₂ rpW) ) le
+  ...   | inj₂ ( δ , eq )
+      = seed-▷ ( proj₁ rpW ) ( proj₁ (proj₂ rpW) ) δ
+               ( proj₂ (proj₂ rpW) ) eq
   seedR : RecP
-  seedR = recL ( proj₁ (proj₁ pL) ) ( proj₁ (proj₂ (proj₁ pL)) )
-             zero zero
+  seedR = proj₁ seed
   seed∈ : seedR MinGap.∈l poolP
-  seed∈ = recL-∈ ( proj₁ (proj₁ pL) ) ( proj₁ (proj₂ (proj₁ pL)) )
-            zero zero (z∈-nums B) (z∈-nums B)
+  seed∈ = proj₁ (proj₂ seed)
   seed-P : recP-P seedR
-  seed-P = ( proj₁ (proj₂ (proj₂ (proj₁ pL)))
-           , +-mono-≤ (proj₂ (proj₂ (proj₂ (proj₁ pL)))) ≤-refl )
+  seed-P = proj₂ (proj₂ seed)
 
   -- the seq₂ inversion at the node (MinGap `inv-NRP-●ˢ`), the pair's
   --   own length field read through the embedding equations.
@@ -2306,11 +2375,12 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
       → ( d : l ⊢ u >ᵍ v )
       → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
              Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
       → ( a≤b : lenU {s} u₂ Nat.≤ lenU {s} v₂ )
       → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
                        Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
-    fam-A u v u₂ v₂ d le a≤b
-        with dist-ub (lenSL s) p p+ cl hb hA
+    fam-A u v u₂ v₂ d le ord a≤b
+        with dist-ub (lenSL s) per p+ cl hb hA
             ( lenU {s} v₂ Nat.∸ lenU {s} u₂ ) (lenU {s} u₂) (len∈ u₂)
             ( subst ( Sem (lenSL s) ) (sym (m+[n∸m]≡n a≤b)) (len∈ v₂) )
     ...   | x , ( xm , ( xmg , x≤hb ) )
@@ -2330,15 +2400,15 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
       --   that is at most `maxLen l`.
       c≤ : c u₂ v₂ Nat.≤ lenU {l} u Nat.∸ lenU {l} v
       c≤ = gap-bd (lenU {l} v) (lenU {l} u) (lenU {s} u₂) (lenU {s} v₂)
-             (ad₀ u v u₂ v₂ le) (ord u v d)
+             (ad₀ u v u₂ v₂ le) ord
       c≤u : c u₂ v₂ Nat.≤ lenU {l} u
       c≤u = ≤-trans c≤ (m∸n≤m (lenU {l} u) (lenU {l} v))
       c≤j : c u₂ v₂ Nat.≤ j
       c≤j = ≤-trans c≤u (len-MaxLen mj u)
       x∈B : x Nat.≤ B
-      x∈B = ≤-trans x≤hb (m≤m+n hb j)
+      x∈B = ≤-trans x≤hb (m≤m+n hb (per Nat.* suc j))
       y∈B : y Nat.≤ B
-      y∈B = +-mono-≤ x≤hb c≤j
+      y∈B = +-mono-≤ x≤hb (≤-trans c≤j j≤pj)
 
       -- the record is admissible (the padding is no longer than the
       --   left pair's gap) and its value IS the pair's gap.
@@ -2348,7 +2418,7 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
       atT-y = atT-eq s y (proj₁ (realize s y xmg)) (proj₂ (realize s y xmg))
       aux : lenU {l} v Nat.+ c u₂ v₂ Nat.≤ lenU {l} u
       aux = subst ( lenU {l} v Nat.+ c u₂ v₂ Nat.≤_ )
-              (m+[n∸m]≡n (ord u v d)) (+-mono-≤ ≤-refl c≤)
+              (m+[n∸m]≡n ord) (+-mono-≤ ≤-refl c≤)
       swl : lenU {l} v Nat.+ ( x Nat.+ c u₂ v₂ )
             ≡ ( lenU {l} v Nat.+ c u₂ v₂ ) Nat.+ x
       swl = trans (swp (lenU {l} v) x (c u₂ v₂))
@@ -2393,29 +2463,216 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
       → ( d : l ⊢ u >ᵍ v )
       → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
              Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
       → ( ¬ab : ¬ ( lenU {s} u₂ Nat.≤ lenU {s} v₂ ) )
       → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
                        Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
-    fam-B u v u₂ v₂ d le ¬ab
+    fam-B u v u₂ v₂ d le ord ¬ab
       = ≤-trans (≤-trans f₁
                    (best (recL u v zero zero)
                       (recL-∈ u v zero zero (z∈-nums B) (z∈-nums B))
-                      (recL-P u v zero zero d (+-mono-≤ (ord u v d) ≤-refl))))
+                      (recL-P u v zero zero d (+-mono-≤ ord ≤-refl))))
                   (pad-min ( lenU {l} u ) ( lenU {l} v ) ( lenU {s} u₂ )
                      ( lenU {s} v₂ ) ( lenU {s} (atT s zero) )
-                     (ord u v d) (<⇒≤ (≰⇒> ¬ab)))
+                     ord (<⇒≤ (≰⇒> ¬ab)))
 
-    -- the seq₁ family: the pair's padding runs one way (CASE A, the
-    --   descended record) or the other (CASE B, the equal record).
+    -- the DEFICIT padding difference: an admissible deficit pair is
+    --   padded TOWARD the deficit, so its right padding has this
+    --   positive difference.
+    -- Used by: fam-C.
+    fam-C-c : ( u₂ v₂ : U s ) → ℕ
+    fam-C-c u₂ v₂ = lenU {s} u₂ Nat.∸ lenU {s} v₂
+
+    -- an admissible DEFICIT pair's right padding difference covers its
+    --   deficit: `suc δ + |v₂| ≤ |u₂|`.
+    -- Used by: fam-C-ord, fam-C.
+    ad-cov : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ ) → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → suc δ Nat.+ lenU {s} v₂ Nat.≤ lenU {s} u₂
+    ad-cov u v u₂ v₂ le δ eq
+        = +-cancelˡ-≤ (lenU {l} u) ( suc δ Nat.+ lenU {s} v₂ ) (lenU {s} u₂)
+            (subst ( λ w → w Nat.≤ lenU {l} u Nat.+ lenU {s} u₂ )
+               (+-assoc (lenU {l} u) (suc δ) (lenU {s} v₂))
+               (subst ( λ w → w Nat.+ lenU {s} v₂
+                           Nat.≤ lenU {l} u Nat.+ lenU {s} u₂ )
+                  eq (ad₀ u v u₂ v₂ le)))
+
+    -- the other padding direction is impossible: it would need
+    --   `|v| ≤ |u|`, and a deficit pair has `|v| = |u| + suc δ`.
+    -- Used by: fam-C.
+    fam-C-ord : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ ) → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → lenU {s} v₂ Nat.≤ lenU {s} u₂
+    fam-C-ord u v u₂ v₂ le δ eq with (lenU {s} v₂) Nat.≤? (lenU {s} u₂)
+    ...   | yes v₂≤u₂ = v₂≤u₂
+    ...   | no ¬v₂≤u₂
+        = ⊥-elim (¬v₂≤u₂ (≤-trans (m≤n+m (lenU {s} v₂) (suc δ))
+                           (ad-cov u v u₂ v₂ le δ eq)))
+
+    -- CASE C — the DEFICIT pair (`|v| = |u| + suc δ`). Its right
+    --   padding must run TOWARD the deficit, and its gap is then
+    --   EXACTLY `c ∸ suc δ` where `c` is the difference of the right
+    --   lengths: no position of the pair changes it, so the record
+    --   family has to contain a record at a SMALL difference. The
+    --   descent (`dist-ub`) keeps the difference `c`; while the
+    --   descended pair stays inside the scan range its OWN record
+    --   reproduces the gap. When it does not, the pair sits far above
+    --   the head bound — its difference `c` exceeds the whole pump
+    --   range `per · suc (maxLen l)` — and the pump distance
+    --   `per · suc δ`, which `Semilinear.dist-ge` realizes below the
+    --   head bound, gives an admissible record of strictly smaller
+    --   value.
+    fam-C : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ )
+      → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam-C u v u₂ v₂ d le δ eq
+        with dist-ub (lenSL s) per p+ cl hb hA (fam-C-c u₂ v₂)
+            ( lenU {s} v₂ ) (len∈ v₂)
+            ( subst ( Sem (lenSL s) )
+                (sym (m+[n∸m]≡n (fam-C-ord u v u₂ v₂ le δ eq))) (len∈ u₂) )
+    ...   | x , ( xm , ( xg , x≤hb ) )
+        = case-≤ ( ( x Nat.+ c ) Nat.≤? B )
+      where
+      c : ℕ
+      c = fam-C-c u₂ v₂
+
+      -- the pump distance at the deficit: `dist-ge` states it (`e-def`)
+      --   and realizes it with its first value at or below the head
+      --   bound.
+      dge = dist-ge (lenSL s) per p+ cl hb hA (suc δ)
+      e = proj₁ dge
+      e-def = proj₁ (proj₂ dge)
+      inn = proj₂ (proj₂ dge)
+      k = proj₁ inn
+      e≥ = proj₁ (proj₂ inn)
+      k∈ = proj₁ (proj₂ (proj₂ inn))
+      kg = proj₁ (proj₂ (proj₂ (proj₂ inn)))
+      k≤hb = proj₂ (proj₂ (proj₂ (proj₂ inn)))
+
+      -- the pair's deficit is a difference of left trees, hence at most
+      --   `maxLen l`, and the pump distance is inside the scan bound.
+      δ≤v : suc δ Nat.≤ lenU {l} v
+      δ≤v rewrite eq = m≤n+m (suc δ) (lenU {l} u)
+      δ≤j : suc δ Nat.≤ suc j
+      δ≤j = ≤-trans δ≤v (m≤n⇒m≤1+n (len-MaxLen mj v))
+      e≤pd : e Nat.≤ per Nat.* suc j
+      e≤pd rewrite e-def = *-monoʳ-≤ per δ≤j
+      x∈B : x Nat.≤ B
+      x∈B = ≤-trans x≤hb (m≤m+n hb (per Nat.* suc j))
+      k≤B : k Nat.≤ B
+      k≤B = ≤-trans k≤hb (m≤m+n hb (per Nat.* suc j))
+      k+e≤B : k Nat.+ e Nat.≤ B
+      k+e≤B = +-mono-≤ k≤hb e≤pd
+
+      -- admissibility bounds the padding difference BELOW by the deficit.
+      δ≤c : suc δ Nat.≤ c
+      δ≤c = subst ( λ w → w Nat.≤ c )
+                (m+n∸n≡m (suc δ) (lenU {s} v₂))
+                (∸-monoˡ-≤ (lenU {s} v₂) (ad-cov u v u₂ v₂ le δ eq))
+
+      -- the DEFICIT length rewrite: the padding moves to the right side.
+      rw-l : ( n : ℕ ) → ( lenU {l} v Nat.+ n )
+                 ≡ ( lenU {l} u Nat.+ n ) Nat.+ suc δ
+      rw-l n = trans (cong ( λ w → w Nat.+ n ) eq)
+               (trans (+-assoc (lenU {l} u) (suc δ) n)
+                 (trans (cong ( lenU {l} u Nat.+_ ) (+-comm (suc δ) n))
+                   (sym (+-assoc (lenU {l} u) n (suc δ)))))
+      -- the node pair's gap is the difference MINUS the deficit.
+      gap-C : ( lenU {l} u Nat.+ lenU {s} u₂ )
+              Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+            ≡ c Nat.∸ suc δ
+      gap-C = trans (cong₂ ( Nat._∸_ ) refl
+                      (trans (rw-l (lenU {s} v₂))
+                        (+-assoc (lenU {l} u) (lenU {s} v₂) (suc δ))))
+                (trans (cancelˡ (lenU {l} u) (lenU {s} u₂)
+                          (lenU {s} v₂ Nat.+ suc δ))
+                  (sym (∸-+-assoc (lenU {s} u₂) (lenU {s} v₂) (suc δ))))
+
+      -- INSIDE the scan range: the descended record, whose value IS the
+      --   pair's gap.
+      val-C : recP-val (recL u v (x Nat.+ c) x) ≡ c Nat.∸ suc δ
+      val-C rewrite atT-len x xm | atT-len (x Nat.+ c) xg
+        = trans (cong₂ ( Nat._∸_ ) (sym (+-assoc (lenU {l} u) x c)) (rw-l x))
+                (cancelˡ (lenU {l} u Nat.+ x) c (suc δ))
+      ad-C : recP-P (recL u v (x Nat.+ c) x)
+      ad-C = recL-P u v (x Nat.+ c) x d
+               (subst₂ ( λ X Y → lenU {l} v Nat.+ X Nat.≤ lenU {l} u Nat.+ Y )
+                  (sym (atT-len x xm)) (sym (atT-len (x Nat.+ c) xg))
+                  (ad-def u v x c δ eq δ≤c))
+      yes-◁ : x Nat.+ c Nat.≤ B → numG wg Nat.≤ c Nat.∸ suc δ
+      yes-◁ x≤B = subst ( numG wg Nat.≤_ ) val-C
+                    (≤-trans f₁
+                       (best (recL u v (x Nat.+ c) x)
+                          (recL-∈ u v (x Nat.+ c) x
+                             (∈-nums (x Nat.+ c) B x≤B)
+                             (∈-nums x B (≤-trans (m≤m+n x c) x≤B))) ad-C))
+
+      -- OUTSIDE it: the pair's own difference `c` is above the whole
+      --   pump range, so the record at the pump distance wins.
+      val-ge : recP-val (recL u v (k Nat.+ e) k) ≡ e Nat.∸ suc δ
+      val-ge rewrite atT-len k k∈ | atT-len (k Nat.+ e) kg
+        = trans (cong₂ ( Nat._∸_ ) (sym (+-assoc (lenU {l} u) k e)) (rw-l k))
+                (cancelˡ (lenU {l} u Nat.+ k) e (suc δ))
+      ad-ge : recP-P (recL u v (k Nat.+ e) k)
+      ad-ge = recL-P u v (k Nat.+ e) k d
+                (subst₂ ( λ X Y → lenU {l} v Nat.+ X Nat.≤ lenU {l} u Nat.+ Y )
+                   (sym (atT-len k k∈)) (sym (atT-len (k Nat.+ e) kg))
+                   (ad-def u v k e δ eq e≥))
+      pool-ge : recL u v (k Nat.+ e) k MinGap.∈l poolP
+      pool-ge = recL-∈ u v (k Nat.+ e) k
+                  (∈-nums (k Nat.+ e) B k+e≤B) (∈-nums k B k≤B)
+      e-bd : ¬ ( x Nat.+ c Nat.≤ B ) → e Nat.∸ suc δ < c Nat.∸ suc δ
+      e-bd ¬x≤B = ∸-monoˡ-< (≤-<-trans e≤pd
+                        (+-cancelˡ-< x (per Nat.* suc j) c
+                           (≤-<-trans (+-mono-≤ x≤hb ≤-refl) (≰⇒> ¬x≤B)))) e≥
+      no-◁ : ¬ ( x Nat.+ c Nat.≤ B ) → numG wg Nat.≤ c Nat.∸ suc δ
+      no-◁ ¬x≤B =
+        <⇒≤ (≤-<-trans (subst ( numG wg Nat.≤_ ) val-ge
+                        (≤-trans f₁
+                           (best (recL u v (k Nat.+ e) k) pool-ge ad-ge)))
+                   (e-bd ¬x≤B))
+
+      -- the two cases of the scan bound.
+      case-≤ : Dec ( x Nat.+ c Nat.≤ B )
+        → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                         Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+      case-≤ (yes x≤B) = subst ( numG wg Nat.≤_ ) (sym gap-C) (yes-◁ x≤B)
+      case-≤ (no ¬x≤B) = subst ( numG wg Nat.≤_ ) (sym gap-C) (no-◁ ¬x≤B)
+    -- the LENGTH-ORDERED branch: which way the right padding runs.
+    -- Used by: fam1P.
+    fam1P-ord : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P-ord u v u₂ v₂ d le ord with (lenU {s} u₂) Nat.≤? (lenU {s} v₂)
+    ...   | yes a≤b = fam-A u v u₂ v₂ d le ord a≤b
+    ...   | no ¬ab  = fam-B u v u₂ v₂ d le ord ¬ab
+
+    -- the seq₁ family: first the shape of the LEFT pair — length-ordered
+    --   (then its padding runs one way, CASE A the descended record, or
+    --   the other, CASE B the equal record) or DEFICIT (CASE C).
+    -- Used by: min-qP.
     fam1P : ( u v : U l ) → ( u₂ v₂ : U s )
       → ( d : l ⊢ u >ᵍ v )
       → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
              Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
       → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
                        Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
-    fam1P u v u₂ v₂ d le with (lenU {s} u₂) Nat.≤? (lenU {s} v₂)
-    ...   | yes a≤b = fam-A u v u₂ v₂ d le a≤b
-    ...   | no ¬ab  = fam-B u v u₂ v₂ d le ¬ab
+    fam1P u v u₂ v₂ d le with prk l u v
+    ...   | inj₁ ord        = fam1P-ord u v u₂ v₂ d le ord
+    ...   | inj₂ ( δ , eq ) = fam-C u v u₂ v₂ d le δ eq
 
     -- the split of a node pair on the DERIVATION: seq₁ (the pair,
     --   matched by a pool record) or seq₂ (the right factor's own
@@ -2450,17 +2707,18 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
           = ⊥-elim (¬rs (proj₁ (inv2P e e′ u₂ v₂ d₂ eq le)))
   buildP (none noq) = ⊥-elim (noq seedR seed∈ seed-P)
 
--- the §6.3 rule READY FOR THE DISPATCH: the left is decided
---   star-free by `sf?` and its COMPUTED status supplies the seed
---   winner; every other left is left to the other rules.
+-- the §6.3 rule READY FOR THE DISPATCH: the left factor is decided
+--   star-free by `sf?` and DOES have an ordered pair (the `rp?` witness
+--   is BOTH the seed and the completeness input — its trees range over
+--   every pair of the left, `allPairs`); no status of the left is
+--   asked for, and every other left is left to the other rules.
 -- Used by: ●-goM-r0.
 ●-min-pair-go : ∀ { s : RE } { loc : ℕ }
   → ( l : RE ) → ( kl : Maybe ( KGap l ) ) → ( ks : KGap s )
   → Maybe ( MGP ( l ● s ` loc ) )
-●-min-pair-go {s} {loc} l (just (inj₁ pL)) ks with sf? l
-...   | yes sf = ●-min-pair l s sf loc pL ks
-...   | no ¬sf = nothing
-●-min-pair-go {s} {loc} l kl ks = nothing
+●-min-pair-go {s} {loc} l kl ks with sf? l | rp? l
+...   | yes sf | yes rpW = ●-min-pair l s sf loc rpW ks
+...   | _      | _       = nothing
 
 -- the last structural clause at a related left: exact distance first,
 --   the pair-set spectrum scan at a left built over a star, the
@@ -2498,8 +2756,9 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
 -- then the exact-distance search, the spectrum scan and the star-free
 -- enumeration (in ●-goM-d), then the POSITIVE minimum over the
 -- star-pair records (§6.2, a bare-star left with a pair-free body and
--- a KNOWN right status) and over the PAIR-SET pool (§6.3, a star-free,
--- length-ordered left with a computed status against a pump-side right).
+-- a KNOWN right status) and over the PAIR-SET pool (§6.3, any
+-- star-free left with an ordered pair, against an unbounded right with
+-- a PUMP side — the left's own status is NOT an input there).
 -- Used by: ●-goM-r.
 ●-goM-r0 : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
@@ -2560,10 +2819,11 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
 --   star-free search answers a star-free node; else at a bare-star
 --   left with a pair-free body and a BOUNDED known right status the
 --   POSITIVE-minimum record scan of §6.2 (`●-min-★`) computes the
---   node; else at a STAR-FREE left whose ordered pairs are all
---   LENGTH-ORDERED and an UNBOUNDED right with a PUMP side the
---   PAIR-SET scan of §6.3 (`●-min-pair`) computes it (the left's pairs
---   against right trees up to `hb + maxLen l`, complete by `dist-ub`);
+--   node; else at a STAR-FREE left — EVERY one of its ordered pairs,
+--   LENGTH-ORDERED or DEFICIT — and an UNBOUNDED right with a PUMP side
+--   the PAIR-SET scan of §6.3 (`●-min-pair`) computes it (the left's
+--   pairs against right trees up to `hb + per · suc (maxLen l)`,
+--   complete by `dist-ub` and `dist-ge`);
 --   + composes through the window decision when either
 --   side is bounded, and takes gap 0 from a ZERO minimum whenever one
 --   is in reach (mgp-+-0: the ε-cross pair of two ε-trees;
@@ -2574,9 +2834,8 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
 --   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
 --   none either, whose node is not star-free, and to which neither
 --   record scan applies (§6.2 needs a bare star over a pair-free body
---   with a BOUNDED right; §6.3 needs a star-free left with a
---   LENGTH-ORDERED pair set — no ordered pair carries the LONGER tree
---   second — and a right whose side is a PUMP); an
+--   with a BOUNDED right; §6.3 needs a star-free left and a right whose
+--   side is a PUMP); an
 --   unknown right
 --   status at ● with no balance rule.  A ● over a right factor that is
 --   SINGLE-VALUED (every tree has one flat length) and has NO related
@@ -2991,15 +3250,15 @@ mgap-●-pmin₃ = refl
 -- the PAIR-SET rule (§6.3): a STAR-FREE left with related pairs and an
 --   UNBOUNDED right. `mb2 = (b●b) + b` has exactly ONE ordered pair —
 --   the cross pair of its injections, trees of length 2 and 1 (its
---   reverse is not ordered, so the length-order gate passes) — and
---   `b2b★` is a PUMP side (period 2, even lengths): NO pair of its
---   trees sits at the left's difference 1, so the exact-distance
---   anchors find nothing and the node is starful, so the enumeration
---   does not apply. The scan runs at `B = hb + maxLen mb2`: the
---   equal-padding record of the pair gives exactly its gap `2 ∸ 1 = 1`,
---   no record at a DIFFERENCE is admissible (that would need a realised
---   distance at most 1), and the right's own minimum is 2. All three
---   checks below answered `nothing` before this rule.
+--   reverse is not ordered) — and `b2b★` is a PUMP side (period 2, even
+--   lengths): NO pair of its trees sits at the left's difference 1, so
+--   the exact-distance anchors find nothing and the node is starful, so
+--   the enumeration does not apply. The scan runs at
+--   `B = hb + per · suc (maxLen mb2)`: the equal-padding record of the
+--   pair gives exactly its gap `2 ∸ 1 = 1`; a record at a DIFFERENCE
+--   needs a realised distance at most 1 and the pump has none, and the
+--   right's own minimum is 2. All three checks below answered `nothing`
+--   before this rule.
 mgap-●-pair₁ : mgapSC ( StarBound.mb2 ● b2b★ ` 290 ) ≡ just 1
 mgap-●-pair₁ = refl
 
@@ -3012,15 +3271,21 @@ mgap-●-pair₂ : mgapSC ( ( ( b2b ● b2b ` 292 ) + ( $ 'b' ` 293 ) ` 291 )
                       ● b2b★ ` 294 ) ≡ just 1
 mgap-●-pair₂ = refl
 
--- the length-order gate is a REAL refusal, not a fall-through:
---   `(b●b) + ((b●b)●b)` has one ordered pair, the cross pair of trees
---   of length 2 and 3 — the LONGER tree SECOND. Matching it at an
---   unbounded right asks for a padding longer on its own left side,
---   i.e. the SMALLEST realised distance at or above 1, which the side
---   data does not offer: the rule refuses and the node stays undecided.
-mgap-●-pair-no : mgapSC ( ( b2b + ( b2b ● ( $ 'b' ` 296 ) ` 297 ) ` 295 )
-                        ● b2b★ ` 298 ) ≡ nothing
-mgap-●-pair-no = refl
+-- the DEFICIT shape, the reason the length-order gate was dropped:
+--   `(b●b) + ((b●b)●b)` has exactly ONE ordered pair, the cross pair of
+--   trees of length 2 and 3 — the LONGER tree SECOND, so the left has NO
+--   admissible pair at all (its `KnownM?` is the `¬ NRP` verdict, and
+--   the §6.1 exact-distance rule is decided NO here: the pump realizes
+--   no odd distance). The pair IS admissible once padded TOWARD the
+--   deficit: its gap is exactly the padding difference MINUS 1, and the
+--   smallest difference the pump realizes at or above 1 is 2, so the
+--   least gap is `2 ∸ 1 = 1` — the record at right lengths (2, 0), the
+--   pump distance `per · suc δ` that `Semilinear.dist-ge` realizes
+--   below the head bound (0 here). Before the deficit case this answered
+--   `nothing`.
+mgap-●-pair-def : mgapSC ( ( b2b + ( b2b ● ( $ 'b' ` 296 ) ` 297 ) ` 295 )
+                          ● b2b★ ` 298 ) ≡ just 1
+mgap-●-pair-def = refl
 
 -- the DGP side of the same shape: (b●b)★ ● b. The right factor `b` is
 --   single-TREE, so the node's DNP pairs are exactly the seq₁-lifts of
@@ -3204,22 +3469,38 @@ Closed here:
   right is UNBOUNDED with a PUMP side: the shape §6.2 cannot reach (an
   unbounded right has no finite tree list) and the enumeration cannot
   (the node is starful). The pool is two-dimensional: the left's pairs
-  against right trees at the lengths `0..B`, `B = hb + maxLen l`. `seq₁`
-  conditions nothing on the right trees, so every ADMISSIBLE record is a
-  node pair whose gap IS the record value, and the scan misses none:
-  `dist-ub` descends a pair of right lengths at difference `c` to one at
-  the SAME difference with the smaller value at most `hb`, and the pair's
-  own admissibility plus the length-order gate bound that difference by
-  `maxLen l`; a padding running the OTHER way (`|v₂| < |u₂|`) is matched
-  by the equal-padding record of the SAME left pair, whose padding
-  cancels. The seed is the left's own KNOWN winner at equal padding, so
-  the search never comes back empty, and `seq₂` is folded by the right's
-  KNOWN status exactly as in §6.2. §7 reads `mgapSC (mb2 ● b2b★) = 1`
-  (the pump realises no distance at or below the left's own gap 1, so the
-  equal-padding record wins) and `mgapSC (((b●b)●(b●b) + b) ● b2b★) = 1`
-  — there the pump DOES realise the difference 2, which stays admissible,
-  and the DESCENDED record at right lengths (2, 4) beats the left's own
-  gap 3; both answered `nothing` before.
+  against right trees at the lengths `0..B`, `B = hb + per · suc (maxLen
+  l)` — the range that covers both shapes below. `seq₁` conditions
+  nothing on the right trees, so every ADMISSIBLE record is a
+  node pair whose gap IS the record value, and the scan misses none —
+  for BOTH shapes of left pair, read off the pair's own lengths (`prk`):
+  a LENGTH-ORDERED pair (|v| ≤ |u|) has its right padding at (a, b), and
+  `dist-ub` descends it at the SAME difference `c = b ∸ a` to a pair with
+  the smaller value at most `hb`, so the descended record reproduces the
+  gap exactly (admissibility bounds `c` by `maxLen l`); a padding running
+  the other way is matched by the equal-padding record of the SAME left
+  pair, whose padding cancels. A DEFICIT pair (|v| = |u| + suc δ) can
+  only be padded TOWARD the deficit and its gap is then exactly
+  `e ∸ suc δ`, independent of where the pair sits: if the descended pair
+  is inside the scan range its own record again reproduces it, and
+  otherwise `e` exceeds the whole pump range and `Semilinear.dist-ge`
+  supplies the admissible record AT the pump distance `per · suc δ` —
+  strictly smaller, since `suc δ ≤ e` and the pair's own difference is
+  above that range. The seed comes from the
+  `rp?` witness itself (either shape gives an admissible record), so the
+  search never comes back `none` and NO status of the left is needed;
+  `seq₂` is folded by the right's KNOWN status exactly as in §6.2. §7
+  reads `mgapSC (mb2 ● b2b★) = 1` (the pump realises no distance at or
+  below the left's own gap 1, so the equal-padding record wins) and
+  `mgapSC (((b●b)●(b●b) + b) ● b2b★) = 1` — there the pump DOES realise
+  the difference 2, which stays admissible, and the DESCENDED record at
+  right lengths (2, 4) beats the left's own gap 3; both answered
+  `nothing` before. The DEFICIT shape, `mgapSC (((b●b) + (b●b)●b) ●
+  b2b★) = 1`: that left has NO admissible pair at all (its own verdict is
+  `¬ NRP`), the pair is admissible only once padded toward the deficit,
+  and the pump-distance record at right lengths (2, 0) attains `2 ∸ 1 =
+  1`. It answered `nothing` too, at the length-order gate this increment
+  removed.
 * `●-goD-flat` with MinGap's `dgp-●ˡ-uniq`/`dgp-●ˡ-uniq-no`/
   `dgp-●ˡ-flat0` (and the pad/inversion lemmas `dnp-●ˡ-pad`,
   `dgap-●-padˡ`, `inv-DNP-●ˡ-uniq`, `dnp-●ʳ-pad0`): the DGP side of `●`
@@ -3320,16 +3601,14 @@ Open:
   pair the star inversion `★-min-bound` makes the walked set the star's
   WHOLE difference set. Outside the star case a STAR-FREE left is now
   enumerated through its PAIR SET directly (§6.3) — its trees and its
-  pairs are finite lists and `dec-ᵍ` decides every one of them —
-  whenever its ordered pairs are all LENGTH-ORDERED and the right's side
-  is a PUMP. (A star-free left with a BOUNDED right needs no such scan:
-  the node is star-free, and the exact enumeration answers it — as does
-  `mgp-●ˡ-flat` at a single-valued right.) What remains there: an
-  ordered pair with the LONGER tree SECOND — its record would need a
-  padding LONGER on its own left side, i.e. the SMALLEST realised
-  distance AT OR ABOVE a bound, which the side data does not offer
-  (`mgap-●-pair-no` stays `nothing` at exactly that gate); a right whose
-  side is a MIXED UNION (`sdd-sum`) or has no computable side at all;
+  pairs are finite lists and `dec-ᵍ` decides every one of them — at any
+  right whose side is a PUMP, for ordered pairs of EITHER length shape
+  (the deficit ones included by the pump-distance record of
+  `Semilinear.dist-ge`). (A star-free left with a BOUNDED right needs no
+  such scan: the node is star-free, and the exact enumeration answers it
+  — as does `mgp-●ˡ-flat` at a single-valued right.) What remains there:
+  a right whose side is a MIXED UNION (`sdd-sum`) or has no computable
+  side at all;
   and a left that is neither star-free nor a bare star (a padded
   `(m ★) ● r` with `r` star-free), for which no complete pair list
   exists — `allTrees` and `dec-ᵍ` both need the star-free proof.

@@ -1279,6 +1279,50 @@ min-rp _ = nothing
            (●-try {l} {s} {loc} ( u , ( v , d ) ))
 ... | ( u , ( v , d ) ) | nothing = ●-try {l} {s} {loc} ( u , ( v , d ) )
 
+-- Purpose: the star-free exact search, in status form: TOTAL by
+--   construction — the search either FINDS the minimum or proves that
+--   no pair of the (complete) tree list passes the predicate, and that
+--   proof IS the `inj₂` verdict (`¬nrp`). There is no don't-know here.
+-- Used by: KnownM?, KnownD? (also through the fallback sfM-go/sfD-go).
+sfM : ( r : RE ) → ( sf : StarFree r ) → KGap r
+sfM r sf with mgpSR r sf
+... | MinGap.none noq = inj₂ ( ¬nrp r sf noq )
+... | MinGap.found ( u , v ) m∈ q best
+    = inj₁ ( ( u , ( v , q ) )
+               , ( λ q' → best ( proj₁ q' , proj₁ (proj₂ q') )
+                     (allPairs∈ (allTrees r sf)
+                        (allTrees∈ r sf (proj₁ q'))
+                        (allTrees∈ r sf (proj₁ (proj₂ q'))))
+                     (proj₂ (proj₂ q')) ) )
+
+-- the DGP-side dual of sfM, total by the same argument (`¬dnp`).
+sfD : ( r : RE ) → ( sf : StarFree r ) → KLong r
+sfD r sf with dgpSR r sf
+... | MinGap.none noq = inj₂ ( ¬dnp r sf noq )
+... | MinGap.found ( u , v ) m∈ q best
+    = inj₁ ( ( u , ( v , q ) )
+               , ( λ q' → best ( proj₁ q' , proj₁ (proj₂ q') )
+                     (allPairs∈ (allTrees r sf)
+                        (allTrees∈ r sf (proj₁ q'))
+                        (allTrees∈ r sf (proj₁ (proj₂ q'))))
+                     (proj₂ (proj₂ q')) ) )
+
+-- Purpose: the exact star-free searches as a FALLBACK: whenever a
+--   structural dispatch declines, the node is still decided EXACTLY
+--   when `sf?` says it is star-free. `●-go`, `●-goD`, `●-goD-flat`,
+--   `●-goM-d` and the `+` clauses of KnownM?/KnownD? run it as their
+--   last case, so a star-free regex never ends in a don't-know.
+-- Used by: ●-go, ●-goD, ●-goD-flat, ●-goM-d, KnownM?, KnownD?.
+sfM-go : ( r : RE ) → Maybe ( KGap r )
+sfM-go r with sf? r
+... | yes sf = just ( sfM r sf )
+... | no ¬sf = nothing
+
+sfD-go : ( r : RE ) → Maybe ( KLong r )
+sfD-go r with sf? r
+... | yes sf = just ( sfD r sf )
+... | no ¬sf = nothing
+
 -- the Maybe-lifting of the `+` dispatch: the node is KNOWN only when
 --   both children are. The ZERO tests run FIRST — the ε-cross pair of
 --   two ε-trees, then the propagation of a child minimum of 0 — both
@@ -1303,8 +1347,9 @@ min-rp _ = nothing
 --   it carries a minimum (mgp-●ʳ, MinGap); when it only says the right
 --   family is EMPTY the node family is empty too — inv-NRP-● re-reads
 --   any ordered pair at (l ● s) as one at s (the seq₁ case would be a
---   related pair of l, excluded by ¬rl).
--- Used by: KnownM?.
+--   related pair of l, excluded by ¬rl). An UNKNOWN right status is
+--   answered by the exact star-free search — the last case, so a
+--   star-free node never ends in a don't-know.
 ●-go : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ ( RP l ) ) → ( ks : Maybe ( KGap s ) )
   → Maybe ( KGap ( l ● s ` loc ) )
@@ -1312,14 +1357,16 @@ min-rp _ = nothing
     = just ( inj₁ ( mgp-●ʳ {l} {s} {loc} ¬rl qs ) )
 ●-go {l} {s} {loc} ¬rl (just (inj₂ ¬ns))
     = just ( inj₂ ( λ q₂ → ¬ns ( proj₁ (inv-NRP-● ¬rl q₂) ) ) )
-●-go ¬rl _ = nothing
+●-go {l} {s} {loc} ¬rl nothing = sfM-go ( l ● s ` loc )
 
 -- Purpose: ● with a derivation-free LEFT factor, DGP side: the right
 --   status composes through the seq₂-lift (`dgp-●ʳ`, MinGap) and a
 --   right EMPTY verdict composes to a node EMPTY verdict (`inv-DNP-●`).
 --   Both hypotheses the composition asks for — `¬ RP l` (the complete
 --   `rp?`) and `Uniq l` (MinGap `uniq?`) — are computed data, so the
---   only remaining don't-know here is an unknown right status.
+--   only remaining don't-know here is an unknown right status; at a
+--   NON-unique left the exact star-free search answers instead (the
+--   `no ¬ul` case), which settles every star-free node.
 -- Used by: KnownD?.
 ●-goD-go : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ ( RP l ) ) → ( ul : MinGap.Uniq l )
@@ -1335,7 +1382,7 @@ min-rp _ = nothing
   → Maybe ( KLong ( l ● s ` loc ) )
 ●-goD {l} {s} {loc} ¬rl ks with uniq? l
 ... | yes ul = ●-goD-go {l} {s} {loc} ¬rl ul ks
-... | no ¬ul = nothing
+... | no ¬ul = sfD-go ( l ● s ` loc )
 
 -- Purpose: the DGP-side companion of `●-goM-flat`: `●` over a
 --   SINGLE-VALUED right factor (`flatVal? s` — every tree of `s` has
@@ -1348,8 +1395,12 @@ min-rp _ = nothing
 --     DNP pairs are exactly the seq₁-lifts of the left's, so the left
 --     DGP transports and a left EMPTY verdict composes
 --     (`dgp-●ˡ-uniq`, `dgp-●ˡ-uniq-no`).
---   A single-valued right factor that is neither (more than one tree,
---   and `dnp?` declining to find a pair) is left to the other rules.
+--   A right factor that is NOT single-valued ends at the exact
+--   star-free search (the last clause). A single-valued one whose two
+--   tests decline goes through `●-goD-uniq`, and that is enough for a
+--   STAR-FREE node: a star-free `s` with more than one tree HAS a DNP
+--   pair (`dnp?` is complete there), with at most one tree `uniq? s`
+--   answers, and a star-free left always carries a status.
 -- the second case of ●-goD-flat (the right factor is single-tree); the
 --   first case is in ●-goD-flat. Used by: ●-goD-flat.
 ●-goD-uniq : ∀ { l s : RE } { loc : ℕ }
@@ -1369,46 +1420,8 @@ min-rp _ = nothing
 ●-goD-flat {l} {s} {loc} kl (just ( n , fv )) with dnp? s
 ... | just p = just ( inj₁ ( dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p ) )
 ... | nothing = ●-goD-uniq {l} {s} {loc} kl
-●-goD-flat {l} {s} {loc} kl nothing = nothing
+●-goD-flat {l} {s} {loc} kl nothing = sfD-go ( l ● s ` loc )
 
--- Purpose: the star-free exact search, in status form (both verdicts).
--- Used by: KnownM?, KnownD?.
-sfM : ( r : RE ) → ( sf : StarFree r ) → Maybe ( KGap r )
-sfM r sf with mgpSR r sf
-... | MinGap.none noq = just ( inj₂ ( ¬nrp r sf noq ) )
-... | MinGap.found ( u , v ) m∈ q best
-    = just ( inj₁ ( ( u , ( v , q ) )
-               , ( λ q' → best ( proj₁ q' , proj₁ (proj₂ q') )
-                     (allPairs∈ (allTrees r sf)
-                        (allTrees∈ r sf (proj₁ q'))
-                        (allTrees∈ r sf (proj₁ (proj₂ q'))))
-                     (proj₂ (proj₂ q')) ) ) )
-
--- the DGP-side dual of sfM.
-sfD : ( r : RE ) → ( sf : StarFree r ) → Maybe ( KLong r )
-sfD r sf with dgpSR r sf
-... | MinGap.none noq = just ( inj₂ ( ¬dnp r sf noq ) )
-... | MinGap.found ( u , v ) m∈ q best
-    = just ( inj₁ ( ( u , ( v , q ) )
-               , ( λ q' → best ( proj₁ q' , proj₁ (proj₂ q') )
-                     (allPairs∈ (allTrees r sf)
-                        (allTrees∈ r sf (proj₁ q'))
-                        (allTrees∈ r sf (proj₁ (proj₂ q'))))
-                     (proj₂ (proj₂ q')) ) ) )
-
--- Purpose: the exact star-free searches as a FALLBACK for the
---   structural clauses: a ● whose left factor HAS a related pair is
---   still decidable exactly when the whole node is star-free.
--- Used by: KnownM?, KnownD?.
-sfM-go : ( r : RE ) → Maybe ( KGap r )
-sfM-go r with sf? r
-... | yes sf = sfM r sf
-... | no ¬sf = nothing
-
-sfD-go : ( r : RE ) → Maybe ( KLong r )
-sfD-go r with sf? r
-... | yes sf = sfD r sf
-... | no ¬sf = nothing
 
 -- ===== the PAIR-SET SPECTRUM at `●`: walking the left's differences =====
 
@@ -6337,7 +6350,12 @@ mix-union? _ = nothing
 --   pair never fails this way: the node's ordered pairs are exactly
 --   the seq₁-lifts of the left's, so the left status transports
 --   wholesale (`●-goM-flat`) — that is where the left status was
---   before, unknown or not.
+--   before, unknown or not. NONE of these is a star-free node: every
+--   dispatch (`●-go`, `●-goM` through `●-goM-d`, and the `+`
+--   clause) falls through to the exact star-free search `sfM-go`, so a star-free
+--   regex ALWAYS gets a verdict — the empty-family one when no pair of
+--   its (complete) tree list passes `nrp?` (§7 `KnownM-sum₄?`,
+--   `KnownM-chain`).
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
 KnownM? : ( r : RE ) → Maybe ( KGap r )
 KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
@@ -6346,9 +6364,11 @@ KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
 KnownM? ( l ● s ` loc ) with rp? l | KnownM? l | KnownM? s
 ... | no ¬rl | _ | ks = ●-go {l} {s} {loc} ¬rl ks
 ... | yes rp | kl | ks = ●-goM {l} {s} {loc} kl ks rp
-KnownM? ( l + s ` loc ) = +-goM (KnownM? l) (KnownM? s)
+KnownM? ( l + s ` loc ) with +-goM (KnownM? l) (KnownM? s)
+... | just k  = just k
+... | nothing = sfM-go ( l + s ` loc )
 KnownM? r with sf? r
-... | yes sf = sfM r sf
+... | yes sf = just ( sfM r sf )
 ... | no ¬sf = nothing
 
 -- Purpose: the KNOWN DGP status: star-free exact (both verdicts,
@@ -6359,8 +6379,13 @@ KnownM? r with sf? r
 --   and ● over a SINGLE-VALUED RIGHT factor (flatVal?, `●-goD-flat`):
 --   a right DNP pair settles the node at 0 (dgp-●ˡ-flat0), a single-
 --   tree right factor transports the left verdict (dgp-●ˡ-uniq /
---   dgp-●ˡ-uniq-no). The exact star-free search is the remaining
---   fallback at a RELATED left.
+--   dgp-●ˡ-uniq-no). The exact star-free search (`sfD-go`) is the
+--   fallback at EVERY declining dispatch — the RELATED left, a
+--   NON-unique derivation-free left (`●-goD`), a single-valued right
+--   whose `dnp?`/`uniq?` tests decline (`●-goD-flat`), and `+` when
+--   the children do not compose — so a STAR-FREE regex always gets a
+--   verdict, DGP record or the statement that no DNP pair exists
+--   (§7 `dgap-chain-+`, `dgap-chain`).
 --   nothing = DON'T-KNOW at a ● over a NON-unique left factor (only a
 --   star-containing left can be derivation-free and non-unique) whose
 --   right factor is not single-valued, or where the right factor is
@@ -6373,16 +6398,14 @@ KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
 ... | nothing = nothing
 KnownD? ( l + s ` loc ) with KnownD? l | KnownD? s
 ... | just kl | just ks = just ( inj₁ ( dgp-+ {l} {s} {loc} kl ks ) )
-... | _ | _ = nothing
+... | _ | _ = sfD-go ( l + s ` loc )
 KnownD? ( l ● s ` loc ) with rp? l
 ... | no ¬rl with ●-goD {l} {s} {loc} ¬rl (KnownD? s)
 ...   | just k = just k
 ...   | nothing = ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
-KnownD? ( l ● s ` loc ) | yes rp with ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
-...   | just k = just k
-...   | nothing = sfD-go ( l ● s ` loc )
+KnownD? ( l ● s ` loc ) | yes rp = ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
 KnownD? r with sf? r
-... | yes sf = sfD r sf
+... | yes sf = just ( sfD r sf )
 ... | no ¬sf = nothing
 
 -- the computed numbers (mgapAny/dgap-of style).
@@ -6619,6 +6642,12 @@ the normal forms reduce a witness to the body or to
 just (inj₂ ¬nrp)`, `KnownD? m = just (inj₂ ¬dnp)`) refutes the
 residual, and the fuel itself builds the witness (`sp-★-nrp`,
 `lp-★-dnp`).
+
+An ORACLE never stalls at a STAR-FREE regex: `sfM`/`sfD` are TOTAL in
+the record type — the search's `none` case IS the empty-family verdict
+(`¬nrp`, `¬dnp`) — and every structural dispatch falls through to them
+through `sfM-go`/`sfD-go`. So a `nothing` below always sits above a
+STAR-CONTAINING node.
 
 `nothing` is a DON'T-KNOW and it occurs exactly where an input oracle
 stalls: at `●` on the SHORT side when `KnownM? l = nothing` (the §8
@@ -7126,13 +7155,39 @@ mgap-sum₃ : mgapSC ( b2b★ + b3 ` 176 ) ≡ just 1
 mgap-sum₃ = refl
 
 -- single length 1 against single length 2: no cross pair (2 ≤ 1
---   fails), no ordered child — all three families are EMPTY, but the
---   RIGHT verdict is never published at a `+` node (the RL pair makes
---   the node families provably non-empty), so the answer is the
---   don't-know `nothing`. This is NOT the exact no-verdict of §6/§3.
-KnownM-sum₄ : KnownM? ( ( $ 'b' ` 178 ) + b2b ` 179 ) ≡ nothing
+--   fails), no ordered child — all three families are EMPTY. The `+`
+--   clause used to stop there and answer the DON'T-KNOW; the node is
+--   star-free, so it now falls through to the EXACT enumeration and
+--   publishes the EMPTY verdict (`sfM-go` → `sfM`, whose none-case IS
+--   that verdict). A verdict's POLARITY is pinned by the PAIR of
+--   checks: `is-just` (a verdict, not a don't-know) with `mgapSC ≡
+--   nothing` (it is the empty-family one, no number comes out).
+KnownM-sum₄? : is-just (KnownM? ( ( $ 'b' ` 178 ) + b2b ` 179 )) ≡ true
+KnownM-sum₄? = refl
+KnownM-sum₄ : mgapSC ( ( $ 'b' ` 178 ) + b2b ` 179 ) ≡ nothing
 KnownM-sum₄ = refl
 
+-- and the published verdict is exactly what the HEADLINE needs: it
+--   COMPOSES. Through `●-go`/`inv-NRP-●` the right's empty verdict is
+--   the node's empty verdict at a derivation-free left; through
+--   `●-goD`/`dgp-●ʳ` the right's DGP record is the node's, and the
+--   seq₂-lift preserves its number. The DGP side is the sharper
+--   demonstration: neither child of that `+` HAS a DGP (both are
+--   single-tree), so `dgp-+` refuses and the record can only come from
+--   the exact search — the node's own RL pair, long-gap 1 ∸ 2 = 0.
+--   Both ● nodes read `nothing` before the fall-through.
+--   Locations 630-635 are fresh labels.
+KnownM-chain? : is-just (KnownM? ( ( $ 'a' ` 630 )
+                 ● ( ( $ 'b' ` 178 ) + b2b ` 631 ) ` 632 )) ≡ true
+KnownM-chain? = refl
+KnownM-chain : mgapSC ( ( $ 'a' ` 630 )
+                 ● ( ( $ 'b' ` 178 ) + b2b ` 631 ) ` 632 ) ≡ nothing
+KnownM-chain = refl
+dgap-chain-+ : dgapSC ( ( $ 'b' ` 178 ) + b2b ` 634 ) ≡ just 0
+dgap-chain-+ = refl
+dgap-chain : dgapSC ( ( $ 'a' ` 633 )
+                 ● ( ( $ 'b' ` 178 ) + b2b ` 634 ) ` 635 ) ≡ just 0
+dgap-chain = refl
 -- the DGP dual: no DNP child (both single-tree), the RL pair
 --   (b2b-tree, b3-tree) has long-gap 3 ∸ 2 = 1: DGP = 1 — the
 --   unconditional existence of a DGP at a sum.
@@ -7827,10 +7882,10 @@ dec-LP-521 = refl
 dec-Iso-521 : dec-no? (dec-Iso? ( lF ● rM3 ` 521 )) ≡ true
 dec-Iso-521 = refl
 
--- (7) the star legs, ablated: the `+` body of the KNOWN-unknown
---   shape `KnownM-sum₄` (its fuel STATUS is `nothing`) is still
---   DECIDED for ShortPair (the cross witness) and the star LIFTS it
---   — the decision does not route through the status oracle:
+-- (7) the star legs: the `+` shape of `KnownM-sum₄` — the one whose
+--   STATUS used to be the don't-know before the star-free
+--   fall-through — is DECIDED for ShortPair, and the star LIFTS the
+--   body's decision without ever asking the body's status record:
 nε-bl2 : ε∉ ( ( $ 'b' ` 178 ) + b2b ` 179 )
 nε-bl2 = RE.ε∉_+_ RE.ε∉$ (RE.ε∉fst RE.ε∉$)
 dec-SP-bl2★ : is-just (dec-Short? ( ( ( $ 'b' ` 178 ) + b2b ` 179 )
@@ -7849,6 +7904,23 @@ dec-SP-mb2★ = refl
 dec-Iso-● : is-just (dec-Iso? ( b2b ● ( ( $ 'c' ` 496 ) ● ( $ 'c' ` 497 )
                                         ` 499 ) ` 498 )) ≡ true
 dec-Iso-● = refl
+
+-- (10) THE ORACLE FALL-THROUGH AT THE NODE. `b + c` is two letters:
+--   neither child has a LongPair, the cross witness needs |v| < |u| and
+--   equal lengths do not give it, so `dec-Long? (b + c)` is an EXACT no —
+--   and its DGP record (the RL pair, long-gap 0, equal lengths so it
+--   carries the residual's shape) used to be the don't-know that
+--   `lp-●-resid?` cannot work without. Below the span 2 of rM3 the
+--   residual is REALISED, and that is the only route to the node: the
+--   witness decides it and `Iso` is refuted. Locations 636-640 are fresh labels.
+dec-LP-+-resid : dec-yes? (dec-Long? ( ( ( $ 'b' ` 637 )
+                              + ( $ 'c' ` 638 ) ` 639 )
+                           ● rM3 ` 640 )) ≡ true
+dec-LP-+-resid = refl
+dec-Iso-+-resid : dec-no? (dec-Iso? ( ( ( $ 'b' ` 637 )
+                             + ( $ 'c' ` 638 ) ` 639 )
+                          ● rM3 ` 640 )) ≡ true
+dec-Iso-+-resid = refl
 ```
 
 ## 8. Status
@@ -8271,9 +8343,12 @@ Open:
   `residLP-abl-stL`, `residLP-abl-lF`): at those two shapes that
   record still answers `nothing`, so the verdicts come from the fit
   search and not from the record. A
-  TOTAL `dec-Iso` stays blocked on: every shape where
-  `KnownM?`/`KnownD?` themselves stall (the item above), and the same
-  in-test stall at a STAR-CONTAINING left — there the pair list is not
+  TOTAL `dec-Iso` stays blocked on: every STAR-CONTAINING shape where
+  `KnownM?`/`KnownD?` themselves stall (the item above — the oracles
+  ARE complete at a star-free regex now: every `+`/`●` dispatch falls
+  through to the exact enumeration, §7 `KnownM-sum₄?`,
+  `KnownM-chain`, `dgap-chain-+`, `dgap-chain`), and the same in-test
+  stall at a STAR-CONTAINING left — there the pair list is not
   enumerable, so there is no fit record to search. The pair-wise ORDER
   question itself is now decidable at every regex — `der-≟` — so the
   headline gap is exactly the normal-form completeness, not the

@@ -120,7 +120,7 @@ open MinGap
         ; nrp-●ʳ-pad; gap-●-pad
         ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
         ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
-        ; dgp-●ʳ; inv-DNP-●; uniq?; gapP
+        ; dgp-●ʳ; inv-DNP-●; uniq?; gapP; dgp-●ʳ-0; dgapP
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
         ; resid-●?; residLP-●?; residLP-fit?)
@@ -1376,6 +1376,31 @@ sfD-go r with sf? r
 ●-goD-go {l} {s} {loc} ¬rl ul (just (inj₂ ¬ns))
     = just ( inj₂ ( λ q₂ → ¬ns ( proj₁ (inv-DNP-● {l} {s} {loc} ¬rl ul q₂) ) ) )
 ●-goD-go _ _ _ = nothing
+
+-- Purpose: the ● rule with NO hypothesis on the left factor, DGP side:
+--   when the right's KNOWN minimum sits at LONG-GAP 0 the node's DGP
+--   is that pair seq₂-lifted past ANY left tree (`dgp-●ʳ-0`, MinGap) —
+--   the padded long-gap is unchanged (`dgap-●-pad-self`) and 0 is the
+--   least long-gap a pair can have. The rules above cannot reach this
+--   shape: `dgp-●ʳ` asks for `Uniq l` as well as `¬ RP l` — every
+--   STAR-containing left is non-unique (a forest against its own
+--   extension) — and `●-goD-flat` asks for a SINGLE-VALUED right; the
+--   exact enumeration needs a tree list, which a star-containing node
+--   does not have. The test reads a COMPUTED number (`dgapP`), so it
+--   is a decision, not a hypothesis; §7 (11) ablates it at a right
+--   whose minimum is POSITIVE. This is the twin of the M-side
+--   `mgp-●-0ʳ`, which likewise asks for nothing of the left.
+-- Used by: KnownD? (the `yes rp` branch of the `●` clause — the branch
+--   a star-containing left ALWAYS arrives at: every star root carries
+--   an ordered pair (`mgpZ?`/`dgpZ?`, MinGap) and the `●`/`+` lifts
+--   carry it outward, so `rp?` says yes wherever a star occurs).
+●-goD-0 : ∀ { l s : RE } { loc : ℕ }
+  → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-0 {l} {s} {loc} (just (inj₁ ( p , best )))
+    with dgapP s ( proj₁ p , proj₁ (proj₂ p) ) Nat.≟ zero
+... | yes eq = just ( inj₁ ( dgp-●ʳ-0 {l} {s} {loc} ( p , best ) eq ) )
+... | no ¬nz = nothing
+●-goD-0 _ = nothing
 
 ●-goD : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ ( RP l ) ) → ( ks : Maybe ( KLong s ) )
@@ -6379,8 +6404,12 @@ KnownM? r with sf? r
 --   and ● over a SINGLE-VALUED RIGHT factor (flatVal?, `●-goD-flat`):
 --   a right DNP pair settles the node at 0 (dgp-●ˡ-flat0), a single-
 --   tree right factor transports the left verdict (dgp-●ˡ-uniq /
---   dgp-●ˡ-uniq-no). The exact star-free search (`sfD-go`) is the
---   fallback at EVERY declining dispatch — the RELATED left, a
+--   dgp-●ˡ-uniq-no), and ● whose RIGHT factor's minimum sits at
+--   LONG-GAP 0 — with NO hypothesis on the left, no related-pair test,
+--   no uniqueness and no left status (`●-goD-0`/MinGap `dgp-●ʳ-0`; the
+--   test reads the computed number `dgapP`). The exact star-free search
+--   (`sfD-go`) is the fallback at EVERY declining dispatch — the
+--   RELATED left, a
 --   NON-unique derivation-free left (`●-goD`), a single-valued right
 --   whose `dnp?`/`uniq?` tests decline (`●-goD-flat`), and `+` when
 --   the children do not compose — so a STAR-FREE regex always gets a
@@ -6388,7 +6417,8 @@ KnownM? r with sf? r
 --   (§7 `dgap-chain-+`, `dgap-chain`).
 --   nothing = DON'T-KNOW at a ● over a NON-unique left factor (only a
 --   star-containing left can be derivation-free and non-unique) whose
---   right factor is not single-valued, or where the right factor is
+--   right factor is not single-valued AND whose minimum is not 0
+--   (§7 `KnownD-★-abl`), or where the right factor is
 --   single-valued but `dnp?` found no pair and it is not single-tree,
 --   or when the left status is unknown at a single-tree right factor.
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
@@ -6403,7 +6433,9 @@ KnownD? ( l ● s ` loc ) with rp? l
 ... | no ¬rl with ●-goD {l} {s} {loc} ¬rl (KnownD? s)
 ...   | just k = just k
 ...   | nothing = ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
-KnownD? ( l ● s ` loc ) | yes rp = ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
+KnownD? ( l ● s ` loc ) | yes rp with ●-goD-0 {l} {s} {loc} (KnownD? s)
+...   | just k  = just k
+...   | nothing = ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
 KnownD? r with sf? r
 ... | yes sf = just ( sfD r sf )
 ... | no ¬sf = nothing
@@ -6651,7 +6683,10 @@ STAR-CONTAINING node.
 
 `nothing` is a DON'T-KNOW and it occurs exactly where an input oracle
 stalls: at `●` on the SHORT side when `KnownM? l = nothing` (the §8
-item 2 shapes); at `●` on the LONG side when `KnownD? l = nothing`,
+item 2 shapes); at `●` on the LONG side when `KnownD? l = nothing` —
+the left status is NOT an input there when the right factor's minimum
+sits at long-gap 0 (`●-goD-0`/`dgp-●ʳ-0`, §8), which is the one D-side
+route that works at a star-containing left with a multi-valued right —
 and at the stall inside the exact dual test: when the minimal pair's
 long-gap is BELOW the right span and that pair is itself LONGER
 (`|v₁| < |u₁|`) — it is a `LongPair` of the left factor, the FIRST
@@ -7921,6 +7956,71 @@ dec-Iso-+-resid : dec-no? (dec-Iso? ( ( ( $ 'b' ` 637 )
                              + ( $ 'c' ` 638 ) ` 639 )
                           ● rM3 ` 640 )) ≡ true
 dec-Iso-+-resid = refl
+
+-- (11) THE GAP-0 RIGHT MINIMUM AT A STAR LEFT (`●-goD-0` + MinGap
+--   `dgp-●ʳ-0`): a right factor whose DGP sits at LONG-GAP 0 gives the
+--   NODE a DGP at 0 with NO hypothesis on the left. The right `g0-0` =
+--   `b + (b ● b)` carries that record for the same reason as
+--   `dgap-chain-+` above: its reversed cross pair is never ordered
+--   (`no-ᵍ-+RL`) and its long-gap is `1 ∸ 2 = 0` — and the right has
+--   TWO lengths, so the single-valued-right rule declines as well. Both
+--   lefts contain a star: no tree list for the exact enumeration, and
+--   the left's status is not an input here. Locations 700-724 are fresh
+--   labels.
+g0-0 : RE
+g0-0 = ( $ 'b' ` 700 ) + ( ( $ 'b' ` 701 ) ● ( $ 'b' ` 702 ) ` 703 ) ` 704
+
+nε-g0 : ε∉ g0-0
+nε-g0 = RE.ε∉_+_ RE.ε∉$ (RE.ε∉fst RE.ε∉$)
+
+nε-c2 : ε∉ ( ( $ 'c' ` 710 ) ● ( $ 'c' ` 711 ) ` 712 )
+nε-c2 = RE.ε∉fst RE.ε∉$
+
+-- the right factor's own record, at 0 — the input the leg reads:
+dgap-g0 : dgapSC g0-0 ≡ just 0
+dgap-g0 = refl
+
+-- the two shapes: a star over a PAIR-FREE body, and a star over a body
+--   that HAS a related pair (the related-left branch of KnownD?).
+star-c2 : RE
+star-c2 = ( ( $ 'c' ` 710 ) ● ( $ 'c' ` 711 ) ` 712 ) * nε-c2 ` 713
+
+star-g0 : RE
+star-g0 = g0-0 * nε-g0 ` 719
+
+KnownD-★-c2 : is-just (KnownD? ( star-c2 ● g0-0 ` 720 )) ≡ true
+KnownD-★-c2 = refl
+dgap-★-c2 : dgapSC ( star-c2 ● g0-0 ` 720 ) ≡ just 0
+dgap-★-c2 = refl
+
+KnownD-★-sum : is-just (KnownD? ( star-g0 ● g0-0 ` 722 )) ≡ true
+KnownD-★-sum = refl
+dgap-★-sum : dgapSC ( star-g0 ● g0-0 ` 722 ) ≡ just 0
+dgap-★-sum = refl
+
+-- the same two nodes AT THE HEADLINE, composed with the span-2 right:
+--   the residual is REALISED below its span, the witness decides the
+--   node and `Iso` is refuted. First star-containing LEFTS decided
+--   this way.
+dec-LP-★-c2 : dec-yes? (dec-Long? ( ( star-c2 ● g0-0 ` 720 )
+                                  ● rM3 ` 721 )) ≡ true
+dec-LP-★-c2 = refl
+dec-Iso-★-c2 : dec-no? (dec-Iso? ( ( star-c2 ● g0-0 ` 720 )
+                                 ● rM3 ` 721 )) ≡ true
+dec-Iso-★-c2 = refl
+dec-LP-★-sum : dec-yes? (dec-Long? ( ( star-g0 ● g0-0 ` 722 )
+                                   ● rM3 ` 723 )) ≡ true
+dec-LP-★-sum = refl
+dec-Iso-★-sum : dec-no? (dec-Iso? ( ( star-g0 ● g0-0 ` 722 )
+                                  ● rM3 ` 723 )) ≡ true
+dec-Iso-★-sum = refl
+
+-- ABLATION: the leg is the ZERO TEST, not a general right-status lift.
+--   The SAME left against a right whose minimum is POSITIVE (`rM3`:
+--   long-gap 2, two lengths, so `flatVal?` declines too) still answers
+--   the don't-know at the node.
+KnownD-★-abl : KnownD? ( star-c2 ● rM3 ` 724 ) ≡ nothing
+KnownD-★-abl = refl
 ```
 
 ## 8. Status
@@ -8187,6 +8287,26 @@ Closed here:
   are data, so no hand-written uniqueness proof is needed any more;
   §7 reads `dgapSC (b2b ● b2b★) = 2` and the published EMPTY verdict
   at `b2b ● c`;
+* `●-goD-0` + MinGap `dgp-●ʳ-0` (with `dnp-●ʳ-pad-self` and
+  `dgap-●-pad-self`): a `●` whose RIGHT factor's DGP sits at LONG-GAP 0
+  publishes a node DGP at 0 with NO hypothesis on the LEFT — the
+  seq₂-lift past ANY left tree keeps the long-gap (the seq₁ case dies
+  on the padding related to ITSELF, `no-ᵍ-self`), and 0 bounds every
+  long-gap, so the minimality is free and no inversion of the node's
+  pair family is needed at all. This is the DGP twin of `mgp-●-0ʳ` and
+  the first D rule at a `●` with a MULTI-VALUED right and a
+  STAR-CONTAINING left: `dgp-●ʳ` asks `Uniq l` (no star is unique — a
+  forest against its own extension) and `●-goD-flat` asks a
+  single-valued right. The test reads the computed number `dgapP`. §7
+  (11) reads `dgapSC (((c●c)★) ● (b + b●b)) = 0` at a star over a
+  PAIR-FREE body and `dgapSC ((b + b●b)★ ● (b + b●b)) = 0` at a star
+  over a body that HAS a related pair, and both nodes decide
+  `dec-Long?` YES over the span-2 right `rM3` with `Iso` refuted
+  (`dec-LP-★-c2`, `dec-LP-★-sum`) — the first star-containing LEFTS
+  carried to a headline decision through a DGP record. The ablation
+  `KnownD-★-abl` keeps the same left over a right whose minimum is
+  POSITIVE (`rM3`, long-gap 2, also multi-valued) at the don't-know:
+  the leg is the ZERO test, not a general right-status lift;
 * `sfM-go`/`sfD-go`: `●` whose left factor HAS a related pair falls
   back to the exact finite search whenever the node is star-free
   (`mgapSC (mb2 ● b3) = 1`, §7 — `mb2` has the `choice-lr` derivation,
@@ -8349,7 +8469,15 @@ Open:
   through to the exact enumeration, §7 `KnownM-sum₄?`,
   `KnownM-chain`, `dgap-chain-+`, `dgap-chain`), and the same in-test
   stall at a STAR-CONTAINING left — there the pair list is not
-  enumerable, so there is no fit record to search. The pair-wise ORDER
+  enumerable, so there is no fit record to search. The list is not
+  closed under stars, though: a `●` whose RIGHT factor's minimum sits at
+  long-gap 0 needs no left status at all and reaches a complete headline
+  verdict even with a star on the left (§7 (11): the node
+  `((c●c)★ ● (b + b●b)) ● rM3` decides `dec-Long?` YES and `Iso` NO,
+  and the input the dual test reads is the star node's DGP record — the
+  ablation `KnownD-★-abl` shows that record is NOT available when the
+  right's minimum is positive). The
+  pair-wise ORDER
   question itself is now decidable at every regex — `der-≟` — so the
   headline gap is exactly the normal-form completeness, not the
   derivation question.

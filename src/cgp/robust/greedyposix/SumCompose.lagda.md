@@ -50,6 +50,15 @@ positive-minimum record scans of §6.2 and §6.3, the
 derivation-free `●` lefts on BOTH sides, the exact star-free
 enumerations — is decided.
 
+§6.5 assembles these pieces into the HEADLINE: partial decision
+procedures `dec-Short?`/`dec-Long?`/`dec-Iso?` (`Maybe`-valued on
+purpose — `nothing` is a don't-know, and its exact shapes are listed
+in §6.5). The `+`/`●`/`★` recursions use only IFFs and decisions
+proved here or in Descend/MinGap/StarBound; the `yes` side of
+`dec-Iso?` additionally needs a pair-wise greedy order decision
+`der-≟` (recursion on the TREE shapes, so no star-free proof is
+required) to run posix derivations back into greedy ones.
+
 ```agda
 {-# OPTIONS --rewriting #-}
 
@@ -62,27 +71,47 @@ open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉)
 
 import cgp.ParseTree as ParseTree
 open ParseTree
-  using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat)
+  using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat; _⊢_≟_)
 
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
 import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck using ( tri; ShortPair)
+open IsoCheck
+  using ( tri; ShortPair; LongPair
+        ; short→noniso₁; noniso₁→¬iso; long→noniso₂; noniso₂→¬iso)
+
+import cgp.posix.Order as PosixOrder
+open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
+
+import cgp.robust.greedyposix.Iso as IsoMod
+open IsoMod using (Iso; iso)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
         ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
-        ; flat-LeftU-len; flat-RightU-len; flat-PairU-len )
+        ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
+        ; NormShort; NormLong; short-★-normalize; long-★-normalize
+        ; sp-★-nrp; lp-★-dnp; inv-★-der)
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ)
+open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ
+        ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair)
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
   using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
-        ; sp-●-right)
+        ; sp-●-right
+        ; ShortPair-+→; ShortPair-+←ˡ; ShortPair-+←ʳ; ShortPair-+←×
+        ; LongPair-+→; LongPair-+←ˡ; LongPair-+←ʳ; LongPair-+←×
+        ; CrossShort; crossShort?; descend-●; descend-●-narrow
+        ; TopShort●; TopShort-●→; topShort→crossSS
+        ; descendLP-●; descendLP-●-narrow
+        ; TopLong●; TopLong-●→; topLong→crossSS
+        ; sp-●-liftL; sp-●-liftR; lp-●-liftL; lp-●-liftR
+        ; sp-★-lift; lp-★-lift; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
+        ; len-single)
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
@@ -93,7 +122,8 @@ open MinGap
         ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
         ; dgp-●ʳ; inv-DNP-●; uniq?; gapP
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
-        ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0)
+        ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
+        ; resid-●?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -116,7 +146,7 @@ import Data.Bool as Bool
 open Bool using (Bool; true; false)
 
 import Data.List as List
-open List using (List; length)
+open List using (List; length; []; _∷_)
 
 import Data.Maybe as Maybe
 open Maybe using (Maybe; just; nothing; is-just)
@@ -6562,7 +6592,474 @@ sp-●-right-min : ∀ { l s : RE } { loc : ℕ }
 sp-●-right-min {l} {s} {loc} = sp-●-right {l} {s} {loc} (minNrp? l)
 ```
 
+## 6.5 The headline: a partial decision procedure (assembly)
+
+`Descend.find-witness?` BUILDS a counterexample when its search finds
+one and never decides. This section assembles the same recursion into a
+decision procedure with an explicit don't-know:
+
+    dec-Short? : (r) → Maybe (Dec (ShortPair r))
+    dec-Long?  : (r) → Maybe (Dec (LongPair r))
+    dec-Iso?   : (r) → Maybe (Dec (Iso r))
+
+At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
+`LongPair-+→` and the converse embeddings) and the cross question is
+decided by `crossShort?` — so a `+` node is DECIDED whenever both
+children are. At `●` the descents `descend-●`/`descendLP-●` are IFFs
+as well, and the residual is settled by the status of the LEFT factor:
+`KnownM? l = just (inj₁ mgp)` feeds MinGap `resid-●?`, exact at the
+MINIMAL pair (its no-side is `resid-no`), and `just (inj₂ ¬nrp)`
+refutes the residual because `TopShort● l s` projects to an `NRP l`
+(`ts→nrp`); on the long side `TopLong● l s` projects to a `DNP l`
+(`tl→dnp`), so `KnownD? l = just (inj₂ ¬dnp)` refutes it — but a
+YES of that residual is never BUILT there (see the paragraph below).
+At `★` the normal forms reduce a witness to the body or to
+`NormShort`/`NormLong`, and BOTH normal forms carry their leg's fuel
+(`ns→fuel`, `nl→dnp`) — so a refutation of the fuel (`KnownM? m =
+just (inj₂ ¬nrp)`, `KnownD? m = just (inj₂ ¬dnp)`) refutes the
+residual, and the fuel itself builds the witness (`sp-★-nrp`,
+`lp-★-dnp`).
+
+`nothing` is a DON'T-KNOW and it occurs exactly where an input oracle
+stalls: at `●` on the SHORT side when `KnownM? l = nothing` (the §8
+item 2 shapes); at `●` on the LONG side unless `KnownD? l =
+just (inj₂ ¬dnp)` — the exactness theorem for THAT residual (the dual
+of `resid-●?`: the minimal long-gap pair realises the residual
+whenever any pair does) is NOT formalized, and `Descend.lp-●-right`
+fed by the minimal pair is not exact there, so no `inj₁` status is
+used in the long residual AT ALL; at `★` when the body's status or
+fuel is unknown; and at any node whose sub-search stalls.
+
+The `yes` side of `dec-Iso?` is the constructive half of the
+normal-form equivalence: `ᵍ→ᵖ` runs a greedy derivation through the
+IDENTICAL posix inner rules (a strictly shorter winner is the
+`ShortPair` witness, a strictly longer one is posix `len->`), and
+`ᵖ→ᵍ` needs the greedy order DECIDED on the pair: at the posix
+`len->` branch the derivation carries no rule structure and "no greedy
+derivation" there IS the `LongPair` witness, so that branch goes
+through `der-≟`, the pair-wise greedy decision — which recurses on the
+TREE shapes (every premise sits on a strict subtree), so unlike
+StarFreeDecide `dec-ᵍ` it needs no star-free proof.
+
+```agda
+-- helper: a refutation of the node's ShortPair/LongPair restricts to
+--   a factor (the converse embeddings read a factor's witness as a
+--   node witness).
+-- Used by: ᵍⁱ→ᵖⁱ, ᵖⁱ→ᵍⁱ.
+sp-no-+ˡ : ∀ { l s : RE } { loc : ℕ }
+  → ¬ ShortPair ( l + s ` loc ) → ¬ ShortPair l
+sp-no-+ˡ {l} {s} {loc} ¬w w = ¬w (ShortPair-+←ˡ {l} {s} {loc} w)
+sp-no-+ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ¬ ShortPair ( l + s ` loc ) → ¬ ShortPair s
+sp-no-+ʳ {l} {s} {loc} ¬w w = ¬w (ShortPair-+←ʳ {l} {s} {loc} w)
+sp-no-●ˡ : ∀ { l s : RE } { loc : ℕ }
+  → ¬ ShortPair ( l ● s ` loc ) → ¬ ShortPair l
+sp-no-●ˡ {l} {s} {loc} ¬w w = ¬w (sp-●-liftL {l} {s} {loc} w)
+sp-no-●ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ¬ ShortPair ( l ● s ` loc ) → ¬ ShortPair s
+sp-no-●ʳ {l} {s} {loc} ¬w w = ¬w (sp-●-liftR {l} {s} {loc} w)
+sp-no-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ¬ ShortPair ( m * nε ` loc ) → ¬ ShortPair m
+sp-no-★ {m} {nε} {loc} ¬w w = ¬w (sp-★-lift {m} {nε} {loc} w)
+lp-no-+ˡ : ∀ { l s : RE } { loc : ℕ }
+  → ¬ LongPair ( l + s ` loc ) → ¬ LongPair l
+lp-no-+ˡ {l} {s} {loc} ¬w w = ¬w (LongPair-+←ˡ {l} {s} {loc} w)
+lp-no-+ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ¬ LongPair ( l + s ` loc ) → ¬ LongPair s
+lp-no-+ʳ {l} {s} {loc} ¬w w = ¬w (LongPair-+←ʳ {l} {s} {loc} w)
+lp-no-●ˡ : ∀ { l s : RE } { loc : ℕ }
+  → ¬ LongPair ( l ● s ` loc ) → ¬ LongPair l
+lp-no-●ˡ {l} {s} {loc} ¬w w = ¬w (lp-●-liftL {l} {s} {loc} w)
+lp-no-●ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ¬ LongPair ( l ● s ` loc ) → ¬ LongPair s
+lp-no-●ʳ {l} {s} {loc} ¬w w = ¬w (lp-●-liftR {l} {s} {loc} w)
+lp-no-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ¬ LongPair ( m * nε ` loc ) → ¬ LongPair m
+lp-no-★ {m} {nε} {loc} ¬w w = ¬w (lp-★-lift {m} {nε} {loc} w)
+
+-- Purpose: the residual records project to the fuel of their leg: a
+--   `TopShort●` head pair IS an `NRP` of the left factor (its first
+--   three fields), a `TopLong●` head pair IS a `DNP` of it — so a
+--   refutation of the fuel refutes the residual.
+-- Used by: sp-●-resid?, lp-●-resid?.
+ts→nrp : ∀ { l s : RE } → TopShort● l s → NRP l
+ts→nrp ( u₁ , ( v₁ , ( d₁ , ( le , _ ) ) ) ) = u₁ , ( v₁ , ( d₁ , le ) )
+tl→dnp : ∀ { l s : RE } → TopLong● l s → DNP l
+tl→dnp ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , _ ) ) ) ) = u₁ , ( v₁ , ( ¬e , ¬d₁ ) )
+
+-- helper: irreflexivity of the strict order on ℕ (the record length
+--   fields are instantiated by the SAME tree in the equal-head case).
+-- Used by: nl→dnp, dec-Long? at ε and at a letter.
+¬<-refl-ℕ : ∀ { n : ℕ } → ¬ ( n Nat.< n )
+¬<-refl-ℕ {zero} ()
+¬<-refl-ℕ {suc n} (s≤s h) = ¬<-refl-ℕ h
+
+-- Purpose: the star normal forms carry their leg's fuel. A `NormShort`
+--   head pair is either a STRICT pair of the body (a `ShortPair`) or
+--   its winner is not shorter (the `NRP` fuel) — the trichotomy of the
+--   two head lengths is the whole proof, the record's other fields are
+--   not needed. A `NormLong` head pair is a `DNP` of the body: its
+--   non-derivation is closed under `star-head`, and EQUAL heads either
+--   contradict the record's length field (empty tail) or feed
+--   `star-cons-nil` into the `star-tail` premise.
+-- Used by: sp-★-no, lp-★-no.
+ns→fuel : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → NormShort m nε loc → ShortPair m ⊎ NRP m
+ns→fuel {m} {nε} {loc} ( w₁ , ( w₂ , ( t , ( d₀ , _ ) ) ) )
+  with tri (length (proj₁ (flat {m} w₁))) (length (proj₁ (flat {m} w₂)))
+... | inj₁ h = inj₁ ( w₁ , ( w₂ , ( d₀ , h ) ) )
+... | inj₂ (inj₁ eq)
+    = inj₂ ( w₁ , ( w₂ , ( d₀ , subst (λ z → length (proj₁ (flat {m} w₂)) Nat.≤ z)
+                                      (sym eq) ≤-refl ) ) )
+... | inj₂ (inj₂ h) = inj₂ ( w₁ , ( w₂ , ( d₀ , <⇒≤ h ) ) )
+
+nl→dnp-t : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  ( w₁ w₂ : U m ) ( t : List (U m) )
+  → ¬ ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} (w₁ ∷ t)
+        >ᵍ ListU {m} {nε} {loc} (w₂ ∷ []) )
+  → length (proj₁ (flat (ListU {m} {nε} {loc} (w₂ ∷ []))))
+      Nat.< length (proj₁ (flat (ListU {m} {nε} {loc} (w₁ ∷ t))))
+  → DNP m
+nl→dnp-t {m} {nε} {loc} w₁ w₂ [] ¬der hlen = w₁ , ( w₂ , ( no-≡ , no-ᵍ ) )
+  where
+  no-ᵍ : ¬ ( m ⊢ w₁ >ᵍ w₂ )
+  no-ᵍ d₀ = ¬der (GreedyOrder.sub
+             (GreedyOrder.star-head {m} {loc} {nε} {w₁} {w₂} {[]} {[]} d₀))
+  --   the record's field reads |w₂| < |w₁| at an empty tail (len-single),
+  --   and equal heads instantiate it at the SAME tree.
+  no-≡ : ¬ ( w₁ ≡ w₂ )
+  no-≡ e = ¬<-refl-ℕ
+    (subst (λ z → length (proj₁ (flat {m} w₂)) Nat.< length (proj₁ (flat {m} z)))
+       e (subst₂ _<_ (len-single {m} {nε} {loc} w₂)
+                     (len-single {m} {nε} {loc} w₁) hlen))
+nl→dnp-t {m} {nε} {loc} w₁ w₂ ( x ∷ xs ) ¬der hlen = w₁ , ( w₂ , ( no-≡ , no-ᵍ ) )
+  where
+  no-ᵍ : ¬ ( m ⊢ w₁ >ᵍ w₂ )
+  no-ᵍ d₀ = ¬der (GreedyOrder.sub
+             (GreedyOrder.star-head {m} {loc} {nε} {w₁} {w₂} {x ∷ xs} {[]} d₀))
+  --   equal heads feed `star-cons-nil` into the `star-tail` premise.
+  no-≡ : ¬ ( w₁ ≡ w₂ )
+  no-≡ e = ¬der (GreedyOrder.sub
+             (GreedyOrder.star-tail {m} {loc} {nε} {w₁} {w₂} {x ∷ xs} {[]}
+               e (GreedyOrder.sub
+                   (GreedyOrder.star-cons-nil {m} {loc} {nε} {x} {xs}))))
+
+nl→dnp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → NormLong m nε loc → DNP m
+nl→dnp {m} {nε} {loc} ( w₁ , ( w₂ , ( t , ( ¬der , ( hlen , _ ) ) ) ) )
+  = nl→dnp-t {m} {nε} {loc} w₁ w₂ t ¬der hlen
+
+-- Purpose: the no-sides of the exact decompositions (the IFF
+--   directions of Descend §2/§4 plus the star normal form).
+-- Used by: dec-Short?, dec-Long?.
+sp-+-no : ∀ { l s : RE } { loc : ℕ }
+  → ¬ ShortPair l → ¬ ShortPair s → ¬ CrossShort l s
+  → ¬ ShortPair ( l + s ` loc )
+sp-+-no {l} {s} {loc} ¬l ¬s ¬cx w with ShortPair-+→ {l} {s} {loc} w
+... | inj₁ w′        = ¬l w′
+... | inj₂ (inj₁ w′) = ¬s w′
+... | inj₂ (inj₂ cx) = ¬cx cx
+
+sp-●-no : ∀ { l s : RE } { loc : ℕ }
+  → ¬ ShortPair l → ¬ ShortPair s → ¬ TopShort● l s
+  → ¬ ShortPair ( l ● s ` loc )
+sp-●-no {l} {s} {loc} ¬l ¬s ¬ts w with descend-● {l} {s} {loc} w
+... | inj₁ w′          = ¬l w′
+... | inj₂ (inj₁ w′)   = ¬s w′
+... | inj₂ (inj₂ ts)   = ¬ts ts
+
+sp-★-no : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ¬ ShortPair m → ¬ NRP m → ¬ ShortPair ( m * nε ` loc )
+sp-★-no {m} {nε} {loc} ¬sm ¬nrp w with short-★-normalize {m} {nε} {loc} w
+... | inj₁ w′ = ¬sm w′
+... | inj₂ ns with ns→fuel {m} {nε} {loc} ns
+...   | inj₁ w′ = ¬sm w′
+...   | inj₂ n  = ¬nrp n
+
+lp-+-no : ∀ { l s : RE } { loc : ℕ }
+  → ¬ LongPair l → ¬ LongPair s → ¬ CrossShort l s
+  → ¬ LongPair ( l + s ` loc )
+lp-+-no {l} {s} {loc} ¬l ¬s ¬cx w with LongPair-+→ {l} {s} {loc} w
+... | inj₁ w′        = ¬l w′
+... | inj₂ (inj₁ w′) = ¬s w′
+... | inj₂ (inj₂ cx) = ¬cx cx
+
+lp-●-no : ∀ { l s : RE } { loc : ℕ }
+  → ¬ LongPair l → ¬ LongPair s → ¬ TopLong● l s
+  → ¬ LongPair ( l ● s ` loc )
+lp-●-no {l} {s} {loc} ¬l ¬s ¬tl w with descendLP-● {l} {s} {loc} w
+... | inj₁ w′        = ¬l w′
+... | inj₂ (inj₁ w′) = ¬s w′
+... | inj₂ (inj₂ tl) = ¬tl tl
+
+lp-★-no : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ¬ LongPair m → ¬ DNP m → ¬ LongPair ( m * nε ` loc )
+lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
+... | inj₁ w′ = ¬lm w′
+... | inj₂ nl = ¬dnp (nl→dnp {m} {nε} {loc} nl)
+
+-- Purpose: the ● residual, DECIDED from the status of the left
+--   factor: the min-gap record feeds the exact residual test
+--   (`resid-●?`), an `inj₂` status refutes the residual through the
+--   projection of its record. On the long side only the refutation is
+--   formal (see the §6.5 note on the missing dual of `resid-●?`); an
+--   `inj₁` status gives a DON'T-KNOW, never a witness.
+-- Used by: dec-Short?, dec-Long?.
+sp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( TopShort● l s ) )
+sp-●-resid? {l} {s} with KnownM? l
+... | just (inj₁ mgp) = just (resid-●? {l} {s} mgp (bounds s))
+... | just (inj₂ ¬nrp) = just (no (λ ts → ¬nrp (ts→nrp ts)))
+... | nothing = nothing
+
+lp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( TopLong● l s ) )
+lp-●-resid? {l} {s} with KnownD? l
+... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (tl→dnp tl)))
+... | _ = nothing
+
+-- Purpose: the DNP fuel of the ● LongPair residual leg, served
+--   OPTIMAL first (the mirror of `minNrp?`: the leg's bounds test is
+--   monotone in the long-gap). NOT exact at a `just (inj₁ …)` status
+--   — a `nothing` from the leg at a KNOWN status is only the failure
+--   of the minimal pair, not a refutation of the shape.
+-- Used by: dec-Long?.
+minDnp? : ( r : RE ) → Maybe ( DNP r )
+minDnp? r with KnownD? r
+... | just (inj₁ dgp) = just ( proj₁ dgp )
+... | just (inj₂ ¬dnp) = nothing
+... | nothing = dnp? r
+
+-- helper: the star case of the pair-wise order decision (inv-★-der
+--   lists the only two rules at a cons/cons pair) and the absurd
+--   inversion at an empty LEFT forest.
+-- Used by: der-≟ at ★.
+case-ᵍ-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } { x y : U m } { xs ys : List (U m) }
+  → Dec ( m ⊢ x >ᵍ y )
+  → Dec ( x ≡ y )
+  → Dec ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} xs >ᵍ ListU {m} {nε} {loc} ys )
+  → Dec ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} (x ∷ xs)
+          >ᵍ ListU {m} {nε} {loc} (y ∷ ys) )
+case-ᵍ-★ {m} {nε} {loc} {x} {y} {xs} {ys} (yes d) _ _
+  = yes (GreedyOrder.sub (GreedyOrder.star-head {m} {loc} {nε} {x} {y} {xs} {ys} d))
+case-ᵍ-★ {m} {nε} {loc} {x} {y} {xs} {ys} (no ¬d) (yes e) (yes d₂)
+  = yes (GreedyOrder.sub (GreedyOrder.star-tail {m} {loc} {nε} {x} {y} {xs} {ys} e d₂))
+case-ᵍ-★ {m} {nε} {loc} {x} {y} {xs} {ys} (no ¬d) (no ¬e) _ = no ¬der-cons
+  where
+  ¬der-cons : ¬ ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} (x ∷ xs)
+                 >ᵍ ListU {m} {nε} {loc} (y ∷ ys) )
+  ¬der-cons dᵍ with inv-★-der {m} {nε} {loc} {x} {y} {xs} {ys} dᵍ
+  ... | inj₁ d₀      = ¬d d₀
+  ... | inj₂ (e , _) = ⊥-elim (¬e e)
+case-ᵍ-★ {m} {nε} {loc} {x} {y} {xs} {ys} (no ¬d) (yes e) (no ¬d₂) = no ¬der-tail
+  where
+  ¬der-tail : ¬ ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} (x ∷ xs)
+                 >ᵍ ListU {m} {nε} {loc} (y ∷ ys) )
+  ¬der-tail dᵍ with inv-★-der {m} {nε} {loc} {x} {y} {xs} {ys} dᵍ
+  ... | inj₁ d₀      = ¬d d₀
+  ... | inj₂ (_ , d₂) = ¬d₂ d₂
+
+no-ᵍ-nil-cons : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } { y : U m } { ys : List (U m) }
+  → ¬ ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} []
+        >ᵍ ListU {m} {nε} {loc} (y ∷ ys) )
+no-ᵍ-nil-cons (GreedyOrder.sub ())
+
+-- Purpose: the GREEDY order on a FIXED pair of parse trees, decided at
+--   every regex. StarFreeDecide `dec-ᵍ` needs a star-free proof
+--   because it recurses on the regex; this decision recurses on the
+--   TREE shapes — seq₁/choice-ll/choice-rr/star-head sit on the head
+--   pair, seq₂/star-tail on tree equality (`_⊢_≟_`) and the tails —
+--   and every premise sits on a strict subtree, so the star case is
+--   covered. At a star a cons/nil pair is related by `star-cons-nil`
+--   and a nil/cons or nil/nil pair by no rule (absurd inversion).
+-- Used by: ᵖ→ᵍ (the posix→greedy half of the Iso certificate), §7.
+der-≟ : ( r : RE ) → ( u v : U r ) → Dec ( r ⊢ u >ᵍ v )
+der-≟ ε EmptyU EmptyU = no (no-RP-ε EmptyU EmptyU)
+der-≟ ( $ c ` loc ) (LetterU c) (LetterU .c)
+  = no (no-RP-$ (LetterU c) (LetterU c))
+der-≟ ( l + s ` loc ) (LeftU x) (LeftU y)
+  = case-ᵍ-LL {l} {s} {loc} {x} {y} (der-≟ l x y)
+der-≟ ( l + s ` loc ) (LeftU x) (RightU y)
+  = yes (GreedyOrder.sub (GreedyOrder.choice-lr {l} {s} {loc} {x} {y}))
+der-≟ ( l + s ` loc ) (RightU x) (LeftU y) = no no-ᵍ-+RL
+der-≟ ( l + s ` loc ) (RightU x) (RightU y)
+  = case-ᵍ-RR {l} {s} {loc} {x} {y} (der-≟ s x y)
+der-≟ ( l ● s ` loc ) (PairU u₁ u₂) (PairU v₁ v₂)
+  = case-ᵍ-Pair {l} {s} {loc} {u₁} {v₁} {u₂} {v₂}
+      (der-≟ l u₁ v₁) (l ⊢ u₁ ≟ v₁) (der-≟ s u₂ v₂)
+der-≟ ( m * nε ` loc ) (ListU {m} {nε} {loc} (x ∷ xs)) (ListU {m} {nε} {loc} [])
+  = yes (GreedyOrder.sub (GreedyOrder.star-cons-nil {m} {loc} {nε} {x} {xs}))
+der-≟ ( m * nε ` loc ) (ListU {m} {nε} {loc} []) (ListU {m} {nε} {loc} (y ∷ ys))
+  = no (no-ᵍ-nil-cons {m} {nε} {loc} {y} {ys})
+der-≟ ( m * nε ` loc ) (ListU {m} {nε} {loc} []) (ListU {m} {nε} {loc} [])
+  = no (no-ᵍ-nil-nil {m} {nε} {loc})
+der-≟ ( m * nε ` loc ) (ListU {m} {nε} {loc} (x ∷ xs)) (ListU {m} {nε} {loc} (y ∷ ys))
+  = case-ᵍ-★ {m} {nε} {loc} {x} {y} {xs} {ys}
+      (der-≟ m x y) (m ⊢ x ≟ y)
+      (der-≟ ( m * nε ` loc ) (ListU {m} {nε} {loc} xs)
+                         (ListU {m} {nε} {loc} ys))
+
+-- Purpose: the constructive half of the normal-form equivalence: a
+--   refutation of BOTH counterexample normal forms builds an `Iso`
+--   certificate. The greedy→posix half maps the derivation through
+--   the identical inner rule sets (a strictly shorter winner is the
+--   `ShortPair` witness, a strictly longer one is posix `len->`); the
+--   posix→greedy half decides the greedy order at the `len->` branch,
+--   where the absence of a derivation IS the `LongPair` witness, and
+--   maps the inner derivation at the `len-≡` branch.
+-- Used by: dec-Iso?.
+-- Proof idea: mutual structural recursion on the derivation; the
+--   sub-regex refutations come from the factor transfers sp-no-*/
+--   lp-no-*.
+mutual
+  ᵍ→ᵖ : ∀ { r : RE } → ( ¬sp : ¬ ShortPair r ) → ∀ { u v : U r }
+    → ( r ⊢ u >ᵍ v ) → r ⊢ u >ᵖ v
+  ᵍ→ᵖ {r} ¬sp {u} {v} (GreedyOrder.sub dⁱ)
+    with tri (length (proj₁ (flat u))) (length (proj₁ (flat v)))
+  ... | inj₁ h = ⊥-elim (¬sp (u , ( v , ( (GreedyOrder.sub dⁱ) , h ) ) ))
+  ... | inj₂ (inj₁ eq) = PosixOrder.len-≡ eq (ᵍⁱ→ᵖⁱ ¬sp dⁱ)
+  ... | inj₂ (inj₂ h)  = PosixOrder.len-> h
+
+  ᵍⁱ→ᵖⁱ : ∀ { r : RE } → ( ¬sp : ¬ ShortPair r ) → ∀ { u v : U r }
+    → GreedyOrder._⊢_>ⁱ_ r u v → PosixOrder._⊢_>ⁱ_ r u v
+  ᵍⁱ→ᵖⁱ {r = l + s ` loc} ¬sp {LeftU x} {LeftU y} (GreedyOrder.choice-ll d₁)
+    = PosixOrder.choice-ll {l} {s} {loc} {x} {y} (ᵍ→ᵖ (sp-no-+ˡ ¬sp) d₁)
+  ᵍⁱ→ᵖⁱ {r = l + s ` loc} ¬sp {LeftU x} {RightU y} GreedyOrder.choice-lr
+    = PosixOrder.choice-lr {l} {s} {loc} {x} {y}
+  ᵍⁱ→ᵖⁱ {r = l + s ` loc} ¬sp {RightU x} {LeftU y} ()
+  ᵍⁱ→ᵖⁱ {r = l + s ` loc} ¬sp {RightU x} {RightU y} (GreedyOrder.choice-rr d₁)
+    = PosixOrder.choice-rr {l} {s} {loc} {x} {y} (ᵍ→ᵖ (sp-no-+ʳ ¬sp) d₁)
+  ᵍⁱ→ᵖⁱ {r = l ● s ` loc} ¬sp {PairU u₁ u₂} {PairU v₁ v₂} (GreedyOrder.seq₁ d₁)
+    = PosixOrder.seq₁ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} (ᵍ→ᵖ (sp-no-●ˡ ¬sp) d₁)
+  ᵍⁱ→ᵖⁱ {r = l ● s ` loc} ¬sp {PairU u₁ u₂} {PairU v₁ v₂} (GreedyOrder.seq₂ e d₂)
+    = PosixOrder.seq₂ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} e (ᵍ→ᵖ (sp-no-●ʳ ¬sp) d₂)
+  ᵍⁱ→ᵖⁱ {r = m * nε ` loc} ¬sp {ListU {m} {nε} {loc} (x ∷ xs)} {ListU {m} {nε} {loc} []}
+      GreedyOrder.star-cons-nil
+    = PosixOrder.star-cons-nil {m} {loc} {nε} {x} {xs}
+  ᵍⁱ→ᵖⁱ {r = m * nε ` loc} ¬sp {ListU {m} {nε} {loc} (x ∷ xs)} {ListU {m} {nε} {loc} (y ∷ ys)}
+      (GreedyOrder.star-head d₁)
+    = PosixOrder.star-head {m} {loc} {nε} {x} {y} {xs} {ys} (ᵍ→ᵖ (sp-no-★ ¬sp) d₁)
+  ᵍⁱ→ᵖⁱ {r = m * nε ` loc} ¬sp {ListU {m} {nε} {loc} (x ∷ xs)} {ListU {m} {nε} {loc} (y ∷ ys)}
+      (GreedyOrder.star-tail e d₂)
+    = PosixOrder.star-tail {m} {loc} {nε} {x} {y} {xs} {ys} e (ᵍ→ᵖ ¬sp d₂)
+
+mutual
+  ᵖ→ᵍ : ∀ { r : RE } → ( ¬lp : ¬ LongPair r ) → ∀ { u v : U r }
+    → ( r ⊢ u >ᵖ v ) → r ⊢ u >ᵍ v
+  ᵖ→ᵍ {r} ¬lp {u} {v} (PosixOrder.len-> h) with der-≟ r u v
+  ... | yes d = d
+  ... | no ¬d = ⊥-elim (¬lp (u , ( v , ( ¬d , h ) ) ))
+  ᵖ→ᵍ {r} ¬lp {u} {v} (PosixOrder.len-≡ eq dⁱ) = GreedyOrder.sub (ᵖⁱ→ᵍⁱ ¬lp dⁱ)
+
+  ᵖⁱ→ᵍⁱ : ∀ { r : RE } → ( ¬lp : ¬ LongPair r ) → ∀ { u v : U r }
+    → PosixOrder._⊢_>ⁱ_ r u v → GreedyOrder._⊢_>ⁱ_ r u v
+  ᵖⁱ→ᵍⁱ {r = l + s ` loc} ¬lp {LeftU x} {LeftU y} (PosixOrder.choice-ll d₁)
+    = GreedyOrder.choice-ll {l} {s} {loc} {x} {y} (ᵖ→ᵍ (lp-no-+ˡ ¬lp) d₁)
+  ᵖⁱ→ᵍⁱ {r = l + s ` loc} ¬lp {LeftU x} {RightU y} PosixOrder.choice-lr
+    = GreedyOrder.choice-lr {l} {s} {loc} {x} {y}
+  ᵖⁱ→ᵍⁱ {r = l + s ` loc} ¬lp {RightU x} {LeftU y} ()
+  ᵖⁱ→ᵍⁱ {r = l + s ` loc} ¬lp {RightU x} {RightU y} (PosixOrder.choice-rr d₁)
+    = GreedyOrder.choice-rr {l} {s} {loc} {x} {y} (ᵖ→ᵍ (lp-no-+ʳ ¬lp) d₁)
+  ᵖⁱ→ᵍⁱ {r = l ● s ` loc} ¬lp {PairU u₁ u₂} {PairU v₁ v₂} (PosixOrder.seq₁ d₁)
+    = GreedyOrder.seq₁ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} (ᵖ→ᵍ (lp-no-●ˡ ¬lp) d₁)
+  ᵖⁱ→ᵍⁱ {r = l ● s ` loc} ¬lp {PairU u₁ u₂} {PairU v₁ v₂} (PosixOrder.seq₂ e d₂)
+    = GreedyOrder.seq₂ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} e (ᵖ→ᵍ (lp-no-●ʳ ¬lp) d₂)
+  ᵖⁱ→ᵍⁱ {r = m * nε ` loc} ¬lp {ListU {m} {nε} {loc} (x ∷ xs)} {ListU {m} {nε} {loc} []}
+      PosixOrder.star-cons-nil
+    = GreedyOrder.star-cons-nil {m} {loc} {nε} {x} {xs}
+  ᵖⁱ→ᵍⁱ {r = m * nε ` loc} ¬lp {ListU {m} {nε} {loc} (x ∷ xs)} {ListU {m} {nε} {loc} (y ∷ ys)}
+      (PosixOrder.star-head d₁)
+    = GreedyOrder.star-head {m} {loc} {nε} {x} {y} {xs} {ys} (ᵖ→ᵍ (lp-no-★ ¬lp) d₁)
+  ᵖⁱ→ᵍⁱ {r = m * nε ` loc} ¬lp {ListU {m} {nε} {loc} (x ∷ xs)} {ListU {m} {nε} {loc} (y ∷ ys)}
+      (PosixOrder.star-tail e d₂)
+    = GreedyOrder.star-tail {m} {loc} {nε} {x} {y} {xs} {ys} e (ᵖ→ᵍ ¬lp d₂)
+
+-- Purpose: the SHORT half of the headline: a partial decision of the
+--   counterexample normal form. COMPLETE at ε and at a letter (no
+--   related pair), at `+` whenever both children are (the exact
+--   decomposition + `crossShort?`), at `★` whenever the body is
+--   decided and its fuel STATUS is known (the normal form carries the
+--   fuel), and at `●` whenever the children are decided and the
+--   residual is (the min-gap status of the left, or a witness from the
+--   fueled leg). The `yes` sides need no completeness: every branch
+--   constructs its witness.
+-- Used by: dec-Iso?, §7.
+dec-Short? : ( r : RE ) → Maybe ( Dec ( ShortPair r ) )
+dec-Short? ε = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ))
+dec-Short? ( $ c ` loc )
+  = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-$ u v dᵍ))
+dec-Short? ( l + s ` loc ) with dec-Short? l | dec-Short? s | crossShort? {l} {s}
+... | just (yes w) | _ | _ = just (yes (ShortPair-+←ˡ {l} {s} {loc} w))
+... | _ | just (yes w) | _ = just (yes (ShortPair-+←ʳ {l} {s} {loc} w))
+... | _ | _ | yes cx = just (yes (ShortPair-+←× {l} {s} {loc} cx))
+... | just (no ¬l) | just (no ¬s) | no ¬cx = just (no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx))
+... | _ | _ | _ = nothing
+dec-Short? ( l ● s ` loc ) with dec-Short? l | dec-Short? s | sp-●-resid? {l} {s}
+... | just (yes w) | _ | _ = just (yes (sp-●-liftL {l} {s} {loc} w))
+... | _ | just (yes w) | _ = just (yes (sp-●-liftR {l} {s} {loc} w))
+... | _ | _ | just (yes ts) = just (yes (TopShort-●→ {l} {s} {loc} ts))
+... | just (no ¬l) | just (no ¬s) | just (no ¬ts) = just (no (sp-●-no ¬l ¬s ¬ts))
+... | _ | _ | _ = nothing
+dec-Short? ( m * nε ` loc ) with dec-Short? m | KnownM? m | nrp? m
+... | just (yes w) | _ | _ = just (yes (sp-★-lift {m} {nε} {loc} w))
+... | _ | just (inj₁ mgp) | _ = just (yes (sp-★-nrp {m} {nε} {loc} (proj₁ mgp)))
+... | _ | _ | just n = just (yes (sp-★-nrp {m} {nε} {loc} n))
+... | just (no ¬m) | just (inj₂ ¬nrp) | _ = just (no (sp-★-no {m} {nε} {loc} ¬m ¬nrp))
+... | _ | _ | _ = nothing
+
+-- Purpose: the LONG half of the headline: the same recursion on the
+--   dual normal form. COMPLETE at ε and at a letter (the single tree
+--   of those indices has no strict pair), at `+` whenever both
+--   children are, at `★` whenever the body is decided and its DNP fuel
+--   status is known; at `●` the residual is REFUTED only by a `¬ DNP`
+--   status (no exactness theorem for that residual) and BUILT by the
+--   fueled leg, so an unknown or `inj₁` left status leaves the node
+--   undecided there.
+-- Used by: dec-Iso?, §7.
+dec-Long? : ( r : RE ) → Maybe ( Dec ( LongPair r ) )
+dec-Long? ε = just (no (λ ( u , ( v , ( ¬d , h ) ) ) → no-LP-ε u v h))
+  where
+  no-LP-ε : ( u v : U ε ) → length (proj₁ (flat {ε} v)) Nat.< length (proj₁ (flat {ε} u)) → ⊥
+  no-LP-ε EmptyU EmptyU h = ⊥-elim (¬<-refl-ℕ h)
+dec-Long? ( $ c ` loc ) = just (no (λ ( u , ( v , ( ¬d , h ) ) ) → no-LP-$ u v h))
+  where
+  no-LP-$ : ( u v : U ( $ c ` loc ) )
+    → length (proj₁ (flat { $ c ` loc } v))
+      Nat.< length (proj₁ (flat { $ c ` loc } u)) → ⊥
+  no-LP-$ (LetterU c) (LetterU .c) h = ⊥-elim (¬<-refl-ℕ h)
+dec-Long? ( l + s ` loc ) with dec-Long? l | dec-Long? s | crossShort? {l} {s}
+... | just (yes w) | _ | _ = just (yes (LongPair-+←ˡ {l} {s} {loc} w))
+... | _ | just (yes w) | _ = just (yes (LongPair-+←ʳ {l} {s} {loc} w))
+... | _ | _ | yes cx = just (yes (LongPair-+←× {l} {s} {loc} cx))
+... | just (no ¬l) | just (no ¬s) | no ¬cx = just (no (lp-+-no {l} {s} {loc} ¬l ¬s ¬cx))
+... | _ | _ | _ = nothing
+dec-Long? ( l ● s ` loc ) with dec-Long? l | dec-Long? s | lp-●-resid? {l} {s}
+... | just (yes w) | _ | _ = just (yes (lp-●-liftL {l} {s} {loc} w))
+... | _ | just (yes w) | _ = just (yes (lp-●-liftR {l} {s} {loc} w))
+... | _ | _ | just (yes tl) = just (yes (TopLong-●→ {l} {s} {loc} tl))
+... | just (no ¬l) | just (no ¬s) | just (no ¬tl) = just (no (lp-●-no ¬l ¬s ¬tl))
+... | _ | _ | _ = nothing
+dec-Long? ( m * nε ` loc ) with dec-Long? m | KnownD? m | minDnp? m
+... | just (yes w) | _ | _ = just (yes (lp-★-lift {m} {nε} {loc} w))
+... | _ | _ | just dn = just (yes (lp-★-dnp {m} {nε} {loc} dn))
+... | just (no ¬m) | just (inj₂ ¬dnp) | _ = just (no (lp-★-no {m} {nε} {loc} ¬m ¬dnp))
+... | _ | _ | _ = nothing
+
+-- Purpose: THE HEADLINE, as assembled: `just` exactly where both
+--   normal-form questions are answered at the node. A witness of
+--   either kind refutes `Iso` (the normal-form implications of
+--   IsoCheck §5); two refutations BUILD the certificate (ᵍ→ᵖ, ᵖ→ᵍ).
+-- Used by: §7.
+dec-Iso? : ( r : RE ) → Maybe ( Dec ( Iso r ) )
+dec-Iso? r with dec-Short? r | dec-Long? r
+... | just (no ¬sp) | just (no ¬lp)
+    = just (yes (iso (λ u → λ v → ( ᵍ→ᵖ ¬sp , ᵖ→ᵍ ¬lp ))))
+... | just (yes w) | _ = just (no (noniso₁→¬iso (short→noniso₁ w)))
+... | _ | just (yes w) = just (no (noniso₂→¬iso (long→noniso₂ w)))
+... | _ | _ = nothing
+```
+
 ## 7. Machine checks
+
+
 
 `b3` is a single-tree (derivation-free, DNP-free) three-letter
 sequence; every cross minimum below is realized against a star body or
@@ -7110,6 +7607,86 @@ resid-lM-no : is-just (sp-●-right-min {lM} {rM2} {419}) ≡ false
 resid-lM-no = refl
 ```
 
+```agda
+-- ===== §6.5 checks: the headline assembler =====
+-- Locations 480–499 are fresh labels. The block exercises every
+-- decision shape: both certificate (yes) sides, both witness (no)
+-- sides, the exact residual test, the fuel and fuel-free star legs,
+-- and the documented don't-know.
+
+-- (1) derivation-free indices are DECIDED and certified (only one
+--   tree at ε and at a letter — no pair exists at all):
+dec-Iso-ε : is-just (dec-Iso? ε) ≡ true
+dec-Iso-ε = refl
+dec-Iso-$ : is-just (dec-Iso? ( $ 'q' ` 480 )) ≡ true
+dec-Iso-$ = refl
+
+-- (2) `b + b` over two single letters: the LR cross pair is in BOTH
+--   orders (the identical inner rule `choice-lr`), the RL pair in
+--   neither (`no-ᵍ-+RL`) — a genuine YES certificate THROUGH the
+--   glue: the `ᵖ→ᵍ` half runs `der-≟` at the cross pair:
+dec-Iso-++ : is-just (dec-Iso? ( ( $ 'b' ` 481 ) + ( $ 'b' ` 482 ) ` 483 ))
+           ≡ true
+dec-Iso-++ = refl
+
+-- (3) the star over a PAIR-FREE body: star-cons-nil pairs are not
+--   short (the winner is longer), the star-head/star-tail pairs are
+--   blocked by the body — no counterexample pair at the star either,
+--   certified (a shape `Descend.find-witness?` only searched):
+dec-Iso-b2b★ : is-just (dec-Iso? b2b★) ≡ true
+dec-Iso-b2b★ = refl
+
+-- (4) witnesses BUILT by the recursion: short at B1 (the `choice-lr`
+--   cross pair with |e| < |e●e|) and long at B1 (the reversed pair,
+--   no derivation, |e| < |e●e|):
+dec-SP-B1 : is-just (dec-Short? B1) ≡ true
+dec-SP-B1 = refl
+dec-LP-B1 : is-just (dec-Long? B1) ≡ true
+dec-LP-B1 = refl
+
+-- (5) the EXACT residual test at ● (the min-gap record of the left):
+--   A1 publishes its status, and its minimum pair (gap 1) does NOT
+--   balance against the range-1 right — the no-side of the exact
+--   decision settles the node:
+KnownM-A1 : is-just (KnownM? A1) ≡ true
+KnownM-A1 = refl
+dec-SP-490 : is-just (dec-Short? ( A1 ● rM ` 490 )) ≡ true
+dec-SP-490 = refl
+
+-- (6) the documented DON'T-KNOW at the LONG residual: the left A1
+--   HAS a published DGP status (`inj₁`) but the exactness theorem for
+--   that residual is not formalized, so the long side stalls and
+--   `dec-Iso?` says `nothing` — while the SHORT side of the very
+--   same node IS decided (the exact test at the single-length right):
+dec-Iso-492 : dec-Iso? ( A1 ● rM2 ` 492 ) ≡ nothing
+dec-Iso-492 = refl
+dec-SP-492 : is-just (dec-Short? ( A1 ● rM2 ` 492 )) ≡ true
+dec-SP-492 = refl
+
+-- (7) the star legs, ablated: the `+` body of the KNOWN-unknown
+--   shape `KnownM-sum₄` (its fuel STATUS is `nothing`) is still
+--   DECIDED for ShortPair (the cross witness) and the star LIFTS it
+--   — the decision does not route through the status oracle:
+nε-bl2 : ε∉ ( ( $ 'b' ` 178 ) + b2b ` 179 )
+nε-bl2 = RE.ε∉_+_ RE.ε∉$ (RE.ε∉fst RE.ε∉$)
+dec-SP-bl2★ : is-just (dec-Short? ( ( ( $ 'b' ` 178 ) + b2b ` 179 )
+                                   * nε-bl2 ` 494 )) ≡ true
+dec-SP-bl2★ = refl
+
+-- (8) the FUEL witness path at a star: the body has NO short pair
+--   but an `NRP` pair (gap 1) — `sp-★-nrp` converts the fuel into a
+--   star witness:
+dec-SP-mb2★ : is-just (dec-Short? StarBound.star-★-mb2) ≡ true
+dec-SP-mb2★ = refl
+
+-- (9) an Iso certificate through ●: two pair-free factors, both
+--   residuals REFUTED through the projections `ts→nrp`/`tl→dnp` of
+--   the computed `inj₂` statuses of the left:
+dec-Iso-● : is-just (dec-Iso? ( b2b ● ( ( $ 'c' ` 496 ) ● ( $ 'c' ` 497 )
+                                        ` 499 ) ` 498 )) ≡ true
+dec-Iso-● = refl
+```
+
 ## 8. Status
 
 Closed here:
@@ -7498,7 +8075,24 @@ Open:
   `dec-ᵍ` both need the star-free proof. (Those shapes are scanned at
   a BOUNDED known right by §6.2-bis, §6.2-ter and §6.2-quater; at an
   UNBOUNDED right they stay open.)
-* the headline `Dec (Iso r)` — the plumbing is in place (`KnownM?`/
-  `KnownD?` are the remaining child inputs of `sp-●-goM`/`lp-●-dgp`,
-  and `dec-Iso`/`dec-Iso★` close the star-free and star-root nodes),
-  blocked on the two items above.
+* the headline `Dec (Iso r)` — CLOSED AS A PARTIAL DECISION (§6.5:
+  `dec-Short?`/`dec-Long?`/`dec-Iso?`), assembled from the IFF
+  decompositions (Descend §2/§4), the exact residual test `resid-●?`
+  at a KNOWN left minimum, the projected refutations `ts→nrp`/
+  `tl→dnp`, the star normal forms with their fuel projections
+  `ns→fuel`/`nl→dnp`, and the pair-wise greedy order decision
+  `der-≟` — a recursion on the TREE shapes, so the posix↔greedy
+  glue needs NO star-free proof (StarFreeDecide's `dec-ᵍ` needed
+  one because it recurses on the regex). §7 reads certificates
+  THROUGH the glue (`dec-Iso-++`, `dec-Iso-b2b★`, `dec-Iso-●`),
+  witnesses on both sides (`dec-SP-B1`, `dec-LP-B1`, `dec-SP-bl2★`,
+  `dec-SP-mb2★`), the exact residual no-side (`dec-SP-490`) and the
+  documented don't-know (`dec-Iso-492 ≡ nothing`). A TOTAL `dec-Iso`
+  stays blocked on exactly two things: the exactness theorem for the
+  `●` LONG residual (the dual of `resid-●?`: the minimal long-gap
+  pair realises that residual whenever any pair does — until then an
+  `inj₁` left status buys no long refutation there), and every shape
+  where `KnownM?`/`KnownD?` themselves stall (the item above). The
+  pair-wise ORDER question itself is now decidable at every regex —
+  `der-≟` — so the headline gap is exactly the normal-form
+  completeness, not the derivation question.

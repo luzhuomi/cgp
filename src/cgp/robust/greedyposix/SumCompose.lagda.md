@@ -123,7 +123,7 @@ open MinGap
         ; dgp-●ʳ; inv-DNP-●; uniq?; gapP
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●?)
+        ; resid-●?; residLP-●?; residLP-fit?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -6623,15 +6623,21 @@ residual, and the fuel itself builds the witness (`sp-★-nrp`,
 `nothing` is a DON'T-KNOW and it occurs exactly where an input oracle
 stalls: at `●` on the SHORT side when `KnownM? l = nothing` (the §8
 item 2 shapes); at `●` on the LONG side when `KnownD? l = nothing`,
-and at the ONE stall inside the exact dual test: when the minimal
-pair's long-gap is BELOW the right span and that pair is itself
-LONGER (`|v₁| < |u₁|`) — it is a `LongPair` of the left factor, the
-FIRST disjunct of `descendLP-●`, not a residual head pair, so
-`dec-Long?` answers that case through its own `yes`-leg (the
-`minDnp?` fuel) rather than through the residual; the refutation side
-of the test carries no such proviso (MinGap `residLP-no`); at `★` when
-the body's status or fuel is unknown; and at any node whose
-sub-search stalls.
+and at the stall inside the exact dual test: when the minimal pair's
+long-gap is BELOW the right span and that pair is itself LONGER
+(`|v₁| < |u₁|`) — it is a `LongPair` of the left factor, the FIRST
+disjunct of `descendLP-●`, not a residual head pair, so the min-gap
+record builds no witness and says nothing about the other pairs of the
+left factor. THAT case is decided a second time from the FIT record —
+the minimal pair among the pairs that DO carry the residual's shape —
+whenever `sf? l` says the left's pair list is enumerable (MinGap
+`residLP-fit?`, SumCompose `lp-●-go`), so what remains is the same
+shape at a STAR-CONTAINING left, where the pair list cannot be
+enumerated; `dec-Long?` reaches that case through its own `yes`-leg
+(the `minDnp?` fuel) rather than through the residual, and the
+refutation side of the test carries no proviso either way (MinGap
+`residLP-no`); at `★` when the body's status or fuel is unknown; and
+at any node whose sub-search stalls.
 
 The `yes` side of `dec-Iso?` is the constructive half of the
 normal-form equivalence: `ᵍ→ᵖ` runs a greedy derivation through the
@@ -6806,14 +6812,19 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   (`resid-●?`), an `inj₂` status refutes the residual through the
 --   projection of its record. On the long side the SAME two legs run
 --   through the exact dual test `residLP-●?` (MinGap §6) — plus the
---   `inj₂` refutation. The one stall left on the long side is inside
---   `residLP-●?`: the minimal pair's long-gap is BELOW the span of s,
---   but that pair is itself LONGER (|v₁| < |u₁|) — a LongPair of the
---   left factor, not a residual head pair — so the yes-witness cannot
---   be built from it and the record says nothing about the other pairs
---   of l. `dec-Long?` takes that case through its `yes`-leg (the
---   `minDnp?` fuel), not through the residual; the refutation side of
---   the test carries no such proviso (MinGap `residLP-no`).
+--   `inj₂` refutation. Where THAT test stalls — the minimal pair's
+--   long-gap is BELOW the span of s, but the pair is itself LONGER
+--   (|v₁| < |u₁|), a LongPair of the left factor and not a residual
+--   head pair, so it builds no witness and says nothing about the
+--   other pairs of l — the residual is decided a SECOND time from the
+--   FIT record: at a STAR-FREE left the pair list is complete, so
+--   `residLP-fit?` (MinGap §6) takes the minimal pair AMONG THE PAIRS
+--   CARRYING THE RESIDUAL'S SHAPE (|u₁| ≤ |v₁|) and decides the
+--   question with NO proviso. What stays open is a star-containing
+--   left, whose pair list cannot be enumerated (`sf? l` says no):
+--   `dec-Long?` reaches that case through its `yes`-leg (the
+--   `minDnp?` fuel), not through the residual. The refutation side
+--   carries no proviso in either leg (MinGap `residLP-no`).
 -- Used by: dec-Short?, dec-Long?.
 sp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( TopShort● l s ) )
 sp-●-resid? {l} {s} with KnownM? l
@@ -6821,9 +6832,19 @@ sp-●-resid? {l} {s} with KnownM? l
 ... | just (inj₂ ¬nrp) = just (no (λ ts → ¬nrp (ts→nrp ts)))
 ... | nothing = nothing
 
+-- the min-gap record first (cheap), and where that exact test stalls
+--   (a minimal pair WITHOUT the residual's shape) the FIT record at a
+--   star-free left (see the header above).
+lp-●-go : ∀ { l s : RE } → ( dgp : DGP l ) → Maybe ( Dec ( TopLong● l s ) )
+lp-●-go {l} {s} dgp with residLP-●? {l} {s} dgp (bounds s)
+...   | just d = just d
+...   | nothing with sf? l
+...     | yes sf = just (residLP-fit? {l} {s} sf (bounds s))
+...     | no ¬sf = nothing
+
 lp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( TopLong● l s ) )
 lp-●-resid? {l} {s} with KnownD? l
-... | just (inj₁ dgp) = residLP-●? {l} {s} dgp (bounds s)
+... | just (inj₁ dgp) = lp-●-go dgp
 ... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (tl→dnp tl)))
 ... | nothing = nothing
 
@@ -7024,9 +7045,12 @@ dec-Short? ( m * nε ` loc ) with dec-Short? m | KnownM? m | nrp? m
 --   DGP status exactly as the short leg does — the min-diff record
 --   feeds the exact dual test `residLP-●?` (its refutation carries no
 --   proviso, its witness needs the record's length shape) and a
---   `¬ DNP` status refutes the residual through `tl→dnp` — so only an
---   unknown status, or the one in-test stall of `residLP-●?`, leaves
---   the node undecided there.
+--   `¬ DNP` status refutes the residual through `tl→dnp`; where THAT
+--   test stalls — the minimal record LACKS the shape — the FIT record
+--   answers it at a STAR-FREE left (`residLP-fit?`, MinGap §6, no
+--   proviso). So only an unknown status, or a STAR-CONTAINING left
+--   whose minimal record lacks the shape, leaves the node undecided
+--   there.
 -- Used by: dec-Iso?, §7.
 dec-Long? : ( r : RE ) → Maybe ( Dec ( LongPair r ) )
 dec-Long? ε = just (no (λ ( u , ( v , ( ¬d , h ) ) ) → no-LP-ε u v h))
@@ -7623,10 +7647,11 @@ resid-lM-no = refl
 
 ```agda
 -- ===== §6.5 checks: the headline assembler =====
--- Locations 480–508 are fresh labels. The block exercises every
--- decision shape: both certificate (yes) sides, both witness (no)
--- sides, the exact residual tests in BOTH directions, the fuel and
--- fuel-free star legs.
+-- Locations 480–508 and 510–522 are fresh labels. The block exercises
+-- every decision shape: both certificate (yes) sides, both witness (no)
+-- sides, the exact residual tests in BOTH directions (including the
+-- FIT record, which closes the case the min-gap record could not
+-- answer), the fuel and fuel-free star legs.
 
 -- helpers: the POLARITY of a decided verdict, so a check pins the
 --   ANSWER and not only its existence — a don't-know reads `false`
@@ -7703,28 +7728,49 @@ dec-Iso-491 = refl
 dec-LP-490 : dec-no? (dec-Long? ( A1 ● rM ` 490 )) ≡ true
 dec-LP-490 = refl
 
--- (6b) the exact shape of the ONE remaining stall, on both sides of
---   the comparison. stL's min-diff record pairs a TWO-letter tree
---   against a ONE-letter tree, so it is the LONGER pair (|v| < |u|,
---   no residual shape) and its long-gap is 0 — both read off these
---   two verdicts. Below the right span (rM: span 1) the yes-witness
---   cannot be built and the answer is the DON'T-KNOW; at the span
---   itself (rM2: span 0) the refutation needs no shape at all and the
---   node is decided — `residLP-no` reads only minimality and the span
---   bound:
+-- the min-gap record ALONE, i.e. `lp-●-go` with its second leg
+--   removed — the ablation that shows WHERE the fit record is needed.
+-- Used by: residLP-abl-stL, residLP-abl-lF.
+lp-●-rec-only : ∀ { l s : RE } → Maybe ( Dec ( TopLong● l s ) )
+lp-●-rec-only {l} {s} with KnownD? l
+... | just (inj₁ dgp) = residLP-●? {l} {s} dgp (bounds s)
+... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (tl→dnp tl)))
+... | nothing = nothing
+
+-- (6b) the former stall of the dual test, CLOSED by the FIT record.
+--   stL's min-diff record pairs a TWO-letter tree against a ONE-letter
+--   tree, so it is the LONGER pair (|v| < |u|, no residual shape) and
+--   its long-gap is 0 — both read off the `no` verdict at the span
+--   itself (rM2: span 0), which needs no shape at all (`residLP-no`
+--   reads only minimality and the span bound). BELOW the span (rM:
+--   span 1) that record built no witness and said nothing: the ablation
+--   check below REPRODUCES that don't-know, and it is what used to
+--   stall the node. The FIT search over the COMPLETE pair list of stL
+--   says exactly what the record could not: stL has NO pair carrying
+--   the residual's shape |u₁| ≤ |v₁|. Its trees are the ONE-letter
+--   tree of the first branch and the TWO-letter tree of the second, and
+--   at a `+` the FIRST branch wins the greedy order whatever the
+--   lengths, so `¬ (u >ᵍ v)` holds for this pair ONLY in the direction
+--   that puts the longer tree first; `residLP-fit?` therefore REFUTES
+--   the residual and the node that used to stall is decided:
 stL : RE
 stL = ( $ 'a' ` 500 ) + ( ( $ 'a' ` 501 ) ● ( $ 'a' ` 502 ) ` 503 ) ` 504
 
 KnownD-stL : is-just (KnownD? stL) ≡ true
 KnownD-stL = refl
-residLP-st-span : is-just (lp-●-resid? {stL} {rM}) ≡ false
+residLP-abl-stL : is-just (lp-●-rec-only {stL} {rM}) ≡ false
+residLP-abl-stL = refl
+residLP-st-span : dec-no? (lp-●-resid? {stL} {rM}) ≡ true
 residLP-st-span = refl
 residLP-st-zero : dec-no? (lp-●-resid? {stL} {rM2}) ≡ true
 residLP-st-zero = refl
 dec-Iso-st : is-just (dec-Iso? ( stL ● rM2 ` 505 )) ≡ true
 dec-Iso-st = refl
+dec-Iso-st2 : is-just (dec-Iso? ( stL ● rM ` 522 )) ≡ true
+dec-Iso-st2 = refl
 
--- (6c) the YES side of the same test, and the witness it builds:
+
+-- (6c) the YES side of the original test, and the witness it builds:
 --   A1's record has long-gap 1 (the `no` verdicts above cap it, the
 --   `yes` below exceeds it), so a right of span 2 REALISES the
 --   residual — and the node carries a real LongPair through
@@ -7747,6 +7793,39 @@ dec-LP-507 = refl
 
 dec-Iso-508 : dec-no? (dec-Iso? ( A1 ● b2b★ ` 508 )) ≡ true
 dec-Iso-508 = refl
+
+-- (6d) the YES side the fit record reaches and the min-gap record
+--   cannot. lF's trees are lengths 2 (first branch), 1 and 3 (the two
+--   branches of the right side); at a `+` the EARLIER branch wins the
+--   greedy order whatever the lengths, so the only pair of MINIMAL
+--   long-gap is the THREE-letter tree against the ONE-letter tree of
+--   the right-hand `+` — long-gap 0 and NO residual shape — and the
+--   ablation check below confirms the min-gap record answers `nothing`
+--   here. lF DOES however carry pairs of the residual's shape (the
+--   ONE-letter tree against the TWO-letter one, and the TWO- against
+--   the THREE-letter one), and their long-gap 1 is the FIT minimum:
+--   below a right of span 2 (rM3) the residual is REALISED, at span 1
+--   (rM) and at span 0 (rM2) it is REFUTED — the fit minimum is
+--   exactly the number the span test needs, where the record's 0 could
+--   only ever say "below" without a witness. The witness then decides
+--   the node: a real LongPair, and `Iso` refuted.
+lF : RE
+lF = ( ( $ 'c' ` 510 ) ● ( $ 'c' ` 511 ) ` 512 )
+   + ( ( $ 'b' ` 513 ) + ( ( $ 'd' ` 514 ) ● ( ( $ 'd' ` 515 ) ● ( $ 'd' ` 516 ) ` 517 ) ` 518 ) ` 519 ) ` 520
+
+residLP-abl-lF : is-just (lp-●-rec-only {lF} {rM3}) ≡ false
+residLP-abl-lF = refl
+residLP-lF-span2 : dec-yes? (lp-●-resid? {lF} {rM3}) ≡ true
+residLP-lF-span2 = refl
+residLP-lF-span1 : dec-no? (lp-●-resid? {lF} {rM}) ≡ true
+residLP-lF-span1 = refl
+residLP-lF-span0 : dec-no? (lp-●-resid? {lF} {rM2}) ≡ true
+residLP-lF-span0 = refl
+
+dec-LP-521 : dec-yes? (dec-Long? ( lF ● rM3 ` 521 )) ≡ true
+dec-LP-521 = refl
+dec-Iso-521 : dec-no? (dec-Iso? ( lF ● rM3 ` 521 )) ≡ true
+dec-Iso-521 = refl
 
 -- (7) the star legs, ablated: the `+` body of the KNOWN-unknown
 --   shape `KnownM-sum₄` (its fuel STATUS is `nothing`) is still
@@ -8176,15 +8255,26 @@ Open:
   (`residLP-490`, `residLP-492`, `dec-Iso-492`, `dec-LP-490`), its
   YES side with the witness it builds at the node (`residLP-A1-span2`,
   `dec-LP-506`, `dec-LP-507` — the pump at an unbounded right), and
-  its one remaining don't-know, isolated on BOTH sides of the
-  comparison (`residLP-st-span`, `residLP-st-zero`). A
-  TOTAL `dec-Iso` stays blocked on two things: every shape where
-  `KnownM?`/`KnownD?` themselves stall (the item above), and the one
-  in-test stall of the dual residual test — the min-diff pair's
-  long-gap is below the right span but that pair is itself the LONGER
-  side (`|v₁| < |u₁|`), so it is a `LongPair` of the left factor and
-  the record cannot say whether another pair of the left carries the
-  residual (MinGap §6, `residLP-●?`). The pair-wise ORDER question
-  itself is now decidable at every regex — `der-≟` — so the headline
-  gap is exactly the normal-form completeness, not the derivation
-  question.
+  its former don't-know, isolated on BOTH sides of the comparison and
+  now CLOSED at a star-free left by the FIT record: the case where the
+  min-diff pair's long-gap is BELOW the right span but that pair is
+  itself the LONGER side (`|v₁| < |u₁|`, a `LongPair` of the left
+  factor carrying no residual shape) is decided by the minimal pair
+  AMONG THE PAIRS THAT DO CARRY THE SHAPE (MinGap §6, `DGP-fit`,
+  `residLP-fit?`). Read back: the refutation at a left with no such
+  pair — the shape that used to be the don't-know (`residLP-st-span`,
+  now a `no` verdict, and the node `dec-Iso-st2`) — and the witness at
+  a left that does carry one (`residLP-lF-span2`, `dec-LP-521`,
+  `dec-Iso-521`), with the refutations at spans 1 and 0
+  (`residLP-lF-span1`, `residLP-lF-span0`). Both new verdicts are
+  ABLATED against the min-gap record alone (`lp-●-rec-only`,
+  `residLP-abl-stL`, `residLP-abl-lF`): at those two shapes that
+  record still answers `nothing`, so the verdicts come from the fit
+  search and not from the record. A
+  TOTAL `dec-Iso` stays blocked on: every shape where
+  `KnownM?`/`KnownD?` themselves stall (the item above), and the same
+  in-test stall at a STAR-CONTAINING left — there the pair list is not
+  enumerable, so there is no fit record to search. The pair-wise ORDER
+  question itself is now decidable at every regex — `der-≟` — so the
+  headline gap is exactly the normal-form completeness, not the
+  derivation question.

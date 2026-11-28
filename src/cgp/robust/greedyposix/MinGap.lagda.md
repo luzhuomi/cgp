@@ -27,6 +27,14 @@ StarFreeDecide's `dec-ᵍ` makes the ordered-pair test effective), and
 decides the full residual (`resid-●?`): given `MGP l` and the bounds of
 `s`, `TopShort● l s` is decidable.
 
+§6 carries the same construction to the DUAL: `DGP r` (the `DNP` pair
+of minimal LONG gap `|v| ∸ |u|`) and `residLP-●?`, which decides
+`TopLong● l s` from it. The comparison is mirrored — that residual
+asks the RIGHT pair's difference to EXCEED the left pair's long-gap —
+so its refutation needs no length assumption on the record, while its
+witness needs the record to have the residual's shape; the one
+don't-know is documented there.
+
 ```agda
 {-# OPTIONS --rewriting #-}
 
@@ -61,7 +69,7 @@ open StarFreeDecide
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
   using ( TopShort●; TopShort-●→; dec-Iso★; sp-●-right; nrp?
-        ; lp-●-right; dnp?; rp?; RP; inv-●-der)
+        ; lp-●-right; dnp?; rp?; RP; inv-●-der; TopLong●)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -1874,6 +1882,199 @@ fulllp-m2-no : is-just (lp-●-dgp {m2body} {mb2} { 164 } dgp-m2body)
 fulllp-m2-no = refl
 ```
 
+```agda
+-- ===== the LONG dual: the same decision for TopLong● (Descend §4)
+--   from the DNP pair of MINIMAL long-gap (DGP, §1). The one
+--   structural difference: a minimal pair that is itself LONGER
+--   (|v₁| < |u₁|) is a LongPair witness of l — the FIRST disjunct of
+--   descendLP-●, not of the residual — so when the record's long-gap
+--   is BELOW the span of s and the record has no residual shape, it
+--   can neither witness nor refute TopLong● and the answer is the
+--   don't-know; the CALLER lifts the record itself. The no-side
+--   carries no fit condition at all: minimality and the span bound
+--   suffice for EVERY minimal record.
+
+-- helper: the unbounded right leg: anyTree as the right loser, the
+--   pump bigTree above |v₁| + |w| as the right winner.
+-- Used by: residLP-●?.
+unbounded-witnessLP : ∀ { l s : RE }
+  → ( u₁ v₁ : U l ) → ( ¬e : ¬ ( u₁ ≡ v₁ ) ) → ( ¬d : ¬ ( l ⊢ u₁ >ᵍ v₁ ) )
+  → length (proj₁ (flat {l} u₁)) Nat.≤ length (proj₁ (flat {l} v₁))
+  → Unbounded s → TopLong● l s
+unbounded-witnessLP {l} {s} u₁ v₁ ¬e ¬d le uS
+  = let w = anyTree s
+        k = length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} w))
+        big , b≥ = bigTree s uS k
+        hlow : k Nat.< length (proj₁ (flat {l} u₁))
+                          Nat.+ length (proj₁ (flat {s} big))
+        hlow = <-≤-trans (<-≤-trans (n<1+n k) b≥)
+                 (m≤n+m (length (proj₁ (flat {s} big)))
+                        (length (proj₁ (flat {l} u₁))))
+    in u₁ , ( v₁ , ( ¬d , ( ¬e , ( le , ( w , ( big , hlow ) ) ) ) ) )
+
+-- helper: the bounded right leg: minTree as the right loser, the
+--   maxLen-witness as the right winner; the deficit comparison is the
+--   mirror of resid-●?'s `g+i<j` arithmetic.
+-- Used by: residLP-●?.
+below-witnessLP : ∀ { l s : RE } { j i : ℕ }
+  → ( u₁ v₁ : U l ) → ( ¬e : ¬ ( u₁ ≡ v₁ ) ) → ( ¬d : ¬ ( l ⊢ u₁ >ᵍ v₁ ) )
+  → ( le : length (proj₁ (flat {l} u₁)) Nat.≤ length (proj₁ (flat {l} v₁)) )
+  → MaxLen s j → ( vbig : U s ) → length (proj₁ (flat {s} vbig)) ≡ j
+  → MinLen s i → ( vmin : U s ) → length (proj₁ (flat {s} vmin)) ≡ i
+  → dgapP l ( u₁ , v₁ ) Nat.< j Nat.∸ i
+  → TopLong● l s
+below-witnessLP {l} {s} {j} {i} u₁ v₁ ¬e ¬d le mj vbig ev mi vmin ei dl
+  = u₁ , ( v₁ , ( ¬d , ( ¬e , ( le , ( vmin , ( vbig , hraw ) ) ) ) ) )
+  where
+  lu₁ = length (proj₁ (flat {l} u₁))
+  D = dgapP l ( u₁ , v₁ )
+  i≤j : i Nat.≤ j
+  i≤j = ≤-trans (len-MinLen mi vbig) (len-MaxLen mj vbig)
+  D+i<j : D Nat.+ i Nat.< j
+  D+i<j = subst (λ z → D Nat.+ i Nat.< z)
+            (trans (+-comm (j Nat.∸ i) i) (m+[n∸m]≡n i≤j))
+            (+-monoˡ-< i dl)
+  core : (lu₁ Nat.+ D) Nat.+ i Nat.< lu₁ Nat.+ j
+  core = subst₂ _<_ (sym (+-assoc lu₁ D i)) refl (+-monoʳ-< lu₁ D+i<j)
+  eq₁ : (lu₁ Nat.+ D) Nat.+ i
+      ≡ length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} vmin))
+  eq₁ = trans (cong₂ _+_ (m+[n∸m]≡n le) refl)
+              (sym (cong₂ _+_ refl ei))
+  eq₂ : lu₁ Nat.+ j
+      ≡ lu₁ Nat.+ length (proj₁ (flat {s} vbig))
+  eq₂ = cong₂ _+_ refl (sym ev)
+  hraw : length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} vmin))
+       Nat.< lu₁ Nat.+ length (proj₁ (flat {s} vbig))
+  hraw = subst₂ _<_ eq₁ eq₂ core
+
+-- helper: the no-side. The polarity is the MIRROR of resid-no: the
+--   residual asks the RIGHT pair's difference |u₂| ∸ |v₂| to EXCEED
+--   the left pair's long-gap |v| ∸ |u|. The span bound (max-diff≤),
+--   the test's own hypothesis `maxLen ∸ minLen ≤ δ` and the record's
+--   minimality chain to `|u₂| ∸ |v₂| ≤ |v| ∸ |u|` for the CANDIDATE
+--   itself; adding |u| to that bound and rewriting its right end with
+--   the candidate's OWN fit field ((|v| ∸ |u|) + |u| = |v|), while
+--   widening |u₂| by the trivial |u₂| ≤ |v₂| + (|u₂| ∸ |v₂|), bounds
+--   |u| + |u₂| by |v| + |v₂| — and the candidate's strict field
+--   demands the strict opposite. All additive: no truncated
+--   subtraction is ever cancelled, and NOTHING is assumed about the
+--   record's lengths beyond what its own fields state.
+-- Used by: residLP-●? (the two no-branches).
+residLP-no : ∀ { l s : RE } { j i : ℕ }
+  → ( u₁ v₁ : U l )
+  → ( best : (q : DNP l) → dgapP l ( u₁ , v₁ ) Nat.≤
+                              dgapP l ( proj₁ q , proj₁ (proj₂ q) ) )
+  → MaxLen s j → MinLen s i
+  → ( j Nat.∸ i ) Nat.≤ dgapP l ( u₁ , v₁ )
+  → TopLong● l s → ⊥
+residLP-no {l} {s} {j} {i} u₁ v₁ best mj mi hge
+  ( u , ( v , ( ¬d₁ , ( ¬e , ( le′ , ( v₂ , ( u₂ , hraw ) ) ) ) ) ) )
+  = let lu  = length (proj₁ (flat {l} u))
+        lv  = length (proj₁ (flat {l} v))
+        lu₂ = length (proj₁ (flat {s} u₂))
+        lv₂ = length (proj₁ (flat {s} v₂))
+        D   = lu₂ Nat.∸ lv₂
+        -- the right pair's difference, bounded by the candidate's
+        --   OWN long-gap, and turned into |v| at |u| by le′:
+        hD : lu Nat.+ D Nat.≤ lv
+        hD = subst (λ g → lu Nat.+ D Nat.≤ g) (m+[n∸m]≡n le′)
+               (+-mono-≤ (≤-refl { lu })
+                  (≤-trans (max-diff≤ mj mi v₂ u₂)
+                     (≤-trans hge (best ( u , ( v , ( ¬e , ¬d₁ ) ) )))))
+        -- hence |u| + |u₂| ≤ |v| + |v₂|, meeting the candidate's
+        --   strict field |v| + |v₂| < |u| + |u₂| head on (the step
+        --   only widens |u₂| by the always-valid |u₂| ≤
+        --   |v₂| + (|u₂| ∸ |v₂|), never a cancellation):
+        B₁ : lu Nat.+ lu₂ Nat.≤ lu Nat.+ (lv₂ Nat.+ D)
+        B₁ = +-mono-≤ (≤-refl { lu }) (m≤n+m∸n lu₂ lv₂)
+        B₂ : (lu Nat.+ D) Nat.+ lv₂ Nat.≤ lv Nat.+ lv₂
+        B₂ = +-mono-≤ hD (≤-refl { lv₂ })
+        eq : lu Nat.+ (lv₂ Nat.+ D) ≡ (lu Nat.+ D) Nat.+ lv₂
+        eq = trans (cong₂ _+_ (refl {x = lu}) (+-comm lv₂ D))
+                   (sym (+-assoc lu D lv₂))
+        B : lu Nat.+ lu₂ Nat.≤ lv Nat.+ lv₂
+        B = ≤-trans (subst (λ g → lu Nat.+ lu₂ Nat.≤ g) eq B₁) B₂
+    in ⊥-elim (<-irrefl refl (<-≤-trans hraw B))
+
+-- helper: does the pair carry the residual's LENGTH SHAPE — is it
+--   short enough to be a ● LongPair head pair (|u₁| ≤ |v₁|)? `nothing`
+--   exactly when it is LONGER (|v₁| < |u₁|): then the pair is a
+--   LongPair of l ITSELF, the residual's own FIRST disjunct, and a
+--   minimal-gap record says nothing about the OTHER pairs of l.
+-- Used by: residLP-●? (both clauses).
+LP-fit? : ( l : RE ) ( u v : U l )
+  → Maybe ( length (proj₁ (flat {l} u)) Nat.≤
+            length (proj₁ (flat {l} v)) )
+LP-fit? l u v with tri (length (proj₁ (flat {l} u)))
+                       (length (proj₁ (flat {l} v)))
+... | inj₁ lt       = just (<⇒≤ lt)
+... | inj₂ (inj₁ eq)
+    = just (subst (λ z → length (proj₁ (flat {l} u)) Nat.≤ z) eq ≤-refl)
+... | inj₂ (inj₂ _) = nothing
+
+-- helper: the YES side of the bounded decision. Below the span of s
+--   the record's own pair IS the residual head pair — provided it
+--   carries the residual's length shape (LP-fit?); without that shape
+--   this record builds no witness and says nothing.
+-- Used by: residLP-●?.
+residLP-yes : ∀ { l s : RE } { j i : ℕ }
+  → ( u₁ v₁ : U l )
+  → ( ¬e : ¬ ( u₁ ≡ v₁ ) ) → ( ¬d : ¬ ( l ⊢ u₁ >ᵍ v₁ ) )
+  → MaxLen s j → ( vbig : U s ) → length (proj₁ (flat {s} vbig)) ≡ j
+  → MinLen s i → ( vmin : U s ) → length (proj₁ (flat {s} vmin)) ≡ i
+  → dgapP l ( u₁ , v₁ ) Nat.< j Nat.∸ i
+  → Maybe ( length (proj₁ (flat {l} u₁)) Nat.≤
+            length (proj₁ (flat {l} v₁)) )
+  → Maybe ( Dec ( TopLong● l s ) )
+residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl (just le)
+  = just (yes (below-witnessLP {l} {s} {j} {i} u₁ v₁ ¬e ¬d le
+                mj vbig ev mi vmin ei dl))
+residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl nothing
+  = nothing
+
+-- Purpose: THE LONG RESIDUAL, DECIDED — the dual of resid-●?. Given
+--   the DNP pair of MINIMAL long-gap at l and the bounds of s:
+--   TopLong● l s is realized exactly when the minimal pair's long-gap
+--   is below the right side's maximum difference AND the minimal pair
+--   itself has the residual's length shape (|u₁| ≤ |v₁|, LP-fit?),
+--   which is exactly the shape a residual head pair must have; at or
+--   above the span it is REFUTED, with no proviso on the record's
+--   lengths (resid-no's mirror). At an unbounded right: realized, as
+--   the pump supplies the winner (again provided the shape). The one
+--   DON'T-KNOW: the minimal pair's long-gap is below the span but the
+--   pair is LONGER (|v₁| < |u₁|) — it is then a LongPair of l itself,
+--   the FIRST disjunct of descendLP-●, and this record cannot say
+--   whether some OTHER pair of l is short enough to carry the
+--   residual: `nothing`.
+-- Used by: SumCompose §6.5 (lp-●-resid?).
+-- Proof idea: see residLP-no and the two witness helpers.
+residLP-●? : ∀ { l s : RE }
+  → ( dgp : DGP l )
+  → ( bs : Unbounded s
+         ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+               ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → Maybe ( Dec ( TopLong● l s ) )
+residLP-●? {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) (inj₁ uS)
+  with LP-fit? l u₁ v₁
+... | just fit = just (yes (unbounded-witnessLP {l} {s} u₁ v₁ ¬e ¬d fit uS))
+... | nothing  = nothing
+residLP-●? {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
+  (inj₂ ( j , ( vbig , ( mj , ev ) ) ))
+  with minTree s
+... | ( i , ( vmin , ( mi , ei ) ) )
+    with tri (dgapP l ( u₁ , v₁ )) (j Nat.∸ i)
+...   | inj₁ dl
+      = residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl
+                    (LP-fit? l u₁ v₁)
+...   | inj₂ (inj₁ eq)
+      = just (no (λ p → ⊥-elim (residLP-no {l} {s} {j} {i} u₁ v₁ best mj mi
+              (subst (λ z → (j Nat.∸ i) Nat.≤ z) (sym eq) ≤-refl) p)))
+...   | inj₂ (inj₂ gt)
+      = just (no (λ p → ⊥-elim (residLP-no {l} {s} {j} {i} u₁ v₁ best mj mi
+              (<⇒≤ gt) p)))
+
+```
+
 ## 7. Status
 
 Closed here:
@@ -1899,6 +2100,27 @@ Closed here:
   residual completely for star-free left factors — the §6 demo shows
   the sampled `lp-●-right` missing a real LongPair that `lp-●-full`
   computes;
+* `residLP-●?`: the DUAL of `resid-●?`. Given `DGP l`, the residual
+  `TopLong● l s` is DECIDED for every `s`: the record's long-gap
+  `δ` is compared with the span `maxLen s ∸ minLen s`, and AT or
+  ABOVE the span the residual is REFUTED — `residLP-no` needs no fit
+  condition at all, only minimality plus the span bound, so the
+  no-side is exact for EVERY minimal record (unlike the short case,
+  whose no-branches need the record to fit). BELOW the span the
+  record's own pair IS the head pair, so the YES side needs the
+  residual's length shape `|u₁| ≤ |v₁|` (`LP-fit?`); at an unbounded
+  `s` the pump supplies the winner and the shape is the only proviso.
+  The one documented stall: below the span with a minimal pair that is
+  LONGER (`|v₁| < |u₁|` — then it is a `LongPair` of `l` itself, the
+  FIRST disjunct of `descendLP-●`, not of the residual): neither
+  verdict follows from this record, so the answer is `nothing` and the
+  caller lifts the record itself. (SumCompose §7 reads all three
+  outcomes: the refutation at A1, the witness at a span above the
+  record's long-gap and at an unbounded right, and the stall at a
+  longer record with a positive span.) (Both legs are the mirror image of
+  §4: the residual asks the RIGHT pair's difference to exceed the left
+  pair's long-gap, so the comparison is `δ` versus `maxLen s ∸ minLen s`
+  in the opposite direction from `resid-●?`.)
 * the STAR `DGP` at the root, for EVERY body: the minimum long-gap is
   `0` when the body HAS a DNP pair and `minLen` when it has none (only
   star-free bodies can lack one). `lift-d0` uses the swap forests

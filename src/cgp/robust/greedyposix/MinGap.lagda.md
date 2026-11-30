@@ -64,7 +64,7 @@ open StarBound
   using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
         ; bounds; minTree; bigTree; anyTree; len-ListU; wlen
         ; inv-★-der; no-ᵍ-nilL; mb2; b2b; star-★-mb2; nε-mb2
-        ; flat-PairU-len; flat-LeftU-len; flat-RightU-len )
+        ; flat-PairU-len; flat-LeftU-len; flat-RightU-len; tree-≟ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide
@@ -97,7 +97,7 @@ open NatProperties
         ; +-cancelˡ-≤; [m+n]∸[m+o]≡n∸o
         ; +-assoc; +-comm; +-identityʳ; m≤m+n; m≤n+m; n≤1+n; n<1+n
         ; m≤n+m∸n; m∸n+n≡m; m+[n∸m]≡n; n∸n≡0; m+n∸m≡n
-        ; ∸-monoˡ-≤; ∸-monoʳ-≤; +-monoʳ-≤
+        ; ∸-monoˡ-≤; ∸-monoʳ-≤; +-monoʳ-≤; ∸-+-assoc
         ; <-≤-trans; ≤-<-trans )
 
 import Data.Sum as Sum
@@ -1747,6 +1747,93 @@ dgap-●-pad² {l} {s} {loc} {w₁} {w₂} ( u , ( v , _ ) )
   = cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {v} {w₂})
               (flat-PairU-len {l} {s} {loc} {u} {w₁})
 
+-- helper (arithmetic): padding a pair at right trees of length ≤ M
+--   costs at most M in the long-gap.
+-- Used by: lb-DNP-●.
+pad-lb : ( lu lv lu₂ lv₂ M : ℕ )
+  → lu₂ Nat.≤ M
+  → ( lv Nat.∸ lu ) Nat.∸ M
+    Nat.≤ ( lv Nat.+ lv₂ ) Nat.∸ ( lu Nat.+ lu₂ )
+pad-lb lu lv lu₂ lv₂ M lu₂≤M
+  = ≤-trans (subst ( λ z → ( lv Nat.∸ lu ) Nat.∸ M Nat.≤ z )
+                   (∸-+-assoc lv lu lu₂)
+                   (∸-monoʳ-≤ (lv Nat.∸ lu) lu₂≤M))
+            (∸-monoˡ-≤ (lu Nat.+ lu₂) (m≤m+n lv lv₂))
+
+-- Purpose: the lower bound that closes the D family at `●` over a
+--   BOUNDED right factor: the minimum of the right family bounds the
+--   node from below as soon as it is at most the minimum of the LEFT
+--   family MINUS the right factor's max length. Inverting the pair's
+--   two trees gives exactly two shapes and needs NO hypothesis on either
+--   regex — `DNP` already excludes both premises of a node derivation:
+--   if the pair's LEFT trees are distinct they form a DNP pair of `l`
+--   (a left derivation would lift by `seq₁`) and the padding can cost at
+--   most `M`; if they are EQUAL the right trees form a DNP pair of `s`
+--   (a right derivation would lift by `seq₂`) and the equal left trees
+--   cancel (`dgap-●-pad-self`). This is the inversion `dgp-●ʳ` does not
+--   have: that one needs `¬ RP l` and `Uniq l` because it must NAME the
+--   surviving family, while a bound only has to cover the two cases.
+-- Used by: dgp-●-min (SumCompose).
+lb-DNP-● : ∀ { l s : RE } { loc : ℕ } { L R M : ℕ }
+  → ( q : DNP ( l ● s ` loc ) )
+  → ( lmin : ( p : DNP l )
+           → L Nat.≤ dgapP l ( proj₁ p , proj₁ (proj₂ p) ) )
+  → ( rmin : ( p : DNP s )
+           → R Nat.≤ dgapP s ( proj₁ p , proj₁ (proj₂ p) ) )
+  → ( maxlen : ( w : U s )
+             → length (proj₁ (flat {s} w)) Nat.≤ M )
+  → R Nat.≤ ( L Nat.∸ M )
+  → R Nat.≤ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+lb-DNP-● {l} {s} {loc} {L} {R} {M} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
+           lmin rmin maxlen R≤L∸M with u | v
+... | PairU u₁ u₂ | PairU v₁ v₂ = lb-pair ¬e₁ ¬d₁
+  where
+  lv = length (proj₁ (flat {l} v₁))
+  lu = length (proj₁ (flat {l} u₁))
+  lv₂ = length (proj₁ (flat {s} v₂))
+  lu₂ = length (proj₁ (flat {s} u₂))
+  eg : dgapP ( l ● s ` loc )
+         ( PairU {l} {s} {loc} u₁ u₂ , PairU {l} {s} {loc} v₁ v₂ )
+     ≡ ( lv Nat.+ lv₂ ) Nat.∸ ( lu Nat.+ lu₂ )
+  eg = cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {v₁} {v₂})
+                 (flat-PairU-len {l} {s} {loc} {u₁} {u₂})
+  lb-pair : ( ¬e₁ : ¬ ( PairU {l} {s} {loc} u₁ u₂
+                      ≡ PairU {l} {s} {loc} v₁ v₂ ) )
+    → ( ¬d₁ : ¬ ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} u₁ u₂
+                   >ᵍ PairU {l} {s} {loc} v₁ v₂ ) )
+    → R Nat.≤ dgapP ( l ● s ` loc )
+          ( PairU {l} {s} {loc} u₁ u₂ , PairU {l} {s} {loc} v₁ v₂ )
+  lb-pair ¬e₁ ¬d₁ with tree-≟ {l} u₁ v₁
+  ... | no ¬e
+    = ≤-trans R≤L∸M (subst ( λ z → ( L Nat.∸ M ) Nat.≤ z ) (sym eg)
+             (≤-trans (∸-monoˡ-≤ M (lmin p₁))
+                (pad-lb lu lv lu₂ lv₂ M (maxlen u₂))))
+    where
+    ¬d₂ : ¬ ( l ⊢ u₁ >ᵍ v₁ )
+    ¬d₂ d = ¬d₁ (GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc}
+                  {u₁} {v₁} {u₂} {v₂} d))
+    -- the two left trees are the pair's first component, so `¬e` IS
+    --   their inequality and `¬d₂` above is its non-derivability.
+    p₁ : DNP l
+    p₁ = ( u₁ , ( v₁ , ( ¬e , ¬d₂ ) ) )
+  ... | yes e
+    = subst ( λ z → R Nat.≤ dgapP ( l ● s ` loc ) z ) eqp
+        (subst ( λ z → R Nat.≤ z )
+           (sym (dgap-●-pad-self {l} {s} {loc} {u₁} p₂)) (rmin p₂))
+    where
+    e₂₁ : PairU {l} {s} {loc} u₁ v₂ ≡ PairU {l} {s} {loc} v₁ v₂
+    e₂₁ = cong₂ (PairU {l} {s} {loc}) e refl
+    eqp : ( PairU {l} {s} {loc} u₁ u₂ , PairU {l} {s} {loc} u₁ v₂ )
+        ≡ ( PairU {l} {s} {loc} u₁ u₂ , PairU {l} {s} {loc} v₁ v₂ )
+    eqp = cong ( λ t → ( PairU {l} {s} {loc} u₁ u₂ , t ) ) e₂₁
+    ¬e₂ : ¬ ( u₂ ≡ v₂ )
+    ¬e₂ eq = ¬e₁ (cong₂ (PairU {l} {s} {loc}) e eq)
+    ¬d₂ : ¬ ( s ⊢ u₂ >ᵍ v₂ )
+    ¬d₂ d = ¬d₁ (GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc}
+                  {u₁} {v₁} {u₂} {v₂} e d))
+    p₂ : DNP s
+    p₂ = ( u₂ , ( v₂ , ( ¬e₂ , ¬d₂ ) ) )
+
 -- helper: inversion of a DNP pair at ● under a SINGLE-TREE right
 --   factor: both components of an unequal pair must differ on the LEFT
 --   (equal left trees would make the pair equal, since the right trees
@@ -2419,6 +2506,18 @@ Closed here:
   `dgp-●-fit` (the FIT rule, which reads the sum) from them and reads
   the number at a star left in §7 (11): `dgapSC ((c●c)★ ● (b + b●b))
   = 0`.
+* `lb-DNP-●` — the inversion BOUND at `●` (with the arithmetic helper
+  `pad-lb`). Unlike `inv-DNP-●ˡ-uniq` it names no surviving family and
+  asks NOTHING of either regex: inverting the pair's two trees through
+  `tree-≟` gives exactly two shapes, and `DNP` already excludes both
+  premises of a node derivation — different left trees are a DNP pair
+  of the LEFT (else `seq₁` lifts) with their gap cost bounded by the
+  right's max length, equal left trees are the lift of a DNP pair of
+  the RIGHT (else `seq₂` lifts) with its gap unchanged
+  (`dgap-●-pad-self`). `SumCompose` closes the D family at a BOUNDED
+  right with it: `dgp-●-min` publishes the right's own minimum when it
+  is the smaller family (`R ≤ L ∸ M`), §7 (13) there reads
+  `dgapSC (((c●c)●(c●c))★ ● rM3) = 2`.
 
 Open:
 

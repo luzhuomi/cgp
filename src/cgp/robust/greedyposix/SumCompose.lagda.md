@@ -121,6 +121,7 @@ open MinGap
         ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
         ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
         ; dgp-●ʳ; inv-DNP-●; uniq?; gapP; dgapP; lb-DNP-●
+        ; lb-DNP-●-pairR; ∸-ext
         ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
@@ -1645,13 +1646,114 @@ dgp-●-min {l} {s} {loc} {M} pL pS mlen smaller
 ... | no ¬smaller = nothing
 ●-goD-min _ _ _ = nothing
 
+-- Purpose: the `●` rule that closes the MIN rule's window
+--   `M < L ∧ L ∸ M < R`: the published value is the smaller of the
+--   right minimum `R` and the left minimum MINUS the right factor's
+--   WHOLE RANGE `M ∸ m` (MinGap `lb-DNP-●-pairR` — the left pair's
+--   gap can be cancelled by at most the RANGE, not by `M` itself,
+--   because both right trees carry lengths, the SHORTER one's being
+--   the MIN length). The witness is the achieving side's: when
+--   `R ≤ L ∸ (M ∸ m)` the right pair self-padded past ANY left tree
+--   (as in `dgp-●-min`); otherwise the left record pair padded at the
+--   right factor's EXTREME trees, whose gap is EXACTLY the published
+--   value (`∸-ext`, the extreme lengths coming from `bounds s` and
+--   `minTree s`). The MIN rule's test `R ≤ L ∸ M` is the case
+--   `m ≡ 0` of the comparison run here, so the two rules agree where
+--   both fire.
+-- Used by: ●-goD-pairR.
+dgp-●-pairR : ∀ { l s : RE } { loc : ℕ } { M m : ℕ }
+  → ( pL : DGP l ) → ( pS : DGP s )
+  → ( mlen : ( w : U s ) → length (proj₁ (flat {s} w)) Nat.≤ M )
+  → ( nlen : ( w : U s ) → m Nat.≤ length (proj₁ (flat {s} w)) )
+  → ( smaller : keyD {s} (proj₁ pS)
+              Nat.≤ ( keyD {l} (proj₁ pL) Nat.∸ ( M Nat.∸ m ) ) )
+  → DGP ( l ● s ` loc )
+dgp-●-pairR {l} {s} {loc} {M} {m} pL pS mlen nlen smaller
+  = dnp-●ʳ-pad-self {l} {s} {loc} {anyTree l} (proj₁ pS)
+    , ( λ q → subst ( λ z → z Nat.≤ dgapP ( l ● s ` loc )
+                          ( proj₁ q , proj₁ (proj₂ q) ) )
+               (sym (dgap-●-pad-self {l} {s} {loc} {anyTree l}
+                                 (proj₁ pS)))
+               (lb-DNP-●-pairR {l} {s} {loc} q (proj₂ pL) (proj₂ pS)
+                    mlen nlen ≤-refl smaller) )
+
+-- the left case: the EXTREME-TREE padding achieves the published
+--   value EXACTLY, and the declined comparison says no right pair
+--   beats it.
+dgp-●-pairRˡ : ∀ { l s : RE } { loc : ℕ } { M m : ℕ }
+  → ( pL : DGP l ) → ( pS : DGP s )
+  → ( mlen : ( w : U s ) → length (proj₁ (flat {s} w)) Nat.≤ M )
+  → ( nlen : ( w : U s ) → m Nat.≤ length (proj₁ (flat {s} w)) )
+  → ( wM : U s )
+  → ( eM : length (proj₁ (flat {s} wM)) ≡ M )
+  → ( wm : U s )
+  → ( em : length (proj₁ (flat {s} wm)) ≡ m )
+  → ( bigger : ¬ ( keyD {s} (proj₁ pS)
+                 Nat.≤ ( keyD {l} (proj₁ pL) Nat.∸ ( M Nat.∸ m ) ) ) )
+  → DGP ( l ● s ` loc )
+dgp-●-pairRˡ {l} {s} {loc} {M} {m} pL pS mlen nlen wM eM wm em bigger
+  = dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p , min-q
+  where
+  p = proj₁ pL
+  lv = length (proj₁ (flat {l} (proj₁ (proj₂ p))))
+  lu = length (proj₁ (flat {l} (proj₁ p)))
+  m≤M = ≤-trans (nlen (anyTree s)) (mlen (anyTree s))
+  eq : dgapP ( l ● s ` loc )
+         ( proj₁ (dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p)
+         , proj₁ (proj₂ (dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p) ) )
+     ≡ dgapP l ( proj₁ p , proj₁ (proj₂ p) ) Nat.∸ ( M Nat.∸ m )
+  eq = trans (dgap-●-pad² {l} {s} {loc} {wM} {wm} p)
+       (trans (cong ( λ h → ( lv Nat.+ h ) Nat.∸
+                        ( lu Nat.+ length (proj₁ (flat {s} wM)) ) ) em)
+          (trans (cong ( λ h → ( lv Nat.+ m ) Nat.∸ ( lu Nat.+ h ) ) eM)
+             (sym (∸-ext lu lv m M m≤M))))
+  min-q : ( q : DNP ( l ● s ` loc ) )
+    → dgapP ( l ● s ` loc )
+        ( proj₁ (dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p)
+        , proj₁ (proj₂ (dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p) ) )
+      Nat.≤ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  min-q q = subst ( λ z → z Nat.≤ dgapP ( l ● s ` loc )
+                        ( proj₁ q , proj₁ (proj₂ q) ) )
+              (sym eq)
+              (lb-DNP-●-pairR {l} {s} {loc} q (proj₂ pL) (proj₂ pS)
+                 mlen nlen (<⇒≤ (≰⇒> bigger)) ≤-refl)
+
+-- Purpose: run the PAIR rule on the two KNOWN records and the right
+--   factor's EXTREME TREES (`bounds s` gives the MAX tree and its
+--   upper bound, `minTree s` the MIN tree and its lower bound). The
+--   comparison `R ≤? L ∸ (M ∸ m)` decides which side's witness is
+--   published; BOTH answers are given, so this rule is exactly what
+--   `●-goD-min`'s decline at `L ∸ M < R` leaves.
+-- Used by: ●-goD-tail.
+●-goD-pairR : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( KLong l ) → Maybe ( KLong s )
+  → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+             ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
+             ( MinLen s i × length (proj₁ (flat {s} u)) ≡ i ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-pairR {l} {s} {loc} (just (inj₁ pL)) (just (inj₁ pS))
+              (inj₂ ( M , ( wM , ( mj , eM ) ) ))
+              ( m , ( wm , ( mi , em ) ) )
+    with keyD {s} (proj₁ pS) Nat.≤?
+           ( keyD {l} (proj₁ pL) Nat.∸ ( M Nat.∸ m ) )
+... | yes smaller
+    = just ( inj₁ ( dgp-●-pairR {l} {s} {loc} {M} {m} pL pS
+                      (len-MaxLen mj) (len-MinLen mi) smaller ) )
+... | no bigger
+    = just ( inj₁ ( dgp-●-pairRˡ {l} {s} {loc} {M} {m} pL pS
+                      (len-MaxLen mj) (len-MinLen mi)
+                      wM eM wm em bigger ) )
+●-goD-pairR _ _ _ _ = nothing
+
 -- Purpose: the tail BOTH `●` clauses of `KnownD?` share once their own
 --   dispatch has declined: the single-valued-right rule (which is also
 --   where the exact star-free search runs), then the FIT rule, then the
 --   MIN rule. The two records are read from the SAME `KnownD?` calls
 --   the clauses already evaluate for their own dispatch — here they are
 --   tail calls into the rule dispatchers, as everywhere else in this
---   section.
+--   section. The order is: single-valued, FIT, MIN, then PAIR (which
+--   only fires where MIN declined).
 -- Used by: KnownD?.
 ●-goD-tail : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( KLong l ) → Maybe ( KLong s )
@@ -1661,7 +1763,9 @@ dgp-●-min {l} {s} {loc} {M} pL pS mlen smaller
 ... | just k = just k
 ... | nothing with ●-goD-fit {l} {s} {loc} kl (bounds s)
 ...   | just k  = just k
-...   | nothing = ●-goD-min {l} {s} {loc} kl ks (bounds s)
+...   | nothing with ●-goD-min {l} {s} {loc} kl ks (bounds s)
+...     | just k  = just k
+...     | nothing = ●-goD-pairR {l} {s} {loc} kl ks (bounds s) (minTree s)
 
 
 -- ===== the PAIR-SET SPECTRUM at `●`: walking the left's differences =====
@@ -6639,8 +6743,19 @@ KnownM? r with sf? r
 --   the right pair lifts past any left tree with its gap UNCHANGED, and
 --   a left pair padded by two right trees loses at most `M` (MinGap
 --   `lb-DNP-●`, a two-case inversion needing NO hypothesis on either
---   regex). These rules are the first D rules at a ● with a
---   STAR-CONTAINING left and a MULTI-VALUED right.
+--   regex); and the PAIR rule (`●-goD-pairR`/`dgp-●-pairR`/
+--   `dgp-●-pairRˡ`), which closes the window the MIN rule leaves: its
+--   comparison reads the right factor's WHOLE LENGTH RANGE `M ∸ m` (`m`
+--   its MIN length, from `minTree`) instead of `M` — a left pair is
+--   padded by TWO right trees, so at most their DIFFERENCE cancels —
+--   and publishes the SMALLER family: when `R ≤ L ∸ (M ∸ m)` the right
+--   pair lifted past any left tree, else the left record's pair padded
+--   at the right factor's two EXTREME trees, a gap EXACTLY `L ∸ (M ∸ m)`
+--   (MinGap `lb-DNP-●-pairR`, `∸-ext`, `∸-spread`). These rules are the
+--   first D rules at a ● with a STAR-CONTAINING left and a
+--   MULTI-VALUED right, and together they make the ● D family TOTAL at a
+--   BOUNDED right once BOTH child records CARRY A PAIR (an `inj₁`
+--   verdict, not the EMPTY one): either FIT fires or PAIR fires.
 --   The exact star-free search (`sfD-go`) is the fallback at the
 --   declining dispatches — the RELATED left, a NON-unique
 --   derivation-free left (`●-goD`), a right that is not single-valued
@@ -6650,17 +6765,18 @@ KnownM? r with sf? r
 --   `●-goD-fit` and `●-goD-min` run only where that search has already
 --   been ruled out (a single-valued right whose `dnp?`/`uniq?` tests
 --   declined carries an UNKNOWN left status, hence a star).
---   nothing = DON'T-KNOW: the left factor carries NO DNP pair (its
---   status is the EMPTY verdict, or unknown) and the right factor is
---   neither single-valued nor a ZERO minimum; or the left DOES carry a
---   pair but its long-gap exceeds the right factor's whole length range
---   — that range must be bounded, since an unbounded right absorbs any
---   difference — while the right is not single-valued, its own minimum
---   is not 0, and that minimum does not dominate the left's (`R >
---   L ∸ M`: a left pair can still undercut it, §7 `KnownD-min-abl2`:
---   a chain star at long-gap 3 against `rM3`, max length 2, minimum
---   2, and `KnownD-min-abl`: the 4-gap star against `((c●c)●c) + ε`,
---   max length 3, minimum 2).
+--   nothing = DON'T-KNOW: a MISSING record. Either the left factor
+--   carries NO DNP pair (its status is the EMPTY verdict) or its status
+--   is unknown, while the right factor is neither single-valued nor at
+--   a ZERO minimum — no rule reads a left pair that is not there; or
+--   the right factor's own record is missing (unknown, or the EMPTY
+--   verdict of a factor with no DNP pair) at a BOUNDED right, where
+--   PAIR needs its minimum `R` for the comparison and MIN for the
+--   bound. The window this leaves at ● is NOT a numeric one any more:
+--   the former case `M < L ∧ L ∸ M < R` is CLOSED (§7 `dgap-pair-a1`,
+--   `dgap-pair-a2` read the two nodes that used to stall at the
+--   REACHED left value `L ∸ (M ∸ m) = 1`, and `dgap-pair-r`,
+--   `dgap-pair-l` bracket the new comparison at 2 and 1).
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
 KnownD? : ( r : RE ) → Maybe ( KLong r )
 KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
@@ -6923,18 +7039,22 @@ STAR-CONTAINING node.
 
 `nothing` is a DON'T-KNOW and it occurs exactly where an input oracle
 stalls: at `●` on the SHORT side when `KnownM? l = nothing` (the §8
-item 2 shapes); at `●` on the LONG side when `KnownD? l = nothing`, or
-when that record IS available but the long-gap of its PAIR exceeds the
-right factor's whole tree-length range AND the right's own minimum does
-not dominate the left's (`R > L ∸ M`, the `smaller` test of
-`●-goD-min` — §8) — the left status is NOT an input there when the
-right factor's minimum sits at long-gap 0 (`●-goD-0ʳ` with
-`dgp-●-0ʳ`), the record's PAIR alone is enough when the right's range
-absorbs its long-gap (`●-goD-fit`/`dgp-●-fit`), and the RIGHT record's
-minimum is the whole answer when it is the smaller family
-(`●-goD-min`/`dgp-●-min`, MinGap `lb-DNP-●`): these three are the
-D-side routes that work at a star-containing left with a multi-valued
-right —
+item 2 shapes); at `●` on the LONG side when a needed RECORD is
+missing — the left's is unknown or is the EMPTY verdict while the right
+is neither single-valued nor at a zero minimum, or the right's is
+unknown or EMPTY at a bounded right — and NOT on any numeric window:
+with both records CARRYING A PAIR the FIT test or the PAIR rule answers
+at a bounded right, and an unbounded right is FIT's case. The left
+status is not an
+input when the right factor's minimum sits at long-gap 0
+(`●-goD-0ʳ` with `dgp-●-0ʳ`), the record's PAIR alone is enough when
+the right's range absorbs its long-gap (`●-goD-fit`/`dgp-●-fit`), the
+RIGHT record's minimum is the whole answer when it is the smaller
+family (`●-goD-min`/`dgp-●-min`, MinGap `lb-DNP-●`), and the smaller
+of the two families is published when the left pair cannot be cancelled
+below it (`●-goD-pairR`/`dgp-●-pairR`+`dgp-●-pairRˡ`, MinGap
+`lb-DNP-●-pairR`): these four are the D-side routes that work at a
+star-containing left with a multi-valued right —
 and at the stall inside the exact dual test: when the minimal pair's
 long-gap is BELOW the right span and that pair is itself LONGER
 (`|v₁| < |u₁|`) — it is a `LongPair` of the left factor, the FIRST
@@ -8309,12 +8429,12 @@ KnownD-fit-ub = refl
 dgap-fit-ub : dgapSC ( pR ● pR ` 738 ) ≡ just 0
 dgap-fit-ub = refl
 
--- THE RANGE TEST FAILS HERE (the fit rule declines): `star-c4` =
+-- THE RANGE TEST FAILS HERE, BUT THE NODE IS NO LONGER A DON'T-KNOW:
+--   the PAIR rule (§7 (14), `●-goD-pairR`) settles it. `star-c4` =
 --   `((c●c)●(c●c))★` has ONE tree per body length (all letters equal),
 --   so its published pair sits at long-gap 4 — above the range 2 of
---   `rM3`, and `4 + 0 > 2` is the failing test. The node is NOT a
---   don't-know: it is the MIN rule's, below. Locations 740-748 are
---   fresh labels.
+--   `rM3`, and `4 + 0 > 2` is the failing FIT test. The MIN test still
+--   fires (`2 ≤ 4 ∸ 2`), below. Locations 740-748 are fresh labels.
 nε-c4 : ε∉ ( ( ( $ 'c' ` 740 ) ● ( $ 'c' ` 741 ) ` 742 )
            ● ( ( $ 'c' ` 743 ) ● ( $ 'c' ` 744 ) ` 745 ) ` 746 )
 nε-c4 = RE.ε∉fst (RE.ε∉fst RE.ε∉$)
@@ -8339,36 +8459,41 @@ KnownD-min-c4 = refl
 dgap-min-c4 : dgapSC ( star-c4 ● rM3 ` 748 ) ≡ just 2
 dgap-min-c4 = refl
 
--- ABLATION (the `smaller` test): widen the right factor's RANGE and the
---   left family is no longer dominated. `rM4` = `((c●c)●c) + ε` has
---   MAX length 3 (min 0 through the ε), so the left pair of `star-c4`
---   (sitting at 4) can reach the long-gap `4 ∸ 3 = 1`, strictly BELOW
---   the right's own minimum 2: the test `2 ≤ 4 ∸ 3` fails, and NOTHING
---   else settles the node — `4 + 0 > 3` fails the FIT test too, the
---   right's minimum is not 0, `flatVal? rM4` declines and the node is
---   not star-free — so this is a don't-know. With `rM3` (max 2) the
---   bound matched and the SAME node answered 2 above: the `smaller`
---   test is exactly the rule's scope. Locations 750-756 are fresh.
+-- THE `smaller` TEST OF THE MIN RULE NO LONGER OPENS A DON'T-KNOW:
+--   widening the right factor's RANGE makes the left family the smaller
+--   one, and the PAIR rule (§7 (14)) publishes its value. `rM4` =
+--   `((c●c)●c) + ε` has MAX length 3 and MIN length 0 (the ε), so its
+--   own minimum is the always-present `RL` cross pair at long-gap
+--   `3 ∸ 0 = 3`: the MIN test `3 ≤ 4 ∸ 3` fails, the FIT test
+--   `4 + 0 > 3` fails, `flatVal? rM4` declines and the node is not
+--   star-free. The PAIR rule reads the right factor's WHOLE RANGE
+--   `M ∸ m` in place of `M` — here the two coincide, `3 ∸ 0 = 3`, so
+--   its comparison fails too and what it publishes is the LEFT pair's
+--   REACHED value: the record's pair padded at the right's MAX tree (3
+--   letters) and its MIN tree (ε), long-gap `4 ∸ 3 = 1`. With `rM3`
+--   (max 2, min 0) the MIN test held and the SAME left factor answered
+--   2 above. Locations 750-756 are fresh.
 rM4 : RE
 rM4 = ( ( ( $ 'c' ` 750 ) ● ( $ 'c' ` 751 ) ` 752 )
       ● ( $ 'c' ` 753 ) ` 754 )
       + ε ` 755
 
-KnownD-min-abl : KnownD? ( star-c4 ● rM4 ` 756 ) ≡ nothing
-KnownD-min-abl = refl
+KnownD-pair-a1 : is-just (KnownD? ( star-c4 ● rM4 ` 756 )) ≡ true
+KnownD-pair-a1 = refl
+dgap-pair-a1 : dgapSC ( star-c4 ● rM4 ` 756 ) ≡ just 1
+dgap-pair-a1 = refl
 
--- THE OTHER SIDE OF THE TEST: the MIN test fails exactly when the
---   left's REACHED bound undercuts the right's minimum, `L ∸ M < R`.
---   `star-c3` = `(c●(c●c))★` is the TIGHTEST member of that window
---   over the SAME right the positive case above uses: a chain body has
---   ONE tree per length, so it has NO DNP pair and its star value is
---   the `lift-dmin` value, the body's min length 3 (MinGap `dgpZ-★`);
---   against `rM3` the left pair cannot be absorbed (`3 > 2`) and its
---   best is `3 ∸ 2 = 1 < 2`, so NEITHER family's value is the node's
---   and every dispatch declines — a don't-know with BOTH records
---   known. (The bare inequality `M < L` is NOT the window: the 4-letter
---   chain star over the same right has `4 ∸ 2 = 2 ≥ 2` and is decided
---   at 2 above.) Locations 757-763 are fresh labels.
+-- THE OTHER SIDE OF THE MIN TEST (`L ∸ M < R`): the TIGHTEST member of
+--   that window over the SAME right the positive case above uses.
+--   `star-c3` = `(c●(c●c))★` is a chain body: ONE tree per length, so
+--   it has NO DNP pair of its own and its star value is the
+--   `lift-dmin` value, the body's min length 3 (MinGap `dgpZ-★`);
+--   against `rM3` its pair cannot be absorbed (`3 > 2`) and its best
+--   is `3 ∸ 2 = 1 < 2` — the MIN rule declines, and the PAIR rule
+--   settles the node at that REACHED value 1. (The bare inequality
+--   `M < L` is NOT the window: the 4-letter chain star over the same
+--   right has `4 ∸ 2 = 2 ≥ 2` and the MIN rule decides it at 2 above.)
+--   Locations 757-763 are fresh labels.
 nε-c3 : ε∉ ( ( $ 'c' ` 757 ) ● ( ( $ 'c' ` 758 ) ● ( $ 'c' ` 759 ) ` 760 ) ` 761 )
 nε-c3 = RE.ε∉fst RE.ε∉$
 
@@ -8379,19 +8504,70 @@ star-c3 = ( ( $ 'c' ` 757 ) ● ( ( $ 'c' ` 758 ) ● ( $ 'c' ` 759 ) ` 760 ) ` 
 dgap-★-c3 : dgapSC star-c3 ≡ just 3
 dgap-★-c3 = refl
 
-KnownD-min-abl2 : KnownD? ( star-c3 ● rM3 ` 763 ) ≡ nothing
-KnownD-min-abl2 = refl
+KnownD-pair-a2 : is-just (KnownD? ( star-c3 ● rM3 ` 763 )) ≡ true
+KnownD-pair-a2 = refl
+dgap-pair-a2 : dgapSC ( star-c3 ● rM3 ` 763 ) ≡ just 1
+dgap-pair-a2 = refl
 
--- So the don't-know WINDOW of this family is exactly: `M < L` (the FIT
---   test fails) AND `L ∸ M < R` (the MIN test fails) — a left pair
---   that CANNOT be absorbed by the right's length range, yet whose
---   reached bound `L ∸ M` sits BELOW the right's own minimum, so no
---   family's value is the node's: `KnownD-min-abl2` above (left 3,
---   right max 2, `1 < 2`) and `KnownD-min-abl` (left 4, right max 3,
---   `1 < 2`) both sit in it. The next increment's target is the
---   window's left side: publishing `L ∸ M` needs a pair of the RIGHT
---   at its whole length range (max tree against min tree), the §8
---   open item.
+-- (14) THE PAIR TEST (`●-goD-pairR` + MinGap `lb-DNP-●-pairR`): which
+--   side's witness is published is decided on the right factor's WHOLE
+--   LENGTH RANGE `M ∸ m`, NOT on its MAX length — a left pair cannot be
+--   cancelled by more than the RANGE, because BOTH right trees carry
+--   length and the shorter one sits at the factor's MIN length.
+--   `sPair` = `(c⁴) + (c²)` has TWO trees, a 4-letter one in the LEFT
+--   summand and a 2-letter one in the RIGHT: the always-present `RL`
+--   cross pair is its only DNP pair, so its own minimum is `4 ∸ 2 = 2`,
+--   its max length is 4 and its MIN length is 2. Over `star-c4`
+--   (published at 4) the FIT test `4 + 2 > 4` and the MIN test
+--   `2 > 4 ∸ 4 = 0` both decline, while the PAIR test
+--   `2 ≤ 4 ∸ (4 ∸ 2) = 2` HOLDS: the RIGHT minimum is the node's,
+--   witnessed by the right pair lifted past ANY left tree. This is the
+--   shape the MIN rule cannot reach — it asks `R ≤ L ∸ M` and the right
+--   factor's own MIN length is what the left pair's padding cannot
+--   cancel. Locations 766-777 are fresh labels.
+sPair : RE
+sPair = ( ( ( $ 'c' ` 766 ) ● ( $ 'c' ` 767 ) ` 768 )
+        ● ( ( $ 'c' ` 769 ) ● ( $ 'c' ` 770 ) ` 771 ) ` 772 )
+        + ( ( $ 'c' ` 773 ) ● ( $ 'c' ` 774 ) ` 775 ) ` 776
+
+dgap-sPair : dgapSC sPair ≡ just 2
+dgap-sPair = refl
+
+KnownD-pair-r : is-just (KnownD? ( star-c4 ● sPair ` 777 )) ≡ true
+KnownD-pair-r = refl
+dgap-pair-r : dgapSC ( star-c4 ● sPair ` 777 ) ≡ just 2
+dgap-pair-r = refl
+
+-- THE SAME TEST ON THE OTHER SIDE: `sPairBig` = `(c⁵) + (c²)` differs
+--   from `sPair` by ONE letter in the left summand — its minimum sits
+--   at `5 ∸ 2 = 3` and its range is `5 ∸ 2 = 3` — so the PAIR test
+--   `3 > 4 ∸ (5 ∸ 2) = 1` DECLINES and the LEFT side wins: the node
+--   publishes the left pair padded at the two EXTREME trees of the
+--   right, `4 ∸ 3 = 1`, not the right's `3`. The two nodes above differ
+--   in that comparison alone and their published numbers differ with it
+--   — the test is exactly the rule's scope. Locations 778-791 are fresh
+--   labels.
+sPairBig : RE
+sPairBig = ( ( ( ( $ 'c' ` 778 ) ● ( $ 'c' ` 779 ) ` 780 )
+             ● ( ( $ 'c' ` 781 ) ● ( $ 'c' ` 782 ) ` 783 ) ` 784 )
+             ● ( $ 'c' ` 785 ) ` 786 )
+           + ( ( $ 'c' ` 787 ) ● ( $ 'c' ` 788 ) ` 789 ) ` 790
+
+dgap-sPairBig : dgapSC sPairBig ≡ just 3
+dgap-sPairBig = refl
+
+KnownD-pair-l : is-just (KnownD? ( star-c4 ● sPairBig ` 791 )) ≡ true
+KnownD-pair-l = refl
+dgap-pair-l : dgapSC ( star-c4 ● sPairBig ` 791 ) ≡ just 1
+dgap-pair-l = refl
+
+-- THE WINDOW OF THE `●` D FAMILY IS CLOSED once both child records
+--   CARRY A PAIR: at a BOUNDED right either the FIT test holds or the
+--   PAIR rule fires UNCONDITIONALLY, and an UNBOUNDED right is the FIT
+--   rule's case (its `bigTree` absorbs any difference). What stays out
+--   of reach is a MISSING record — a factor whose status is unknown or
+--   whose verdict is the EMPTY family — beside a right that is neither
+--   single-valued nor at a zero minimum (§8).
 ```
 
 ## 8. Status
@@ -8712,22 +8888,48 @@ Closed here:
   KNOWN and the max length is COMPUTED. An UNBOUNDED right needs no
   such rule: the left infimum there is 0, which is the FIT rule's case
   (§7 reads (13): `dgap-min-c4` `dgapSC (((c●c)●(c●c))★ ● rM3) = 2`,
-  the test holding at its boundary `2 ≤ 4 ∸ 2`; the ablations
-  `KnownD-min-abl2` — a 3-letter CHAIN star (its star value
-  `dgap-★-c3 = 3` is the PAIR-FREE body's `lift-dmin` value) over the
-  SAME right `rM3`, where the test fails at `2 > 3 ∸ 2` — and
-  `KnownD-min-abl`, widening the right to `rM4 = ((c●c)●c) + ε`, max
-  3, `2 > 4 ∸ 3` — both stay don't-knows with BOTH records known; the
-  don't-know window is exactly `M < L` and `L ∸ M < R`.)
-  OPEN: the rule is one-sided. The other case, a left minimum BELOW the
-  right's, needs a witness: the left pair lifted past two right trees
-  of a chosen length difference, whose gap is `L + |w| ∸ |w′|`
-  (`dgap-●-pad²`) — publishing it needs a right pair `w ∸ w′ = M` and
-  a bound over the right-family shapes the fit rule never inverts.
-  A star-CONTAINING right has no such pair by construction (its forest
-  weights sit in the body's difference set, a semilinear set not
-  realised by two trees in general): the deferred instrument (star
-  forest-weight set × right distance set) is still unused;
+  the test holding at its boundary `2 ≤ 4 ∸ 2`; the nodes that used to
+  be its ablations are closed by the PAIR rule below — `KnownD-pair-a2`
+  (a 3-letter CHAIN star, its star value `dgap-★-c3 = 3` being the
+  PAIR-FREE body's `lift-dmin` value, over the SAME right `rM3`, where
+  the test fails at `2 > 3 ∸ 2`) and `KnownD-pair-a1` (widening the
+  right to `rM4 = ((c●c)●c) + ε`, max 3, min 0, own minimum the `RL`
+  cross pair at 3, `3 > 4 ∸ 3`.) The rule is one-sided: it publishes
+  the RIGHT minimum only — its other side is the PAIR rule below.;
+* `dgp-●-pairR`/`dgp-●-pairRˡ`/`●-goD-pairR` (+ MinGap
+  `lb-DNP-●-pairR`, `∸-ext`, `∸-spread`): the `●` rule that closes the
+  window `●-goD-min` leaves. It compares the two families on the right
+  factor's WHOLE LENGTH RANGE `M ∸ m` (`m` its MIN length, from
+  `minTree s`) instead of on `M`, and publishes the SMALLER of `R` and
+  `L ∸ (M ∸ m)` — the case `m ≡ 0` of the comparison is exactly the MIN
+  rule's test, so the two agree where both fire. WHY `M ∸ m` and not
+  `M`: a node pair with DIFFERENT left trees is a left pair padded by
+  TWO right trees, and their contributions CANCEL down to their
+  difference; the shorter one has length at least the factor's MIN
+  length, so the cancellation is at most `M ∸ m` (`∸-spread`, reading
+  `(lv ∸ lu) ∸ (M ∸ m) ≡ (lv + m) ∸ (lu + M)` via `∸-ext`). The witness
+  is the achieving side's, and both sides are DECIDED by computation:
+  the right pair self-padded past any left tree when the comparison
+  holds, otherwise the record's left pair padded at the two EXTREME
+  TREES of the factor (`bounds s` gives the max tree and its length
+  equation, `minTree s` the min tree and its own), whose gap IS
+  `L ∸ (M ∸ m)` by `∸-ext` + `dgap-●-pad²`. Together with FIT (which
+  covers every UNBOUNDED right) and MIN, this makes the D record at `●`
+  complete over a BOUNDED right whenever BOTH child records carry a
+  DNP pair: the dispatch cannot stall on a numeric question any more. §7 reads
+  (14) the right branch at a right whose MIN length is non-zero,
+  `dgap-pair-r`: `dgapSC (((c●c)●(c●c))★ ● ((c⁴) + (c²))) = 2` (MIN
+  declines at `2 > 4 ∸ 4`, the PAIR test holds at its boundary
+  `2 ≤ 4 ∸ (4 ∸ 2)`; the right's own value read directly as
+  `dgap-sPair = 2`), and the left branch one letter later,
+  `dgap-pair-l = 1` (`3 > 4 ∸ (5 ∸ 2)`, right value `dgap-sPairBig = 3`)
+  — the two nodes differ in that comparison alone; plus the two former
+  don't-knows `dgap-pair-a1 = 1`, `dgap-pair-a2 = 1`.
+  OPEN: the rule reads only the two RECORDS and the two length bounds.
+  A factor whose record is MISSING (unknown, or the EMPTY verdict of a
+  regex with no DNP pair) is still out of reach: with no `R` to compare
+  the left family cannot be certified, since the equal-left-tree case
+  of the inversion needs `rmin`.
 * `sfM-go`/`sfD-go`: `●` whose left factor HAS a related pair falls
   back to the exact finite search whenever the node is star-free
   (`mgapSC (mb2 ● b3) = 1`, §7 — `mb2` has the `choice-lr` derivation,
@@ -8900,13 +9102,17 @@ Open:
   `((c●c)★ ● (b + b●b)) ● rM3` decides `dec-Long?` YES and `Iso` NO,
   and the input the dual test reads is the star node's DGP record). A
   third rule reads BOTH records and publishes the smaller family's
-  minimum (§7 (13)), so the remaining stalls of that family are the
-  RANGE test together with the `smaller` test: a left pair whose
-  difference exceeds the right's whole range while the right's own
-  minimum sits BELOW `L ∸ M` — no family bounds the node — and the
-  RIGHT-side analogue of the fit rule, which needs a DNP pair of the
-  PADDING factor (`inv-●-der`'s seq₂ case), not just its extreme trees
-  (§7 `KnownD-min-abl`). The
+  minimum (§7 (13)), and a fourth decides the comparison on the right
+  factor's WHOLE RANGE and publishes the smaller of the two families
+  (§7 (14), `●-goD-pairR`) — so at a BOUNDED right NO numeric question
+  is left: either the FIT test holds or PAIR fires. What remains is a
+  MISSING record — a factor whose status is unknown or whose verdict is
+  the EMPTY family — beside a right that is neither single-valued nor
+  at a zero minimum (no rule reads a pair that is not there, and PAIR
+  needs `R` for its comparison), and the RIGHT-side analogue of the fit
+  rule, which needs a DNP pair of the PADDING factor
+  (`inv-●-der`'s seq₂ case), not just its extreme trees (§7
+  `dgap-pair-a1`). The
   pair-wise ORDER
   question itself is now decidable at every regex — `der-≟` — so the
   headline gap is exactly the normal-form completeness, not the

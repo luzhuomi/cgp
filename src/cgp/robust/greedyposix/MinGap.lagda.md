@@ -96,8 +96,8 @@ open NatProperties
         ; +-mono-≤; +-monoˡ-<; +-monoʳ-<; +-cancelˡ-<
         ; +-cancelˡ-≤; [m+n]∸[m+o]≡n∸o
         ; +-assoc; +-comm; +-identityʳ; m≤m+n; m≤n+m; n≤1+n; n<1+n
-        ; m≤n+m∸n; m∸n+n≡m; m+[n∸m]≡n; n∸n≡0; m+n∸m≡n
-        ; ∸-monoˡ-≤; ∸-monoʳ-≤; +-monoʳ-≤; ∸-+-assoc
+        ; m≤n+m∸n; m∸n+n≡m; m+[n∸m]≡n; n∸n≡0; m+n∸m≡n; m∸n≤m
+        ; ∸-monoˡ-≤; ∸-monoʳ-≤; +-monoʳ-≤; ∸-+-assoc; ≤-reflexive
         ; <-≤-trans; ≤-<-trans )
 
 import Data.Sum as Sum
@@ -1834,6 +1834,117 @@ lb-DNP-● {l} {s} {loc} {L} {R} {M} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
     p₂ : DNP s
     p₂ = ( u₂ , ( v₂ , ( ¬e₂ , ¬d₂ ) ) )
 
+-- helpers (arithmetic): when `m ≤ M`, a left pair's difference MINUS
+--   the right factor's WHOLE RANGE (`M ∸ m`) is EXACTLY the pair
+--   padded at the factor's extreme tree lengths (`∸-ext`); hence it
+--   lower-bounds the pair padded at ANY right trees whose lengths lie
+--   in `[ m , M ]` (`∸-spread`).
+-- Used by: lb-DNP-●-pairR.
+∸-ext : ( lu lv m M : ℕ ) → m Nat.≤ M
+  → ( ( lv Nat.∸ lu ) Nat.∸ ( M Nat.∸ m ) )
+      ≡
+    ( ( lv Nat.+ m ) Nat.∸ ( lu Nat.+ M ) )
+∸-ext lu lv m M m≤M = trans (∸-+-assoc lv lu ( M ∸ m ))
+  (trans (sym ([m+n]∸[m+o]≡n∸o m lv ( lu + ( M ∸ m ) )))
+    (cong₂ _∸_ (+-comm m lv)
+      (trans (sym (+-assoc m lu ( M ∸ m )))
+        (trans (cong ( λ h → h + ( M ∸ m ) ) (+-comm m lu))
+          (trans (+-assoc lu m ( M ∸ m ))
+            (cong ( λ h → lu + h) (m+[n∸m]≡n m≤M)))))))
+
+∸-spread : ( lu lv lu₂ lv₂ m M : ℕ )
+  → m Nat.≤ lv₂
+  → lu₂ Nat.≤ M
+  → m Nat.≤ M
+  → ( ( lv Nat.∸ lu ) Nat.∸ ( M Nat.∸ m ) )
+      Nat.≤
+    ( ( lv Nat.+ lv₂ ) Nat.∸ ( lu Nat.+ lu₂ ) )
+∸-spread lu lv lu₂ lv₂ m M m≤lv₂ lu₂≤M m≤M
+  = ≤-trans (≤-reflexive (∸-ext lu lv m M m≤M))
+      (≤-trans (∸-monoˡ-≤ ( lu + M ) (+-monoʳ-≤ lv m≤lv₂))
+         (∸-monoʳ-≤ ( lv + lv₂ ) (+-monoʳ-≤ lu lu₂≤M)))
+
+-- Purpose: the lower bound that closes the D family at `●` over a
+--   BOUNDED right factor whose length RANGE is known: any value at
+--   most BOTH the right minimum `R` and the left minimum MINUS the
+--   right factor's WHOLE RANGE (`L ∸ (M ∸ m)`) bounds every node
+--   pair. Like `lb-DNP-●` the inversion needs no hypothesis on either
+--   regex — `DNP` already excludes both premises of a node derivation:
+--   distinct LEFT trees are a DNP pair of `l` padded by two right
+--   trees, and both right lengths lie in `[ m , M ]`, so the padding
+--   cancels at most the WHOLE RANGE (`∸-spread`); EQUAL left trees
+--   lift a DNP pair of `s` with the gap unchanged
+--   (`dgap-●-pad-self`). `lb-DNP-●` is the corollary `m ≡ 0`: this
+--   version also reads the right factor's MIN length, and the smaller
+--   range `M ∸ m` is exactly what closes the window
+--   `M < L ∧ L ∸ M < R` where that test declines.
+-- Used by: dgp-●-pairR (SumCompose).
+lb-DNP-●-pairR : ∀ { l s : RE } { loc : ℕ } { L R M m V : ℕ }
+  → ( q : DNP ( l ● s ` loc ) )
+  → ( lmin : ( p : DNP l )
+           → L Nat.≤ dgapP l ( proj₁ p , proj₁ (proj₂ p) ) )
+  → ( rmin : ( p : DNP s )
+           → R Nat.≤ dgapP s ( proj₁ p , proj₁ (proj₂ p) ) )
+  → ( maxlen : ( w : U s )
+             → length (proj₁ (flat {s} w)) Nat.≤ M )
+  → ( minlen : ( w : U s )
+             → m Nat.≤ length (proj₁ (flat {s} w)) )
+  → V Nat.≤ R
+  → V Nat.≤ ( L Nat.∸ ( M Nat.∸ m ) )
+  → V Nat.≤ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+lb-DNP-●-pairR {l} {s} {loc} {L} {R} {M} {m} {V}
+               ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
+               lmin rmin maxlen minlen V≤R V≤L∸range with u | v
+... | PairU u₁ u₂ | PairU v₁ v₂ = lb-pair ¬e₁ ¬d₁
+  where
+  lv₁ = length (proj₁ (flat {l} v₁))
+  lu₁ = length (proj₁ (flat {l} u₁))
+  lv₂ = length (proj₁ (flat {s} v₂))
+  lu₂ = length (proj₁ (flat {s} u₂))
+  m≤M = ≤-trans (minlen (anyTree s)) (maxlen (anyTree s))
+  eg : dgapP ( l ● s ` loc )
+         ( PairU {l} {s} {loc} u₁ u₂ , PairU {l} {s} {loc} v₁ v₂ )
+     ≡ ( lv₁ Nat.+ lv₂ ) Nat.∸ ( lu₁ Nat.+ lu₂ )
+  eg = cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {v₁} {v₂})
+                 (flat-PairU-len {l} {s} {loc} {u₁} {u₂})
+  lb-pair : ( ¬e₁ : ¬ ( PairU {l} {s} {loc} u₁ u₂
+                      ≡ PairU {l} {s} {loc} v₁ v₂ ) )
+    → ( ¬d₁ : ¬ ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} u₁ u₂
+                   >ᵍ PairU {l} {s} {loc} v₁ v₂ ) )
+    → V Nat.≤ dgapP ( l ● s ` loc )
+          ( PairU {l} {s} {loc} u₁ u₂ , PairU {l} {s} {loc} v₁ v₂ )
+  lb-pair ¬e₁ ¬d₁ with tree-≟ {l} u₁ v₁
+  ... | no ¬e
+    = ≤-trans V≤L∸range
+        (subst ( λ z → ( L Nat.∸ ( M Nat.∸ m ) ) Nat.≤ z ) (sym eg)
+           (≤-trans (∸-monoˡ-≤ ( M Nat.∸ m ) (lmin p₁))
+              (∸-spread lu₁ lv₁ lu₂ lv₂ m M
+                 (minlen v₂) (maxlen u₂) m≤M)))
+    where
+    ¬d₂ : ¬ ( l ⊢ u₁ >ᵍ v₁ )
+    ¬d₂ d = ¬d₁ (GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc}
+                  {u₁} {v₁} {u₂} {v₂} d))
+    p₁ : DNP l
+    p₁ = ( u₁ , ( v₁ , ( ¬e , ¬d₂ ) ) )
+  ... | yes e
+    = ≤-trans V≤R
+        (subst ( λ z → R Nat.≤ dgapP ( l ● s ` loc ) z ) eqp
+           (subst ( λ z → R Nat.≤ z )
+              (sym (dgap-●-pad-self {l} {s} {loc} {u₁} p₂)) (rmin p₂)))
+    where
+    e₂₁ : PairU {l} {s} {loc} u₁ v₂ ≡ PairU {l} {s} {loc} v₁ v₂
+    e₂₁ = cong₂ (PairU {l} {s} {loc}) e refl
+    eqp : ( PairU {l} {s} {loc} u₁ u₂ , PairU {l} {s} {loc} u₁ v₂ )
+        ≡ ( PairU {l} {s} {loc} u₁ u₂ , PairU {l} {s} {loc} v₁ v₂ )
+    eqp = cong ( λ t → ( PairU {l} {s} {loc} u₁ u₂ , t ) ) e₂₁
+    ¬e₂ : ¬ ( u₂ ≡ v₂ )
+    ¬e₂ eq = ¬e₁ (cong₂ (PairU {l} {s} {loc}) e eq)
+    ¬d₂ : ¬ ( s ⊢ u₂ >ᵍ v₂ )
+    ¬d₂ d = ¬d₁ (GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc}
+                  {u₁} {v₁} {u₂} {v₂} e d))
+    p₂ : DNP s
+    p₂ = ( u₂ , ( v₂ , ( ¬e₂ , ¬d₂ ) ) )
+
 -- helper: inversion of a DNP pair at ● under a SINGLE-TREE right
 --   factor: both components of an unequal pair must differ on the LEFT
 --   (equal left trees would make the pair equal, since the right trees
@@ -2518,6 +2629,21 @@ Closed here:
   right with it: `dgp-●-min` publishes the right's own minimum when it
   is the smaller family (`R ≤ L ∸ M`), §7 (13) there reads
   `dgapSC (((c●c)●(c●c))★ ● rM3) = 2`.
+* `lb-DNP-●-pairR` — the same inversion with the right factor's LENGTH
+  RANGE in place of its max length (arithmetic helpers `∸-ext`,
+  `∸-spread`). Where `lb-DNP-●` charges a padded left pair the whole
+  `M`, this version charges only `M ∸ m` (`m` the factor's MIN length):
+  both trees of the padding carry length, and the shorter one is bounded
+  BELOW by `m`, so at most their DIFFERENCE cancels — `∸-ext` rewrites
+  `(lv ∸ lu) ∸ (M ∸ m)` as the gap of the pair padded at the extreme
+  lengths, `∸-spread` makes it a bound for every pair of lengths in
+  `[ m , M ]`. The published value is therefore the smaller of the two
+  families, `min R (L ∸ (M ∸ m))`, and the caller gets the bound for
+  ANY `V` below both. `SumCompose` closes the window `●-goD-min` leaves
+  with it (`dgp-●-pairR`/`dgp-●-pairRˡ`, the second witnessing the left
+  pair at the two EXTREME trees from `bounds s`/`minTree s`), §7 (14)
+  there reads `dgapSC (star-c4 ● ((c⁴) + (c²))) = 2` and
+  `dgapSC (star-c4 ● rM4) = 1`.
 
 Open:
 

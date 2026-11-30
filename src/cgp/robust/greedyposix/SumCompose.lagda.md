@@ -8568,6 +8568,76 @@ dgap-pair-l = refl
 --   of reach is a MISSING record — a factor whose status is unknown or
 --   whose verdict is the EMPTY family — beside a right that is neither
 --   single-valued nor at a zero minimum (§8).
+
+-- (15) THE NEW RECORDS CARRY THE HEADLINE. `dec-Long?` at a `●` reads
+--   the LEFT factor's DGP record (its residual leg `lp-●-resid?` runs on
+--   `KnownD? l`, §6.5), so a node the MIN/PAIR rules decide becomes a
+--   usable LEFT factor one level up. The three nodes below have left
+--   factors that were don't-knows two increments ago; each now reaches a
+--   `Dec (LongPair …)`, a `Dec (ShortPair …)` and a `Dec (Iso …)`.
+--   `pair-1` = `(((c●c)●(c●c))★ ● sPair) ● rM3`: BOTH witness questions
+--   come back NO, so the node carries an `Iso` **YES CERTIFICATE** — the
+--   first one built over a star-containing left through a DGP record
+--   (the two tests run on the left factor's published numbers, D = 2 by
+--   the PAIR rule and M = 2, read below). `pair-2`/`pair-3` carry left
+--   factors the PAIR rule settled at 1 and witnesses on BOTH sides: there
+--   `Iso` is REFUTED. Locations 900-917 are fresh labels.
+pair-1 = ( star-c4 ● sPair ` 900 ) ● rM3 ` 901
+pair-2 = ( star-c4 ● rM4 ` 902 ) ● rM3 ` 903
+pair-3 = ( star-c3 ● rM3 ` 904 ) ● rM3 ` 905
+
+mgap-pair-1 : mgapSC ( star-c4 ● sPair ` 900 ) ≡ just 2
+mgap-pair-1 = refl
+dgap-pair-1 : dgapSC ( star-c4 ● sPair ` 900 ) ≡ just 2
+dgap-pair-1 = refl
+
+dec-SP-pair-1 : dec-no? (dec-Short? pair-1) ≡ true
+dec-SP-pair-1 = refl
+dec-LP-pair-1 : dec-no? (dec-Long? pair-1) ≡ true
+dec-LP-pair-1 = refl
+dec-Iso-pair-1 : dec-yes? (dec-Iso? pair-1) ≡ true
+dec-Iso-pair-1 = refl
+
+dec-SP-pair-2 : dec-yes? (dec-Short? pair-2) ≡ true
+dec-SP-pair-2 = refl
+dec-LP-pair-2 : dec-yes? (dec-Long? pair-2) ≡ true
+dec-LP-pair-2 = refl
+dec-Iso-pair-2 : dec-no? (dec-Iso? pair-2) ≡ true
+dec-Iso-pair-2 = refl
+
+dec-SP-pair-3 : dec-yes? (dec-Short? pair-3) ≡ true
+dec-SP-pair-3 = refl
+dec-LP-pair-3 : dec-yes? (dec-Long? pair-3) ≡ true
+dec-LP-pair-3 = refl
+dec-Iso-pair-3 : dec-no? (dec-Iso? pair-3) ≡ true
+dec-Iso-pair-3 = refl
+
+-- THE SAME AUDIT ON DEEPER SHAPES — the new records mixed with stars,
+--   sums and UNBOUNDED factors, to a nesting depth of three. Every one
+--   of the five ANSWERS with a record, none is a don't-know; and the
+--   D value of the `pair-1` node itself is `0` (its left pair at 2 is
+--   absorbed by `rM3`'s range 2 — the FIT rule, not a new one). This is
+--   the machine side of the §6.5 claim that no NUMERIC stall is left in
+--   this family; the general statement is the §8 open item.
+deep-1 = star-c4 ● ( sPair ● sPairBig ` 906 ) ` 907
+deep-2 = ( sPair ● star-c4 ` 908 ) ● sPairBig ` 909
+deep-3 = ( ( star-c4 ● sPair ` 910 ) ● ( star-c3 ● rM3 ` 911 ) ` 917 )
+         ● rM3 ` 912
+deep-4 = ( rM4 ● rM4 ` 913 ) ● star-c4 ` 914
+deep-5 = star-c4 ● ( rM3 + sPair ` 915 ) ` 916
+
+KnownD-deep-1 : is-just (KnownD? deep-1) ≡ true
+KnownD-deep-1 = refl
+KnownD-deep-2 : is-just (KnownD? deep-2) ≡ true
+KnownD-deep-2 = refl
+KnownD-deep-3 : is-just (KnownD? deep-3) ≡ true
+KnownD-deep-3 = refl
+KnownD-deep-4 : is-just (KnownD? deep-4) ≡ true
+KnownD-deep-4 = refl
+KnownD-deep-5 : is-just (KnownD? deep-5) ≡ true
+KnownD-deep-5 = refl
+dgap-pair-1n : dgapSC pair-1 ≡ just 0
+dgap-pair-1n = refl
 ```
 
 ## 8. Status
@@ -8930,6 +9000,29 @@ Closed here:
   regex with no DNP pair) is still out of reach: with no `R` to compare
   the left family cannot be certified, since the equal-left-tree case
   of the inversion needs `rmin`.
+* the new records AT THE HEADLINE (§7 (15)): `dec-Long?` at a `●` runs
+  its residual leg `lp-●-resid?` on the LEFT factor's DGP record, so a
+  node the MIN/PAIR rules decide is an INPUT to the headline one level
+  up. `dgap-pair-1`/`mgap-pair-1` read both numbers of the node the PAIR
+  rule settles at 2 (`((c●c)●(c●c))★ ● ((c⁴)+(c²))`), and over the
+  span-2 right `rM3` BOTH witness questions come back NO — the node
+  carries an `Iso` **YES certificate**, the first one reached over a
+  star-containing left through a DGP record (`dec-Iso-pair-1`). At the
+  two nodes whose left factors the PAIR rule settled at 1 the witnesses
+  exist on BOTH sides and `Iso` is refuted (`dec-Iso-pair-2`,
+  `dec-Iso-pair-3`). The record itself was read at five deeper nestings
+  — the new nodes under further `●`s, over sums, and over UNBOUNDED
+  factors (`KnownD-deep-1..5`) — every one answers.
+  OPEN: the audit is a THEOREM candidate: `KnownD? r ≢ nothing` for
+  EVERY `r`. The dispatch closes at every constructor given the
+  induction hypothesis, with one step left: the `●` clauses split on
+  whether the LEFT record carries a pair, and the negative branch needs
+  `KnownD? l ≡ just (inj₂ ¬dnp) → uniq? l ≡ true` — a regex with TWO
+  distinct trees always carries a DNP pair (`dnp?` builds one
+  unconditionally at `+` and `★`, and at `●` from either factor; the
+  remaining step is the asymmetry of `>ᵍ` on the flipped pair). With
+  that, an `inj₂` left is a single-tree left, which `●-goD`/`dgp-●ʳ`
+  and the single-valued-right transport already cover.
 * `sfM-go`/`sfD-go`: `●` whose left factor HAS a related pair falls
   back to the exact finite search whenever the node is star-free
   (`mgapSC (mb2 ● b3) = 1`, §7 — `mb2` has the `choice-lr` derivation,

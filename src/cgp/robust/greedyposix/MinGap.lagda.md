@@ -1678,7 +1678,7 @@ dgap-●-pad-self {l} {s} {loc} {e} ( u , ( v , _ ) )
 -- helper: a DNP pair lifts through ● at a FIXED right tree. No
 --   hypothesis: the seq₁ case contradicts the pair itself, and the
 --   seq₂ case would relate the right tree to ITSELF.
--- Used by: dgp-●ˡ-uniq, dgp-●-0 (SumCompose).
+-- Used by: dgp-●ˡ-uniq (SumCompose).
 dnp-●ˡ-pad : ∀ { l s : RE } { loc : ℕ } { w : U s }
   → ( p : DNP l ) → DNP ( l ● s ` loc )
 dnp-●ˡ-pad {l} {s} {loc} {w} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
@@ -1691,8 +1691,8 @@ dnp-●ˡ-pad {l} {s} {loc} {w} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
   ... | inj₂ ( e₁₂ , d₂ ) = ⊥-elim (GreedyOrder.>→¬≡ d₂ refl)
 
 -- helper: the long-gap of the same-tree-padded pair IS the long-gap of
---   the pair (the equal right trees cancel).  Used by: dgp-●ˡ-uniq,
---   dgp-●-0 (SumCompose).
+--   the pair (the equal right trees cancel).  Used by: dgp-●ˡ-uniq
+--   (SumCompose).
 dgap-●-padˡ : ∀ { l s : RE } { loc : ℕ } { w : U s }
   → ( p : DNP l )
   → dgapP ( l ● s ` loc )
@@ -1709,6 +1709,43 @@ dgap-●-padˡ {l} {s} {loc} {w} ( u , ( v , _ ) )
                   (length (proj₁ (flat {s} w)))))
         ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {s} w)))
            (length (proj₁ (flat {l} v))) (length (proj₁ (flat {l} u)))))
+
+-- helper: the SAME lift at TWO arbitrary right trees. Still nothing
+--   asked of them: the seq₁ case reads the left pair, the seq₂ case
+--   equates the left pair's own trees. What CHANGES is the arithmetic:
+--   with different paddings nothing cancels, so the long-gap is the
+--   SUM of the two differences below, and whether that sum still
+--   reaches 0 is decided by the caller — which pads the pair's SHORTER
+--   tree with the LONGER right tree (SumCompose `●-goD-fit`).
+-- Used by: dgp-●-fit (SumCompose).
+dnp-●ˡ-pad² : ∀ { l s : RE } { loc : ℕ } { w₁ w₂ : U s }
+  → ( p : DNP l ) → DNP ( l ● s ` loc )
+dnp-●ˡ-pad² {l} {s} {loc} {w₁} {w₂} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
+  = PairU {l} {s} {loc} u w₁ , ( PairU {l} {s} {loc} v w₂
+    , ( ( λ eq → ¬e₁ (PairU-injˡ eq) ) , ¬der ) )
+  where
+  ¬der : ¬ ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} u w₁ >ᵍ PairU v w₂ )
+  ¬der d with inv-●-der {l} {s} {loc} {u} {v} {w₁} {w₂} d
+  ... | inj₁ d₁ = ¬d₁ d₁
+  ... | inj₂ ( e₁₂ , _ ) = ⊥-elim (¬e₁ e₁₂)
+
+-- helper: the long-gap of that pair — the two differences ADDED, in
+--   the pair's own orientation (the left pair's long-gap plus the
+--   padding difference). No cancellation, no hypothesis.
+-- Used by: dgp-●-fit (SumCompose).
+dgap-●-pad² : ∀ { l s : RE } { loc : ℕ } { w₁ w₂ : U s }
+  → ( p : DNP l )
+  → dgapP ( l ● s ` loc )
+      ( proj₁ (dnp-●ˡ-pad² {l} {s} {loc} {w₁} {w₂} p)
+      , proj₁ (proj₂ (dnp-●ˡ-pad² {l} {s} {loc} {w₁} {w₂} p) ) )
+    ≡ ( length (proj₁ (flat {l} (proj₁ (proj₂ p))))
+          Nat.+ length (proj₁ (flat {s} w₂)) )
+      Nat.∸
+      ( length (proj₁ (flat {l} (proj₁ p)))
+          Nat.+ length (proj₁ (flat {s} w₁)) )
+dgap-●-pad² {l} {s} {loc} {w₁} {w₂} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {v} {w₂})
+              (flat-PairU-len {l} {s} {loc} {u} {w₁})
 
 -- helper: inversion of a DNP pair at ● under a SINGLE-TREE right
 --   factor: both components of an unequal pair must differ on the LEFT
@@ -2371,13 +2408,17 @@ Closed here:
   `dgap-●-padˡ` (a DNP pair at a FIXED RIGHT tree) and
   `dnp-●ʳ-pad-self` / `dgap-●-pad-self` (at a FIXED LEFT tree — the
   mirror, with the seq₁ case killed by relating the padding tree to
-  ITSELF, `no-ᵍ-self` of `Descend`). Neither asks anything of the other
-  factor: `dgp-●ʳ`'s `Uniq l` hypothesis exists only because `DNP`
-  carries no length field, and a same-tree padding cancels in the
-  long-gap (`[m+n]∸[m+o]≡n∸o`) whatever the pair's own lengths are.
-  `SumCompose` builds `dgp-●-0`/`dgp-●-0ʳ` from them (ZERO MINIMA) and
-  reads the number at a star left in §7 (11): `dgapSC ((c●c)★ ●
-  (b + b●b)) = 0`.
+  ITSELF, `no-ᵍ-self` of `Descend`), plus `dnp-●ˡ-pad²` /
+  `dgap-●-pad²` (a DNP pair of the LEFT at TWO arbitrary right trees —
+  the only version whose long-gap does NOT cancel: it is the pair's own
+  difference plus the padding difference). None of them asks anything
+  of the other factor: `dgp-●ʳ`'s `Uniq l` hypothesis exists only
+  because `DNP` carries no length field, and a same-tree padding
+  cancels in the long-gap (`[m+n]∸[m+o]≡n∸o`) whatever the pair's own
+  lengths are. `SumCompose` builds `dgp-●-0ʳ` (ZERO MINIMA) and
+  `dgp-●-fit` (the FIT rule, which reads the sum) from them and reads
+  the number at a star left in §7 (11): `dgapSC ((c●c)★ ● (b + b●b))
+  = 0`.
 
 Open:
 

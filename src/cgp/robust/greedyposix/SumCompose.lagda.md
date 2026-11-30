@@ -121,7 +121,7 @@ open MinGap
         ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
         ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
         ; dgp-●ʳ; inv-DNP-●; uniq?; gapP; dgapP
-        ; dnp-●ˡ-pad; dgap-●-padˡ; dnp-●ʳ-pad-self; dgap-●-pad-self
+        ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
         ; resid-●?; residLP-●?; residLP-fit?)
@@ -160,7 +160,7 @@ open NatProperties
   using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-≤-trans; <-irrefl
         ; ∸-monoˡ-≤; ∸-monoʳ-≤; m∸n≤m; ≤-antisym
         ; ≤-<-trans; ≰⇒>; _≤?_
-        ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0; m≤n⇒m≤n+o; m≤m+n; m≤n+m
+        ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0; m≤n⇒m≤n+o; m≤m+n; m≤n+m; m≤n+m∸n
         ; +-comm; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; [m+n]∸[m+o]≡n∸o
         ; +-assoc; +-suc; +-identityʳ; +-cancelˡ-≤; +-cancelˡ-<
         ; m∸n+n≡m; m+n∸n≡m
@@ -1151,7 +1151,7 @@ mgp-●-0ʳ {l} {s} {loc} q eq
 -- helper: does a KNOWN status carry a minimum at LONG-GAP ZERO? The
 --   long side of `zeroMin?`: the long-gap of a pair is a COMPUTED
 --   number (`dgapP`), so this too is a test, not a hypothesis.
--- Used by: ●-goD-0.
+-- Used by: ●-goD-0ʳ.
 zeroDMin? : ∀ { r : RE } → Maybe ( KLong r )
   → Maybe ( Σ[ q ∈ DNP r ]
             ( dgapP r ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero ) )
@@ -1162,31 +1162,26 @@ zeroDMin? {r} (just (inj₁ ( p , _ )))
 zeroDMin? (just (inj₂ _)) = nothing
 zeroDMin? nothing = nothing
 
--- Purpose: the DGP twins of `mgp-●-0`/`mgp-●-0ʳ` — a zero minimum on
---   EITHER factor settles the node's DGP at 0 and asks NOTHING of the
---   other factor. A DNP pair survives being padded at a fixed tree of
---   the other side in BOTH directions (MinGap `dnp-●ˡ-pad`,
---   `dnp-●ʳ-pad-self`: the seq₁ case reads the pair itself, the seq₂
---   case would relate the padding tree to ITSELF, `no-ᵍ-self`), and the
---   equal padding CANCELS in the long-gap (`dgap-●-padˡ`,
---   `dgap-●-pad-self`) whatever the pair's own lengths are; 0 is the
---   least long-gap there is. So these reach the `●` shapes the other D
---   rules cannot: `dgp-●ʳ` asks `¬ RP l` AND `Uniq l` (no star is
---   unique), `●-goD-flat` asks a SINGLE-VALUED right, and the exact
+-- Purpose: the DGP twin of `mgp-●-0ʳ` — a zero minimum of the RIGHT
+--   factor settles the node's DGP at 0 and asks NOTHING of the left:
+--   the pair survives being padded at ANY left tree
+--   (`dnp-●ʳ-pad-self`: the seq₁ case would relate that tree to
+--   ITSELF, `no-ᵍ-self`), the equal padding CANCELS in the long-gap
+--   (`dgap-●-pad-self`) whatever the pair's own lengths are, and 0 is
+--   the least long-gap there is. So this reaches the `●` shapes the
+--   other D rules cannot: `dgp-●ʳ` asks `¬ RP l` AND `Uniq l` (no star
+--   is unique), `●-goD-flat` asks a SINGLE-VALUED right, and the exact
 --   enumeration needs a tree list, which a star-containing node has
 --   not.
--- Used by: ●-goD-0.
-dgp-●-0 : ∀ { l s : RE } { loc : ℕ }
-  → ( q : DNP l ) → dgapP l ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero
-  → DGP ( l ● s ` loc )
-dgp-●-0 {l} {s} {loc} q eq
-  = dnp-●ˡ-pad {l} {s} {loc} {anyTree s} q
-    , (λ q′ → subst (λ z → z Nat.≤ dgapP ( l ● s ` loc )
-                        ( proj₁ q′ , proj₁ (proj₂ q′) ) )
-             (trans (sym eq)
-                (sym (dgap-●-padˡ {l} {s} {loc} {anyTree s} q)))
-             z≤n)
-
+--   There is deliberately NO left-side twin `dgp-●-0`: a DNP pair of
+--   the LEFT lifts through `●` at ANY pair of right trees (MinGap
+--   `dnp-●ˡ-pad²`), so for such a pair the question is never whether
+--   its long-gap is 0 but whether the right factor's TREE-LENGTH RANGE
+--   absorbs it — the FIT rule below, of which the zero difference is
+--   the trivial case. Only the right side needs this rule, because the
+--   node's long-gap subtracts in the other direction there: padding a
+--   right pair at left trees needs the PADDING pair to be DNP too.
+-- Used by: ●-goD-0ʳ.
 dgp-●-0ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( q : DNP s ) → dgapP s ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero
   → DGP ( l ● s ` loc )
@@ -1429,31 +1424,28 @@ sfD-go r with sf? r
 ●-goD-go _ _ _ = nothing
 
 -- Purpose: the `●` dispatch with NO hypothesis on the OTHER factor, DGP
---   side: if EITHER factor's KNOWN minimum sits at LONG-GAP 0, the node
---   has that minimum seq₂/seq₁-lifted past ANY tree of the other side
---   (`dgp-●-0`/`dgp-●-0ʳ`) — the padding cancels in the long-gap and 0
---   is the least long-gap a pair can have. The tests read COMPUTED
---   numbers (`zeroDMin?`), so they are decisions, not hypotheses; §7
---   (11) ablates them at a pair of factors whose minima are both
---   POSITIVE. The rules below cannot reach these shapes: `dgp-●ʳ` asks
---   `Uniq l` as well as `¬ RP l` — every STAR-containing left is
---   non-unique (a forest against its own extension) — and
---   `●-goD-flat` asks for a SINGLE-VALUED right; the exact enumeration
---   needs a tree list, which a star-containing node does not have. The
---   derivation-free branch is left alone: a left with NO related pair
---   has no DNP pair either, so neither test can fire there.
+--   side: when the RIGHT factor's KNOWN minimum sits at LONG-GAP 0 the
+--   node has that minimum seq₂-lifted past ANY left tree
+--   (`dgp-●-0ʳ`) — the padding cancels in the long-gap and 0 is the
+--   least long-gap a pair can have. The test reads a COMPUTED number
+--   (`zeroDMin?`), so it is a decision, not a hypothesis; §7 (11)
+--   ablates it at a factor whose minimum is POSITIVE. The rules below
+--   cannot reach these shapes: `dgp-●ʳ` asks `Uniq l` as well as
+--   `¬ RP l` — every STAR-containing left is non-unique (a forest
+--   against its own extension) — and `●-goD-flat` asks for a
+--   SINGLE-VALUED right; the exact enumeration needs a tree list, which
+--   a star-containing node does not have. The left factor's zero
+--   minimum needs no separate rule: it is the trivial case of the FIT
+--   rule (`●-goD-fit`), which the same dispatch runs.
 -- Used by: KnownD? (the `yes rp` branch of the `●` clause — the branch
 --   a star-containing left ALWAYS arrives at: every star root carries
 --   an ordered pair (`mgpZ?`/`dgpZ?`, MinGap) and the `●`/`+` lifts
 --   carry it outward, so `rp?` says yes wherever a star occurs).
-●-goD-0 : ∀ { l s : RE } { loc : ℕ }
-  → ( kl : Maybe ( KLong l ) ) → ( ks : Maybe ( KLong s ) )
-  → Maybe ( KLong ( l ● s ` loc ) )
-●-goD-0 {l} {s} {loc} kl ks with zeroDMin? kl
-... | just ( q , eq ) = just ( inj₁ ( dgp-●-0 {l} {s} {loc} q eq ) )
-... | nothing with zeroDMin? ks
-...   | just ( q , eq ) = just ( inj₁ ( dgp-●-0ʳ {l} {s} {loc} q eq ) )
-...   | nothing = nothing
+●-goD-0ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-0ʳ {l} {s} {loc} ks with zeroDMin? ks
+... | just ( q , eq ) = just ( inj₁ ( dgp-●-0ʳ {l} {s} {loc} q eq ) )
+... | nothing = nothing
 
 ●-goD : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ ( RP l ) ) → ( ks : Maybe ( KLong s ) )
@@ -1499,6 +1491,108 @@ sfD-go r with sf? r
 ... | just p = just ( inj₁ ( dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p ) )
 ... | nothing = ●-goD-uniq {l} {s} {loc} kl
 ●-goD-flat {l} {s} {loc} kl nothing = sfD-go ( l ● s ` loc )
+
+
+-- ===== the FIT rule: a left DNP pair absorbed by the right's lengths =====
+
+-- Purpose: a `●` whose LEFT factor carries a DNP pair publishes a node
+--   DGP at LONG-GAP 0 as SOON as the right factor has two trees whose
+--   length difference absorbs that pair's long-gap: padding the pair's
+--   SHORTER tree with the LONGER right tree and its longer tree with
+--   the shorter one makes the two differences cancel. The node pair is
+--   still DNP (`dnp-●ˡ-pad²`, MinGap: seq₁ reads the left pair, seq₂
+--   equates its own trees — NOTHING is asked of the padding), its
+--   long-gap is the pair's difference PLUS the padding difference
+--   (`dgap-●-pad²`), and that sum is 0 by `fit` — the least long-gap
+--   a pair can have, so the minimality is free and the node's pair
+--   family is never inverted. Only the PAIR is used, not its
+--   minimality: the caller passes the record's MINIMAL pair, which
+--   makes the test as permissive as this shape allows. Unlike
+--   `dgp-●-0ʳ` nothing cancels here, so the hypothesis is arithmetic —
+--   decidable only because the caller supplies both trees by
+--   COMPUTATION (`●-goD-fit`).
+-- Used by: ●-goD-fit.
+dgp-●-fit : ∀ { l s : RE } { loc : ℕ } { wh wl : U s }
+  → ( q : DNP l )
+  → ( fit : keyD {l} q Nat.+ length (proj₁ (flat {s} wl))
+          Nat.≤ length (proj₁ (flat {s} wh)) )
+  → DGP ( l ● s ` loc )
+dgp-●-fit {l} {s} {loc} {wh} {wl} q fit
+  = dnp-●ˡ-pad² {l} {s} {loc} {wh} {wl} q
+    , ( λ q′ → subst ( λ z → z Nat.≤ dgapP ( l ● s ` loc )
+                          ( proj₁ q′ , proj₁ (proj₂ q′) ) )
+               (sym z0) z≤n )
+  where
+  lv = length (proj₁ (flat {l} (proj₁ (proj₂ q))))
+  lu = length (proj₁ (flat {l} (proj₁ q)))
+  lw = length (proj₁ (flat {s} wl))
+  hw = length (proj₁ (flat {s} wh))
+  -- the pair is at most as long as its own difference plus its first
+  --   tree (`m≤n+m∸n`), and `fit` bounds that difference by the
+  --   padding difference.
+  le-fit : lv Nat.+ lw Nat.≤ lu Nat.+ hw
+  le-fit = ≤-trans (subst ( λ z → lv Nat.+ lw Nat.≤ z )
+                          (+-assoc lu (lv Nat.∸ lu) lw)
+                          (+-monoˡ-≤ lw (m≤n+m∸n lv lu)))
+                   (+-monoʳ-≤ lu fit)
+  z0 : dgapP ( l ● s ` loc )
+         ( proj₁ (dnp-●ˡ-pad² {l} {s} {loc} {wh} {wl} q)
+         , proj₁ (proj₂ (dnp-●ˡ-pad² {l} {s} {loc} {wh} {wl} q) ) )
+     ≡ zero
+  z0 = trans (dgap-●-pad² {l} {s} {loc} {wh} {wl} q)
+             (m≤n⇒m∸n≡0 le-fit)
+
+-- helpers: the two COMPUTED inputs of the dispatch — the range question
+--   at a BOUNDED right, and a tree of an UNBOUNDED right that absorbs
+--   the difference against the factor's MIN tree.
+-- Used by: ●-goD-fit.
+fit-test? : ∀ { l s : RE } → ( q : DNP l ) → ( wh wl : U s )
+  → Dec ( keyD {l} q Nat.+ length (proj₁ (flat {s} wl))
+        Nat.≤ length (proj₁ (flat {s} wh)) )
+fit-test? {l} {s} q wh wl
+  = ( keyD {l} q Nat.+ length (proj₁ (flat {s} wl)) )
+      Nat.≤? length (proj₁ (flat {s} wh))
+
+absorb-tree : ∀ { l s : RE } → ( q : DNP l ) → ( h : Unbounded s )
+  → ( wl : U s )
+  → Σ[ wh ∈ U s ] ( keyD {l} q Nat.+ length (proj₁ (flat {s} wl))
+                  Nat.≤ length (proj₁ (flat {s} wh)) )
+absorb-tree {l} {s} q h wl
+  = let ( wh , sw ) = bigTree s h
+                          (keyD {l} q Nat.+ length (proj₁ (flat {s} wl)))
+    in wh , (≤-trans (m≤n⇒m≤1+n ≤-refl) sw)
+
+-- Purpose: run the FIT rule on COMPUTED data — the right factor's tree
+--   length range (`bounds s`, StarBound). Bounded (`inj₂`): take the
+--   factor's MAX tree and its MIN tree, the widest range the factor
+--   has, and ask the numeric question `pair difference + min length ≤
+--   max length` (`fit-test?`). Unbounded (`inj₁`): the range is
+--   unlimited, so `absorb-tree` (`bigTree`, StarBound) supplies a tree
+--   that absorbs the difference and NO question is asked. Nothing else
+--   is asked of the right factor — no single value, no status, no tree
+--   list — so this is the D rule that reaches a `●` over a
+--   STAR-CONTAINING left and a MULTI-VALUED right, which `dgp-●ʳ`
+--   cannot (`Uniq l`: no star is unique) and `●-goD-flat` cannot
+--   (SINGLE-VALUED right). The left record contributes ONLY its PAIR,
+--   so a factor whose status is known at all is enough.
+-- Used by: KnownD? (both `●` clauses, after the zero test and the
+--   single-valued-right dispatch, which is also where the exact
+--   star-free search runs — so the search is never skipped for a
+--   star-free node).
+●-goD-fit : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KLong l ) )
+  → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+             ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-fit {l} {s} {loc} (just (inj₁ ( q , _ ))) (inj₁ h) with minTree s
+... | ( _ , ( wl , _ ) ) with absorb-tree q h wl
+...   | ( wh , fit ) = just ( inj₁ ( dgp-●-fit {l} {s} {loc} {wh} {wl} q fit ) )
+●-goD-fit {l} {s} {loc} (just (inj₁ ( q , _ ))) (inj₂ ( _ , ( wh , _ ) ) )
+                         with minTree s
+... | ( _ , ( wl , _ ) ) with fit-test? q wh wl
+...   | yes fit = just ( inj₁ ( dgp-●-fit {l} {s} {loc} {wh} {wl} q fit ) )
+...   | no ¬fit = nothing
+●-goD-fit _ _ = nothing
 
 
 -- ===== the PAIR-SET SPECTRUM at `●`: walking the left's differences =====
@@ -6457,24 +6551,38 @@ KnownM? r with sf? r
 --   and ● over a SINGLE-VALUED RIGHT factor (flatVal?, `●-goD-flat`):
 --   a right DNP pair settles the node at 0 (dgp-●ˡ-flat0), a single-
 --   tree right factor transports the left verdict (dgp-●ˡ-uniq /
---   dgp-●ˡ-uniq-no), and ● where EITHER factor's minimum sits at
---   LONG-GAP 0 — the pair is lifted past ANY tree of the other side and
---   the padding cancels, with NO related-pair test, no uniqueness and
---   no status asked (`●-goD-0`/`dgp-●-0`, `dgp-●-0ʳ`; the test reads
---   the computed number `dgapP`). The exact star-free search
---   (`sfD-go`) is the fallback at EVERY declining dispatch — the
---   RELATED left, a
---   NON-unique derivation-free left (`●-goD`), a single-valued right
---   whose `dnp?`/`uniq?` tests decline (`●-goD-flat`), and `+` when
---   the children do not compose — so a STAR-FREE regex always gets a
---   verdict, DGP record or the statement that no DNP pair exists
---   (§7 `dgap-chain-+`, `dgap-chain`).
---   nothing = DON'T-KNOW at a ● over a NON-unique left factor (only a
---   star-containing left can be derivation-free and non-unique) whose
---   right factor is not single-valued AND NEITHER factor's minimum is 0
---   (§7 `KnownD-★-abl`, `KnownD-0-abl`), or where the right factor is
---   single-valued but `dnp?` found no pair and it is not single-tree,
---   or when the left status is unknown at a single-tree right factor.
+--   dgp-●ˡ-uniq-no); ● whose RIGHT factor's minimum sits at LONG-GAP 0
+--   — that pair is lifted past ANY left tree, the padding CANCELS and 0
+--   bounds every long-gap, with NO related-pair test, no uniqueness and
+--   no left status asked (`●-goD-0ʳ`/`dgp-●-0ʳ`, the test reads the
+--   computed number `dgapP`); and the FIT rule (`●-goD-fit`/
+--   `dgp-●-fit`): a ● whose LEFT factor carries a DNP pair publishes a
+--   node DGP at 0 as soon as the right factor has two trees whose
+--   length difference absorbs that pair's long-gap — the pair lifts at
+--   ANY two right trees (MinGap `dnp-●ˡ-pad²`), so the left contributes
+--   its PAIR only (not its minimality) and the right contributes only
+--   its tree LENGTHS, taken by computation from `bounds`/`minTree`/
+--   `bigTree`: the test is `pair difference + minLen ≤ maxLen` at a
+--   bounded right and automatic at an UNBOUNDED one. These last two are
+--   the first D rules at a ● with a STAR-CONTAINING left and a
+--   MULTI-VALUED right.
+--   The exact star-free search (`sfD-go`) is the fallback at the
+--   declining dispatches — the RELATED left, a NON-unique
+--   derivation-free left (`●-goD`), a right that is not single-valued
+--   (`●-goD-flat`) — and `+` when the children do not compose, so a
+--   STAR-FREE regex always gets a verdict, DGP record or the statement
+--   that no DNP pair exists (§7 `dgap-chain-+`, `dgap-chain`);
+--   `●-goD-fit` runs only where that search has already been ruled out
+--   (a single-valued right whose `dnp?`/`uniq?` tests declined carries
+--   an UNKNOWN left status, hence a star).
+--   nothing = DON'T-KNOW: the left factor carries NO DNP pair (its
+--   status is the EMPTY verdict, or unknown) and the right factor is
+--   neither single-valued nor a ZERO minimum; or the left DOES carry a
+--   pair but its long-gap exceeds the right factor's whole length range
+--   — that range must be bounded, since an unbounded right absorbs any
+--   difference — while the right is not single-valued and its own
+--   minimum is not 0 (§7 `KnownD-fit-abl`: a star over a body of
+--   length 4 against `(c●c) + ε`, whose range is 2).
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
 KnownD? : ( r : RE ) → Maybe ( KLong r )
 KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
@@ -6486,10 +6594,14 @@ KnownD? ( l + s ` loc ) with KnownD? l | KnownD? s
 KnownD? ( l ● s ` loc ) with rp? l
 ... | no ¬rl with ●-goD {l} {s} {loc} ¬rl (KnownD? s)
 ...   | just k = just k
-...   | nothing = ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
-KnownD? ( l ● s ` loc ) | yes rp with ●-goD-0 {l} {s} {loc} (KnownD? l) (KnownD? s)
+...   | nothing with ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
+...     | just k  = just k
+...     | nothing = ●-goD-fit {l} {s} {loc} (KnownD? l) (bounds s)
+KnownD? ( l ● s ` loc ) | yes rp with ●-goD-0ʳ {l} {s} {loc} (KnownD? s)
 ...   | just k  = just k
-...   | nothing = ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
+...   | nothing with ●-goD-flat {l} {s} {loc} (KnownD? l) (flatVal? s)
+...     | just k  = just k
+...     | nothing = ●-goD-fit {l} {s} {loc} (KnownD? l) (bounds s)
 KnownD? r with sf? r
 ... | yes sf = just ( sfD r sf )
 ... | no ¬sf = nothing
@@ -6737,11 +6849,14 @@ STAR-CONTAINING node.
 
 `nothing` is a DON'T-KNOW and it occurs exactly where an input oracle
 stalls: at `●` on the SHORT side when `KnownM? l = nothing` (the §8
-item 2 shapes); at `●` on the LONG side when `KnownD? l = nothing` —
+item 2 shapes); at `●` on the LONG side when `KnownD? l = nothing`, or
+when that record IS available but the long-gap of its PAIR exceeds the
+right factor's whole tree-length range (§8, the `●-goD-fit` ablation) —
 the left status is NOT an input there when the right factor's minimum
-sits at long-gap 0 (`●-goD-0` with `dgp-●-0`/`dgp-●-0ʳ`, §8), which is
-the one D-side route that works at a star-containing left with a
-multi-valued right —
+sits at long-gap 0 (`●-goD-0ʳ` with `dgp-●-0ʳ`), and the record's PAIR
+alone is enough when the right's range absorbs its long-gap
+(`●-goD-fit`/`dgp-●-fit`): these two are the D-side routes that work at
+a star-containing left with a multi-valued right —
 and at the stall inside the exact dual test: when the minimal pair's
 long-gap is BELOW the right span and that pair is itself LONGER
 (`|v₁| < |u₁|`) — it is a `LongPair` of the left factor, the FIRST
@@ -8012,16 +8127,15 @@ dec-Iso-+-resid : dec-no? (dec-Iso? ( ( ( $ 'b' ` 637 )
                           ● rM3 ` 640 )) ≡ true
 dec-Iso-+-resid = refl
 
--- (11) A GAP-0 MINIMUM ON EITHER SIDE OF A `●` (`zeroDMin?` +
---   `dgp-●-0`/`dgp-●-0ʳ`, run by `●-goD-0`): a factor whose DGP sits at
+-- (11) A GAP-0 MINIMUM OF THE RIGHT FACTOR OF A `●` (`zeroDMin?` +
+--   `dgp-●-0ʳ`, run by `●-goD-0ʳ`): a right factor whose DGP sits at
 --   LONG-GAP 0 gives the NODE a DGP at 0, and NOTHING is asked of the
---   other factor. Right side first: the right `g0-0` = `b + (b ● b)`
---   carries that record for the same reason as `dgap-chain-+` above —
---   its reversed cross pair is never ordered (`no-ᵍ-+RL`) and its
---   long-gap is `1 ∸ 2 = 0` — and it has TWO lengths, so the
---   single-valued-right rule declines as well; both lefts below contain
---   a star, so the exact enumeration has no tree list to work with.
---   Locations 700-724 are fresh labels.
+--   left factor. The right `g0-0` = `b + (b ● b)` carries that record
+--   for the same reason as `dgap-chain-+` above — its reversed cross
+--   pair is never ordered (`no-ᵍ-+RL`) and its long-gap is `1 ∸ 2 = 0`
+--   — and it has TWO lengths, so the single-valued-right rule declines
+--   as well; both lefts below contain a star, so the exact enumeration
+--   has no tree list to work with. Locations 700-724 are fresh labels.
 g0-0 : RE
 g0-0 = ( $ 'b' ` 700 ) + ( ( $ 'b' ` 701 ) ● ( $ 'b' ` 702 ) ` 703 ) ` 704
 
@@ -8070,23 +8184,29 @@ dec-Iso-★-sum : dec-no? (dec-Iso? ( ( star-g0 ● g0-0 ` 722 )
                                   ● rM3 ` 723 )) ≡ true
 dec-Iso-★-sum = refl
 
--- ABLATION: the leg is the ZERO TEST, not a general right-status lift.
---   The SAME left against a right whose minimum is POSITIVE (`rM3`:
---   long-gap 2, two lengths, so `flatVal?` declines too) still answers
---   the don't-know at the node.
-KnownD-★-abl : KnownD? ( star-c2 ● rM3 ` 724 ) ≡ nothing
-KnownD-★-abl = refl
+-- (12) THE FIT RULE (`●-goD-fit` + MinGap `dnp-●ˡ-pad²`/`dgap-●-pad²`):
+--   a ● whose LEFT factor carries a DNP pair is decided at 0 once the
+--   right factor's TREE RANGE absorbs that pair's long-gap. The node
+--   that the previous ablation recorded as a don't-know is now decided:
+--   `star-c2` = `(c●c)★` publishes the pair of two forests whose
+--   long-gap is ONE BODY = 2 (the ordered direction at a star is the
+--   extension, so a non-ordered pair differs by at least one body), and
+--   `rM3` = `(c●c) + ε` is BOUNDED with MIN tree ε and MAX tree `c●c`
+--   — a range of exactly 2. Padding the pair's shorter tree by `c●c`
+--   and its longer tree by ε is a node DNP pair of long-gap
+--   `2 + 0 ∸ 2 = 0`. Neither of the other routes reaches this node: the
+--   right's minimum is POSITIVE (`dgapSC rM3 ≡ just 2`) and
+--   `flatVal? rM3` declines (two lengths).
+KnownD-★-fit : is-just (KnownD? ( star-c2 ● rM3 ` 724 )) ≡ true
+KnownD-★-fit = refl
+dgap-★-fit : dgapSC ( star-c2 ● rM3 ` 724 ) ≡ just 0
+dgap-★-fit = refl
 
--- THE OTHER DIRECTION (`dgp-●-0`): a zero minimum on the LEFT settles
---   the node, with NOTHING asked of the right. `zL` = `b + c` is two
---   letters: its reversed cross pair is never ordered (`no-ᵍ-+RL`) and
---   both sides have length 1, so its long-gap is `1 ∸ 1 = 0`. The right
---   `pR` = `(d ● d)★` is a star over a SINGLE-tree body of length 2:
---   its DNP pairs are forest pairs, the shortest difference is one body
---   forest, so its own minimum is POSITIVE (2) and the right-side test
---   declines — and the right is not single-valued, and the left is
---   star-free while the NODE is not, so the exact enumeration is out
---   too. The node used to answer nothing. Locations 730-737 are fresh.
+-- THE UNBOUNDED BRANCH ASKS NO QUESTION: `pR` = `(d ● d)★` carries a
+--   POSITIVE minimum (its DNP pairs are forest pairs of a single-tree
+--   body, shortest difference one body = 2) and is UNBOUNDED, so
+--   `bigTree` absorbs any difference — the same pair of factors that
+--   answered the don't-know before this rule, in BOTH positions.
 zL : RE
 zL = ( $ 'b' ` 730 ) + ( $ 'c' ` 731 ) ` 732
 
@@ -8106,11 +8226,32 @@ KnownD-0ˡ = refl
 dgap-0ˡ : dgapSC ( zL ● pR ` 737 ) ≡ just 0
 dgap-0ˡ = refl
 
--- and the same pair of factors with a POSITIVE minimum on the LEFT as
---   well: both tests decline and the node is the don't-know again, so
---   neither leg is a general lift of a child's record.
-KnownD-0-abl : KnownD? ( pR ● pR ` 738 ) ≡ nothing
-KnownD-0-abl = refl
+KnownD-fit-ub : is-just (KnownD? ( pR ● pR ` 738 )) ≡ true
+KnownD-fit-ub = refl
+dgap-fit-ub : dgapSC ( pR ● pR ` 738 ) ≡ just 0
+dgap-fit-ub = refl
+
+-- ABLATION (the range test): the rule is the RANGE test, not a general
+--   lift of the left record. `star-c4` = `((c●c)●(c●c))★` has ONE tree
+--   per body length (all letters equal), so its published pair sits at
+--   long-gap 4 — above the range 2 of `rM3`. Its own record exists, the
+--   right's minimum is positive, `flatVal? rM3` declines, and neither
+--   node is star-free, so every dispatch declines. Locations 740-748
+--   are fresh labels.
+nε-c4 : ε∉ ( ( ( $ 'c' ` 740 ) ● ( $ 'c' ` 741 ) ` 742 )
+           ● ( ( $ 'c' ` 743 ) ● ( $ 'c' ` 744 ) ` 745 ) ` 746 )
+nε-c4 = RE.ε∉fst (RE.ε∉fst RE.ε∉$)
+
+star-c4 : RE
+star-c4 = ( ( ( $ 'c' ` 740 ) ● ( $ 'c' ` 741 ) ` 742 )
+          ● ( ( $ 'c' ` 743 ) ● ( $ 'c' ` 744 ) ` 745 ) ` 746 )
+          * nε-c4 ` 747
+
+dgap-★-c4 : dgapSC star-c4 ≡ just 4
+dgap-★-c4 = refl
+
+KnownD-fit-abl : KnownD? ( star-c4 ● rM3 ` 748 ) ≡ nothing
+KnownD-fit-abl = refl
 ```
 
 ## 8. Status
@@ -8377,31 +8518,46 @@ Closed here:
   are data, so no hand-written uniqueness proof is needed any more;
   §7 reads `dgapSC (b2b ● b2b★) = 2` and the published EMPTY verdict
   at `b2b ● c`;
-* the ZERO-MINIMA twins `dgp-●-0`/`dgp-●-0ʳ` (built from MinGap's
-  hypothesis-free pads `dnp-●ˡ-pad`/`dgap-●-padˡ` and
-  `dnp-●ʳ-pad-self`/`dgap-●-pad-self`) + `zeroDMin?`/`●-goD-0`: a `●`
-  where EITHER factor's DGP sits at LONG-GAP 0 publishes a node DGP at
-  0, asking NOTHING of the other factor — the pair survives the
-  same-tree padding in both directions (the seq₁ case reads the pair
-  itself, the seq₂ case would relate the padding tree to ITSELF,
-  `no-ᵍ-self`), the padding cancels in the long-gap, and 0 bounds every
-  long-gap, so the minimality is free and the node's pair family is
-  never inverted. These are the DGP twins of `mgp-●-0`/`mgp-●-0ʳ`, and
-  the first D rules at a `●` with a MULTI-VALUED right and a
-  STAR-CONTAINING left: `dgp-●ʳ` asks `Uniq l` (no star is unique — a
-  forest against its own extension) and `●-goD-flat` asks a
-  single-valued right. `zeroDMin?` reads the computed number `dgapP`, so
-  both are tests, not hypotheses. §7 (11) reads the records —
-  `dgap-★-c2`: `dgapSC ((c●c)★ ● (b + b●b)) = 0` at a star over a
-  PAIR-FREE body (right-side record), and `dgap-0ˡ`:
-  `dgapSC ((b + c) ● (d●d)★) = 0` at a STAR-FREE left against a star
-  (left-side record) — and the first of those nodes decides `dec-Long?`
-  YES over the span-2 right `rM3` with `Iso` refuted (`dec-LP-★-c2`,
-  `dec-LP-★-sum`): the first star-containing LEFTS carried to a headline
-  decision through a DGP record. Two ablations keep the scope honest:
-  `KnownD-★-abl` (a star left × a right whose minimum is POSITIVE) and
-  `KnownD-0-abl` (BOTH factors positive) stay at the don't-know, so the
-  legs are the ZERO test, not a general lift of a child's record;
+* `dgp-●-0ʳ` (built from MinGap's hypothesis-free pad
+  `dnp-●ʳ-pad-self`/`dgap-●-pad-self`) + `zeroDMin?`/`●-goD-0ʳ`: a `●`
+  whose RIGHT factor's DGP sits at LONG-GAP 0 publishes a node DGP at 0,
+  asking NOTHING of the left — the pair survives the same-tree padding
+  (the seq₁ case would relate the padding tree to ITSELF, `no-ᵍ-self`),
+  the padding cancels in the long-gap, and 0 bounds every long-gap, so
+  the minimality is free and the node's pair family is never inverted.
+  The DGP twin of `mgp-●-0ʳ`; `zeroDMin?` reads the computed number
+  `dgapP`, so the rule is a test, not a hypothesis. The first D rule at
+  a `●` with a MULTI-VALUED right and a STAR-CONTAINING left;
+* `dgp-●-fit`/`●-goD-fit` (+ `fit-test?`/`absorb-tree`, built from
+  MinGap `dnp-●ˡ-pad²`/`dgap-●-pad²`): a `●` whose LEFT factor carries a
+  DNP pair publishes a node DGP at 0 whenever the RIGHT factor has two
+  trees whose length difference absorbs that pair's long-gap — padding
+  the pair's SHORTER tree with the LONGER right tree makes the two
+  differences cancel (`dgap-●-pad²` ADDS them: no cancellation, and no
+  hypothesis about the padding at all), and the minimality is again free
+  at 0. Both inputs are COMPUTED: `bounds s` gives the MAX tree (the
+  BOUNDED case, question `pair difference + minLen ≤ maxLen` by `_≤?_`
+  on the numbers, with `minTree s` as the other padding) or
+  `Unbounded s` gives an absorbing tree via `bigTree` (the UNBOUNDED
+  case, NO question). The record contributes only its PAIR, so this is
+  the other D rule at a `●` with a star-containing left and a
+  multi-valued right — `dgp-●ʳ` asks `Uniq l` (no star is unique: a
+  forest against its own extension), `●-goD-flat` asks a single-valued
+  right, and the exact enumeration needs a tree list a star does not
+  have. It is also why there is NO left-side twin of the rule above: a
+  zero difference fits EVERY range. §7 reads (11) the right-side zero
+  record (`dgap-★-c2`: `dgapSC ((c●c)★ ● (b + b●b)) = 0` at a star over
+  a PAIR-FREE body) and (12) the fit rule — `dgap-★-fit`:
+  `dgapSC ((c●c)★ ● ((c●c) + ε)) = 0` (a bounded range of 2, exactly
+  one body of that star) and `dgap-fit-ub`: `dgapSC ((d●d)★ ● (d●d)★)
+  = 0` (unbounded right) — both nodes were don't-knows one increment
+  ago — and the (11) node decides `dec-Long?` YES over the span-2 right
+  `rM3` with `Iso` refuted (`dec-LP-★-c2`, `dec-LP-★-sum`): the first
+  star-containing LEFTS carried to a headline decision through a DGP
+  record. One ablation bounds the scope: `KnownD-fit-abl` (a star over a
+  4-letter body against the range-2 right `rM3`) stays at the
+  don't-know — the rule is the RANGE test, not a general lift of the
+  left record;
 * `sfM-go`/`sfD-go`: `●` whose left factor HAS a related pair falls
   back to the exact finite search whenever the node is star-free
   (`mgapSC (mb2 ● b3) = 1`, §7 — `mb2` has the `choice-lr` derivation,
@@ -8565,13 +8721,19 @@ Open:
   `KnownM-chain`, `dgap-chain-+`, `dgap-chain`), and the same in-test
   stall at a STAR-CONTAINING left — there the pair list is not
   enumerable, so there is no fit record to search. The list is not
-  closed under stars, though: a `●` whose RIGHT factor's minimum sits at
-  long-gap 0 needs no left status at all and reaches a complete headline
-  verdict even with a star on the left (§7 (11): the node
+  closed under stars, though: two D rules carry a STAR-CONTAINING left
+  to a verdict — one needs NOTHING of the left (its right factor's
+  minimum sits at long-gap 0), the other needs only the left's published
+  PAIR and nothing of the right but its two extreme trees — and both
+  reach a complete headline
+  verdict with a star on the left (§7 (11): the node
   `((c●c)★ ● (b + b●b)) ● rM3` decides `dec-Long?` YES and `Iso` NO,
-  and the input the dual test reads is the star node's DGP record — the
-  ablation `KnownD-★-abl` shows that record is NOT available when the
-  right's minimum is positive). The
+  and the input the dual test reads is the star node's DGP record). The
+  remaining stall of that family is the RANGE test itself: a left whose
+  minimum difference exceeds the right's whole range, and the RIGHT-side
+  analogue of the fit rule, which needs a DNP pair of the PADDING factor
+  (`inv-●-der`'s seq₂ case), not just its extreme trees (§7
+  `KnownD-fit-abl`). The
   pair-wise ORDER
   question itself is now decidable at every regex — `der-≟` — so the
   headline gap is exactly the normal-form completeness, not the

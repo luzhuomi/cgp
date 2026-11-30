@@ -93,15 +93,17 @@ open StarBound
         ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; NormShort; NormLong; short-★-normalize; long-★-normalize
-        ; sp-★-nrp; lp-★-dnp; inv-★-der)
+        ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ
-        ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair)
+        ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair
+        ; sf-ε; sf-$; sf-● )
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
   using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
+        ; dnp-+; dnp-●?; dnp-★?
         ; sp-●-right
         ; ShortPair-+→; ShortPair-+←ˡ; ShortPair-+←ʳ; ShortPair-+←×
         ; LongPair-+→; LongPair-+←ˡ; LongPair-+←ʳ; LongPair-+←×
@@ -121,6 +123,7 @@ open MinGap
         ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
         ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
         ; dgp-●ʳ; inv-DNP-●; uniq?; gapP; dgapP; lb-DNP-●
+        ; Uniq; uniq-ε; uniq-$; uniq-●; dnp-●ˡ-pad
         ; lb-DNP-●-pairR; ∸-ext
         ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
@@ -1584,16 +1587,17 @@ absorb-tree {l} {s} q h wl
   → ( kl : Maybe ( KLong l ) )
   → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
              ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
+             ( MinLen s i × length (proj₁ (flat {s} u)) ≡ i ) )
   → Maybe ( KLong ( l ● s ` loc ) )
-●-goD-fit {l} {s} {loc} (just (inj₁ ( q , _ ))) (inj₁ h) with minTree s
-... | ( _ , ( wl , _ ) ) with absorb-tree q h wl
-...   | ( wh , fit ) = just ( inj₁ ( dgp-●-fit {l} {s} {loc} {wh} {wl} q fit ) )
+●-goD-fit {l} {s} {loc} (just (inj₁ ( q , _ ))) (inj₁ h) ( _ , ( wl , _ ) )
+    with absorb-tree q h wl
+... | ( wh , fit ) = just ( inj₁ ( dgp-●-fit {l} {s} {loc} {wh} {wl} q fit ) )
 ●-goD-fit {l} {s} {loc} (just (inj₁ ( q , _ ))) (inj₂ ( _ , ( wh , _ ) ) )
-                         with minTree s
-... | ( _ , ( wl , _ ) ) with fit-test? q wh wl
-...   | yes fit = just ( inj₁ ( dgp-●-fit {l} {s} {loc} {wh} {wl} q fit ) )
-...   | no ¬fit = nothing
-●-goD-fit _ _ = nothing
+              ( _ , ( wl , _ ) ) with fit-test? q wh wl
+... | yes fit = just ( inj₁ ( dgp-●-fit {l} {s} {loc} {wh} {wl} q fit ) )
+... | no ¬fit = nothing
+●-goD-fit _ _ _ = nothing
 
 
 -- ===== the MIN rule: the smaller of the two D families wins at a
@@ -1750,22 +1754,30 @@ dgp-●-pairRˡ {l} {s} {loc} {M} {m} pL pS mlen nlen wM eM wm em bigger
 --   dispatch has declined: the single-valued-right rule (which is also
 --   where the exact star-free search runs), then the FIT rule, then the
 --   MIN rule. The two records are read from the SAME `KnownD?` calls
---   the clauses already evaluate for their own dispatch — here they are
---   tail calls into the rule dispatchers, as everywhere else in this
---   section. The order is: single-valued, FIT, MIN, then PAIR (which
---   only fires where MIN declined).
+--   the clauses already evaluate for their own dispatch. The order is:
+--   single-valued, FIT, MIN, then PAIR (which only fires where MIN
+--   declined). The three COMPUTED inputs of the right factor
+--   (`flatVal? s`, `bounds s`, `minTree s`, MinGap/StarBound) are
+--   PARAMETERS, each passed to every rule that reads it — the rules
+--   never recompute them, so the whole tail reads each number of the
+--   right factor at most once.
 -- Used by: KnownD?.
 ●-goD-tail : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( KLong l ) → Maybe ( KLong s )
+  → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
+  → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+             ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
+             ( MinLen s i × length (proj₁ (flat {s} u)) ≡ i ) )
   → Maybe ( KLong ( l ● s ` loc ) )
-●-goD-tail {l} {s} {loc} kl ks
-  with ●-goD-flat {l} {s} {loc} kl (flatVal? s)
+●-goD-tail {l} {s} {loc} kl ks fvs bs ms
+  with ●-goD-flat {l} {s} {loc} kl fvs
 ... | just k = just k
-... | nothing with ●-goD-fit {l} {s} {loc} kl (bounds s)
+... | nothing with ●-goD-fit {l} {s} {loc} kl bs ms
 ...   | just k  = just k
-...   | nothing with ●-goD-min {l} {s} {loc} kl ks (bounds s)
+...   | nothing with ●-goD-min {l} {s} {loc} kl ks bs
 ...     | just k  = just k
-...     | nothing = ●-goD-pairR {l} {s} {loc} kl ks (bounds s) (minTree s)
+...     | nothing = ●-goD-pairR {l} {s} {loc} kl ks bs ms
 
 
 -- ===== the PAIR-SET SPECTRUM at `●`: walking the left's differences =====
@@ -6765,14 +6777,19 @@ KnownM? r with sf? r
 --   `●-goD-fit` and `●-goD-min` run only where that search has already
 --   been ruled out (a single-valued right whose `dnp?`/`uniq?` tests
 --   declined carries an UNKNOWN left status, hence a star).
---   nothing = DON'T-KNOW: a MISSING record. Either the left factor
---   carries NO DNP pair (its status is the EMPTY verdict) or its status
---   is unknown, while the right factor is neither single-valued nor at
---   a ZERO minimum — no rule reads a left pair that is not there; or
---   the right factor's own record is missing (unknown, or the EMPTY
---   verdict of a factor with no DNP pair) at a BOUNDED right, where
---   PAIR needs its minimum `R` for the comparison and MIN for the
---   bound. The window this leaves at ● is NOT a numeric one any more:
+--   nothing = DON'T-KNOW: it NEVER happens. `KnownD-known` (the
+--   TOTALITY block of §6) proves `KnownD? r ≡ nothing → ⊥` for EVERY
+--   regex: every clause of the dispatch publishes at every constructor
+--   given that its CHILDREN publish, and every answer of every test
+--   the clauses run is covered — an EMPTY (`inj₂`) record is a record
+--   like any other: the rules that read a left without a pair read a
+--   PROVED ¬ DNP (`dgp-●ʳ`/`inv-DNP-●` at a derivation-free left,
+--   `dgp-●ˡ-uniq-no` at a single-valued right), and an `inj₂` left
+--   with a related pair cannot exist (`RP→DNP`); a right without a
+--   pair at a NON-single-valued factor cannot exist (`not-flat→dnp`).
+--   So `dgapSC r ≡ nothing` now means exactly: the record is the
+--   EMPTY one — the node has NO DNP pair — never a missing record.
+--   The window the PAIR rule left at ● is not a numeric one:
 --   the former case `M < L ∧ L ∸ M < R` is CLOSED (§7 `dgap-pair-a1`,
 --   `dgap-pair-a2` read the two nodes that used to stall at the
 --   REACHED left value `L ∸ (M ∸ m) = 1`, and `dgap-pair-r`,
@@ -6788,10 +6805,12 @@ KnownD? ( l + s ` loc ) with KnownD? l | KnownD? s
 KnownD? ( l ● s ` loc ) with rp? l | KnownD? l | KnownD? s
 ... | no ¬rl | kl | ks with ●-goD {l} {s} {loc} ¬rl ks
 ...   | just k = just k
-...   | nothing = ●-goD-tail {l} {s} {loc} kl ks
+...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal? s) (bounds s)
+                                        (minTree s)
 KnownD? ( l ● s ` loc ) | yes rp | kl | ks with ●-goD-0ʳ {l} {s} {loc} ks
 ...   | just k  = just k
-...   | nothing = ●-goD-tail {l} {s} {loc} kl ks
+...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal? s) (bounds s)
+                                        (minTree s)
 KnownD? r with sf? r
 ... | yes sf = just ( sfD r sf )
 ... | no ¬sf = nothing
@@ -7039,12 +7058,14 @@ STAR-CONTAINING node.
 
 `nothing` is a DON'T-KNOW and it occurs exactly where an input oracle
 stalls: at `●` on the SHORT side when `KnownM? l = nothing` (the §8
-item 2 shapes); at `●` on the LONG side when a needed RECORD is
-missing — the left's is unknown or is the EMPTY verdict while the right
-is neither single-valued nor at a zero minimum, or the right's is
-unknown or EMPTY at a bounded right — and NOT on any numeric window:
-with both records CARRYING A PAIR the FIT test or the PAIR rule answers
-at a bounded right, and an unbounded right is FIT's case. The left
+item 2 shapes); at `●` on the LONG side NEVER from a missing RECORD —
+the D records are TOTAL (`KnownD-known`, §6) — and NOT on any numeric
+window: with both records CARRYING A PAIR the FIT test or the PAIR rule
+answers at a bounded right, and an unbounded right is FIT's case; an
+`inj₂` right record is a single-VALUED right (`not-flat→dnp`), covered
+by the single-valued dispatch, and an `inj₂` left is transported by
+`dgp-●ʳ`/`dgp-●ˡ-uniq-no` — a LONG-side don't-know at `●` can now come
+only from the residual witness question itself. The left
 status is not an
 input when the right factor's minimum sits at long-gap 0
 (`●-goD-0ʳ` with `dgp-●-0ʳ`), the record's PAIR alone is enough when
@@ -7525,6 +7546,381 @@ dec-Iso? r with dec-Short? r | dec-Long? r
 ... | just (yes w) | _ = just (no (noniso₁→¬iso (short→noniso₁ w)))
 ... | _ | just (yes w) = just (no (noniso₂→¬iso (long→noniso₂ w)))
 ... | _ | _ = nothing
+```
+
+### TOTALITY: every regex gets a D record (`KnownD? r ≢ nothing`)
+
+The §7 (15) audit asked whether `KnownD?` ever answers `nothing`. It
+never does — `KnownD-known` below proves it for EVERY regex, by
+structural induction through the dispatch: the `+` clause composes, the
+`★` clause publishes (`dgpZ-★`), and the `●` clauses publish through
+their own dispatches plus the shared TAIL. The induction needs three
+exactness facts about the DESCENT, and the tail needs the records taken
+APART:
+
+* a related pair of the left is always a DNP pair of a `●`-left
+  (`RP→DNP`), so an EMPTY left verdict means a single-tree left
+  (`¬DNP→Uniq`) — exactly the shape `●-goD`/`dgp-●ʳ` transports;
+* `dnp?` answers NOTHING only at a single-tree STAR-FREE regex
+  (`dnp?-chain`) — which is exactly what `●-goD-flat`'s `uniq?` test
+  then decides;
+* a factor with NO single flat length carries a DNP pair
+  (`not-flat→dnp`) — so the tail's FIT/MIN/PAIR chain never faces a
+  right record that says "no pair" at a NON-single-valued right: that
+  combination cannot happen, and `●-tail-noR` closes it directly.
+
+The tail lemmas take the right factor's THREE COMPUTED inputs
+(`flatVal? s`, `bounds s`, `minTree s`) as PARAMETERS — the same values
+`KnownD?` passes to `●-goD-tail`. This is not cosmetics: an Agda
+with-clause refines only occurrences ALREADY EXPOSED in the goal —
+unfolding a call exposes its FIRST group's scrutinees, and a term
+inside a helper's selected clause BODY appears only after the group
+that selects that body has been matched. So a proof driven through
+`●-goD-tail` must abstract one definition layer at a time, and
+`bounds s`/`minTree s`, read by THREE rules at three depths, would
+reappear unrefined at the second reading. With the values as
+parameters the proof splits them ONCE, in the defining clauses, and
+every rule then matches on a value the proof has already seen — and
+`●-known` below mirrors the `KnownD?` case tree literally: one
+with-level per dispatch level, matching only terms the previous
+patterns exposed (this is also why its clause heads are written in
+full: sibling groups sharing a count mis-associate under dot-syntax),
+and `KnownD? s` is matched only WHERE the rules ask for the record.
+The records are taken apart the same way: the tail's tests read only
+the two PAIRS (`keyD` of the published pairs) and the three computed
+values — no test reads a record's minimality proof.
+
+```agda
+-- helper: the head of a `just` refutes an equation with `nothing`.
+-- Used by: every clause of the totality proofs.
+just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
+just≢nothing ()
+
+-- Purpose: a RELATED pair is an UNRELATED pair the other way round:
+--   `v >ᵍ u` would join `u >ᵍ v` into a cycle, and transitivity plus
+--   `>→¬≡` refutes a cycle at REFLEXIVITY (`>-asym`). So the EMPTY D
+--   verdict of a `●`-left (the `inj₂` record) is a ¬ DNP witness, and
+--   an `RP` witness always makes the left record an `inj₁`.
+-- Used by: ¬DNP→Uniq, ●-known.
+RP→DNP : ∀ { r : RE } → RP r → DNP r
+RP→DNP {r} ( u , ( v , u>v ) )
+  = ( v , ( u , ( ( λ e → GreedyOrder.>→¬≡ u>v (sym e) )
+                , ( λ d → GreedyOrder.>→¬≡ (GreedyOrder.>-trans u>v d)
+                            refl ) ) ) )
+
+-- Purpose: the EMPTY D verdict means ONE TREE: decide the tree pair
+--   (`tree-≟`); distinct trees with NO derivation are a DNP pair
+--   directly, and two derivations between the same pair contradict
+--   `>-asym`. The child verdicts are hypotheses, so this is plain
+--   recursion — no equation about a stuck `dnp?` call is ever asked.
+-- Used by: ●-known (the `inj₂` left record at a derivation-free left).
+¬DNP→Uniq : ( r : RE ) → ¬ DNP r → Uniq r
+¬DNP→Uniq r ¬q u v with tree-≟ {r} u v
+... | yes e = e
+... | no ¬e with der-≟ r u v
+...   | no ¬d = ⊥-elim (¬q ( u , ( v , ( ¬e , ¬d ) ) ))
+...   | yes d with der-≟ r v u
+...     | no ¬d′ = ⊥-elim (¬q (RP→DNP ( u , ( v , d ) )))
+...     | yes d′ = ⊥-elim (GreedyOrder.>→¬≡ (GreedyOrder.>-trans d d′)
+                                            refl)
+
+-- Purpose: `dnp?` says NOTHING only at a single-tree STAR-FREE regex:
+--   the `+` and `★` steps never answer nothing, at `●` a CHILD pair
+--   lifts (`dnp-●?`), and two nothing verdicts compose (`uniq-●`,
+--   `sf-●`). The pair is what the `●` D tail needs at the right, so
+--   this closes the tail's `uniq?`-declined case (`huq`).
+-- Used by: ●-known, ★-known.
+dnp-●?-neverˡ : ∀ { l s : RE } { loc : ℕ } ( p : DNP l ) ( vs : Maybe (DNP s) )
+  → ¬ ( dnp-●? {l} {s} {loc} (just p) vs ≡ nothing )
+dnp-●?-neverˡ ( u , ( v , ( ¬e , ¬d ) ) ) vs ()
+
+dnp-●?-neverʳ : ∀ { l s : RE } { loc : ℕ } ( q : DNP s )
+  → ¬ ( dnp-●? {l} {s} {loc} nothing (just q) ≡ nothing )
+dnp-●?-neverʳ ( u , ( v , ( ¬e , ¬d ) ) ) ()
+
+dnp-★?-never : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : Maybe (DNP m) )
+  → ¬ ( dnp-★? {m} {nε} {loc} v ≡ nothing )
+dnp-★?-never (just p) ()
+dnp-★?-never nothing ()
+
+dnp?-chain-● : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( dnp? l ≡ nothing ) → Uniq l × StarFree l )
+  → ( hs : ( dnp? s ≡ nothing ) → Uniq s × StarFree s )
+  → ( en : dnp? ( l ● s ` loc ) ≡ nothing )
+  → Uniq ( l ● s ` loc ) × StarFree ( l ● s ` loc )
+dnp?-chain-● {l} {s} {loc} hl hs en with dnp? l | dnp? s
+... | just p | _ = ⊥-elim (dnp-●?-neverˡ p (dnp? s) en)
+... | nothing | just q = ⊥-elim (dnp-●?-neverʳ q en)
+... | nothing | nothing
+    = ( uniq-● (proj₁ (hl refl)) (proj₁ (hs refl))
+      , sf-● (proj₂ (hl refl)) (proj₂ (hs refl)) )
+
+dnp?-chain : ( r : RE ) → ( en : dnp? r ≡ nothing ) → Uniq r × StarFree r
+dnp?-chain ε _ = ( uniq-ε , sf-ε )
+dnp?-chain ( $ c ` loc ) _ = ( uniq-$ , sf-$ )
+dnp?-chain ( l + s ` loc ) en = ⊥-elim (just≢nothing en)
+dnp?-chain ( l ● s ` loc ) en = dnp?-chain-● (dnp?-chain l) (dnp?-chain s) en
+dnp?-chain ( m * nε ` loc ) en = ⊥-elim (dnp-★?-never (dnp? m) en)
+
+-- Purpose: a factor WITHOUT one flat length carries a DNP pair: at `+`
+--   unconditionally (`dnp-+`), at `●` by padding either factor's pair
+--   (`dnp-●ˡ-pad`, `dnp-●ʳ-pad-self`), at `★` by the empty forest
+--   against one tree (`dnp-★`). This is the EXACTNESS of `flatVal?`:
+--   its `nothing` is evidence, not a shrug.
+-- Used by: ●-tail-noR, ●-known.
+not-flat→dnp-● : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( flatVal? l ≡ nothing ) → DNP l )
+  → ( hs : ( flatVal? s ≡ nothing ) → DNP s )
+  → ( en : flatVal? ( l ● s ` loc ) ≡ nothing )
+  → DNP ( l ● s ` loc )
+not-flat→dnp-● {l} {s} {loc} hl hs en with flatVal? l | flatVal? s
+... | nothing | _ = dnp-●ˡ-pad {l} {s} {loc} {anyTree s} (hl refl)
+... | just _ | nothing = dnp-●ʳ-pad-self {l} {s} {loc} {anyTree l} (hs refl)
+... | just _ | just _ = ⊥-elim (just≢nothing en)
+
+not-flat→dnp : ( r : RE ) → ( en : flatVal? r ≡ nothing ) → DNP r
+not-flat→dnp ε ()
+not-flat→dnp ( $ c ` loc ) ()
+not-flat→dnp ( l + s ` loc ) en = dnp-+ {l} {s} {loc}
+not-flat→dnp ( l ● s ` loc ) en = not-flat→dnp-● (not-flat→dnp l)
+                                                 (not-flat→dnp s) en
+not-flat→dnp ( m * nε ` loc ) en = dnp-★ {m} {nε} {loc}
+
+-- the minimality field of a DGP record, named so a tail lemma can
+--   take the PAIR apart (the tail's tests read `keyD` of the pair
+--   only, never this field).
+-- Used by: ●-tail-pair, ●-tail-noR.
+MinRec : ( r : RE ) → DNP r → Set
+MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
+                       Nat.≤ dgapP r ( proj₁ q , proj₁ (proj₂ q) )
+```
+
+```agda
+-- Purpose: the D tail PUBLISHES whenever the LEFT record carries a
+--   PAIR and the right record is an `inj₁`: every test the tail reads
+--   answers and every answer is covered — the single-valued rule takes
+--   the pair of `dnp? s` or the YES of `uniq? s` (a single-valued
+--   right whose search found nothing is SINGLE-TREE, and `huq` says
+--   its NO contradicts `dnp?-chain`); the star-free search takes the
+--   YES of `sf? (l ● s)`; the FIT rule takes the UNBOUNDED range (the
+--   `absorb-tree` exists) and the YES of `fit-test?`; the MIN rule
+--   takes the YES of `R ≤? L ∸ M`; and the PAIR rule publishes at
+--   BOTH answers of `R ≤? L ∸ (M ∸ m)`. The three computed inputs are
+--   parameters, split ONCE here (see the section prologue).
+-- Used by: KnownD-known (via ●-known).
+●-tail-pair : ∀ { l s : RE } { loc : ℕ }
+  → { pL : DNP l } → ( bL : MinRec l pL )
+  → { pS : DNP s } → ( bS : MinRec s pS )
+  → ( huq : ( dnp? s ≡ nothing ) → Uniq s )
+  → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
+  → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+             ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
+             ( MinLen s i × length (proj₁ (flat {s} u)) ≡ i ) )
+  → ( e : ●-goD-tail {l} {s} {loc} (just (inj₁ ( pL , bL )))
+                       (just (inj₁ ( pS , bS ))) fvs bs ms ≡ nothing )
+  → ⊥
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq (just ( n , fv )) bs ms e
+  with dnp? s
+... | just _ = just≢nothing e
+... | nothing with uniq? s
+...   | yes _ = just≢nothing e
+...   | no ¬uq = ¬uq (huq refl)
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  with sf? ( l ● s ` loc )
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e | yes _
+  = just≢nothing e
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e | no ¬sf
+  with bs | ms
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  | no ¬sf | inj₁ h | ( _ , ( wl , _ ) ) with absorb-tree {l} {s} pL h wl
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  | no ¬sf | inj₁ h | ( _ , ( wl , _ ) ) | ( _ , _ ) = just≢nothing e
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  with fit-test? {l} {s} pL wM wm
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  | yes _ = just≢nothing e
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  | no ¬fit with keyD {s} pS Nat.≤? ( keyD {l} pL Nat.∸ M )
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  | no ¬fit | yes _ = just≢nothing e
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  | no ¬fit | no ¬smaller
+  with keyD {s} pS Nat.≤? ( keyD {l} pL Nat.∸ ( M Nat.∸ m ) )
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  | no ¬fit | no ¬smaller | yes _ = just≢nothing e
+●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  | no ¬fit | no ¬smaller | no _ = just≢nothing e
+
+-- Purpose: the same tail at an EMPTY right record. MIN and PAIR
+--   decline (both compare against the right minimum `R`), so the tail
+--   publishes only through the single-valued rule (as above) or the
+--   FIT rule; the one dead combination — FIT declining too — cannot
+--   happen, because a NON-single-valued right carries a DNP pair
+--   (`not-flat→dnp`) against the right record's `¬ DNP` (`¬ns`).
+-- Used by: KnownD-known (via ●-known).
+●-tail-noR : ∀ { l s : RE } { loc : ℕ }
+  → { pL : DNP l } → ( bL : MinRec l pL )
+  → ( ¬ns : ¬ DNP s )
+  → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
+  → ( hnf : ( fvs ≡ nothing ) → DNP s )
+  → ( huq : ( dnp? s ≡ nothing ) → Uniq s )
+  → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+             ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
+             ( MinLen s i × length (proj₁ (flat {s} u)) ≡ i ) )
+  → ( e : ●-goD-tail {l} {s} {loc} (just (inj₁ ( pL , bL )))
+                       (just (inj₂ ¬ns)) fvs bs ms ≡ nothing )
+  → ⊥
+●-tail-noR {l} {s} {loc} {pL} bL ¬ns (just ( n , fv )) hnf huq bs ms e
+  with dnp? s
+... | just _ = just≢nothing e
+... | nothing with uniq? s
+...   | yes _ = just≢nothing e
+...   | no ¬uq = ¬uq (huq refl)
+●-tail-noR {l} {s} {loc} {pL} bL ¬ns nothing hnf huq bs ms e
+  with sf? ( l ● s ` loc ) | bs | ms
+●-tail-noR {l} {s} {loc} {pL} bL ¬ns nothing hnf huq bs ms e
+  | yes _ | _ | _ = just≢nothing e
+●-tail-noR {l} {s} {loc} {pL} bL ¬ns nothing hnf huq bs ms e
+  | no ¬sf | inj₁ h | ( _ , ( wl , _ ) ) with absorb-tree {l} {s} pL h wl
+●-tail-noR {l} {s} {loc} {pL} bL ¬ns nothing hnf huq bs ms e
+  | no ¬sf | inj₁ h | ( _ , ( wl , _ ) ) | ( _ , _ ) = just≢nothing e
+●-tail-noR {l} {s} {loc} {pL} bL ¬ns nothing hnf huq bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  with fit-test? {l} {s} pL wM wm
+●-tail-noR {l} {s} {loc} {pL} bL ¬ns nothing hnf huq bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  | yes _ = just≢nothing e
+●-tail-noR {l} {s} {loc} {pL} bL ¬ns nothing hnf huq bs ms e
+  | no ¬sf | inj₂ ( M , ( wM , ( mj , eM ) ) ) | ( m , ( wm , ( mi , em ) ) )
+  | no ¬fit = ⊥-elim (¬ns (hnf refl))
+
+-- the dispatch clauses, one per constructor, each closing EVERY
+--   answer of the tests that constructor runs. The child records are
+--   hypotheses: the induction is the structural recursion of
+--   `KnownD-known` itself.
++-known : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownD? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownD? s ≡ nothing ) → ⊥ )
+  → ( e : KnownD? ( l + s ` loc ) ≡ nothing ) → ⊥
++-known {l} {s} {loc} hl hs e with KnownD? l | KnownD? s
+... | nothing | _ = hl refl
+... | just _ | nothing = hs refl
+... | just _ | just _ = just≢nothing e
+
+★-known : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
+  → ( eh : ( dnp? m ≡ nothing ) → StarFree m )
+  → ( e : KnownD? ( m * nε ` loc ) ≡ nothing ) → ⊥
+★-known m nε loc eh e with sf? m
+★-known m nε loc eh e | no ¬sf with dnp? m
+★-known m nε loc eh e | no ¬sf | nothing = ¬sf (eh refl)
+★-known m nε loc eh e | no ¬sf | just _  = just≢nothing e
+★-known m nε loc eh e | yes sf with dgpSR m sf
+★-known m nε loc eh e | yes sf | found _ _ _ _ = just≢nothing e
+★-known m nε loc eh e | yes sf | none _ = just≢nothing e
+
+-- The case tree MIRRORS the dispatch level by level, matching only
+--   terms the previous patterns have already EXPOSED: `KnownD? s` is
+--   deliberately NOT matched with the children (its occurrences must
+--   stay visible for the tail, and its `nothing` answer is closed by
+--   `hs` exactly where the dispatch asks for the record).
+●-known : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownD? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownD? s ≡ nothing ) → ⊥ )
+  → ( huq : ( dnp? s ≡ nothing ) → Uniq s )
+  → ( e : KnownD? ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-known {l} {s} {loc} hl hs huq e with KnownD? l
+●-known {l} {s} {loc} hl hs huq e | nothing = hl refl
+●-known {l} {s} {loc} hl hs huq e | just kl with rp? l
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl with kl
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL )
+    with uniq? l
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
+    with sfD-go ( l ● s ` loc )
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
+    | just _ = just≢nothing e
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
+    | nothing with KnownD? s
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
+    | nothing | nothing = hs refl
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
+    | nothing | just (inj₁ ( pS , bS ))
+  = ●-tail-pair {pL = pL} bL {pS = pS} bS huq (flatVal? s) (bounds s)
+                (minTree s) e
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
+    | nothing | just (inj₂ ¬ns)
+  = ●-tail-noR {pL = pL} bL ¬ns (flatVal? s) (not-flat→dnp s) huq
+               (bounds s) (minTree s) e
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | yes ul
+    with KnownD? s
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | yes ul
+    | nothing = hs refl
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | yes ul
+    | just (inj₁ _) = just≢nothing e
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | yes ul
+    | just (inj₂ _) = just≢nothing e
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql with uniq? l
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | no ¬ul
+  = ¬ul (¬DNP→Uniq l ¬ql)
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | yes ul
+    with KnownD? s
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | yes ul
+    | nothing = hs refl
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | yes ul
+    | just (inj₁ _) = just≢nothing e
+●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | yes ul
+    | just (inj₂ _) = just≢nothing e
+●-known {l} {s} {loc} hl hs huq e | just kl | yes rp with kl
+●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₂ ¬ql
+  = ¬ql (RP→DNP rp)
+●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL )
+    with ●-goD-0ʳ {l} {s} {loc} ( KnownD? s )
+●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | just _
+  = just≢nothing e
+●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | nothing
+    with KnownD? s
+●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | nothing
+    | nothing = hs refl
+●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | nothing
+    | just (inj₁ ( pS , bS ))
+  = ●-tail-pair {pL = pL} bL {pS = pS} bS huq (flatVal? s) (bounds s)
+                (minTree s) e
+●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | nothing
+    | just (inj₂ ¬ns)
+  = ●-tail-noR {pL = pL} bL ¬ns (flatVal? s) (not-flat→dnp s) huq
+               (bounds s) (minTree s) e
+
+-- Purpose: EVERY regex gets a D record: `KnownD? r ≡ nothing` is
+--   absurd for every `r`. This RETIRES the §7 (15) audit as a
+--   question — the audit's five shapes are instances (§7 (16)) — and
+--   it says what the DON'T-KNOW paragraph of the `KnownD?` header used
+--   to leave open: `nothing` is never the answer. A MISSING record
+--   never happens; the EMPTY (`inj₂`) record is carried by the rules
+--   that read it: at a UNIQUE left `●-goD-go` transports either right
+--   verdict (`dgp-●ʳ`/`inv-DNP-●`), at a NON-unique left the shared
+--   TAIL reads the right record directly (`●-tail-pair`/`●-tail-noR`),
+--   and an `inj₂` LEFT with related pairs cannot happen (`RP→DNP`
+--   makes those the `inj₁`; an `rp?`-free left that lacks a pair is
+--   single-tree, `¬DNP→Uniq`). So `dgapSC r ≡ nothing` now means
+--   EXACTLY "the record is the EMPTY one" — the node has NO DNP
+--   pair — never a gap in the criterion.
+-- Used by: the §7 (16) checks, §8.
+KnownD-known : ( r : RE ) → ( e : KnownD? r ≡ nothing ) → ⊥
+KnownD-known ε ()
+KnownD-known ( $ c ` loc ) ()
+KnownD-known ( l + s ` loc ) e = +-known (KnownD-known l) (KnownD-known s) e
+KnownD-known ( l ● s ` loc ) e = ●-known (KnownD-known l) (KnownD-known s)
+    ( λ en → proj₁ (dnp?-chain s en) ) e
+KnownD-known ( m * nε ` loc ) e
+  = ★-known m nε loc ( λ en → proj₂ (dnp?-chain m en) ) e
 ```
 
 ## 7. Machine checks
@@ -8564,10 +8960,12 @@ dgap-pair-l = refl
 -- THE WINDOW OF THE `●` D FAMILY IS CLOSED once both child records
 --   CARRY A PAIR: at a BOUNDED right either the FIT test holds or the
 --   PAIR rule fires UNCONDITIONALLY, and an UNBOUNDED right is the FIT
---   rule's case (its `bigTree` absorbs any difference). What stays out
---   of reach is a MISSING record — a factor whose status is unknown or
---   whose verdict is the EMPTY family — beside a right that is neither
---   single-valued nor at a zero minimum (§8).
+--   rule's case (its `bigTree` absorbs any difference). What stayed
+--   out of reach there — a MISSING record — is now REFUTED to occur:
+--   `KnownD-known` (§6 TOTALITY) gives every factor a record; an
+--   `inj₂` right is a single-VALUED right (`not-flat→dnp`) and the
+--   single-valued dispatch covers it, and the tail closes the rest
+--   (§7 (16)).
 
 -- (15) THE NEW RECORDS CARRY THE HEADLINE. `dec-Long?` at a `●` reads
 --   the LEFT factor's DGP record (its residual leg `lp-●-resid?` runs on
@@ -8618,7 +9016,8 @@ dec-Iso-pair-3 = refl
 --   D value of the `pair-1` node itself is `0` (its left pair at 2 is
 --   absorbed by `rM3`'s range 2 — the FIT rule, not a new one). This is
 --   the machine side of the §6.5 claim that no NUMERIC stall is left in
---   this family; the general statement is the §8 open item.
+--   this family; the general statement is now the §6 theorem
+--   `KnownD-known` (instances at §7 (16)).
 deep-1 = star-c4 ● ( sPair ● sPairBig ` 906 ) ` 907
 deep-2 = ( sPair ● star-c4 ` 908 ) ● sPairBig ` 909
 deep-3 = ( ( star-c4 ● sPair ` 910 ) ● ( star-c3 ● rM3 ` 911 ) ` 917 )
@@ -8638,6 +9037,45 @@ KnownD-deep-5 : is-just (KnownD? deep-5) ≡ true
 KnownD-deep-5 = refl
 dgap-pair-1n : dgapSC pair-1 ≡ just 0
 dgap-pair-1n = refl
+
+-- (16) THE AUDIT IS NOW A THEOREM. `KnownD-known` (§6 TOTALITY) proves
+--   `KnownD? r ≡ nothing → ⊥` for EVERY regex — no instance below is a
+--   new DECISION (all compute), they PIN the theorem at the shapes the
+--   audit worried about: a BARE star, the star-containing lefts, the
+--   deepest (15) nestings, a node with a STAR-CONTAINING RIGHT, and a
+--   node whose record is the EMPTY verdict (`dgp-●-none` publishes
+--   `inj₂` at `b2b ● c` — the theorem covers EMPTY records too: what
+--   it refutes is a MISSING one). Locations 792-799 are fresh labels.
+nd-c4 : KnownD? star-c4 ≡ nothing → ⊥
+nd-c4 = KnownD-known star-c4
+
+nd-c3 : KnownD? star-c3 ≡ nothing → ⊥
+nd-c3 = KnownD-known star-c3
+
+nd-pair-1 : KnownD? pair-1 ≡ nothing → ⊥
+nd-pair-1 = KnownD-known pair-1
+
+nd-deep-3 : KnownD? deep-3 ≡ nothing → ⊥
+nd-deep-3 = KnownD-known deep-3
+
+nd-star-● : KnownD? ( sPair ● star-c4 ` 792 ) ≡ nothing → ⊥
+nd-star-● = KnownD-known ( sPair ● star-c4 ` 792 )
+
+nd-empty : KnownD? ( b2b ● ( $ 'c' ` 793 ) ` 794 ) ≡ nothing → ⊥
+nd-empty = KnownD-known ( b2b ● ( $ 'c' ` 793 ) ` 794 )
+
+nd-nest : KnownD? ( ( star-c3 ● ( rM4 ● rM3 ` 795 ) ` 796 )
+                  ● ( star-c4 + sPairBig ` 797 ) ` 798 )
+             ≡ nothing → ⊥
+nd-nest = KnownD-known ( ( star-c3 ● ( rM4 ● rM3 ` 795 ) ` 796 )
+                       ● ( star-c4 + sPairBig ` 797 ) ` 798 )
+
+-- AND THE READBACK MEANING: at the EMPTY node the theorem's record is
+--   the EMPTY one — `KnownD-known` does not force a pair, it forces a
+--   RECORD, and `dgapSC` of that node is still `nothing` (the honest
+--   reading: NO DNP pair exists at `b2b ● c`, §7 `dgap-●-none`).
+dgap-●-none2 : dgapSC ( b2b ● ( $ 'c' ` 793 ) ` 794 ) ≡ nothing
+dgap-●-none2 = refl
 ```
 
 ## 8. Status
@@ -8896,7 +9334,10 @@ Closed here:
   `+-go`/`+-lb`/`+-rb` whenever either side is bounded, `+` through
   `+-ub` when BOTH sides are unbounded and their length descriptions
   have computable sides, and the ε-cross rule above) and their
-  readbacks §7;
+  readbacks §7. `KnownD?` is now TOTAL: `KnownD-known` (§6 TOTALITY,
+  instances §7 (16)) refutes `KnownD? r ≡ nothing` for EVERY regex —
+  the D criterion never declines to answer; `KnownM?` stays partial
+  (the pair-set enumeration, §8);
 * `●-goD` + `uniq?` (MinGap): the DGP side of `●` over a
   derivation-free LEFT is COMPUTED — both hypotheses of `dgp-●ʳ`
   (`¬ RP l` from the complete `rp?`, and `Uniq l` from `uniq?`, decided
@@ -8995,11 +9436,12 @@ Closed here:
   `dgap-pair-l = 1` (`3 > 4 ∸ (5 ∸ 2)`, right value `dgap-sPairBig = 3`)
   — the two nodes differ in that comparison alone; plus the two former
   don't-knows `dgap-pair-a1 = 1`, `dgap-pair-a2 = 1`.
-  OPEN: the rule reads only the two RECORDS and the two length bounds.
-  A factor whose record is MISSING (unknown, or the EMPTY verdict of a
-  regex with no DNP pair) is still out of reach: with no `R` to compare
-  the left family cannot be certified, since the equal-left-tree case
-  of the inversion needs `rmin`.
+  Records are never MISSING (§6 TOTALITY, `KnownD-known`): every
+  factor has one, so the rule's hypotheses are always DATA. A right
+  record that reads `inj₂` (proved ¬ DNP) is a single-VALUED right —
+  the exactness of `flatVal?` (`not-flat→dnp`) — and the single-
+  valued dispatch covers it; the numeric window the MIN rule left is
+  closed by PAIR unconditionally.
 * the new records AT THE HEADLINE (§7 (15)): `dec-Long?` at a `●` runs
   its residual leg `lp-●-resid?` on the LEFT factor's DGP record, so a
   node the MIN/PAIR rules decide is an INPUT to the headline one level
@@ -9013,16 +9455,19 @@ Closed here:
   `dec-Iso-pair-3`). The record itself was read at five deeper nestings
   — the new nodes under further `●`s, over sums, and over UNBOUNDED
   factors (`KnownD-deep-1..5`) — every one answers.
-  OPEN: the audit is a THEOREM candidate: `KnownD? r ≢ nothing` for
-  EVERY `r`. The dispatch closes at every constructor given the
-  induction hypothesis, with one step left: the `●` clauses split on
-  whether the LEFT record carries a pair, and the negative branch needs
-  `KnownD? l ≡ just (inj₂ ¬dnp) → uniq? l ≡ true` — a regex with TWO
-  distinct trees always carries a DNP pair (`dnp?` builds one
-  unconditionally at `+` and `★`, and at `●` from either factor; the
-  remaining step is the asymmetry of `>ᵍ` on the flipped pair). With
-  that, an `inj₂` left is a single-tree left, which `●-goD`/`dgp-●ʳ`
-  and the single-valued-right transport already cover.
+  CLOSED as a THEOREM (§6 TOTALITY, §7 (16)): `KnownD-known` proves
+  `KnownD? r ≢ nothing` for EVERY `r`. The audit's prediction was
+  right about the LEFT split (`RP→DNP` + the exactness of `uniq?` via
+  `¬DNP→Uniq`) but not about where the work was: the `●` TAIL is a
+  four-deep with-definition whose rules re-read the SAME computed
+  values (`bounds s`, `minTree s`), and an Agda with-clause refines
+  only occurrences already exposed in its goal — a deeper group
+  re-opens those calls UNrefined. The fix was to make the tail and its
+  FIT rule take the computed values as PARAMETERS (split once, in the
+  defining clauses), plus two exactness facts: `dnp?` answers nothing
+  only at a single-tree star-free regex (`dnp?-chain` — the asymmetry
+  step the audit predicted lives in `RP→DNP`/`¬DNP→Uniq`), and a
+  factor without one flat length carries a DNP pair (`not-flat→dnp`).
 * `sfM-go`/`sfD-go`: `●` whose left factor HAS a related pair falls
   back to the exact finite search whenever the node is star-free
   (`mgapSC (mb2 ● b3) = 1`, §7 — `mb2` has the `choice-lr` derivation,
@@ -9198,11 +9643,14 @@ Open:
   minimum (§7 (13)), and a fourth decides the comparison on the right
   factor's WHOLE RANGE and publishes the smaller of the two families
   (§7 (14), `●-goD-pairR`) — so at a BOUNDED right NO numeric question
-  is left: either the FIT test holds or PAIR fires. What remains is a
-  MISSING record — a factor whose status is unknown or whose verdict is
-  the EMPTY family — beside a right that is neither single-valued nor
-  at a zero minimum (no rule reads a pair that is not there, and PAIR
-  needs `R` for its comparison), and the RIGHT-side analogue of the fit
+  is left: either the FIT test holds or PAIR fires. What REMAINED — a
+  MISSING record beside a right that is neither single-valued nor at a
+  zero minimum — is REFUTED to occur: `KnownD-known` (§6 TOTALITY,
+  §7 (16)) gives EVERY regex a D record, an `inj₂` right record means
+  a single-VALUED right (`not-flat→dnp`) which the single-valued
+  dispatch covers, and the tail lemmas `●-tail-pair`/`●-tail-noR`
+  close the shared tail at every answer of every test. What stays
+  open is the RIGHT-side analogue of the fit
   rule, which needs a DNP pair of the PADDING factor
   (`inv-●-der`'s seq₂ case), not just its extreme trees (§7
   `dgap-pair-a1`). The

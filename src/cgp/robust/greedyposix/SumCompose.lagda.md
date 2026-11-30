@@ -1821,6 +1821,21 @@ rp-●-pad {l} {r} {loc} t (just ( u , ( v , d ) ))
            , GreedyOrder.sub (GreedyOrder.seq₁ {l} {r} {loc} {u} {v} {t} {t} d) ) )
 rp-●-pad {l} {r} {loc} t nothing = nothing
 
+-- the SAME transport through a factor on the LEFT of the star: `seq₂`
+--   at EQUAL padding trees, so NOTHING is asked of that factor — any
+--   single tree of it pads both sides and cancels in the difference.
+--   This carries a star's witnesses out of a TRAILING position
+--   `X ● (m ★)` (the `●-min-★tail` shape on the spectrum side).
+-- Used by: ●-goM-★.
+rp-●-padˡ : ∀ { r l loc } → ( t : U r ) → ( mq : Maybe ( RP l ) )
+  → Maybe ( RP ( r ● l ` loc ) )
+rp-●-padˡ {r} {l} {loc} t (just ( u , ( v , d ) ))
+  = just ( PairU {r} {l} {loc} t u
+         , ( PairU {r} {l} {loc} t v
+           , GreedyOrder.sub (GreedyOrder.seq₂ {r} {l} {loc} {t} {t} {u} {v}
+                                refl d) ) )
+rp-●-padˡ {r} {l} {loc} t nothing = nothing
+
 -- Purpose: the SPECTRUM scan at a `●` node whose LEFT contains a star
 --   `m ★` (as the left factor, possibly padded by a further factor —
 --   see `up` and `●-goM-★`): the differences the balance equation
@@ -1845,7 +1860,9 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 --   * a UNION side: scanned component-wise.
 -- `up` transports the star witness into the actual LEFT: the identity
 --   at a bare star, `rp-●-pad` when the star is followed by another
---   factor (the padding cancels, so the difference survives).
+--   factor (the padding cancels, so the difference survives), and
+--   `rp-●-padˡ` when the star is PRECEDED by a factor (`seq₂` at one
+--   of its trees on both sides — nothing of that factor is asked).
 -- Soundness needs nothing but the witness (`●-bal` proves the equal-
 --   ity). SCOPE, and it is WIDER than it looks: `star-head` puts NO
 --   condition on the tails, so if the BODY has a related pair `( u >ᵍ
@@ -1903,11 +1920,12 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
          (●-mult {m} {nε} {loc₂} {s} {loc₁} up A₂ s₂)
 
 -- the `●` dispatch arm that runs the spectrum scan: it applies when the
---   LEFT is syntactically a star, or a star followed by one more
---   factor (the star witnesses are then carried through that factor by
---   `rp-●-pad`), and the right factor's description has computable
---   side data (`Sem-side`); every other left shape is left to the
---   other rules.
+--   LEFT is syntactically a star, a star followed by one more factor
+--   (the star witnesses are then carried through that factor by
+--   `rp-●-pad`), or a star PRECEDED by one factor (they are carried by
+--   `rp-●-padˡ` — `seq₂` at equal trees, so the preceding factor is
+--   asked for NOTHING but one of its trees); every other left shape is
+--   left to the other rules.
 -- Used by: ●-goM-d.
 ●-goM-★ : ∀ { s : RE } { loc : ℕ } → ( l : RE )
   → Maybe ( MGP ( l ● s ` loc ) )
@@ -1919,6 +1937,13 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 ... | just sA = ●-mult {m} {nε} {loc₂} {s} {loc₁ = loc}
                   {L = ( m * nε ` loc₂ ) ● r ` loc₃}
                   (rp-●-pad {l = m * nε ` loc₂} {r} {loc₃} (anyTree r))
+                  (lenSL s) sA
+... | nothing = nothing
+●-goM-★ {s} {loc} ( r ● ( m * nε ` loc₂ ) ` loc₃ ) with Sem-side (lenSL s)
+... | just sA = ●-mult {m} {nε} {loc₂} {s} {loc₁ = loc}
+                  {L = ( r ● ( m * nε ` loc₂ ) ` loc₃ )}
+                  (rp-●-padˡ {r = r} {l = m * nε ` loc₂} {loc = loc₃}
+                              (anyTree r))
                   (lenSL s) sA
 ... | nothing = nothing
 ●-goM-★ {s} {loc} RE.ε               = nothing
@@ -6929,6 +6954,13 @@ UNION side is scanned component-wise. For the padded left
 node: both sides are padded with the SAME tree (`anyTree r`),
 `seq₁` puts no condition on it, and the padding cancels in the
 difference, so the star's differences stay available at the node.
+For the TRAILING left (`r ● (m ★)`) the twin transport `rp-●-padˡ`
+pads with one tree of the PRECEDING factor on both sides — `seq₂` at
+EQUAL trees, so nothing of that factor is asked (no pair, no
+star-freeness), and the transport only needs `anyTree r`, which every
+regex has. The PUMP branch of the scan reaches an UNBOUNDED right for
+BOTH transports (it needs no finite tree list); the trailing shape at
+such a right is the one tested (`mgap-trail-0`, §7 (17)).
 
 `mgap-●-spectrum` reads the bare-star case the earlier rules must
 miss: `b2b★ ● (ε + (b●b)●(b●b))` — the right has lengths `{0,4}`, the
@@ -9076,6 +9108,49 @@ nd-nest = KnownD-known ( ( star-c3 ● ( rM4 ● rM3 ` 795 ) ` 796 )
 --   reading: NO DNP pair exists at `b2b ● c`, §7 `dgap-●-none`).
 dgap-●-none2 : dgapSC ( b2b ● ( $ 'c' ` 793 ) ` 794 ) ≡ nothing
 dgap-●-none2 = refl
+
+-- (17) TRAILING STAR AT AN UNBOUNDED RIGHT (the new transport
+--   `rp-●-padˡ`, §6.2-quater). `trail`'s SPINE `Xt` carries the
+--   `choice-lr` pair of a sum, so `trail` is a §6.3 node itself and its
+--   own record reads 1. The node `trail ● (e●e)★` then escapes every
+--   existing rule: `trail` is NOT star-free (the star-free enumeration
+--   refuses it), the right is UNBOUNDED (the bounded scans need a
+--   finite tree list), the pump `(e●e)★` REALISES NO ODD DISTANCE —
+--   every tree has even length — so the exact-distance rule cannot
+--   balance the left minimum 1, and no left minimum of 0 exists (the
+--   zero rule refuses). Before this increment the node answered
+--   `nothing`; THE TRANSPORT answers it: `rp-●-padˡ` pads the STAR's
+--   pair with ONE TREE OF THE SPINE on both sides (`seq₂` at equal
+--   trees — nothing of `Xt` is asked), and the scan takes the star
+--   length `2 · 2 = 4`, which the pump realises as a right distance —
+--   a gap-0 node pair, so the node answers 0. The answer is NOT the
+--   left record 1 (no odd distance): it MUST come from the star pair,
+--   i.e. from this rule. Locations 800-814 are fresh.
+Xt : RE
+Xt = ( ( $ 'b' ` 800 ) ● ( $ 'b' ` 801 ) ` 802 ) + ( $ 'b' ` 803 ) ` 804
+
+nε-d2 : ε∉ ( ( $ 'd' ` 805 ) ● ( $ 'd' ` 806 ) ` 807 )
+nε-d2 = RE.ε∉fst RE.ε∉$
+
+trail : RE
+trail = Xt ● ( ( ( $ 'd' ` 805 ) ● ( $ 'd' ` 806 ) ` 807 )
+             * nε-d2 ` 808 ) ` 809
+
+mgap-trail-l : mgapSC trail ≡ just 1
+mgap-trail-l = refl
+
+nε-e2 : ε∉ ( ( $ 'e' ` 810 ) ● ( $ 'e' ` 811 ) ` 812 )
+nε-e2 = RE.ε∉fst RE.ε∉$
+
+trailN : RE
+trailN = trail ● ( ( ( $ 'e' ` 810 ) ● ( $ 'e' ` 811 ) ` 812 )
+                 * nε-e2 ` 813 ) ` 814
+
+mgap-trail-nd : is-just (KnownM? trailN) ≡ true
+mgap-trail-nd = refl
+
+mgap-trail-0 : mgapSC trailN ≡ just 0
+mgap-trail-0 = refl
 ```
 
 ## 8. Status
@@ -9236,8 +9311,10 @@ Closed here:
   while ONE collapsed forest at equal right trees costs ≥ 2 — and
   `mgapSC ((… same left …) ● b³) = 1` — the right shift cancels and
   the spine pair's own gap survives at equal forests; both answered
-  `nothing` before. At an UNBOUNDED right the spine shape stays open
-  (no finite pool for the two independent right trees);
+  `nothing` before. At an UNBOUNDED right the POSITIVE minimum of the
+  spine shape stays open (no finite pool for the two independent right
+  trees); a ZERO balance there is answered by the spectrum scan with
+  the `rp-●-padˡ` transport (§6.2-quater, §7 (17) `mgap-trail-0`);
 * `●-min-pair`/`●-min-pair-go` (§6.3): the POSITIVE minimum at a `●`
   whose left is STAR-FREE — so its whole PAIR SET is enumerable
   (`allTrees` lists every tree, `dec-ᵍ` decides every pair) — and whose
@@ -9482,6 +9559,23 @@ Closed here:
   witness at `lM = (d³ + d²) ● (e + e²)` over `c + ε`: the structural
   pair (gap `1`) fails the test at range `1` and the unfueled leg
   answers nothing, the published gap-`0` pair passes it.
+ * `rp-●-padˡ` + the `●-goM-★` TRAILING clause (§6.2-quater, §7 (17)):
+   the spectrum scan now also reads a left `r ● (m ★)` — a star
+   PRECEDED by one factor. The transport pads the star's related pair
+   with ONE TREE OF THE PRECEDING FACTOR on both sides (`seq₂` at
+   EQUAL trees), so nothing of that factor is asked — no pair, no
+   star-freeness — only `anyTree r`, which every regex has. At an
+   UNBOUNDED right the scan's PUMP branch needs no finite tree list,
+   so the zero balance through this transport is found there — the
+   following-shape twin `rp-●-pad` reaches the same branch, but only
+   this shape is tested at an unbounded right (§7 (17)).
+   §7 (17) is the ABLATION:
+   `trail ● (e●e)★` — spine `Xt` carries a `choice-lr` pair (its own
+   record reads 1), the pump realises only EVEN distances so no left
+   pair balances, the left is not star-free, the right is unbounded
+   and its own minimum is 2 — `nothing` before this increment, `0`
+   after, and 0 can only come from a star pair of difference 4 (two
+   body trees) against a distance the pump realises at 4.
 
 Open:
 
@@ -9555,8 +9649,12 @@ Open:
   `maxLen r`. At a SINGLE-VALUED pair-free right the padding
   transports the left status wholesale (`●-goM-flat`), and a zero
   balance through the padding is found by the spectrum scan
-  (`rp-●-pad`, `mgap-●-spec-seq`); at an UNBOUNDED right the padded
-  left stays open. A TRAILING-STAR left `X ● (m ★)` over a pair-free
+  (`rp-●-pad`, `mgap-●-spec-seq`); at an UNBOUNDED right a zero
+  balance through the TRAILING transport `rp-●-padˡ` is found by the
+  same scan's PUMP branch (`mgap-trail-0`, §7 (17)); what stays open
+  for both padded shapes at an unbounded right is the POSITIVE
+  minimum after a refutation. A TRAILING-STAR left `X ● (m ★)`
+  over a pair-free
   body adds the spine's inversion instead: with a PAIR-FREE spine the
   spine cancels and §6.2's single-family pool applies UNCHANGED
   (§6.2-ter, `mgap-●-pmin₅`); with a spine that HAS an ordered pair
@@ -9565,7 +9663,10 @@ Open:
   enumeration of §6.2-quater (`●-min-★spine`, `mgap-●-pmin₆`–
   `mgap-●-pmin₇`), CLOSED at a BOUNDED known right with forest range
   `minLen m + (maxLen X + maxLen s)` (`∸-cross` caps the spine's own
-  padding difference); at an UNBOUNDED right that shape stays open.
+  padding difference); at an UNBOUNDED right a zero balance through
+  the spine is found by the spectrum scan with `rp-●-padˡ`
+  (`mgap-trail-0`, §7 (17)); the POSITIVE minimum at an unbounded
+  right stays open.
   A body
   WITH a related pair gives the star a gap-0 pair through `star-head`,
   whose tails are unconstrained (`lift-swap`, `mgap-●-bodypair`), so the
@@ -9591,7 +9692,9 @@ Open:
   star-free), for which no complete pair list exists — `allTrees` and
   `dec-ᵍ` both need the star-free proof. (Those shapes are scanned at
   a BOUNDED known right by §6.2-bis, §6.2-ter and §6.2-quater; at an
-  UNBOUNDED right they stay open.)
+  UNBOUNDED right a ZERO balance is now found for all three padded
+  shapes by the spectrum scan's transports (`rp-●-pad`, `rp-●-padˡ`),
+  the POSITIVE minimum stays open.)
 * the headline `Dec (Iso r)` — CLOSED AS A PARTIAL DECISION (§6.5:
   `dec-Short?`/`dec-Long?`/`dec-Iso?`), assembled from the IFF
   decompositions (Descend §2/§4), the exact residual test `resid-●?`

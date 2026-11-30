@@ -1645,7 +1645,7 @@ dgp-●ʳ {l} {s} {loc} ¬rl uniq ( p , best )
 --   with NO hypothesis on the left factor at all: the seq₁ case would
 --   relate the padding tree to ITSELF (`no-ᵍ-self`), and the seq₂ case
 --   re-reads the pair at s. The mirror of `dnp-●ˡ-pad`, factors swapped.
--- Used by: dgp-●ʳ-0.
+-- Used by: dgp-●-0ʳ (SumCompose, ZERO MINIMA).
 dnp-●ʳ-pad-self : ∀ { l s : RE } { loc : ℕ } { e : U l }
   → ( p : DNP s ) → DNP ( l ● s ` loc )
 dnp-●ʳ-pad-self {l} {s} {loc} {e} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
@@ -1660,7 +1660,7 @@ dnp-●ʳ-pad-self {l} {s} {loc} {e} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
 -- helper: the long-gap of that pair IS the long-gap of the pair (the
 --   equal left trees cancel) — the hypothesis-free form of
 --   `dgap-●-pad`.
--- Used by: dgp-●ʳ-0.
+-- Used by: dgp-●-0ʳ (SumCompose, ZERO MINIMA).
 dgap-●-pad-self : ∀ { l s : RE } { loc : ℕ } { e : U l }
   → ( p : DNP s )
   → dgapP ( l ● s ` loc )
@@ -1673,37 +1673,12 @@ dgap-●-pad-self {l} {s} {loc} {e} ( u , ( v , _ ) )
           ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {l} e)))
              (length (proj₁ (flat {s} v))) (length (proj₁ (flat {s} u))))
 
--- Purpose: a ● whose RIGHT factor has a minimum of LONG-GAP 0 HAS a
---   DGP: the seq₂-lift of that pair, padded by ANY tree of the left,
---   keeps the long-gap (`dgap-●-pad-self`) and 0 is the least long-gap
---   a DNP pair can have. NO hypothesis on the left — no related-pair
---   test, no uniqueness, no status: the seq₁ case contradicts the
---   padding tree against itself, and the minimality is free at 0. This
---   is exactly the case `dgp-●ʳ` cannot reach (it asks for ¬ RP l AND
---   Uniq l) and the exact enumeration cannot reach either (a
---   star-containing node has no tree list).
--- Used by: ●-goD-0 (SumCompose).
-dgp-●ʳ-0 : ∀ { l s : RE } { loc : ℕ }
-  → ( p : DGP s )
-  → ( h0 : dgapP s ( proj₁ (proj₁ p) , proj₁ (proj₂ (proj₁ p)) ) ≡ zero )
-  → DGP ( l ● s ` loc )
-dgp-●ʳ-0 {l} {s} {loc} ( p , _ ) h0
-  = dnp-●ʳ-pad-self {l} {s} {loc} {anyTree l} p , min-q
-  where
-  min-q : ( q : DNP ( l ● s ` loc ) )
-    → dgapP ( l ● s ` loc )
-        ( proj₁ (dnp-●ʳ-pad-self {l} {s} {loc} {anyTree l} p)
-        , proj₁ (proj₂ (dnp-●ʳ-pad-self {l} {s} {loc} {anyTree l} p) ) )
-      Nat.≤ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
-  min-q q rewrite dgap-●-pad-self {l} {s} {loc} {anyTree l} p
-    rewrite h0 = z≤n
-
 -- ===== ● with a SINGLE-TREE right factor: the DGP side of ●-goM-flat =====
 
 -- helper: a DNP pair lifts through ● at a FIXED right tree. No
 --   hypothesis: the seq₁ case contradicts the pair itself, and the
 --   seq₂ case would relate the right tree to ITSELF.
--- Used by: dgp-●ˡ-uniq.
+-- Used by: dgp-●ˡ-uniq, dgp-●-0 (SumCompose).
 dnp-●ˡ-pad : ∀ { l s : RE } { loc : ℕ } { w : U s }
   → ( p : DNP l ) → DNP ( l ● s ` loc )
 dnp-●ˡ-pad {l} {s} {loc} {w} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
@@ -1716,7 +1691,8 @@ dnp-●ˡ-pad {l} {s} {loc} {w} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
   ... | inj₂ ( e₁₂ , d₂ ) = ⊥-elim (GreedyOrder.>→¬≡ d₂ refl)
 
 -- helper: the long-gap of the same-tree-padded pair IS the long-gap of
---   the pair (the equal right trees cancel).  Used by: dgp-●ˡ-uniq.
+--   the pair (the equal right trees cancel).  Used by: dgp-●ˡ-uniq,
+--   dgp-●-0 (SumCompose).
 dgap-●-padˡ : ∀ { l s : RE } { loc : ℕ } { w : U s }
   → ( p : DNP l )
   → dgapP ( l ● s ` loc )
@@ -2391,20 +2367,17 @@ Closed here:
   `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-goM`/`lp-●-dgp` run
   the ● residuals COMPLETELY on that data (realised at the unbounded
   right `b2b★`, rejected at `mb2` — §6 checks at loc 161–164).
-* `dgp-●ʳ-0`: a `●` whose RIGHT factor's DGP sits at LONG-GAP `0` HAS a
-  node DGP — with NO hypothesis on the left factor at all.
-  `dnp-●ʳ-pad-self` seq₂-lifts a DNP pair past a FIXED left tree
-  (`inv-●-der` kills the seq₁ case by relating the padding tree to
-  ITSELF, `no-ᵍ-self` of `Descend` — the hypothesis-free mirror of
-  `dnp-●ˡ-pad`), and `dgap-●-pad-self` shows the padded long-gap IS the
-  original one (the equal left lengths cancel, `[m+n]∸[m+o]≡n∸o`). A
-  long-gap is `≥ 0` by its own shape, so the lifted pair is
-  automatically MINIMAL: no `inv-DNP-●`, no `Uniq l`, no left status, no
-  inversion of the node's pair family. This is the DGP twin of
-  `mgp-●-0ʳ` and it covers what `dgp-●ʳ` cannot reach at a
-  star-containing left (a star is never unique — `uniq?` says NO at `★`
-  on the empty forest against its own extension). `SumCompose` §7 (11)
-  reads the number: `dgapSC (((c●c)★) ● (b + b●b)) = 0`.
+* the two HYPOTHESIS-FREE pad lifts on the long side: `dnp-●ˡ-pad` /
+  `dgap-●-padˡ` (a DNP pair at a FIXED RIGHT tree) and
+  `dnp-●ʳ-pad-self` / `dgap-●-pad-self` (at a FIXED LEFT tree — the
+  mirror, with the seq₁ case killed by relating the padding tree to
+  ITSELF, `no-ᵍ-self` of `Descend`). Neither asks anything of the other
+  factor: `dgp-●ʳ`'s `Uniq l` hypothesis exists only because `DNP`
+  carries no length field, and a same-tree padding cancels in the
+  long-gap (`[m+n]∸[m+o]≡n∸o`) whatever the pair's own lengths are.
+  `SumCompose` builds `dgp-●-0`/`dgp-●-0ʳ` from them (ZERO MINIMA) and
+  reads the number at a star left in §7 (11): `dgapSC ((c●c)★ ●
+  (b + b●b)) = 0`.
 
 Open:
 

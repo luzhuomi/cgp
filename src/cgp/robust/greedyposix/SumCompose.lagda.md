@@ -1812,7 +1812,7 @@ rp-★-list {m} {nε} {loc} (x List.∷ xs)
 --   (|u|+|t| ∸ |v|+|t| ≡ |u| ∸ |v|). This carries a star's witnesses
 --   through a right-hand factor of the LEFT, which is where the
 --   differences of the star are still available.
--- Used by: ●-goM-★.
+-- Used by: CT?.
 rp-●-pad : ∀ { l r loc } → ( t : U r ) → ( mq : Maybe ( RP l ) )
   → Maybe ( RP ( l ● r ` loc ) )
 rp-●-pad {l} {r} {loc} t (just ( u , ( v , d ) ))
@@ -1826,7 +1826,7 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 --   single tree of it pads both sides and cancels in the difference.
 --   This carries a star's witnesses out of a TRAILING position
 --   `X ● (m ★)` (the `●-min-★tail` shape on the spectrum side).
--- Used by: ●-goM-★.
+-- Used by: CT?.
 rp-●-padˡ : ∀ { r l loc } → ( t : U r ) → ( mq : Maybe ( RP l ) )
   → Maybe ( RP ( r ● l ` loc ) )
 rp-●-padˡ {r} {l} {loc} t (just ( u , ( v , d ) ))
@@ -1836,9 +1836,67 @@ rp-●-padˡ {r} {l} {loc} t (just ( u , ( v , d ) ))
                                 refl d) ) )
 rp-●-padˡ {r} {l} {loc} t nothing = nothing
 
--- Purpose: the SPECTRUM scan at a `●` node whose LEFT contains a star
---   `m ★` (as the left factor, possibly padded by a further factor —
---   see `up` and `●-goM-★`): the differences the balance equation
+-- the lifts through a SUM branch (`choice-ll`/`choice-rr`): a pair of
+--   one branch is a pair of the sum, the injection adds nothing to the
+--   lengths, so the difference is EXACTLY preserved.
+-- Used by: CT?.
+rp-+ˡ : ∀ { l s loc } → ( mq : Maybe ( RP l ) ) → Maybe ( RP ( l + s ` loc ) )
+rp-+ˡ {l} {s} {loc} (just ( u , ( v , d ) ))
+  = just ( LeftU {l} {s} {loc} u
+         , ( LeftU {l} {s} {loc} v
+           , GreedyOrder.sub (GreedyOrder.choice-ll {l} {s} {loc} {u} {v} d) ) )
+rp-+ˡ {l} {s} {loc} nothing = nothing
+
+-- Used by: CT?.
+rp-+ʳ : ∀ { l s loc } → ( mq : Maybe ( RP s ) ) → Maybe ( RP ( l + s ` loc ) )
+rp-+ʳ {l} {s} {loc} (just ( u , ( v , d ) ))
+  = just ( RightU {l} {s} {loc} u
+         , ( RightU {l} {s} {loc} v
+           , GreedyOrder.sub (GreedyOrder.choice-rr {l} {s} {loc} {u} {v} d) ) )
+rp-+ʳ {l} {s} {loc} nothing = nothing
+
+-- the STAR-CORE search: does the regex reach a star `m ★` through a
+--   spine of `●`s and `+`s, and if so it returns the core AND the
+--   transport of the core's related pairs into the WHOLE regex: at a
+--   `●` the pair of the reached side is padded on the other side with
+--   ONE TREE of the sibling (`anyTree`, no hypothesis); at a `+` it is
+--   injected. Every transport preserves the pair's DIFFERENCE exactly
+--   (equal padding / injection), so any witness built at the core is
+--   a witness at the whole regex with the same difference. LEFT-MOST
+--   search: the first core found (in the left spine, else the right
+--   factor) is used — any core is sound. The search answers `nothing`
+--   exactly for the STAR-FREE regexes (structural induction: the
+--   `●`/`+` clauses recurse into both factors before declining).
+-- Used by: ●-goM-★.
+CT? : ( l : RE ) → Maybe ( Σ[ m ∈ RE ] Σ[ nε ∈ ε∉ m ] Σ[ loc₂ ∈ ℕ ]
+        ( Maybe ( RP ( m * nε ` loc₂ ) ) → Maybe ( RP l ) ) )
+CT? ( m * nε ` loc₂ ) = just ( m , ( nε , ( loc₂ , λ mq → mq ) ) )
+CT? ( l₁ ● r₁ ` loc₃ ) with CT? l₁
+... | just ( m , ( nε , ( loc₂ , up ) ) )
+    = just ( m , ( nε , ( loc₂
+      , λ mq → rp-●-pad {l = l₁} {r₁} {loc₃} (anyTree r₁) (up mq) ) ) )
+... | nothing with CT? r₁
+...   | just ( m , ( nε , ( loc₂ , up ) ) )
+          = just ( m , ( nε , ( loc₂
+            , λ mq → rp-●-padˡ {r = l₁} {l = r₁} {loc = loc₃}
+                       (anyTree l₁) (up mq) ) ) )
+...   | nothing = nothing
+CT? ( l₁ + r₁ ` loc₃ ) with CT? l₁
+... | just ( m , ( nε , ( loc₂ , up ) ) )
+    = just ( m , ( nε , ( loc₂
+      , λ mq → rp-+ˡ {l = l₁} {s = r₁} {loc = loc₃} (up mq) ) ) )
+... | nothing with CT? r₁
+...   | just ( m , ( nε , ( loc₂ , up ) ) )
+          = just ( m , ( nε , ( loc₂
+            , λ mq → rp-+ʳ {l = l₁} {s = r₁} {loc = loc₃} (up mq) ) ) )
+...   | nothing = nothing
+CT? RE.ε              = nothing
+CT? ( $ c ` loc₂ )    = nothing
+
+-- Purpose: the SPECTRUM scan at a `●` node whose LEFT reaches a star
+--   `m ★` through any spine of `●`s and `+`s (the core and transport
+--   come from `CT?` — see `up` and `●-goM-★`): the differences the
+--   balance equation
 --   (§6.1) could use are length DIFFERENCES of related pairs of the
 --   left, and a related pair of the star that reaches the EMPTY forest
 --   differs exactly by a FOREST of body trees, i.e. by a LENGTH of the
@@ -1858,11 +1916,12 @@ rp-●-padˡ {r} {l} {loc} t nothing = nothing
 --     `q` — as a related pair against the empty forest; `Dist?`'s
 --     iteration branch realises the distance, no scan;
 --   * a UNION side: scanned component-wise.
--- `up` transports the star witness into the actual LEFT: the identity
---   at a bare star, `rp-●-pad` when the star is followed by another
---   factor (the padding cancels, so the difference survives), and
---   `rp-●-padˡ` when the star is PRECEDED by a factor (`seq₂` at one
---   of its trees on both sides — nothing of that factor is asked).
+-- `up` transports the star witness into the actual LEFT — it comes
+--   from the core search `CT?`, which walks the left's `●`/`+` spine
+--   to the star: the identity at the bare star, `rp-●-pad`/`rp-●-padˡ`
+--   through a `●` factor (equal padding, the difference cancels),
+--   `rp-+ˡ`/`rp-+ʳ` through a sum branch (injection, the difference
+--   is untouched).
 -- Soundness needs nothing but the witness (`●-bal` proves the equal-
 --   ity). SCOPE, and it is WIDER than it looks: `star-head` puts NO
 --   condition on the tails, so if the BODY has a related pair `( u >ᵍ
@@ -1920,36 +1979,19 @@ rp-●-padˡ {r} {l} {loc} t nothing = nothing
          (●-mult {m} {nε} {loc₂} {s} {loc₁} up A₂ s₂)
 
 -- the `●` dispatch arm that runs the spectrum scan: it applies when the
---   LEFT is syntactically a star, a star followed by one more factor
---   (the star witnesses are then carried through that factor by
---   `rp-●-pad`), or a star PRECEDED by one factor (they are carried by
---   `rp-●-padˡ` — `seq₂` at equal trees, so the preceding factor is
---   asked for NOTHING but one of its trees); every other left shape is
---   left to the other rules.
+--   LEFT reaches a star through ANY spine of `●`s and `+`s — the core
+--   search `CT?` returns the core and its transport (padding through a
+--   `●` with one sibling tree, injection through a `+`; every step
+--   preserves the pair difference), and the scan runs at that core.
+--   This subsumes the former three hardcoded shapes (bare star, star
+--   followed by ONE factor, star preceded by ONE factor).
 -- Used by: ●-goM-d.
 ●-goM-★ : ∀ { s : RE } { loc : ℕ } → ( l : RE )
   → Maybe ( MGP ( l ● s ` loc ) )
-●-goM-★ {s} {loc} ( m * nε ` loc₂ ) with Sem-side (lenSL s)
-... | just sA = ●-mult {m} {nε} {loc₂} {s} {loc₁ = loc}
-                  {L = m * nε ` loc₂} (λ mq → mq) (lenSL s) sA
-... | nothing = nothing
-●-goM-★ {s} {loc} ( ( m * nε ` loc₂ ) ● r ` loc₃ ) with Sem-side (lenSL s)
-... | just sA = ●-mult {m} {nε} {loc₂} {s} {loc₁ = loc}
-                  {L = ( m * nε ` loc₂ ) ● r ` loc₃}
-                  (rp-●-pad {l = m * nε ` loc₂} {r} {loc₃} (anyTree r))
-                  (lenSL s) sA
-... | nothing = nothing
-●-goM-★ {s} {loc} ( r ● ( m * nε ` loc₂ ) ` loc₃ ) with Sem-side (lenSL s)
-... | just sA = ●-mult {m} {nε} {loc₂} {s} {loc₁ = loc}
-                  {L = ( r ● ( m * nε ` loc₂ ) ` loc₃ )}
-                  (rp-●-padˡ {r = r} {l = m * nε ` loc₂} {loc = loc₃}
-                              (anyTree r))
-                  (lenSL s) sA
-... | nothing = nothing
-●-goM-★ {s} {loc} RE.ε               = nothing
-●-goM-★ {s} {loc} ( $ c ` loc₂ )     = nothing
-●-goM-★ {s} {loc} ( l₁ + s₁ ` loc₂ ) = nothing
-●-goM-★ {s} {loc} ( l₁ ● s₁ ` loc₂ ) = nothing
+●-goM-★ {s} {loc} l with CT? l | Sem-side (lenSL s)
+... | just ( m , ( nε , ( loc₂ , up ) ) ) | just sA
+    = ●-mult {m} {nε} {loc₂} {s} {loc₁ = loc} {L = l} up (lenSL s) sA
+... | _ | _ = nothing
 
 -- ===== THE POSITIVE MINIMUM at ● over a star (§6.2) =====
 
@@ -6714,7 +6756,10 @@ mix-union? _ = nothing
 --   minimum on either side; a ● whose balance search (the fixed
 --   minTree anchors, §6.1) found no pair of right trees at the needed
 --   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
---   none either, whose node is not star-free, and to which neither
+--   none either — the scan RUNS at every left that syntactically
+--   reaches a star (the core search `CT?`) and answers unconditionally
+--   at a PUMPED side, so a refutation there needs a BOUNDED right —,
+--   whose node is not star-free, and to which neither
 --   record scan applies (§6.2 needs a bare star over a pair-free body
 --   with a BOUNDED right; §6.2-ter needs a PAIR-FREE spine beside a
 --   bare star over a pair-free body, with a BOUNDED known right;
@@ -6954,13 +6999,21 @@ UNION side is scanned component-wise. For the padded left
 node: both sides are padded with the SAME tree (`anyTree r`),
 `seq₁` puts no condition on it, and the padding cancels in the
 difference, so the star's differences stay available at the node.
-For the TRAILING left (`r ● (m ★)`) the twin transport `rp-●-padˡ`
-pads with one tree of the PRECEDING factor on both sides — `seq₂` at
-EQUAL trees, so nothing of that factor is asked (no pair, no
-star-freeness), and the transport only needs `anyTree r`, which every
-regex has. The PUMP branch of the scan reaches an UNBOUNDED right for
-BOTH transports (it needs no finite tree list); the trailing shape at
-such a right is the one tested (`mgap-trail-0`, §7 (17)).
+For any deeper left the CORE SEARCH `CT?` generalizes the transports:
+it walks the left's `●`/`+` spine to a star (left-most), returns the
+core, and builds the witness transport step by step — `rp-●-pad` or
+`rp-●-padˡ` through a `●` factor (one `anyTree` of the sibling pads
+BOTH sides, `seq₁`/`seq₂` put NO condition on it, the padding cancels
+in the difference), `rp-+ˡ`/`rp-+ʳ` through a sum branch (injection,
+the difference is untouched). Nothing of any factor on the path is
+asked — no pair, no star-freeness — so `CT? l ≡ nothing` exactly when
+`l` is STAR-FREE (structural induction: the `●`/`+` clauses recurse
+into BOTH factors before declining). The PUMP branch of the scan needs
+no finite tree list, so a star-reaching left over an UNBOUNDED right
+is now settled at `0` at ANY depth of padding and through any sum
+spine (§7 (18) `mgap-●-core2`, `mgap-●-core+` — both answered
+`nothing` before this increment; the one-factor shapes stay read back
+as §7 (17) and (18)`mgap-●-core1`).
 
 `mgap-●-spectrum` reads the bare-star case the earlier rules must
 miss: `b2b★ ● (ε + (b●b)●(b●b))` — the right has lengths `{0,4}`, the
@@ -9151,6 +9204,60 @@ mgap-trail-nd = refl
 
 mgap-trail-0 : mgapSC trailN ≡ just 0
 mgap-trail-0 = refl
+
+-- (18) THE CORE TRANSPORT `CT?`: the spectrum scan now reaches a star
+--   through ANY spine of `●`s and `+`s, not just one padding factor.
+--   The bodies are fresh (labels 860-888): left core `(d…d)★` with
+--   body length 3, right core `(e…e)★` with body length 5. Every
+--   related-pair difference of the left core that the old dispatch
+--   could reach is a multiple of 3; the pump right REALISES only
+--   multiples of 5, so the exact-distance rule (`●-dist`, reading the
+--   records and the found pair) fails at BOTH nodes — the 3 ∸ 1 cross
+--   gap of (2) is not a multiple of 5 either — and the answer 0 can
+--   only come from the scan's PUMP branch through the new transports:
+--   five copies of the length-3 body (15) against a distance the
+--   length-5 star realises at 15. Before this increment BOTH nodes
+--   answered `nothing` (read back below as `…-val` — and the probe
+--   recorded `nothing`); ONE padding factor was already covered (3),
+--   kept here as the REGRESSION guard for the rewrite.
+d3c : RE
+d3c = ( $ 'd' ` 860 ) ● ( ( $ 'd' ` 861 ) ● ( $ 'd' ` 862 ) ` 863 ) ` 864
+
+nε-d3c : ε∉ d3c
+nε-d3c = RE.ε∉fst RE.ε∉$
+
+e5 : RE
+e5 = ( $ 'e' ` 865 ) ● ( ( $ 'e' ` 866 ) ● ( ( $ 'e' ` 867 )
+   ● ( $ 'e' ` 868 ) ` 869 ) ` 870 ) ` 871
+
+nε-e5 : ε∉ e5
+nε-e5 = RE.ε∉fst RE.ε∉$
+
+-- (1) star with TWO padding factors: `((d3★ ● c) ● c) ● e5★`
+p1 : RE
+p1 = ( ( ( d3c * nε-d3c ` 872 ) ● ( $ 'c' ` 873 ) ` 874 )
+     ● ( $ 'c' ` 875 ) ` 876 )
+   ● ( e5 * nε-e5 ` 877 ) ` 878
+
+mgap-●-core2 : mgapSC p1 ≡ just 0
+mgap-●-core2 = refl
+
+-- (2) star behind a `+` branch: `(d3★ + f) ● e5★`
+p2 : RE
+p2 = ( ( d3c * nε-d3c ` 879 ) + ( $ 'f' ` 880 ) ` 881 )
+   ● ( e5 * nε-e5 ` 882 ) ` 883
+
+mgap-●-core+ : mgapSC p2 ≡ just 0
+mgap-●-core+ = refl
+
+-- (3) regression: ONE padding factor (the `rp-●-pad` transport,
+--   covered by the OLD hardcoded clause too — the rewrite keeps it).
+p3 : RE
+p3 = ( ( d3c * nε-d3c ` 884 ) ● ( $ 'c' ` 885 ) ` 886 )
+   ● ( e5 * nε-e5 ` 887 ) ` 888
+
+mgap-●-core1 : mgapSC p3 ≡ just 0
+mgap-●-core1 = refl
 ```
 
 ## 8. Status
@@ -9567,8 +9674,9 @@ Closed here:
    star-freeness — only `anyTree r`, which every regex has. At an
    UNBOUNDED right the scan's PUMP branch needs no finite tree list,
    so the zero balance through this transport is found there — the
-   following-shape twin `rp-●-pad` reaches the same branch, but only
-   this shape is tested at an unbounded right (§7 (17)).
+   following-shape twin `rp-●-pad` reaches the same branch, and the
+   generalisation of both to ARBITRARY spines is the `CT?` entry
+   below.
    §7 (17) is the ABLATION:
    `trail ● (e●e)★` — spine `Xt` carries a `choice-lr` pair (its own
    record reads 1), the pump realises only EVEN distances so no left
@@ -9576,6 +9684,28 @@ Closed here:
    and its own minimum is 2 — `nothing` before this increment, `0`
    after, and 0 can only come from a star pair of difference 4 (two
    body trees) against a distance the pump realises at 4.
+ * `CT?` + the rewritten `●-goM-★` (§6.2-quater, §7 (18)): the
+   spectrum scan reaches its star core through ANY spine of `●`s and
+   `+`s, not one hardcoded padding factor. The core search returns the
+   core AND the transport, built step by step: `rp-●-pad`/`rp-●-padˡ`
+   pad through a `●` factor with ONE sibling tree (equal padding —
+   `seq₁`/`seq₂` ask nothing of it, the difference cancels), and the
+   new `rp-+ˡ`/`rp-+ʳ` inject through a sum branch (`choice-ll`/
+   `choice-rr` add nothing to the lengths, the difference is
+   UNCHANGED). Nothing on the path is asked of any factor, so
+   `CT? l ≡ nothing` exactly when `l` is star-free — the same
+   totality fact as `sf?`, but constructive the other way: it BUILDS
+   the witness transport. CONSEQUENCE (with the pump branch of
+   `●-mult`, which needs no finite tree list): a `●` node whose left
+   syntactically contains a star over an UNBOUNDED right is settled
+   at `0` at any nesting — §7 (18) reads the two-padded node
+   `((d₃★ ● c) ● c) ● e₅★` and the sum-spine node `(d₃★ + f) ● e₅★`,
+   both `nothing` before this increment (probed), `just 0` after; the
+   exact-distance rule CANNOT reach them (the body lengths 3, 5 make
+   every record difference a multiple of 3, the pump realises only
+   multiples of 5, and the cross gap `3 ∸ 1` of the second is
+   neither), so the answers come from the scan. The one-padded shape
+   (`mgap-●-core1`) is the regression guard for the rewrite.
 
 Open:
 
@@ -9649,11 +9779,15 @@ Open:
   `maxLen r`. At a SINGLE-VALUED pair-free right the padding
   transports the left status wholesale (`●-goM-flat`), and a zero
   balance through the padding is found by the spectrum scan
-  (`rp-●-pad`, `mgap-●-spec-seq`); at an UNBOUNDED right a zero
-  balance through the TRAILING transport `rp-●-padˡ` is found by the
-  same scan's PUMP branch (`mgap-trail-0`, §7 (17)); what stays open
-  for both padded shapes at an unbounded right is the POSITIVE
-  minimum after a refutation. A TRAILING-STAR left `X ● (m ★)`
+  (`rp-●-pad`, `mgap-●-spec-seq`); at an UNBOUNDED right the node is
+  now CLOSED at `0` at ANY nesting and through any sum spine: the core
+  search `CT?` runs the scan at every star-reaching left and the
+  scan's PUMP branch answers unconditionally (`mgap-●-core2`,
+  `mgap-●-core+`, §7 (18)) — a POSITIVE minimum never arises there.
+  What stays open is a BOUNDED right whose scan REFUTES and whose
+  shape goes beyond the record scans (§6.2-bis/-ter/-quater cover one
+  padding factor; two padding factors or a sum spine are not covered).
+  A TRAILING-STAR left `X ● (m ★)`
   over a pair-free
   body adds the spine's inversion instead: with a PAIR-FREE spine the
   spine cancels and §6.2's single-family pool applies UNCHANGED
@@ -9663,10 +9797,10 @@ Open:
   enumeration of §6.2-quater (`●-min-★spine`, `mgap-●-pmin₆`–
   `mgap-●-pmin₇`), CLOSED at a BOUNDED known right with forest range
   `minLen m + (maxLen X + maxLen s)` (`∸-cross` caps the spine's own
-  padding difference); at an UNBOUNDED right a zero balance through
-  the spine is found by the spectrum scan with `rp-●-padˡ`
-  (`mgap-trail-0`, §7 (17)); the POSITIVE minimum at an unbounded
-  right stays open.
+  padding difference); at an UNBOUNDED right the node is closed at
+  `0` by the same scan — the core transport now covers the spine
+  shape at any depth (`mgap-trail-0`, §7 (17), `mgap-●-core2`,
+  §7 (18)).
   A body
   WITH a related pair gives the star a gap-0 pair through `star-head`,
   whose tails are unconstrained (`lift-swap`, `mgap-●-bodypair`), so the
@@ -9692,9 +9826,10 @@ Open:
   star-free), for which no complete pair list exists — `allTrees` and
   `dec-ᵍ` both need the star-free proof. (Those shapes are scanned at
   a BOUNDED known right by §6.2-bis, §6.2-ter and §6.2-quater; at an
-  UNBOUNDED right a ZERO balance is now found for all three padded
-  shapes by the spectrum scan's transports (`rp-●-pad`, `rp-●-padˡ`),
-  the POSITIVE minimum stays open.)
+  UNBOUNDED right the core search `CT?` now applies the spectrum scan
+  to ALL of them — at any depth and through sum spines — and its
+  PUMP branch settles them at `0` (§7 (18)); what remains is a
+  BOUNDED right whose scan refutes at those deeper shapes.)
 * the headline `Dec (Iso r)` — CLOSED AS A PARTIAL DECISION (§6.5:
   `dec-Short?`/`dec-Long?`/`dec-Iso?`), assembled from the IFF
   decompositions (Descend §2/§4), the exact residual test `resid-●?`
@@ -9728,7 +9863,10 @@ Open:
   record still answers `nothing`, so the verdicts come from the fit
   search and not from the record. A
   TOTAL `dec-Iso` stays blocked on: every STAR-CONTAINING shape where
-  `KnownM?`/`KnownD?` themselves stall (the item above — the oracles
+  `KnownM?` itself stalls (the D oracle is TOTAL now —
+  `KnownD-known`; the M oracle still stalls at a BOUNDED right whose
+  spectrum-scan refutes at shapes beyond the record scans; the
+  oracles
   ARE complete at a star-free regex now: every `+`/`●` dispatch falls
   through to the exact enumeration, §7 `KnownM-sum₄?`,
   `KnownM-chain`, `dgap-chain-+`, `dgap-chain`), and the same in-test

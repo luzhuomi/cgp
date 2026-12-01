@@ -4746,6 +4746,179 @@ CT? ( $ c ` loc₂ )    = nothing
 ...   | _      | _       | _       = nothing
 ●-min-★spine-go {s} {loc} l ks = nothing
 
+-- ===== RE-ASSOCIATION of a left-nested `●` spine (§6.2-quinquies) =====
+
+-- The record-scan engines read the left factor by SHAPE, and the
+-- shapes they cover stop at ONE padding factor. A spine `((x ● y) ● z)`
+-- is however the same regex as `(x ● (y ● z))` up to PARENTHESES: the
+-- tree maps `rn3`/`ln3` are a length-preserving bijection (the flat
+-- word is unchanged: `flat-PairU-len` + `+-assoc`) and an order
+-- isomorphism (three constructor cases each way — the case split of
+-- ExtendedOrder's `inv-assoc->`, copied locally through the qualified
+-- constructors). An MGP record computed at the RIGHT-nested form —
+-- where the left is a BARE star over a bigger right factor, exactly
+-- §6.2 — therefore transfers back to the left-nested form, and
+-- iterating the step covers ANY number of padding factors.
+rn3 : ∀ { x y z loc₁ loc₂ }
+  → U ( ( x ● y ` loc₁ ) ● z ` loc₂ ) → U ( x ● ( y ● z ` loc₂ ) ` loc₁ )
+rn3 (PairU (PairU u₁ u₂) u₃) = PairU u₁ (PairU u₂ u₃)
+
+-- the inverse direction (PDInstance's `inv-assoc`, local copy)
+ln3 : ∀ { x y z loc₁ loc₂ }
+  → U ( x ● ( y ● z ` loc₂ ) ` loc₁ ) → U ( ( x ● y ` loc₁ ) ● z ` loc₂ )
+ln3 (PairU u₁ (PairU u₂ u₃)) = PairU (PairU u₁ u₂) u₃
+
+-- the two maps are inverse, and they preserve the flat word's LENGTH —
+--   hence every gap (`gapP` is built from it).
+rn3-ln3 : ∀ { x y z loc₁ loc₂ } ( u : U ( x ● ( y ● z ` loc₂ ) ` loc₁ ) )
+  → rn3 (ln3 u) ≡ u
+rn3-ln3 (PairU u₁ (PairU u₂ u₃)) = refl
+
+rn3-len : ∀ { x y z loc₁ loc₂ }
+  → ( u : U ( ( x ● y ` loc₁ ) ● z ` loc₂ ) )
+  → length (proj₁ (flat (rn3 u))) ≡ length (proj₁ (flat u))
+rn3-len {x} {y} {z} {loc₁} {loc₂} (PairU {l = .( x ● y ` loc₁ )} {z} {loc₂}
+    (PairU {x} {y} {loc₁} u₁ u₂) u₃)
+  = trans (trans
+             (flat-PairU-len {x} {( y ● z ` loc₂ )} {loc₁} {u₁} {(PairU u₂ u₃)})
+             (cong (length (proj₁ (flat u₁)) +_)
+                   (flat-PairU-len {y} {z} {loc₂} {u₂} {u₃})))
+          (trans (sym (+-assoc (length (proj₁ (flat u₁)))
+                               (length (proj₁ (flat u₂)))
+                               (length (proj₁ (flat u₃)))))
+                 (sym (trans
+                        (flat-PairU-len {( x ● y ` loc₁ )} {z} {loc₂}
+                                        {(PairU u₁ u₂)} {u₃})
+                        (cong (_+ length (proj₁ (flat u₃)))
+                              (flat-PairU-len {x} {y} {loc₁} {u₁} {u₂})))))
+
+ln3-len : ∀ { x y z loc₁ loc₂ }
+  → ( u : U ( x ● ( y ● z ` loc₂ ) ` loc₁ ) )
+  → length (proj₁ (flat (ln3 u))) ≡ length (proj₁ (flat u))
+ln3-len {x} {y} {z} {loc₁} {loc₂} (PairU {x} {.( y ● z ` loc₂ )} {loc₁}
+    u₁ (PairU {y} {z} {loc₂} u₂ u₃))
+  = trans (trans
+             (flat-PairU-len {( x ● y ` loc₁ )} {z} {loc₂} {(PairU u₁ u₂)}
+                             {u₃})
+             (cong (_+ length (proj₁ (flat u₃)))
+                   (flat-PairU-len {x} {y} {loc₁} {u₁} {u₂})))
+          (trans (+-assoc (length (proj₁ (flat u₁))) (length (proj₁ (flat u₂)))
+                          (length (proj₁ (flat u₃))))
+                 (trans (cong (length (proj₁ (flat u₁)) +_)
+                              (sym (flat-PairU-len {y} {z} {loc₂} {u₂} {u₃})))
+                        (sym (flat-PairU-len {x} {( y ● z ` loc₂ )} {loc₁}
+                                             {u₁} {(PairU u₂ u₃)}))))
+
+-- the order maps: the `seq₁`/`seq₂` case split, both directions.
+rn3-> : ∀ { x y z loc₁ loc₂ }
+  → { p q : U ( ( x ● y ` loc₁ ) ● z ` loc₂ ) }
+  → ( ( x ● y ` loc₁ ) ● z ` loc₂ ) ⊢ p >ᵍ q
+  → ( x ● ( y ● z ` loc₂ ) ` loc₁ ) ⊢ rn3 p >ᵍ rn3 q
+rn3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU (PairU u₁ u₂) u₃)}
+    {q = (PairU (PairU w₁ w₂) w₃)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( x ● y ` loc₁ )} {z} {loc₂}
+        {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃}
+        (GreedyOrder.sub (GreedyOrder.seq₁ {x} {y} {loc₁} {u₁} {w₁}
+            {u₂} {w₂} d))))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {x} {( y ● z ` loc₂ )} {loc₁} {u₁}
+      {w₁} {PairU u₂ u₃} {PairU w₂ w₃} d)
+rn3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU (PairU u₁ u₂) u₃)}
+    {q = (PairU (PairU w₁ w₂) w₃)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( x ● y ` loc₁ )} {z} {loc₂}
+        {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃}
+        (GreedyOrder.sub (GreedyOrder.seq₂ {x} {y} {loc₁} {u₁} {w₁}
+            {u₂} {w₂} e d))))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {x} {y ● z ` loc₂} {loc₁} {u₁} {w₁}
+      {PairU u₂ u₃} {PairU w₂ w₃} e
+      (GreedyOrder.sub (GreedyOrder.seq₁ {y} {z} {loc₂} {u₂} {w₂}
+          {u₃} {w₃} d)))
+rn3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU (PairU u₁ u₂) u₃)}
+    {q = (PairU (PairU w₁ w₂) w₃)}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {.( x ● y ` loc₁ )} {z} {loc₂}
+        {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃} eq d))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {x} {y ● z ` loc₂} {loc₁} {u₁} {w₁}
+      {PairU u₂ u₃} {PairU w₂ w₃}
+      (proj₁ (ParseTree.inv-pairU {l = x} {r = y} {loc = loc₁} u₁ u₂ w₁ w₂ eq))
+      (GreedyOrder.sub (GreedyOrder.seq₂ {y} {z} {loc₂} {u₂} {w₂} {u₃} {w₃}
+          (proj₂ (ParseTree.inv-pairU {l = x} {r = y} {loc = loc₁}
+             u₁ u₂ w₁ w₂ eq))
+          d)))
+
+ln3-> : ∀ { x y z loc₁ loc₂ }
+  → { p q : U ( x ● ( y ● z ` loc₂ ) ` loc₁ ) }
+  → ( x ● ( y ● z ` loc₂ ) ` loc₁ ) ⊢ p >ᵍ q
+  → ( ( x ● y ` loc₁ ) ● z ` loc₂ ) ⊢ ln3 p >ᵍ ln3 q
+ln3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU u₁ (PairU u₂ u₃))}
+    {q = (PairU w₁ (PairU w₂ w₃))}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {x} {.( y ● z ` loc₂ )} {loc₁}
+        {u₁} {w₁} {PairU u₂ u₃} {PairU w₂ w₃} d))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( x ● y ` loc₁ )} {z} {loc₂}
+      {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃}
+      (GreedyOrder.sub (GreedyOrder.seq₁ {x} {y} {loc₁} {u₁} {w₁}
+          {u₂} {w₂} d)))
+ln3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU u₁ (PairU u₂ u₃))}
+    {q = (PairU w₁ (PairU w₂ w₃))}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {x} {.( y ● z ` loc₂ )} {loc₁}
+        {u₁} {w₁} {PairU u₂ u₃} {PairU w₂ w₃} e₁
+        (GreedyOrder.sub (GreedyOrder.seq₁ {y} {z} {loc₂} {u₂} {w₂}
+            {u₃} {w₃} d₂))))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( x ● y ` loc₁ )} {z} {loc₂}
+      {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃}
+      (GreedyOrder.sub (GreedyOrder.seq₂ {x} {y} {loc₁} {u₁} {w₁}
+          {u₂} {w₂} e₁ d₂)))
+ln3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU u₁ (PairU u₂ u₃))}
+    {q = (PairU w₁ (PairU w₂ w₃))}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {x} {.( y ● z ` loc₂ )} {loc₁}
+        {u₁} {w₁} {PairU u₂ u₃} {PairU w₂ w₃} e₁
+        (GreedyOrder.sub (GreedyOrder.seq₂ {y} {z} {loc₂} {u₂} {w₂}
+            {u₃} {w₃} e₂ d))))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {( x ● y ` loc₁ )} {z} {loc₂}
+      {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃} (cong₂ PairU e₁ e₂) d)
+
+-- the MGP transport through the bridge: an MGP of the RIGHT-nested
+--   node is an MGP of the left-nested one. The witness goes through
+--   `ln3->`; minimality reads any left-nested pair back through
+--   `rn3->` — and the gap of a pair is INVARIANT across the bridge
+--   (`gapP` is built from lengths, `ln3-len`/`rn3-len`).
+-- Used by: ●-min-★rn-go.
+mgp-inv-assoc : ∀ { x y z loc₁ loc₂ }
+  → MGP ( x ● ( y ● z ` loc₂ ) ` loc₁ ) → MGP ( ( x ● y ` loc₁ ) ● z ` loc₂ )
+mgp-inv-assoc {x} {y} {z} {loc₁} {loc₂} ( ( u , ( v , ( d , le ) ) ) , min )
+  = ( ln3 u , ( ln3 v , ( ln3-> d , le′ ) ) ) , min′
+  where
+  ln : RE
+  ln = ( x ● y ` loc₁ ) ● z ` loc₂
+  rn : RE
+  rn = x ● ( y ● z ` loc₂ ) ` loc₁
+  le′ : length (proj₁ (flat {ln} (ln3 v))) Nat.≤
+        length (proj₁ (flat {ln} (ln3 u)))
+  le′ = subst₂ _≤_ (sym (ln3-len {x} {y} {z} {loc₁} {loc₂} v))
+                   (sym (ln3-len {x} {y} {z} {loc₁} {loc₂} u)) le
+  gap≡ : ( a b : U rn ) → gapP ln ( ln3 a , ln3 b ) ≡ gapP rn ( a , b )
+  gap≡ a b = cong₂ _∸_ (ln3-len {x} {y} {z} {loc₁} {loc₂} a)
+                        (ln3-len {x} {y} {z} {loc₁} {loc₂} b)
+  min′ : ( q : NRP ln ) → gapP ln ( ln3 u , ln3 v )
+                      Nat.≤ gapP ln ( proj₁ q , proj₁ (proj₂ q) )
+  min′ ( a , ( b , ( d₁ , le₁ ) ) )
+    = subst₂ _≤_ (sym (gap≡ u v))
+        (trans (sym (gap≡ (rn3 a) (rn3 b)))
+               (cong₂ ( λ A B → gapP ln ( A , B ) )
+                      (ln3-rn3 a) (ln3-rn3 b)))
+        (min ( rn3 a , ( rn3 b , ( rn3-> d₁
+                , subst₂ _≤_ (sym (rn3-len b)) (sym (rn3-len a)) le₁ ) ) ))
+    where
+    ln3-rn3 : ( w : U ln ) → ln3 (rn3 w) ≡ w
+    ln3-rn3 (PairU (PairU w₁ w₂) w₃) = refl
+
+-- the related-PAIR transport through the bridge (both verdicts of a
+--   KGap ride it: the record `mgp-inv-assoc` and the emptiness below).
+-- Used by: ●-min-★rn-go.
+rn3-NRP : ∀ { x y z loc₁ loc₂ }
+  → NRP ( ( x ● y ` loc₁ ) ● z ` loc₂ ) → NRP ( x ● ( y ● z ` loc₂ ) ` loc₁ )
+rn3-NRP ( u , ( v , ( d , le ) ) )
+  = rn3 u , ( rn3 v , ( rn3-> d , subst₂ _≤_ (sym (rn3-len v))
+                                                 (sym (rn3-len u)) le ) )
+
 -- ===== POSITIVE MINIMUM at ● over a STAR-FREE left: the PAIR SET (§6.3) =====
 
 -- §6.2 gets away with a scan over LENGTHS because the bare star's
@@ -6725,6 +6898,35 @@ mix-union? _ = nothing
 ... | nothing = ●-goM-r {l} {s} {loc} (just kl) ks p
 ●-goM {l} {s} {loc} nothing ks p = ●-goM-r {l} {s} {loc} nothing ks p
 
+-- the §6.2-quinquies DISPATCH RULE, ready for the oracle: at a
+--   left-nested spine ` ( x ● y ` loc₂ ) ● s ` loc` the BRIDGE turns
+--   the node into ` x ● ( y ● s ` loc ) ` loc₂` — one peel at a
+--   time: the recursion first computes a status of the ACCUMULATOR
+--   ` y ● s ` loc` (the new right factor at the inner step — the
+--   right status is PRODUCED by the recursion, not an input), then
+--   runs itself at ` x ● ( y ● s ) `, and both verdicts come back
+--   through the bridge (`mgp-inv-assoc` for a record, `rn3-NRP` for
+--   the empty verdict). When the left is NO LONGER a `●` the plain
+--   chain runs at the accumulated node with the accumulated status —
+--   with the far left's OWN status DON'T-KNOW, so an inner chain is
+--   weaker than the outer one. If any step declines the whole rule
+--   declines. At a top-level non-`●` left the rule repeats work the
+--   oracle's chain already did (with a weaker left status): it adds
+--   nothing there, the base clause exists for the recursion.
+-- Used by: KnownM?.
+●-min-★rn-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : Maybe ( KGap s ) ) → Maybe ( KGap ( l ● s ` loc ) )
+●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) ks with ●-min-★rn-go {s} {loc} y ks
+...   | nothing = nothing
+...   | just ksr with ●-min-★rn-go {s = ( y ● s ` loc )} {loc = loc₂} x (just ksr)
+...     | nothing          = nothing
+...     | just (inj₁ m)    = just (inj₁ (mgp-inv-assoc {x} {y} {s} {loc₂} {loc} m))
+...     | just (inj₂ ¬nrp) =
+          just (inj₂ (λ q → ¬nrp (rn3-NRP {x} {y} {s} {loc₂} {loc} q)))
+●-min-★rn-go {s} {loc} l ks with rp? l
+...   | no ¬rl = ●-go {l} {s} {loc} ¬rl ks
+...   | yes rl = ●-goM-r0 {l} {s} {loc} nothing ks rl
+
 -- Purpose: the KNOWN MGP status of a regex, computed: star-free gets
 --   the exact finite search (both verdicts); a star root always HAS
 --   the star minimum (MinGap §6); ● over a derivation-free left
@@ -6739,7 +6941,14 @@ mix-union? _ = nothing
 --   star-free search answers a star-free node; else at a bare-star
 --   left with a pair-free body and a BOUNDED known right status the
 --   POSITIVE-minimum record scan of §6.2 (`●-min-★`) computes the
---   node; else at a STAR-FREE left — EVERY one of its ordered pairs,
+--   node — the §6.2-quinquies BRIDGE (`●-min-★rn-go`) FIRST peels a
+--   left-nested `●` spine one factor at a time (the tree maps
+--   `rn3`/`ln3` are a length-preserving order ISOMORPHISM, a local
+--   copy of PDInstance's `inv-assoc`), so the scan runs at the bare
+--   star over the accumulated right factor and the verdict — record
+--   or emptiness — comes back through `mgp-inv-assoc`/`rn3-NRP`
+--   (§7 `mgap-rn-2p`, `mgap-rn-3p`: ANY number of padding factors);
+--   else at a STAR-FREE left — EVERY one of its ordered pairs,
 --   LENGTH-ORDERED or DEFICIT — and an UNBOUNDED right with a PUMP
 --   side, or a MIXED UNION — one pumped leaf beside bounded branches,
 --   possibly nested in the `+` spine — the
@@ -6761,7 +6970,12 @@ mix-union? _ = nothing
 --   at a PUMPED side, so a refutation there needs a BOUNDED right —,
 --   whose node is not star-free, and to which neither
 --   record scan applies (§6.2 needs a bare star over a pair-free body
---   with a BOUNDED right; §6.2-ter needs a PAIR-FREE spine beside a
+--   with a BOUNDED right — the bridge reaches that shape through ANY
+--   `●` spine, but a star reached through a `+` at the spine's far
+--   end is BEYOND it: the bridge peels only `●`s, and at a BOUNDED
+--   right the spectrum scan refutes whenever no balance pair exists
+--   (§7 `mgap-●-core+` answers only because the right there PUMPS);
+--   §6.2-ter needs a PAIR-FREE spine beside a
 --   bare star over a pair-free body, with a BOUNDED known right;
 --   §6.2-quater is §6.2-ter with the spine's pair-freeness RELAXED
 --   to having an ordered pair (PAIR-SET records with two independent
@@ -6790,7 +7004,9 @@ KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
 ... | nothing = nothing
 KnownM? ( l ● s ` loc ) with rp? l | KnownM? l | KnownM? s
 ... | no ¬rl | _ | ks = ●-go {l} {s} {loc} ¬rl ks
-... | yes rp | kl | ks = ●-goM {l} {s} {loc} kl ks rp
+... | yes rp | kl | ks with ●-goM {l} {s} {loc} kl ks rp
+...   | just k  = just k
+...   | nothing = ●-min-★rn-go {s} {loc} l ks
 KnownM? ( l + s ` loc ) with +-goM (KnownM? l) (KnownM? s)
 ... | just k  = just k
 ... | nothing = sfM-go ( l + s ` loc )
@@ -9258,6 +9474,55 @@ p3 = ( ( d3c * nε-d3c ` 884 ) ● ( $ 'c' ` 885 ) ` 886 )
 
 mgap-●-core1 : mgapSC p3 ≡ just 0
 mgap-●-core1 = refl
+
+-- (19) the RE-ASSOCIATION bridge (§6.2-quinquies): a bare star over
+--   a PAIR-FREE body under a multi-factor `●` spine, over a BOUNDED
+--   star-free right factor whose OWN minimum is 1 (lengths {2,3}).
+--   BEFORE the bridge the record scans stopped at ONE padding factor
+--   and these nodes read `nothing` — machine-recorded in the
+--   pre-change probe (`prober-before3.log`); the bridge right-nests
+--   the spine one peel at a time, §6.2 runs at the bare star over
+--   the accumulated right factor, and the record comes back through
+--   the transport. The minimum is 1: the right factor's own pair
+--   lifted past any star-padded left (a star pair has difference a
+--   MULTIPLE of 2, the accumulated right's spread is 1).
+rnG : RE
+rnG = ( $ 'g' ` 815 ) ● ( $ 'g' ` 816 ) ` 817
+
+nε-rnG : ε∉ rnG
+nε-rnG = RE.ε∉fst RE.ε∉$
+
+rnR : RE
+rnR = ( ( $ 'h' ` 820 ) ● ( ( $ 'h' ` 821 ) ● ( $ 'h' ` 822 ) ` 823 ) ` 824 )
+    + ( ( $ 'h' ` 825 ) ● ( $ 'h' ` 826 ) ` 827 ) ` 828
+
+-- TWO padding factors
+rnN2 : RE
+rnN2 = ( ( ( rnG * nε-rnG ` 830 ) ● ( $ 'c' ` 831 ) ` 832 )
+       ● ( $ 'c' ` 833 ) ` 834 )
+     ● rnR ` 835
+
+mgap-rn-2p : mgapSC rnN2 ≡ just 1
+mgap-rn-2p = refl
+
+-- THREE padding factors
+rnN3 : RE
+rnN3 = ( ( ( ( rnG * nε-rnG ` 830 ) ● ( $ 'c' ` 831 ) ` 832 )
+         ● ( $ 'c' ` 833 ) ` 834 )
+       ● ( $ 'c' ` 836 ) ` 837 )
+     ● rnR ` 838
+
+mgap-rn-3p : mgapSC rnN3 ≡ just 1
+mgap-rn-3p = refl
+
+-- control: ONE padding factor — covered by §6.2-bis before the bridge
+--   too; the regression guard keeps it.
+rnN1 : RE
+rnN1 = ( ( rnG * nε-rnG ` 830 ) ● ( $ 'c' ` 831 ) ` 832 )
+     ● rnR ` 839
+
+mgap-rn-1p : mgapSC rnN1 ≡ just 1
+mgap-rn-1p = refl
 ```
 
 ## 8. Status
@@ -9784,9 +10049,16 @@ Open:
   search `CT?` runs the scan at every star-reaching left and the
   scan's PUMP branch answers unconditionally (`mgap-●-core2`,
   `mgap-●-core+`, §7 (18)) — a POSITIVE minimum never arises there.
-  What stays open is a BOUNDED right whose scan REFUTES and whose
-  shape goes beyond the record scans (§6.2-bis/-ter/-quater cover one
-  padding factor; two padding factors or a sum spine are not covered).
+   What stays open is a BOUNDED right whose scan REFUTES and whose
+   shape goes beyond the record scans. The multi-factor `●` spine is
+   CLOSED since the re-association bridge (§6.2-quinquies: the tree
+   maps `rn3`/`ln3` are a length-preserving order ISOMORPHISM — a
+   local copy of PDInstance's `inv-assoc` with the `seq₁`/`seq₂`
+   case split — and `mgp-inv-assoc`/`rn3-NRP` carry BOTH verdicts
+   back), so §6.2 runs at the bare star over the accumulated right
+   factor at ANY spine depth (`mgap-rn-2p`, `mgap-rn-3p`, §7 (19),
+   values EXACTLY `1`). A `+` at the spine's far end is NOT peeled
+   by the bridge and stays open there with a refuting bounded scan.
   A TRAILING-STAR left `X ● (m ★)`
   over a pair-free
   body adds the spine's inversion instead: with a PAIR-FREE spine the
@@ -9864,8 +10136,10 @@ Open:
   search and not from the record. A
   TOTAL `dec-Iso` stays blocked on: every STAR-CONTAINING shape where
   `KnownM?` itself stalls (the D oracle is TOTAL now —
-  `KnownD-known`; the M oracle still stalls at a BOUNDED right whose
-  spectrum-scan refutes at shapes beyond the record scans; the
+   `KnownD-known`; the M oracle still stalls at a BOUNDED right whose
+   spectrum-scan refutes at a star reached through a `+` at the
+   spine's far end — the §6.2-quinquies bridge carries ANY `●` spine
+   to the §6.2 record scan but peels no `+`; the
   oracles
   ARE complete at a star-free regex now: every `+`/`●` dispatch falls
   through to the exact enumeration, §7 `KnownM-sum₄?`,

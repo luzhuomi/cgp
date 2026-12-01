@@ -4919,6 +4919,225 @@ rn3-NRP ( u , ( v , ( d , le ) ) )
   = rn3 u , ( rn3 v , ( rn3-> d , subst₂ _≤_ (sym (rn3-len v))
                                                  (sym (rn3-len u)) le ) )
 
+-- ===== RIGHT-DISTRIBUTION of a `+` far left over the right factor (§6.2-sexies) =====
+
+-- The §6.2-quinquies BRIDGE peels `●` factors; the shape it leaves is
+-- a far left that is itself a `+`, ` ( a + b ` loc₁ ) ` — none of the
+-- scans reads that shape. But the two regexes
+--     ( ( a + b ` loc₁ ) ● s ` loc₂ )   and
+--     ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅
+-- have the same trees up to a PATH RELABELING: `PairU (LeftU u) w`
+-- maps to `LeftU (PairU u w)` and `PairU (RightU v) w` to
+-- `RightU (PairU v w)` — `rdist`, inverted by `ldist`, a constructor
+-- bijection, and the flat word's LENGTH is unchanged (the three
+-- StarBound length lemmas, no `+-assoc` needed: the concatenation
+-- bracketing does not move). The ORDER is preserved in both
+-- directions by the mirrored case split (`seq₁` over `choice-ll`/
+-- `choice-lr`/`choice-rr`, and the two `seq₂` cases through
+-- `inv-leftU`/`inv-rightU`; the `RightU`/`LeftU` cross is RELATED at
+-- NEITHER node to begin with — `no-ᵍ-+RL`), so the PAIR SETS are
+-- isomorphic and a status of the DISTRIBUTED node — computed by the
+-- `+` dispatch itself (`+-goM`, the proven window fold over the two
+-- branch statuses) — is a status of the original node
+-- (`mgp-ldist` carries a record back, `rdist-NRP` carries a pair
+-- across for the emptiness verdict).
+rdist : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → U ( ( a + b ` loc₁ ) ● s ` loc₂ )
+  → U ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ )
+rdist (PairU (LeftU u) w) = LeftU (PairU u w)
+rdist (PairU (RightU v) w) = RightU (PairU v w)
+
+ldist : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → U ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ )
+  → U ( ( a + b ` loc₁ ) ● s ` loc₂ )
+ldist (LeftU (PairU u w)) = PairU (LeftU u) w
+ldist (RightU (PairU v w)) = PairU (RightU v) w
+
+ldist-rdist : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → ( u : U ( ( a + b ` loc₁ ) ● s ` loc₂ ) )
+  → ldist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+      (rdist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} u) ≡ u
+ldist-rdist (PairU (LeftU u) w) = refl
+ldist-rdist (PairU (RightU v) w) = refl
+
+-- the length congruences (every gap, and every `NRP` bound, rides them)
+rdist-len : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → ( u : U ( ( a + b ` loc₁ ) ● s ` loc₂ ) )
+  → length (proj₁ (flat (rdist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                     {loc₅} u)))
+      ≡ length (proj₁ (flat u))
+rdist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    (PairU {l = .( a + b ` loc₁ )} {s} {loc₂} (LeftU {a} {b} {loc₁} u) w)
+  = trans (flat-LeftU-len {( a ● s ` loc₃ )} {( b ● s ` loc₄ )} {loc₅}
+            {(PairU u w)})
+          (trans (flat-PairU-len {a} {s} {loc₃} {u} {w})
+                 (sym (trans (flat-PairU-len {( a + b ` loc₁ )} {s} {loc₂}
+                                         {(LeftU u)} {w})
+                             (cong (_+ length (proj₁ (flat w)))
+                                   (flat-LeftU-len {a} {b} {loc₁} {u})))))
+rdist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    (PairU {l = .( a + b ` loc₁ )} {s} {loc₂} (RightU {a} {b} {loc₁} v) w)
+  = trans (flat-RightU-len {( a ● s ` loc₃ )} {( b ● s ` loc₄ )} {loc₅}
+            {(PairU v w)})
+          (trans (flat-PairU-len {b} {s} {loc₄} {v} {w})
+                 (sym (trans (flat-PairU-len {( a + b ` loc₁ )} {s} {loc₂}
+                                         {(RightU v)} {w})
+                             (cong (_+ length (proj₁ (flat w)))
+                                   (flat-RightU-len {a} {b} {loc₁} {v})))))
+
+ldist-len : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → ( u : U ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ ) )
+  → length (proj₁ (flat (ldist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                     {loc₅} u)))
+      ≡ length (proj₁ (flat u))
+ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    (LeftU {l = .( a ● s ` loc₃ )} {r = .( b ● s ` loc₄ )} {loc₅}
+      (PairU {a} {s} {loc₃} u w))
+  = trans (trans (flat-PairU-len {( a + b ` loc₁ )} {s} {loc₂} {(LeftU u)} {w})
+                 (cong (_+ length (proj₁ (flat w)))
+                       (flat-LeftU-len {a} {b} {loc₁} {u})))
+          (sym (trans (flat-LeftU-len {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+                                {loc₅} {(PairU u w)})
+                      (flat-PairU-len {a} {s} {loc₃} {u} {w})))
+ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    (RightU {l = .( a ● s ` loc₃ )} {r = .( b ● s ` loc₄ )} {loc₅}
+      (PairU {b} {s} {loc₄} v w))
+  = trans (trans (flat-PairU-len {( a + b ` loc₁ )} {s} {loc₂} {(RightU v)} {w})
+                 (cong (_+ length (proj₁ (flat w)))
+                       (flat-RightU-len {a} {b} {loc₁} {v})))
+          (sym (trans (flat-RightU-len {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+                                {loc₅} {(PairU v w)})
+                      (flat-PairU-len {b} {s} {loc₄} {v} {w})))
+
+-- the order maps: `seq₁` over the three reachable choice rules, and
+--   the two `seq₂` cases (the equal left trees read by
+--   `inv-leftU`/`inv-rightU`); five clauses each way, the
+--   `RightU`/`LeftU` cross deriving at NEITHER node (`no-ᵍ-+RL`).
+rdist-> : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → { p q : U ( ( a + b ` loc₁ ) ● s ` loc₂ ) }
+  → ( ( a + b ` loc₁ ) ● s ` loc₂ ) ⊢ p >ᵍ q
+  → ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ ) ⊢ rdist p >ᵍ rdist q
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (LeftU u) w)} {q = (PairU (LeftU u₁) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( a + b ` loc₁ )} {s} {loc₂}
+        {LeftU u} {LeftU u₁} {w} {w₁}
+        (GreedyOrder.sub (GreedyOrder.choice-ll {a} {b} {loc₁} {u} {u₁} d))))
+  = GreedyOrder.sub (GreedyOrder.choice-ll {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU u w} {PairU u₁ w₁}
+      (GreedyOrder.sub (GreedyOrder.seq₁ {a} {s} {loc₃} {u} {u₁} {w} {w₁} d)))
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (LeftU u) w)} {q = (PairU (RightU v) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( a + b ` loc₁ )} {s} {loc₂}
+        {LeftU u} {RightU v} {w} {w₁}
+        (GreedyOrder.sub (GreedyOrder.choice-lr {a} {b} {loc₁} {u} {v}))))
+  = GreedyOrder.sub (GreedyOrder.choice-lr {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU u w} {PairU v w₁})
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (RightU v) w)} {q = (PairU (RightU v₁) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( a + b ` loc₁ )} {s} {loc₂}
+        {RightU v} {RightU v₁} {w} {w₁}
+        (GreedyOrder.sub (GreedyOrder.choice-rr {a} {b} {loc₁} {v} {v₁} d))))
+  = GreedyOrder.sub (GreedyOrder.choice-rr {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU v w} {PairU v₁ w₁}
+      (GreedyOrder.sub (GreedyOrder.seq₁ {b} {s} {loc₄} {v} {v₁} {w} {w₁} d)))
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (LeftU u) w)} {q = (PairU (LeftU u₁) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {.( a + b ` loc₁ )} {s} {loc₂}
+        {LeftU u} {LeftU u₁} {w} {w₁} eq d))
+  = GreedyOrder.sub (GreedyOrder.choice-ll {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU u w} {PairU u₁ w₁}
+      (GreedyOrder.sub (GreedyOrder.seq₂ {a} {s} {loc₃} {u} {u₁} {w} {w₁}
+          (ParseTree.inv-leftU {a} {b} {loc₁} u u₁ eq) d)))
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (RightU v) w)} {q = (PairU (RightU v₁) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {.( a + b ` loc₁ )} {s} {loc₂}
+        {RightU v} {RightU v₁} {w} {w₁} eq d))
+  = GreedyOrder.sub (GreedyOrder.choice-rr {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU v w} {PairU v₁ w₁}
+      (GreedyOrder.sub (GreedyOrder.seq₂ {b} {s} {loc₄} {v} {v₁} {w} {w₁}
+          (ParseTree.inv-rightU {a} {b} {loc₁} v v₁ eq) d)))
+
+ldist-> : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → { p q : U ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ ) }
+  → ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ ) ⊢ p >ᵍ q
+  → ( ( a + b ` loc₁ ) ● s ` loc₂ ) ⊢ ldist p >ᵍ ldist q
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (LeftU (PairU u w))} {q = (LeftU (PairU u₁ w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-ll {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU u w} {PairU u₁ w₁}
+        (GreedyOrder.sub (GreedyOrder.seq₁ {a} {s} {loc₃} {u} {u₁} {w} {w₁} d))))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( a + b ` loc₁ )} {s} {loc₂}
+      {LeftU u} {LeftU u₁} {w} {w₁}
+      (GreedyOrder.sub (GreedyOrder.choice-ll {a} {b} {loc₁} {u} {u₁} d)))
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (LeftU (PairU u w))} {q = (LeftU (PairU u₁ w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-ll {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU u w} {PairU u₁ w₁}
+        (GreedyOrder.sub (GreedyOrder.seq₂ {a} {s} {loc₃} {u} {u₁} {w} {w₁} e d))))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {( a + b ` loc₁ )} {s} {loc₂}
+      {LeftU u} {LeftU u₁} {w} {w₁} (cong LeftU e) d)
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (LeftU (PairU u w))} {q = (RightU (PairU v w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-lr {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU u w} {PairU v w₁}))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( a + b ` loc₁ )} {s} {loc₂}
+      {LeftU u} {RightU v} {w} {w₁}
+      (GreedyOrder.sub (GreedyOrder.choice-lr {a} {b} {loc₁} {u} {v})))
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (RightU (PairU v w))} {q = (RightU (PairU v₁ w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-rr {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU v w} {PairU v₁ w₁}
+        (GreedyOrder.sub (GreedyOrder.seq₁ {b} {s} {loc₄} {v} {v₁} {w} {w₁} d))))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( a + b ` loc₁ )} {s} {loc₂}
+      {RightU v} {RightU v₁} {w} {w₁}
+      (GreedyOrder.sub (GreedyOrder.choice-rr {a} {b} {loc₁} {v} {v₁} d)))
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (RightU (PairU v w))} {q = (RightU (PairU v₁ w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-rr {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU v w} {PairU v₁ w₁}
+        (GreedyOrder.sub (GreedyOrder.seq₂ {b} {s} {loc₄} {v} {v₁} {w} {w₁} e d))))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {( a + b ` loc₁ )} {s} {loc₂}
+      {RightU v} {RightU v₁} {w} {w₁} (cong RightU e) d)
+
+-- the related-PAIR transport across the bridge (the emptiness verdict
+--   reads it: a pair at the ORIGINAL node is a pair at the distributed
+--   one). Used by: ●-min-★rn-go.
+rdist-NRP : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → NRP ( ( a + b ` loc₁ ) ● s ` loc₂ )
+  → NRP ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ )
+rdist-NRP ( u , ( v , ( d , le ) ) )
+  = rdist u , ( rdist v , ( rdist-> d
+      , subst₂ _≤_ (sym (rdist-len v)) (sym (rdist-len u)) le ) )
+
+-- the MGP transport back: a record of the DISTRIBUTED node is a
+--   record of the original one — witness through `ldist->`, minimality
+--   reads any original pair forward through `rdist-NRP`, gaps
+--   invariant by `ldist-len`.
+-- Used by: ●-min-★rn-go.
+mgp-ldist : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → MGP ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ )
+  → MGP ( ( a + b ` loc₁ ) ● s ` loc₂ )
+mgp-ldist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    ( ( u , ( v , ( d , le ) ) ) , min )
+  = ( ldist u , ( ldist v , ( ldist-> d , le′ ) ) ) , min′
+  where
+  or : RE
+  or = ( a + b ` loc₁ ) ● s ` loc₂
+  ds : RE
+  ds = ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅
+  le′ : length (proj₁ (flat {or} (ldist v))) Nat.≤
+        length (proj₁ (flat {or} (ldist u)))
+  le′ = subst₂ _≤_ (sym (ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} v))
+                   (sym (ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} u)) le
+  gap≡ : ( x y : U ds ) → gapP or ( ldist x , ldist y ) ≡ gapP ds ( x , y )
+  gap≡ x y = cong₂ _∸_ (ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} x)
+                        (ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} y)
+  min′ : ( q : NRP or ) → gapP or ( ldist u , ldist v )
+                      Nat.≤ gapP or ( proj₁ q , proj₁ (proj₂ q) )
+  min′ ( x , ( y , ( d₁ , le₁ ) ) )
+    = subst₂ _≤_ (sym (gap≡ u v))
+        (trans (sym (gap≡ (rdist x) (rdist y)))
+               (cong₂ ( λ A B → gapP or ( A , B ) )
+                      (ldist-rdist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} x)
+                      (ldist-rdist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} y)))
+        (min ( rdist-NRP ( x , ( y , ( d₁ , le₁ ) ) ) ))
+
 -- ===== POSITIVE MINIMUM at ● over a STAR-FREE left: the PAIR SET (§6.3) =====
 
 -- §6.2 gets away with a scan over LENGTHS because the bare star's
@@ -6906,13 +7125,21 @@ mix-union? _ = nothing
 --   right status is PRODUCED by the recursion, not an input), then
 --   runs itself at ` x ● ( y ● s ) `, and both verdicts come back
 --   through the bridge (`mgp-inv-assoc` for a record, `rn3-NRP` for
---   the empty verdict). When the left is NO LONGER a `●` the plain
---   chain runs at the accumulated node with the accumulated status —
---   with the far left's OWN status DON'T-KNOW, so an inner chain is
---   weaker than the outer one. If any step declines the whole rule
---   declines. At a top-level non-`●` left the rule repeats work the
---   oracle's chain already did (with a weaker left status): it adds
---   nothing there, the base clause exists for the recursion.
+--   the empty verdict). When the far left is a `+`, ` ( a + b ` loc₂ ) `,
+--   the §6.2-sexies BRIDGE instead distributes the right factor into
+--   the branches: the rule recurses at ` a ● s ` and ` b ● s ` (the
+--   far left strictly decreasing — the recursion's own descent), the
+--   two statuses compose through the `+` dispatch `+-goM` (the proven
+--   window fold — it contributes the CROSS pairs between the
+--   branches), and the verdict comes back through `mgp-ldist`/
+--   `rdist-NRP`; if the composition declines the plain chain runs at
+--   this node anyway. When the left is NO LONGER a `●` or a `+` the
+--   plain chain runs at the accumulated node with the accumulated
+--   status — with the far left's OWN status DON'T-KNOW, so an inner
+--   chain is weaker than the outer one. At a top-level non-`●` left
+--   the rule repeats work the oracle's chain already did (with a
+--   weaker left status): it adds nothing there, the base clause
+--   exists for the recursion.
 -- Used by: KnownM?.
 ●-min-★rn-go : ∀ { s : RE } { loc : ℕ }
   → ( l : RE ) → ( ks : Maybe ( KGap s ) ) → Maybe ( KGap ( l ● s ` loc ) )
@@ -6923,6 +7150,21 @@ mix-union? _ = nothing
 ...     | just (inj₁ m)    = just (inj₁ (mgp-inv-assoc {x} {y} {s} {loc₂} {loc} m))
 ...     | just (inj₂ ¬nrp) =
           just (inj₂ (λ q → ¬nrp (rn3-NRP {x} {y} {s} {loc₂} {loc} q)))
+●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) ks
+    with rp? ( a + b ` loc₂ ) | ●-min-★rn-go {s} {loc} a ks
+    | ●-min-★rn-go {s} {suc loc} b ks
+...   | no ¬rl | _  | _
+    = ●-go {( a + b ` loc₂ )} {s} {loc} ¬rl ks
+...   | yes rl | qa | qb with +-goM {l = ( a ● s ` loc )}
+                                   {s = ( b ● s ` suc loc )}
+                                   {suc (suc loc)} qa qb
+...   | just (inj₁ m)    =
+        just (inj₁ (mgp-ldist {a} {b} {s} {loc₂} {loc} {loc} {suc loc}
+                           {suc (suc loc)} m))
+...   | just (inj₂ ¬nrp) =
+        just (inj₂ (λ q → ¬nrp (rdist-NRP {a} {b} {s} {loc₂} {loc} {loc}
+                                          {suc loc} {suc (suc loc)} q)))
+...   | nothing = ●-goM-r0 {( a + b ` loc₂ )} {s} {loc} nothing ks rl
 ●-min-★rn-go {s} {loc} l ks with rp? l
 ...   | no ¬rl = ●-go {l} {s} {loc} ¬rl ks
 ...   | yes rl = ●-goM-r0 {l} {s} {loc} nothing ks rl
@@ -6947,7 +7189,12 @@ mix-union? _ = nothing
 --   copy of PDInstance's `inv-assoc`), so the scan runs at the bare
 --   star over the accumulated right factor and the verdict — record
 --   or emptiness — comes back through `mgp-inv-assoc`/`rn3-NRP`
---   (§7 `mgap-rn-2p`, `mgap-rn-3p`: ANY number of padding factors);
+--   (§7 `mgap-rn-2p`, `mgap-rn-3p`: ANY number of padding factors)
+--   and, at a `+` far left, the §6.2-sexies DIST bridge
+--   (`rdist`/`ldist`) right-distributes the accumulated factor into
+--   the branches, merges the branch statuses through `+-goM` and
+--   carries the verdict back (`mgp-ldist`/`rdist-NRP`,
+--   §7 `mgap-dist-1`, `mgap-dist-2`);
 --   else at a STAR-FREE left — EVERY one of its ordered pairs,
 --   LENGTH-ORDERED or DEFICIT — and an UNBOUNDED right with a PUMP
 --   side, or a MIXED UNION — one pumped leaf beside bounded branches,
@@ -6971,8 +7218,13 @@ mix-union? _ = nothing
 --   whose node is not star-free, and to which neither
 --   record scan applies (§6.2 needs a bare star over a pair-free body
 --   with a BOUNDED right — the bridge reaches that shape through ANY
---   `●` spine, but a star reached through a `+` at the spine's far
---   end is BEYOND it: the bridge peels only `●`s, and at a BOUNDED
+--   `●` spine, and the §6.2-sexies BRIDGE descends a `+` at the far
+--   end: the right factor distributes into the branches
+--   (`rdist`/`ldist`, a path-relabeling order ISOMORPHISM), `+-goM`
+--   composes the branch statuses — the CROSS pairs between branches
+--   enter there — and `mgp-ldist`/`rdist-NRP` carry either verdict
+--   back (§7 `mgap-dist-1`, `mgap-dist-2`); what still stalls there
+--   is a branch whose OWN status declines — and at a BOUNDED
 --   right the spectrum scan refutes whenever no balance pair exists
 --   (§7 `mgap-●-core+` answers only because the right there PUMPS);
 --   §6.2-ter needs a PAIR-FREE spine beside a
@@ -9523,6 +9775,50 @@ rnN1 = ( ( rnG * nε-rnG ` 830 ) ● ( $ 'c' ` 831 ) ` 832 )
 
 mgap-rn-1p : mgapSC rnN1 ≡ just 1
 mgap-rn-1p = refl
+
+-- (20) the DIST bridge (§6.2-sexies): a `+` at the spine's far end,
+--   over the SAME BOUNDED star-free right family as §7 (19) — here
+--   `h⁴ + h²` (lengths {2,4}, own minimum 2). BEFORE the bridge both
+--   nodes read `nothing` — machine-recorded in the pre-change probe
+--   (`probep2-before-final.log`: `tH-before`, `tI-before` proved the
+--   `nothing`); the bridge right-distributes the spine's right factor
+--   into the branches, `+-goM` composes the two branch statuses
+--   (there, and only there, enter the CROSS pairs between the
+--   branches), and `mgp-ldist` carries the record back. The minimum
+--   is 1 — a pair NO single branch contains: `ε★ · h⁴` against
+--   `f · h²` (lengths 4 and 3, related through `seq₁` over
+--   `choice-lr` at the distributed `+`); each branch's own minimum
+--   is 2 and no pair has gap 0 (the star branch is even, the
+--   padding branch odd).
+dsD : RE
+dsD = ( ( ( $ 'd' ` 1010 ) ● ( $ 'd' ` 1011 ) ` 1012 )
+      ● ( $ 'd' ` 1013 ) ` 1014 ) ● ( $ 'd' ` 1015 ) ` 1016
+
+nε-dsD : ε∉ dsD
+nε-dsD = RE.ε∉fst (RE.ε∉fst (RE.ε∉fst RE.ε∉$))
+
+dsF : RE
+dsF = $ 'f' ` 1017
+
+dsH : RE
+dsH = ( ( $ 'h' ` 1020 ) ● ( ( $ 'h' ` 1021 ) ● ( ( $ 'h' ` 1022 )
+    ● ( $ 'h' ` 1023 ) ` 1024 ) ` 1025 ) ` 1026 )
+  + ( ( $ 'h' ` 1027 ) ● ( $ 'h' ` 1028 ) ` 1029 ) ` 1030
+
+-- the bare `+` far end
+dsN1 : RE
+dsN1 = ( ( dsD * nε-dsD ` 1031 ) + dsF ` 1032 ) ● dsH ` 1033
+
+mgap-dist-1 : mgapSC dsN1 ≡ just 1
+mgap-dist-1 = refl
+
+-- a `●` spine peeled FIRST (the §6.2-quinquies step), THEN the `+`
+dsN2 : RE
+dsN2 = ( ( ( dsD * nε-dsD ` 1031 ) + dsF ` 1032 )
+       ● ( $ 'n' ` 1034 ) ` 1035 ) ● dsH ` 1036
+
+mgap-dist-2 : mgapSC dsN2 ≡ just 1
+mgap-dist-2 = refl
 ```
 
 ## 8. Status
@@ -10057,8 +10353,20 @@ Open:
    case split — and `mgp-inv-assoc`/`rn3-NRP` carry BOTH verdicts
    back), so §6.2 runs at the bare star over the accumulated right
    factor at ANY spine depth (`mgap-rn-2p`, `mgap-rn-3p`, §7 (19),
-   values EXACTLY `1`). A `+` at the spine's far end is NOT peeled
-   by the bridge and stays open there with a refuting bounded scan.
+   values EXACTLY `1`). A `+` at the spine's far end is
+   CLOSED since the DIST bridge (§6.2-sexies: `rdist`/`ldist` relabel
+   the branch path across ` ( a + b ) ● s ↔ ( a ● s ) + ( b ● s ) ` —
+   a constructor bijection with word lengths UNCHANGED, the order
+   mirrored clause by clause — and `mgp-ldist`/`rdist-NRP` carry the
+   `+` window fold's verdict back across it; the CROSS pairs between
+   the branches are contributed by `+-goM` itself (`mgap-dist-1`,
+   `mgap-dist-2`, §7 (20), values EXACTLY `1`; the pre-change stalls
+   machine-recorded in `probep2-before-final.log`). What stays open
+   there is a branch whose own status declines: at a BOUNDED right
+   every star-free branch is exact-decided (`sfM-go`) and a
+   pair-FREE body is answered by the §6.2 scan through the recursion,
+   so a declining branch needs a star body that HAS pairs and whose
+   balance search refutes — the same family as at a bare left.
   A TRAILING-STAR left `X ● (m ★)`
   over a pair-free
   body adds the spine's inversion instead: with a PAIR-FREE spine the
@@ -10136,10 +10444,13 @@ Open:
   search and not from the record. A
   TOTAL `dec-Iso` stays blocked on: every STAR-CONTAINING shape where
   `KnownM?` itself stalls (the D oracle is TOTAL now —
-   `KnownD-known`; the M oracle still stalls at a BOUNDED right whose
-   spectrum-scan refutes at a star reached through a `+` at the
-   spine's far end — the §6.2-quinquies bridge carries ANY `●` spine
-   to the §6.2 record scan but peels no `+`; the
+   `KnownD-known`; the M oracle still stalls at a BOUNDED
+   right whose spectrum-scan refutes — at a star body that HAS pairs
+   and whose balance search finds no pair, reached bare, through a
+   `●` spine, or through a `+` at the spine's far end: the
+   §6.2-quinquies bridge carries ANY `●` spine to the §6.2 record
+   scan and the §6.2-sexies bridge descends the `+` itself
+   (§7 `mgap-dist-1`, `mgap-dist-2`);
   oracles
   ARE complete at a star-free regex now: every `+`/`●` dispatch falls
   through to the exact enumeration, §7 `KnownM-sum₄?`,

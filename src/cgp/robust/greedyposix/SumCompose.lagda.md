@@ -7225,7 +7225,11 @@ mix-union? _ = nothing
 --   branches and over pair-carrying `+` bodies, RP-free `●` lefts
 --   over star-containing rights — and every one publishes a verdict,
 --   several at EXACT values; the totality STATEMENT for every regex
---   — the M-side twin of `KnownD-known` — stays open); a ● whose balance search (the fixed
+--   — the M-side twin of `KnownD-known` — is REDUCED (§6 TOTALITY-M)
+--   to exactly two row lemmas: the `+` clause and the RELATED-left
+--   `●` clause never declining at known children; the star row, the
+--   derivation-free-left `●` row, and the star-free fallback are
+--   already closed); a ● whose balance search (the fixed
 --   minTree anchors, §6.1) found no pair of right trees at the needed
 --   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
 --   none either — the scan RUNS at every left that syntactically
@@ -8496,6 +8500,113 @@ KnownD-known ( l ● s ` loc ) e = ●-known (KnownD-known l) (KnownD-known s)
     ( λ en → proj₁ (dnp?-chain s en) ) e
 KnownD-known ( m * nε ` loc ) e
   = ★-known m nε loc ( λ en → proj₂ (dnp?-chain m en) ) e
+```
+
+### TOTALITY-M phase 1: the M totality reduced to two named rows
+
+The twin of `KnownD-known` is NOT yet proved outright — and this
+section says EXACTLY what stands between the two. The D tail was one
+shared numeric chain (`●-tail-pair`/`●-tail-noR`); the M `●` chain is
+longer (zero rules, the exact-distance search, the spectrum scan, five
+record scans, the pair-set scan), and its completeness is the open
+research step. What is closed here: the structural induction ITSELF,
+as a driver `KnownM-known` that takes precisely two row lemmas as
+hypotheses — the `+` clause and the RELATED-left `●` clause never
+declining at KNOWN children — and closes everything else:
+
+* ε and $ answer the star-free fallback (absurd patterns: the
+  dispatch reduces to `just` there);
+* the STAR row is closed outright (`★-knownM`): `mgpZ?` computes the
+  star minimum for EVERY body — `lift-swap` at a body with a
+  derivation, `lift-min` at one without (MinGap §3);
+* the `●` row at a derivation-FREE left is closed outright
+  (`●-norowM`): `●-go` composes EITHER right verdict
+  (`mgp-●ʳ`/`inv-NRP-●`), and the unknown-right leaf is the child's,
+  refuted by its induction hypothesis — one of the two row shapes is
+  already a theorem;
+* `sfM-go-nothing`: the exact search declines ONLY at a
+  star-containing regex — the fallback is not a gap for star-free
+  nodes, ever.
+
+So `KnownM? r ≢ nothing` for every regex is now EXACTLY the statement
+that the two rows hold. Their future proofs are mirrors of one
+dispatch clause each, in the `●-known` style (one with-level per
+dispatch level, computed values split once); the roadmap recorded in
+§8: the `+` row's leaves reduce to two archive facts (a
+star-containing regex carries an NRP pair — the `CT?` core search is
+witnessed, its transport `rp-●-pad`/`rp-+ˡ`/`rp-+ʳ` preserves pair
+lengths; and `Sem-side (lenSL r)` never answers `nothing` —
+Semilinear §9's spine closure, stated as a lemma), and the `●` row's
+leaves are the star-position analysis (a refuted chain forces a
+star in the left or the right, and every shape of it is covered by a
+record scan or reads 0 by zero-propagation — the §7 (21)–(22) audit,
+promoted to a proof).
+
+```agda
+-- helper: the exact star-free search declines ONLY at a
+--   star-containing regex.
+-- Used by: the TOTALITY-M rows.
+sfM-go-nothing : ( r : RE ) → ( e : sfM-go r ≡ nothing ) → ¬ StarFree r
+sfM-go-nothing r e with sf? r
+... | yes sf = λ ¬sf → just≢nothing e
+... | no ¬sf = ¬sf
+
+-- the STAR row of the M oracle: at a STAR the status is NEVER
+--   missing — `mgpZ?` answers at every body (MinGap §3). The case
+--   tree mirrors `mgpZ?`'s single test (its two branches both
+--   publish).
+-- Used by: KnownM-known.
+★-knownM : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
+  → ( e : KnownM? ( m * nε ` loc ) ≡ nothing ) → ⊥
+★-knownM m nε loc e with rp? m
+... | yes _ = just≢nothing e
+... | no  _ = just≢nothing e
+
+-- one full row CLOSED: the `●` clause at a derivation-FREE left
+--   never declines at a KNOWN right (`●-go` composes either verdict;
+--   the unknown-right leaf is the CHILD's). The case tree mirrors
+--   the `KnownM?` clause level by level, and the `yes rp` answer is
+--   absurd against the row hypothesis `¬rl` — the related-left case
+--   is the OTHER row.
+-- Used by: the (future) full ●-rowM; §8.
+●-norowM : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ ( RP l ) )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-norowM {l} {s} {loc} ¬rl hs e with rp? l | KnownM? l | KnownM? s
+... | yes rp | _ | _ = ¬rl rp
+... | no ¬rl′ | kl | nothing = hs refl
+... | no ¬rl′ | kl | just (inj₁ _) = just≢nothing e
+... | no ¬rl′ | kl | just (inj₂ _) = just≢nothing e
+
+-- Purpose: the M-side totality REDUCED to two rows: given that the
+--   `+` clause and the RELATED-left `●` clause never decline at
+--   known children, EVERY regex publishes. The recursion is the
+--   structural induction on `r`; every other constructor closes by
+--   the lemmas above (ε, $ by the fallback's absurdity; the star by
+--   `★-knownM`). This is the M twin of `KnownD-known` up to exactly
+--   the two row lemmas — no other gap remains.
+-- Used by: §8 (the reduced open item); the future row proofs.
+KnownM-known :
+    ( +-row : ∀ { l s : RE } { loc : ℕ }
+      → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+      → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+      → ( e : KnownM? ( l + s ` loc ) ≡ nothing ) → ⊥ )
+  → ( ●-row : ∀ { l s : RE } { loc : ℕ }
+      → ( rl : Dec ( RP l ) ) → ( kl : Maybe ( KGap l ) )
+      → ( ks : Maybe ( KGap s ) )
+      → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+      → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+      → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥ )
+  → ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
+KnownM-known +-row ●-row ε ()
+KnownM-known +-row ●-row ( $ c ` loc ) ()
+KnownM-known +-row ●-row ( l + s ` loc ) e
+  = +-row (KnownM-known +-row ●-row l) (KnownM-known +-row ●-row s) e
+KnownM-known +-row ●-row ( l ● s ` loc ) e
+  = ●-row (rp? l) (KnownM? l) (KnownM? s)
+      (KnownM-known +-row ●-row l) (KnownM-known +-row ●-row s) e
+KnownM-known +-row ●-row ( m * nε ` loc ) e = ★-knownM m nε loc e
 ```
 
 ## 7. Machine checks
@@ -10392,8 +10503,8 @@ Closed here:
   readbacks §7. `KnownD?` is now TOTAL: `KnownD-known` (§6 TOTALITY,
   instances §7 (16)) refutes `KnownD? r ≡ nothing` for EVERY regex —
   the D criterion never declines to answer; `KnownM?` stays PARTIAL
-  as a STATEMENT — no totality proof — with NO observed don't-know
-  (§7 (21)–(22));
+  as a STATEMENT — its totality is REDUCED to two named row lemmas,
+  with NO observed don't-know (§6 TOTALITY-M, §7 (21)–(22));
 * `●-goD` + `uniq?` (MinGap): the DGP side of `●` over a
   derivation-free LEFT is COMPUTED — both hypotheses of `dgp-●ʳ`
   (`¬ RP l` from the complete `rp?`, and `Uniq l` from `uniq?`, decided
@@ -10599,9 +10710,21 @@ Closed here:
    `mgp-+ˡ0`/`mgp-+ʳ0` to the top, whatever the outer right is
    (EMPTY-verdict, pair-carrying, deep — all `just 0`); two stars as
    `+` branches is the ε-cross rule. What remains for a TOTAL
-   `Dec (Iso r)` is the STATEMENT that `KnownM? r ≢ nothing` holds
-   for EVERY regex (the induction the audit guides, twin of
-   `KnownD-known`) — not any identified shape.
+   `Dec (Iso r)` is the TOTALITY of `KnownM?` — and its EXACT shape
+   is now fixed (§6 TOTALITY-M phase 1): the structural induction is
+   written (`KnownM-known`) and every constructor closes but TWO
+   named rows — the `+` clause and the RELATED-left `●` clause never
+   declining at KNOWN children. The star row (`★-knownM`, `mgpZ?`
+   computes every body) and the derivation-free-left `●` row
+   (`●-norowM`, `●-go` composes either right verdict) are THEOREMS;
+   `sfM-go-nothing` says the exact search declines only at
+   star-containing regexes. The two open rows are mirrors of one
+   dispatch clause each (the `●-known` technique), with a recorded
+   roadmap: the `+` leaves reduce to `CT?`'s witnessed star-pair
+   transport (starful ⇒ NRP pair, lengths preserved) and a
+   `Sem-side (lenSL r)` totality lemma (Semilinear §9's closure,
+   stated as a lemma); the `●` leaves are the star-position analysis
+   — the §7 (21)–(22) audit promoted to a proof.
 
 Open:
 
@@ -10790,8 +10913,11 @@ Open:
   `residLP-abl-stL`, `residLP-abl-lF`): at those two shapes that
   record still answers `nothing`, so the verdicts come from the fit
   search and not from the record. A
-  TOTAL `dec-Iso` stays blocked on: the TOTALITY STATEMENT for
-  `KnownM?` — the M-side twin of `KnownD-known`, still open. (The D
+  TOTAL `dec-Iso` stays blocked on: the TOTALITY of
+  `KnownM?` — reduced (§6 TOTALITY-M) to two row lemmas, the `+`
+  clause and the RELATED-left `●` clause at known children; the
+  induction, the star row and the derivation-free-left row are done.
+  (The D
   oracle is TOTAL; the M oracle has NO OBSERVED stall: the shape last
   suspected — a star body that HAS pairs at a BOUNDED right whose
   balance search refutes — reads `0` AT THE STAR itself (its swap

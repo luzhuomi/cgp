@@ -3158,7 +3158,8 @@ WindowS? ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-pmp pC ( pC+
       ...   | ( a′ , ( c′ , ( ( ma′ , ( mc′ , ( le′ , lt′ ) ) ) , a′≤M , _ ) ) )
             = ¬q ( a′ , ( ∈-upto a′≤M
                      , ( ma′ , ( c′ , ( mc′ , ( le′ , lt′ ) ) ) ) ) )
---   paired concatenations: no common descent — the honest gap (§9).
+--   paired concatenations: NO common descent is known — the honest
+--   gap, with the exact obstruction, in §9.
 WindowS? ( A₁ ⊕ A₂ ) ( B₁ ⊕ B₂ ) (sdd-cat .A₁ .A₂ sa₁ sa₂)
                         (sdd-cat .B₁ .B₂ sb₁ sb₂) k = nothing
 
@@ -4117,15 +4118,36 @@ Open (what is honestly NOT decided):
   shape.
 * the window and the distance at PAIRED concatenations: `WindowS?`
   answers `nothing` for a pair of `sdd-cat` sides (`win-cat-cat`
-  pins it) and `Dist?` declines a concatenation side likewise. A
-  descent round needs ONE summand above ITS OWN cap at a period the
-  other coordinate can answer with; at two concatenations the window
-  pairs DIFFERENT component sets on the two sides, and no single
-  removal descends both values while keeping the two window
-  inequalities. No counterexample to decidability is known: this is an
-  open question about two concatenations of semilinear sets, not an
-  unfinished Agda proof. It is REACHED from the outside: `SumCompose`
-  §7 (25) pins a `+` node whose two child sides ARE published (as
+  pins it) and `Dist?` declines a concatenation side likewise. THE
+  OBVIOUS REMOVAL WORKS ON THE INEQUALITIES: taking `pd₁ · pd₂` —
+  the product of the two sides' periods — off BOTH window values is
+  an EQUAL removal, so both window inequalities survive it (`ride`),
+  and a value at or above a side's threshold loses one copy through
+  that side's own closure witness. What does not work is the
+  CHAINING, and it fails for two separate reasons. (i) A removal of
+  `pd₁ · pd₂` inside ONE component is `pd₂` steps of that component's
+  own period `pd₁`; each single step is available — it delivers a
+  membership AT THE SUBTRACTED VALUE `n ∸ pd₁` — but composing them
+  asks for that membership at the intermediate value, and the shape
+  `n ∸ pd₁ · pd₂` is NOT reached: the builtin `_∸_` on `ℕ` does not
+  reduce on a neutral argument (every one of its forms, `x ∸ y ∸ z`
+  against `x ∸ y + z`, `x ∸ y * z` against `x ∸ y ∸ z`, `x + y ∸ y`
+  against `x`, is a proposition, proved in the standard library as
+  `m+n∸n≡m` and friends
+  and never by `refl`), so the chained step lands in a nested form
+  that no later step, nor the window machinery, will accept. That is
+  why EVERY descending argument in this engine builds the descended
+  value EXPLICITLY instead of working with subtracted values. (ii)
+  Building it explicitly is exactly what `shrink-cat` does — it
+  removes `addP pB q₁` from ONE component of ONE side — and a window
+  pair at two concatenations needs the SAME removal value on both
+  coordinates: no amount is simultaneously `pd₂` copies of the left
+  side's component period and `pd₁` copies of the right side's,
+  unless it is built at the product, which is case (i). No
+  counterexample to decidability is known: this is an open question
+  about two concatenations of semilinear sets, not an unfinished
+  Agda proof. It is REACHED from the outside: `SumCompose` §7 (25)
+  pins a `+` node whose two child sides ARE published (as
   concatenation sides) and whose verdict is `nothing` because the
   oracle meets exactly this case.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan

@@ -8659,10 +8659,13 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 --   regex — a `+` of two `((b + (d●d)★) ● f)`-shaped factors, both
 --   minima `1` — whose sides are BOTH published (as concatenation
 --   sides, the composition this increment added to `Sem-side`) and at
---   which the ORACLE ITSELF answers `nothing`: the `+-ub` no-side
---   leaf is reachable, and the blanket row is FALSE. What is open
+--   which the ORACLE ITSELF answers `nothing`: the `+-ub` WINDOW leaf
+--   is reachable (both sides published), and the blanket row is FALSE.
+--   What is open
 --   is ONE ENGINE GAP: the window at a PAIR of concatenation sides
---   (Semilinear §9). The instance of the previous increment —
+--   (Semilinear §9); §7 (26) shows the star child never even reaches
+--   that leaf — the zero arms pre-empt it on the star's own gap-0
+--   pair. The instance of the previous increment —
 --   `((b + (d●d)★) ● f) + e★`, where the left SIDE was declined —
 --   now publishes (§7 (24), value `0`).
 -- Used by: the TOTALITY-M discussion; the (future) engine extension.
@@ -9036,7 +9039,8 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 --   concatenation sides is not) — and the proved row `+-rowM` needs
 --   the extra hypothesis `nub` (not both sides unbounded). So
 --   instantiating this driver is BLOCKED on the engine gap (the
---   `+-ub` no-side leaf), not on a proof; the `●-row` hypothesis is a
+--   `+-ub` window at a pair of concatenation sides), not on a proof;
+--   the `●-row` hypothesis is a
 --   proof target. The driver
 --   stands as the exact map of what an engine extension would buy:
 --   a `+-row` valid at all known children ⇒ totality minus the
@@ -10887,6 +10891,27 @@ nε-nd2-l₁ = RE.ε∉snd RE.ε∉$
 sd-cat-mon : Sem-side (lenSL ( nd2-l₁ * nε-nd2-l₁ ` 1450 ))
   ≡ nothing
 sd-cat-mon = refl
+
+-- (26) THE (25) WINDOW STALL IS NOT INHERITED BY A STAR CHILD. The
+--   star of (25)'s body has NO SIDE (`sd-cat-mon`), yet at a `+`
+--   over it the row PUBLISHES: the zero arms read the star's STATUS,
+--   which `mgpZ?` computes with no side at all — (25)'s body carries
+--   a related pair (it contains a star), so the star's MGP is the
+--   gap-0 swap-tail pair (`lift-swap`), `zeroMin?` sees the key 0,
+--   and `mgp-+ˡ0` answers the node at `0` BEFORE `+-ub` is consulted
+--   — even though the right child is the (24) shape, with NO ε-tree
+--   and minimum gap `1` (`nd-l-min`). A no-side child and the
+--   window leaf are DIFFERENT leaves: only two PUBLISHED sides reach
+--   the (cat,cat) window (25); a star child short-circuits the row
+--   through its own gap-0 pair. Labels 1451-1452.
+nd3-node : RE
+nd3-node = ( nd2-l₁ * nε-nd2-l₁ ` 1451 ) + nd-l ` 1452
+
+KnownM-+-noSide : is-just (KnownM? nd3-node) ≡ true
+KnownM-+-noSide = refl
+
+nd3-node-min : mgapSC nd3-node ≡ just 0
+nd3-node-min = refl
 ```
 
 ## 8. Status
@@ -11357,8 +11382,13 @@ Closed here:
    union, Semilinear §8 `sd-⊕∪`): the ORACLE reads `0` at every such
    instance, the zero arms outracing the side consumer — and (24)
    pushes the SAME family to instances the zero arms MISS (both child
-   minima `1`), where the oracle answers `nothing`: the `+-ub`
-   no-side leaf is a REAL don't-know —
+   minima `1`): there the SIDES are consumed and the window is
+   answered COMPONENTWISE, so the node PUBLISHES (`nd-node-min` =
+   `0`); PAIRING two such shapes moves the stall to the window at a
+   PAIR of concatenation sides — the oracle answers `nothing` (25),
+   and that window leaf is a REAL don't-know (while a STAR child
+   never reaches it: the zero arms pre-empt the row on the star's
+   gap-0 pair, (26)) —
    and the LAST
    suspected stall family is NOT REACHABLE: a star body cannot BE a
    star (`ε∉?` at a star is `no`) but MAY hold one under `●` — then

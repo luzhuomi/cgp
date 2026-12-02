@@ -25,12 +25,14 @@ against the `minTree` of `l` (0 when `s` is unbounded). Hence
 known.
 
 `nothing` from `KnownM?`/`KnownD?` below is a DON'T-KNOW; it is never
-claimed to be the exact no-verdict. ONE constructed shape reaches one
-(§7 (25)): a `+` of two UNBOUNDED sides that ARE described (each as a
-concatenation side) with both minima `1`, so no zero arm fires and the
-window question lands on a PAIR of concatenation sides — the remaining
-engine gap (`WindowS?` declines there; the `⊕`-over-union descriptor
-stall of the previous increment is CLOSED, §7 (24) now publishes). The
+claimed to be the exact no-verdict — and NO constructed shape reaches
+one any more: the last pinned instance (§7 (25), a `+` of two
+UNBOUNDED sides described as concatenation sides, window at the PAIR
+of concatenation sides) now PUBLISHES — every side carries a DESCENT
+DATUM (`desc-cls`, Semilinear §8) and the window at the pair is
+decided at the product of the two sides' periods (`win-cc`); §7 (25)
+answers `0`. The `⊕`-over-union descriptor
+stall of the previous increment is also CLOSED (§7 (24) publishes). The
 §7 (21)–(23)
 batteries all publish: at those instances the zero rules outrank the
 side consumer, §7 (23)). The rule COVERAGE that
@@ -1006,18 +1008,18 @@ dgp-+ {l} {s} {loc} kl ks =
 --   pumped bodies by the two-moduli bound, union spines of any depth —
 --   mixed included — by the spine view at the largest leaf cap, and
 --   the `●` nodes of `lenSL` by the `⊕` arm, which now composes ANY
---   two sides into a concatenation side) three causes remain: a body
---   with NO positive value (never an ε-free star body —
---   `posVal-lenSL-known`), a `mon` over a CONCATENATION body
---   (`mon-side`, pinned by §7 `sd-cat-mon`), and a window at a PAIR of
---   concatenation sides (`WindowS?`, Semilinear §9). Some instances of
---   those shapes still publish at this node (the zero arms of `+-goM`
---   outrace them, §7 (23)), and so does the previous increment's
---   stall shape (§7 (24): the side is composed and the window is
---   answered componentwise). The leaf is still REAL: §7 (25) pins a
---   `+` of two UNBOUNDED children whose sides ARE published (two
---   concatenation sides, both minima `1` so no zero arm fires) and
---   whose node answers `nothing`.
+--   two sides into a concatenation side) two causes remain on the
+--   SIDE side: a body with NO positive value (never an ε-free star
+--   body — `posVal-lenSL-known`) and a `mon` over a CONCATENATION
+--   body (`mon-side`, pinned by §7 `sd-cat-mon`). The third cause —
+--   a window at a PAIR of concatenation sides — is CLOSED: every
+--   side carries a descent datum (`desc-cls`) and `win-cc` decides
+--   the window round at the PRODUCT of the two periods (Semilinear
+--   §8). No constructed shape reaches a `nothing` at this node: §7
+--   (24) publishes (window answered componentwise) and so does the
+--   pair of those shapes, §7 (25) — both sides published as
+--   concatenation sides, both minima `1`, no zero arm, and the
+--   (cat,cat) window answers; the node reads `0`.
 -- Used by: +-go.
 +-ub : ∀ { l s : RE } { loc : ℕ }
   → ( kl : KGap l ) → ( ks : KGap s )
@@ -7244,10 +7246,12 @@ mix-union? _ = nothing
 --   window through the description engine (`WindowSide?`, scan bound
 --   `pair₂-ub` — Semilinear's wiring for two unbounded sides).
 --   nothing =
---   DON'T-KNOW: ONE constructed shape reaches it now (§7 (25): a `+`
---   of two UNBOUNDED children whose sides are BOTH published — as
---   concatenation sides — with both minima `1` so no zero arm fires,
---   and the window at that pair of concatenation sides is declined),
+--   DON'T-KNOW: NO constructed shape reaches it now — the last one
+--   pinned (§7 (25): a `+` of two UNBOUNDED children whose sides are
+--   BOTH published — as concatenation sides — with both minima `1` so
+--   no zero arm fires, the window at that pair of concatenation
+--   sides) PUBLISHES now: `win-cc` decides that window from the two
+--   sides' descent data (Semilinear §8) and the node answers `0`,
 --   while the §7 (21) battery
 --   runs every other constructor combination — `+` at pump×pump sides
 --   with no zero
@@ -7259,12 +7263,19 @@ mix-union? _ = nothing
 --   verdict, several at EXACT values. The totality picture (§6
 --   TOTALITY-M): the star row, the derivation-free-left `●` row, the
 --   star-free fallback and the `+` row at NOT-both-unbounded children
---   (`+-rowM`) are CLOSED outright; what remains open is (a) an
---   ENGINE gap — the window decision at a PAIR of concatenation sides,
---   exactly §7 (25) (the "sides the descriptor does not compute" gap
---   of §7 (24) is CLOSED: the `⊕` arm composes them and the window is
---   decided componentwise against a bounded or pumped other side) —
---   and (b) a PROOF gap, the RELATED-left `●` row (the star-position
+--   (`+-rowM`) are CLOSED outright. The ENGINE gap of the previous
+--   increments is CLOSED: the "sides the descriptor does not compute"
+--   gap of §7 (24) was closed by the `⊕` arm (composition +
+--   componentwise windows), and the window decision at a PAIR of
+--   concatenation sides, §7 (25), by the sides' descent data
+--   (`desc-cls`/`win-cc`, Semilinear §8). NO constructed `+` node
+--   declines at the oracle any more. What remains open is (a) the
+--   blanket `+` row as a THEOREM: its proof needs the `+-ub` window
+--   leaf total at EVERY pair of published sides — every arm of
+--   `WindowS?` is complete (`shrink`, `shrink-cat`/`shrink-catᵐ`,
+--   `win-cc`) and every published side is walkable
+--   (`spine-of?-known`), but the combined totality theorem is not
+--   stated — and (b) a PROOF gap, the RELATED-left `●` row (the star-position
 --   analysis, the §7 (21)-(22) audit promoted to a proof); a ● whose balance search (the fixed
 --   minTree anchors, §6.1) found no pair of right trees at the needed
 --   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
@@ -8581,22 +8592,34 @@ carries an ORDERED related pair (the star's own `star-cons-nil` pair
 `CT?` transports — lifted by `nrp-+ˡ`/`nrp-+ʳ`/`nrp-●-padˡ`/
 `nrp-●ʳ-pad`), so an EMPTY verdict is only ever a STAR-FREE fact,
 and two star-free children make the node's own with-tree reduce to a
-`just` (the fallback publishes) — the hypothesis `nub` CANNOT be
-dropped: §7 (25) pins a regex at which the ORACLE itself answers
-`nothing` (a `+` of two unbounded sides whose sides ARE both
-published — as concatenation sides — with both minima `1` so no zero
-arm fires; the window question lands on the PAIR of concatenation
-sides). The blanket row is FALSE and the totality reduces to:
+`just` (the fallback publishes) — the hypothesis `nub` could NOT be
+dropped at the PREVIOUS increment: §7 (25) pinned a regex at which
+the ORACLE itself answered `nothing` (a `+` of two unbounded sides
+whose sides ARE both published — as concatenation sides — with both
+minima `1` so no zero arm fires; the window question lands on the
+PAIR of concatenation sides). THAT witness now PUBLISHES (the descent
+datum of both sides decides the window, `win-cc`, Semilinear §8; §7
+(25) answers `0`), so the blanket row is no longer FALSE — dropping
+`nub` is again OPEN, and it reduces to one totality theorem: the
+`+-ub` window answers at EVERY pair of PUBLISHED sides. The totality
+reduces to:
 
-* an ENGINE gap: a WINDOW decision at a pair of CONCATENATION sides.
-  The gap of the previous increment — `Sem-side`'s `⊕` arm declining a
-  union side, which §7 (24) pinned — is CLOSED: the arm composes any
-  two sides (`sdd-cat`), §7 (24) now publishes at value `0`, and a
-  concatenation side is decided against a bounded or pumped other side
-  in both orientations (`shrink-cat`, `shrink-catᵐ`, Semilinear §8).
-  What is left is the pair of concatenations, where no common descent
-  step exists (Semilinear §9) — §7 (25). (The side machinery itself is
-  total on sides in hand: `spine-of?-known`, `mon-side-known`.)
+* the ENGINE gaps: CLOSED. The gap of two increments ago —
+  `Sem-side`'s `⊕` arm declining a union side, which §7 (24) pinned —
+  is closed (the arm composes any two sides (`sdd-cat`), §7 (24)
+  publishes at value `0`, and a concatenation side is decided against
+  a bounded or pumped other side in both orientations
+  (`shrink-cat`, `shrink-catᵐ`); the gap of the previous increment —
+  the window at a PAIR of concatenation sides, §7 (25) — is closed
+  this increment: every side carries a descent datum (`desc-cls`) and
+  `win-cc` descends a window round at the PRODUCT of the two sides'
+  periods (Semilinear §8 PAIRED CONCATENATIONS). (The side machinery
+  itself is total on sides in hand: `spine-of?-known`,
+  `mon-side-known`.)
+* the WINDOW-LEAF TOTALITY (a proof, not an engine extension):
+  `minDiff-ub?` never answers `nothing` when both sides are
+  published. No counterexample is known and none is pinned any more;
+  the theorem is not stated.
 * a PROOF gap: the RELATED-left `●` row — the star-position analysis
   (a refuted chain forces a star in the left or the right, and every
   shape of it is covered by a record scan or reads 0 by
@@ -8655,15 +8678,18 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 --   node's own with-tree reduce to a `just` (`just≢nothing e`) — the
 --   reduction fires because every with-argument in the engine's chain
 --   is constructor-headed at the leaf.
---   THE HYPOTHESIS CANNOT BE DROPPED: §7 (25) pins a constructed
---   regex — a `+` of two `((b + (d●d)★) ● f)`-shaped factors, both
---   minima `1` — whose sides are BOTH published (as concatenation
---   sides, the composition this increment added to `Sem-side`) and at
---   which the ORACLE ITSELF answers `nothing`: the `+-ub` WINDOW leaf
---   is reachable (both sides published), and the blanket row is FALSE.
---   What is open
---   is ONE ENGINE GAP: the window at a PAIR of concatenation sides
---   (Semilinear §9); §7 (26) shows the star child never even reaches
+--   THE HYPOTHESIS IS NO LONGER FORCED: its pinned witness — §7 (25),
+--   a `+` of two `((b + (d●d)★) ● f)`-shaped factors, both minima
+--   `1`, whose sides are BOTH published as concatenation sides (the
+--   composition the previous increment added to `Sem-side`), at which
+--   the ORACLE ITSELF answered `nothing` — now PUBLISHES at value `0`
+--   (`win-cc` decides the (cat,cat) window from the sides' descent
+--   data, Semilinear §8). Dropping `nub` is again OPEN and reduces to
+--   a theorem, not an engine extension: the `+-ub` WINDOW leaf shown
+--   total at every pair of published sides (every arm of `WindowS?`
+--   is complete — `shrink`, `shrink-cat`/`shrink-catᵐ`, `win-cc` —
+--   and every published side is walkable — `spine-of?-known`).
+--   §7 (26) shows the star child never even reaches
 --   that leaf — the zero arms pre-empt it on the star's own gap-0
 --   pair. The instance of the previous increment —
 --   `((b + (d●d)★) ● f) + e★`, where the left SIDE was declined —
@@ -9033,15 +9059,15 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 --   known children, EVERY regex publishes. The recursion is the
 --   structural induction on `r`; every other constructor closes by
 --   the lemmas above (ε, $ by the fallback's absurdity; the star by
---   `★-knownM`). UPDATE (this increment): the `+-row` hypothesis is
---   FALSE — §7 (25) is a regex at which the `+` clause declines (its
---   sides ARE computed, the window question at the pair of
---   concatenation sides is not) — and the proved row `+-rowM` needs
---   the extra hypothesis `nub` (not both sides unbounded). So
---   instantiating this driver is BLOCKED on the engine gap (the
---   `+-ub` window at a pair of concatenation sides), not on a proof;
---   the `●-row` hypothesis is a
---   proof target. The driver
+--   `★-knownM`). UPDATE (this increment): the engine gap that made
+--   the `+-row` hypothesis FALSE is CLOSED — the shape §7 (25) pinned
+--   (a `+` at a pair of concatenation sides, both sides published)
+--   now publishes at `0` (the descent datum `desc-cls`, the window
+--   decision `win-cc`, Semilinear §8). Instantiating this driver at a
+--   blanket `+-row` is blocked on PROOF only: the row must be proved
+--   at both-unbounded children, i.e. the `+-ub` window leaf shown
+--   total at every pair of published sides; the `●-row` hypothesis is
+--   a proof target too. The driver
 --   stands as the exact map of what an engine extension would buy:
 --   a `+-row` valid at all known children ⇒ totality minus the
 --   `●-row`.
@@ -10414,11 +10440,11 @@ mgap-dist-2 = refl
 
 -- (21) the TOTALITY BATTERY: every constructor combination whose
 --   engines were at some point DON'T-KNOW families publishes a
---   VERDICT (the reading later refined: (21)-(23) all publish, but
---   §7 (25) pins a don't-know in the SAME family that the zero arms
---   cannot reach — the `+-ub` engine gap, whose side now sits at the
---   window of a PAIR of concatenation sides, §7 (24) having closed
---   the one that sat at an unpublished side);
+--   VERDICT (the reading later refined: (21)-(23) all publish; the
+--   same family's §7 (25) instance — the `+-ub` window at a PAIR of
+--   concatenation sides, §7 (24) being the instance at an
+--   unpublished SIDE — publishes too now, the window decided from the
+--   two sides' descent data (Semilinear §8));
 --   only the STATEMENT for every regex (the twin of `KnownD-known`)
 --   stays open. The combinations: `+` at TWO PUMP sides with no zero
 --   minimum either side (the `+-ub` description-engine path — value
@@ -10780,7 +10806,8 @@ KnownM-⊕∪-scan = refl
 --   pump side of the `●` (`nd-side-ok`: the side is published, not
 --   declined) and the window questions at that concatenation side are
 --   answered componentwise, so the node PUBLISHES (`KnownM-+-publ`,
---   value `0` in `nd-node-min`). The no-side leaf moved to (25).
+--   value `0` in `nd-node-min`). The no-side leaf moved to (25) —
+--   and is closed there now.
 --   Labels 1422-1432.
 nd-b : RE
 nd-b = $ 'b' ` 1422
@@ -10823,15 +10850,20 @@ KnownM-+-publ = refl
 nd-node-min : mgapSC nd-node ≡ just 0
 nd-node-min = refl
 
--- (25) the no-side leaf MOVED: at a `+` of TWO of those shapes both
---   sides are now COMPUTED (each `●` publishes a concatenation side),
+-- (25) the no-side leaf CLOSED: at a `+` of TWO of those shapes both
+--   sides are computed (each `●` publishes a concatenation side),
 --   both minima are still `1` (`nd2-l₁-min`, `nd2-l₂-min`) so no zero
---   arm fires, and the remaining window question is at a PAIR of
---   CONCATENATION sides — the honest DON'T-KNOW of `WindowS?`
---   (Semilinear §9: no common descent at paired concatenations). The
---   ORACLE answers `nothing`, so the node does (`KnownM-+-catcat`).
---   This is the current width of the hypothesis `nub` of `+-rowM`.
---   A second new stall, same cause: a `mon` over such a body —
+--   arm fires, and the window question at the PAIR of CONCATENATION
+--   sides — the don't-know the previous increment pinned — is now
+--   DECIDED: every side carries a DESCENT DATUM (`desc-cls`) and
+--   `win-cc` descends the window at the PRODUCT of the two sides'
+--   periods (Semilinear §8). The ORACLE answers, and so does the
+--   node: gap `0` (`nd2-node-min`) — the two children are
+--   structurally different but share length `1` (each `ε`-tail
+--   closes one `●`), so a cross pair at gap `0` is immediate once
+--   the window answers. This removes the pinned counterexample to
+--   dropping the hypothesis `nub` of `+-rowM` (§6).
+--   A stall REMAINS at the SIDE level: a `mon` over such a body —
 --   `mon-side` declines a concatenation body (`sd-cat-mon`).
 --   Labels 1433-1442.
 nd2-b : RE
@@ -10877,11 +10909,12 @@ nd2-l₁-min = refl
 nd2-l₂-min : mgapSC nd2-l₂ ≡ just 1
 nd2-l₂-min = refl
 
--- the NODE declines at the (cat,cat) window:
-KnownM-+-catcat : KnownM? nd2-node ≡ nothing
+-- the NODE now PUBLISHES — the (cat,cat) window is decided (the
+--   descent datum of BOTH sides, Semilinear §8 `desc-cls`/`win-cc`):
+KnownM-+-catcat : is-just (KnownM? nd2-node) ≡ true
 KnownM-+-catcat = refl
 
-nd2-node-min : mgapSC nd2-node ≡ nothing
+nd2-node-min : mgapSC nd2-node ≡ just 0
 nd2-node-min = refl
 
 -- and a star over that body: `mon-side` declines a concatenation body
@@ -10892,7 +10925,7 @@ sd-cat-mon : Sem-side (lenSL ( nd2-l₁ * nε-nd2-l₁ ` 1450 ))
   ≡ nothing
 sd-cat-mon = refl
 
--- (26) THE (25) WINDOW STALL IS NOT INHERITED BY A STAR CHILD. The
+-- (26) THE (25) WINDOW LEAF IS NOT REACHED BY A STAR CHILD. The
 --   star of (25)'s body has NO SIDE (`sd-cat-mon`), yet at a `+`
 --   over it the row PUBLISHES: the zero arms read the star's STATUS,
 --   which `mgpZ?` computes with no side at all — (25)'s body carries
@@ -10901,8 +10934,9 @@ sd-cat-mon = refl
 --   and `mgp-+ˡ0` answers the node at `0` BEFORE `+-ub` is consulted
 --   — even though the right child is the (24) shape, with NO ε-tree
 --   and minimum gap `1` (`nd-l-min`). A no-side child and the
---   window leaf are DIFFERENT leaves: only two PUBLISHED sides reach
---   the (cat,cat) window (25); a star child short-circuits the row
+--   window leaf are DIFFERENT leaves: only a pair of PUBLISHED sides
+--   reaches the (cat,cat) window (25 — decided now); a star child
+--   short-circuits the row
 --   through its own gap-0 pair. Labels 1451-1452.
 nd3-node : RE
 nd3-node = ( nd2-l₁ * nε-nd2-l₁ ` 1451 ) + nd-l ` 1452
@@ -11176,11 +11210,13 @@ Closed here:
   instances §7 (16)) refutes `KnownD? r ≡ nothing` for EVERY regex —
   the D criterion never declines to answer; `KnownM?` stays PARTIAL
   as a STATEMENT — its `+` row is CLOSED except at a pair of
-  UNBOUNDED sides (`+-rowM`, §6 TOTALITY-M), and §7 (25) OBSERVES a
-  real don't-know exactly at that exception (the `+-ub` no-side
-  leaf: an engine gap — the window at a PAIR of concatenation sides,
-  the sides themselves now being computed); the RELATED-left `●` row
-  is the remaining proof gap;
+  UNBOUNDED sides (`+-rowM`, §6 TOTALITY-M). The don't-know §7 (25)
+  observed at exactly that exception is CLOSED: the `+-ub` window at
+  a PAIR of concatenation sides is decided from the sides' descent
+  data (`desc-cls`/`win-cc`, Semilinear §8) and §7 (25) answers `0`
+  — NO constructed shape declines at `KnownM?` any more; what
+  remains is PROOF work: the blanket `+` row (window-leaf totality
+  at published sides) and the RELATED-left `●` row;
 * `●-goD` + `uniq?` (MinGap): the DGP side of `●` over a
   derivation-free LEFT is COMPUTED — both hypotheses of `dgp-●ʳ`
   (`¬ RP l` from the complete `rp?`, and `Uniq l` from `uniq?`, decided
@@ -11384,10 +11420,11 @@ Closed here:
    pushes the SAME family to instances the zero arms MISS (both child
    minima `1`): there the SIDES are consumed and the window is
    answered COMPONENTWISE, so the node PUBLISHES (`nd-node-min` =
-   `0`); PAIRING two such shapes moves the stall to the window at a
-   PAIR of concatenation sides — the oracle answers `nothing` (25),
-   and that window leaf is a REAL don't-know (while a STAR child
-   never reaches it: the zero arms pre-empt the row on the star's
+   `0`); PAIRING two such shapes moves the question to the window at
+   a PAIR of concatenation sides — ANSWERED now, from the two sides'
+   descent data (`desc-cls`/`win-cc`): the node publishes at `0`
+   (25) (while a STAR child never reaches that leaf: the zero arms
+   pre-empt the row on the star's
    gap-0 pair, (26)) —
    and the LAST
    suspected stall family is NOT REACHABLE: a star body cannot BE a
@@ -11411,19 +11448,25 @@ Closed here:
    `nrp-of-¬sf`, a star-CONTAINING regex carries an ORDERED related
    pair (the star's `star-cons-nil` witness lifted through the `CT?`
    transports), so the EMPTY verdict is only ever a star-free fact.
-   The `nub` hypothesis of `+-rowM` is NOT droppable and NOT a
-   proof gap but an ENGINE gap: §7 (25) pins a don't-know exactly
-   there (a `+` of two `((b + (d●d)★) ● f)`-shaped factors: an
-   unbounded pair whose sides ARE both published — as concatenation
-   sides — with both minima `1` so no zero arm fires) — closing it
-   means a window decision in `+-ub` at a PAIR of concatenation
-   sides (the previous increment's gap, a side the descriptor did not
-   compute, is CLOSED: §7 (24) publishes, the `⊕` arm composes sides
-   and `shrink-cat`/`shrink-catᵐ` decide a concatenation against a
-   bounded or pumped other side; the side machinery and `posVal` at
-   ε-free bodies are already total: `spine-of?-known`,
-   `mon-side-known`, `posVal-lenSL-known`). The ONE remaining proof
-   gap is the RELATED-left `●` row — the star-position analysis
+   The `nub` hypothesis of `+-rowM` is NO LONGER an ENGINE gap —
+   it is now only PROOF work: its pinned counterexample, §7 (25)
+   (a `+` of two `((b + (d●d)★) ● f)`-shaped factors: an unbounded
+   pair whose sides ARE both published — as concatenation sides —
+   with both minima `1` so no zero arm fires), now PUBLISHES at `0`
+   — the window decision in `+-ub` at a PAIR of concatenation sides
+   is done by `win-cc` from the descent datum of both sides
+   (Semilinear §8). Dropping `nub` needs one totality theorem:
+   `minDiff-ub?` answers whenever both sides are published (every
+   arm of `WindowS?` is complete). Both former engine gaps are
+   closed: the side the descriptor did not compute (§7 (24)
+   publishes — the `⊕` arm composes sides and `shrink-cat`/
+   `shrink-catᵐ` decide a concatenation against a bounded or pumped
+   other side) and the pair of concatenations (§7 (25)); the side
+   machinery and `posVal` at ε-free bodies are already total:
+   `spine-of?-known`,
+   `mon-side-known`, `posVal-lenSL-known`). The remaining proof
+   gaps are this WINDOW-LEAF TOTALITY and the RELATED-left `●` row
+   — the star-position analysis
    — the §7 (21)–(22) audit promoted to a proof.
 
 Open:
@@ -11614,16 +11657,16 @@ Open:
   record still answers `nothing`, so the verdicts come from the fit
   search and not from the record. A
   TOTAL `dec-Iso` stays blocked on: the TOTALITY of
-  `KnownM?` — reduced (§6 TOTALITY-M) to ONE engine gap (`+-ub` at a
-  pair of sides whose window question the engine declines — a PAIR of
-  concatenation sides, §7 (25); the earlier shape, a side the
-  descriptor did not compute, is CLOSED, §7 (24)) and ONE proof gap
-  (the RELATED-left `●` row at
-  known children); the induction, the star row, the derivation-free-left row
+  `KnownM?` — reduced (§6 TOTALITY-M) to TWO PROOF gaps: the blanket
+  `+` row (the `+-ub` window leaf shown total at every pair of
+  published sides — no constructed shape declines there any more: the
+  last pinned instance, §7 (25), answers `0` from the descent data
+  `desc-cls`/`win-cc`, and the §7 (24) shape — a side the descriptor
+  did not compute — is CLOSED too) and the RELATED-left `●` row at
+  known children; the induction, the star row, the derivation-free-left row
   and the `+` row at not-both-unbounded children (`+-rowM`) are done.
   (The D
-  oracle is TOTAL; the only OBSERVED M stall is that `+-ub` leaf
-  (§7 (25)); the shape last
+  oracle is TOTAL; NO M stall is OBSERVED any more; the shape last
   suspected — a star body that HAS pairs at a BOUNDED right whose
   balance search refutes — reads `0` AT THE STAR itself (its swap
   pair, `star-head` with unconstrained tails: `KnownM-●-starbody`),

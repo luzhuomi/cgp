@@ -68,11 +68,14 @@ pumped leaves (or more) are no obstacle. A `⊕` composition keeps BOTH
 sides as an `sdd-cat`
 (`lenSL` builds one at a `●` whose factor is a mixed union); its
 windows are decided componentwise, a concatenation against a bounded
-or pumped side in EITHER orientation (`shrink-cat`, `shrink-catᵐ`). The
+or pumped side in EITHER orientation (`shrink-cat`, `shrink-catᵐ`), and
+against ANOTHER concatenation by the DESCENT DATUM every side carries
+(`desc-cls`, `shrink-cc`): a window round removes the PRODUCT of the
+two sides' periods, each side realising it as a chain of its own
+period. The
 remaining honest gaps (`nothing`): a `mon` whose body has NO positive
 value (recursively) or whose body's side is an `sdd-cat` (no single
-spine view walks a concatenation, §8 `sd-⊕∪★`);
-and the window at PAIRED concatenations (§8 `win-cat-cat`, §9).
+spine view walks a concatenation, §8 `sd-⊕∪★`).
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -135,7 +138,8 @@ open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-p
               ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
               ; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; +-cancelˡ-≤; +-cancelˡ-<
               ; +-cancelˡ-≡; +-cancelʳ-<; *-mono-≤; *-monoʳ-≤; *-monoˡ-≤; *-distribˡ-+
-              ; ≤-antisym)
+              ; ≤-antisym; ∸-mono; +-∸-assoc; ∸-+-assoc; m∸n+n≡m
+              ; +-mono-<-≤; m+n≤o⇒m≤o; <-irrefl)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
@@ -3042,16 +3046,335 @@ shrink-catᵐ {A} {B₁} {B₂} v₁ v₂ pA pA+ clA hbA hA k (suc fuel)
                  , ≤-trans le (≤-trans a≤m
                      (≤-trans (m≤n⊔m m hm) (m≤m+n s k))) ) ) )
 
+-- ===== PAIRED CONCATENATIONS: A COMMON DESCENT ======================
+--
+-- A window between TWO `sdd-cat` sides has no spine view, but every
+--   side carries a DESCENT DATUM (`SideCls`): above its bound a value
+--   stays a member when ONE period comes off. A window round at a
+--   PAIR of sides removes the PRODUCT of the two periods from BOTH
+--   values: each side realises that product as a chain of its OWN
+--   period (`iter-mult`), and `ride` carries the window along the
+--   equal removal. The bound arithmetic is the delicate part: `_∸_`
+--   does not reduce at a neutral left argument, so every bound is
+--   carried INSIDE the subtraction it must survive (`∸-+-assoc`,
+--   `pullʳ`, `iter-bnd`) and no equation here holds by `refl`.
+
+-- helper: subtract INTO the first summand of a total.
+-- Used by: iter-bnd, pmp-step, ⊕-step.
+pullʳ : ( o m n : ℕ ) → o ≤ m → ( m + n ) ∸ o ≡ ( m ∸ o ) + n
+pullʳ o m n o≤m
+    = trans (cong ( _∸ o ) (+-comm m n))
+        (trans (+-∸-assoc n o≤m) (sym (+-comm (m ∸ o) n)))
+
+-- helper: monotone removal of the SAME amount from both sides of an
+--   inequality, with the amount pinned explicitly — the stdlib
+--   `∸-monoˡ-≤` fixes its implicits to shapes that do not unify
+--   through a neutral `_∸_`.
+-- Used by: iter-bnd.
+∸-mono-≤ : ( o a b : ℕ ) → a ≤ b → a ∸ o ≤ b ∸ o
+∸-mono-≤ o a b a≤b = ∸-mono a≤b (≤-refl {o})
+
+-- helper: the bound step of a chain: taking one `pd` off the value
+--   lowers the allowance `suc k · pd` by exactly one copy.
+-- Used by: iter-mult.
+iter-bnd : ( bd pd k n : ℕ ) → bd + suc k * pd ≤ n → bd + k * pd ≤ n ∸ pd
+iter-bnd bd pd k n n≥
+    = subst ( _≤ n ∸ pd )
+        (trans (cong ( _∸ pd ) (sym (+-assoc bd pd (k * pd))))
+          (trans (pullʳ pd (bd + pd) (k * pd) (m≤n+m pd bd))
+                 (cong ( _+ (k * pd) ) (m+n∸n≡m bd pd))))
+        (∸-mono-≤ pd (bd + suc k * pd) n n≥)
+
+-- helper: iterate a one-step descent datum: above `bd + k · pd`
+--   membership survives removing `k` copies of `pd`, chained one
+--   removal at a time (the `k = zero` case is the identity).
+-- Used by: ∪-step, ⊕-step, shrink-cc.
+iter-mult : ( A : SL ) ( bd pd k : ℕ )
+  → ( ( m : ℕ ) → bd + pd ≤ m → Sem A m → Sem A ( m ∸ pd ) )
+  → ( n : ℕ ) → bd + k * pd ≤ n → Sem A n → Sem A ( n ∸ k * pd )
+iter-mult A bd pd zero    st n n≥ m = m
+iter-mult A bd pd (suc k) st n n≥ m
+    = subst ( λ z → Sem A z ) (∸-+-assoc n pd (k * pd))
+        (iter-mult A bd pd k st (n ∸ pd) (iter-bnd bd pd k n n≥)
+           (st n (m+n≤o⇒m≤o (bd + pd)
+                   (subst ( _≤ n ) (sym (+-assoc bd pd (k * pd))) n≥))
+              m))
+
+-- helper: a positive multiplier only raises.
+-- Used by: ∪-step, ⊕-step.
+*-lb : ( m k : ℕ ) → m ≤ m * suc k
+*-lb m zero    = subst ( m ≤_ )
+                     (sym (trans (*-suc m zero)
+                        (trans (cong ( m +_ ) (*-zeroʳ m)) (+-identityʳ m))))
+                     ≤-refl
+*-lb m (suc k) = subst ( m ≤_ ) (sym (*-suc m (suc k))) (m≤m+n m (m * suc k))
+
+*-pos-lb : ( m n : ℕ ) → zero < n → m ≤ m * n
+*-pos-lb m zero    ()
+*-pos-lb m (suc k) _ = *-lb m k
+
+-- The DESCENT DATUM of a side: above `bd + pd`, one removal of `pd`
+--   keeps membership. The threshold is written BEFORE the subtraction
+--   — the only form in which chained removals chain (`iter-mult`).
+SideCls : ( A : SL ) → Set
+SideCls A = Σ[ pd ∈ ℕ ] ( zero < pd
+  × Σ[ bd ∈ ℕ ] ( ( n : ℕ ) → bd + pd ≤ n → Sem A n → Sem A ( n ∸ pd ) ) )
+
+-- instance: a bounded side descends trivially — at or above its own
+--   cap it has no values.
+-- Used by: desc-cls.
+bdd-step : ( A : SL ) ( u : ℕ ) → ( ( n : ℕ ) → Sem A n → n ≤ u )
+  → ( n : ℕ ) → u + 1 ≤ n → Sem A n → Sem A ( n ∸ 1 )
+bdd-step A u b n n≥ m
+    = ⊥-elim (<-irrefl refl
+        (subst ( _≤ u ) (+-comm u (suc zero)) (≤-trans n≥ (b n m))))
+
+-- instance: a pumped side steps DOWN its chain: a value at or above
+--   the head bound is no chain head (`head-bdd`), so its chain has a
+--   positive step count and the closed walk (`closed-*ˡ`) reaches the
+--   previous link.
+-- Used by: desc-cls.
+pmp-step : ( A : SL ) ( p : ℕ ) → ( p+ : zero < p )
+  → ( cl : Closed A p ) → ( hb : ℕ ) → head-bdd A p hb
+  → ( n : ℕ ) → hb + p ≤ n → Sem A n → Sem A ( n ∸ p )
+pmp-step A p p+ cl hb h n n≥ m with chain-of A p p+ n n ≤-refl m
+...   | ( hc , ( hcm , ( ¬prec , ( zero , eqc ) ) ) )
+    = ⊥-elim (<-irrefl refl
+        (≤-<-trans (≤-trans n≥
+            (subst ( _≤ hb )
+               (sym (trans eqc (trans (cong ( hc +_ ) (*-zeroʳ p))
+                                      (+-identityʳ hc))))
+               (h hc hcm ¬prec)))
+          (m<m+n hb p+)))
+...   | ( hc , ( hcm , ( ¬prec , ( suc k , eqc ) ) ) )
+    = subst ( λ z → Sem A z )
+        (sym (trans (cong ( _∸ p ) (trans eqc (cong ( hc +_ ) (*-suc p k))))
+          (trans (cong ( _∸ p ) (sym (+-assoc hc p (p * k))))
+            (trans (pullʳ p (hc + p) (p * k) (m≤n+m p hc))
+                   (cong ( _+ (p * k) ) (m+n∸n≡m hc p))))))
+        (closed-*ˡ A p cl k hc hcm)
+
+-- helper: a union side steps along the branch it came from: the
+--   branch bound SCALED by the other period absorbs `pdA · pdB`, so
+--   either branch's own chain covers one product.
+-- Used by: desc-cls.
+∪-step : ( A B : SL ) ( pdA pdB bdA bdB : ℕ )
+  → ( pdA+ : zero < pdA ) → ( pdB+ : zero < pdB )
+  → ( stA : ( m : ℕ ) → bdA + pdA ≤ m → Sem A m → Sem A ( m ∸ pdA ) )
+  → ( stB : ( m : ℕ ) → bdB + pdB ≤ m → Sem B m → Sem B ( m ∸ pdB ) )
+  → ( n : ℕ ) → bdA * pdB + bdB * pdA + pdA * pdB ≤ n
+  → Sem ( A ∪ B ) n → Sem ( A ∪ B ) ( n ∸ pdA * pdB )
+∪-step A B pdA pdB bdA bdB pdA+ pdB+ stA stB n n≥ (inj₁ ma)
+    = inj₁ (subst ( λ z → Sem A ( n ∸ z ) ) (*-comm pdB pdA)
+        (iter-mult A ( bdA * pdB ) pdA pdB
+           ( λ m m≥ → stA m
+               (≤-trans (+-monoˡ-≤ pdA (*-pos-lb bdA pdB pdB+)) m≥))
+           n
+           (subst ( _≤ n ) (cong ( bdA * pdB +_ ) (*-comm pdA pdB))
+              (≤-trans (+-monoˡ-≤ ( pdA * pdB )
+                   (m≤m+n ( bdA * pdB ) ( bdB * pdA ))) n≥))
+           ma))
+∪-step A B pdA pdB bdA bdB pdA+ pdB+ stA stB n n≥ (inj₂ mb)
+    = inj₂ (iter-mult B ( bdB * pdA ) pdB pdA
+             ( λ m m≥ → stB m
+                 (≤-trans (+-monoˡ-≤ pdB (*-pos-lb bdB pdA pdA+)) m≥))
+             n
+             (≤-trans (+-monoˡ-≤ ( pdA * pdB )
+                  (m≤n+m ( bdB * pdA ) ( bdA * pdB ))) n≥)
+             mb)
+
+-- helper: a concatenation side steps along a component ABOVE its
+--   scaled cap: the bound absorbs ONE product, so above the threshold
+--   one component reaches its own cap plus the product — the pair of
+--   strict upper bounds contradicts the threshold (`⊕-thin`).
+-- Used by: desc-cls.
+⊕-thin : ( bdA pdA bdB pdB pv qv n : ℕ ) → ( eq : pv + qv ≡ n )
+  → bdA * pdB + bdB * pdA + pdA * pdB + pdA * pdB ≤ n
+  → pv < bdA * pdB + pdA * pdB
+  → qv < bdB * pdA + pdA * pdB
+  → ⊥
+⊕-thin bdA pdA bdB pdB pv qv n eq n≥ pv< qv<
+    = ⊥-elim (<-irrefl refl
+        (≤-<-trans
+        (subst ( _≤ pv + qv )
+           (sym (trans (sym (+-assoc ( bdA * pdB + pdA * pdB )
+                              ( bdB * pdA ) ( pdA * pdB )))
+              (cong ( _+ ( pdA * pdB ) )
+                 (+-swap-mid ( bdA * pdB ) ( pdA * pdB ) ( bdB * pdA )))))
+           (subst ( bdA * pdB + bdB * pdA + pdA * pdB + pdA * pdB ≤_ )
+              (sym eq) n≥))
+          (+-mono-<-≤ pv< (≤-trans (<⇒≤ qv<)
+             (≤-refl { bdB * pdA + pdA * pdB })))))
+
+⊕-step : ( A B : SL ) ( pdA pdB bdA bdB : ℕ )
+  → ( pdA+ : zero < pdA ) → ( pdB+ : zero < pdB )
+  → ( stA : ( m : ℕ ) → bdA + pdA ≤ m → Sem A m → Sem A ( m ∸ pdA ) )
+  → ( stB : ( m : ℕ ) → bdB + pdB ≤ m → Sem B m → Sem B ( m ∸ pdB ) )
+  → ( n : ℕ )
+  → bdA * pdB + bdB * pdA + pdA * pdB + pdA * pdB ≤ n
+  → Sem ( A ⊕ B ) n → Sem ( A ⊕ B ) ( n ∸ pdA * pdB )
+⊕-step A B pdA pdB bdA bdB pdA+ pdB+ stA stB n n≥
+    ( pv , ( qv , ( ma , ( mb , eq ) ) ) )
+    with pv <? ( bdA * pdB + pdA * pdB ) | qv <? ( bdB * pdA + pdA * pdB )
+...   | yes pv< | yes qv<
+        = ⊥-elim (⊕-thin bdA pdA bdB pdB pv qv n eq n≥ pv< qv<)
+...   | yes pv< | no ¬q<
+        = let qv≥ = ¬<→≥ qv ( bdB * pdA + pdA * pdB ) ¬q<
+              mb′ = iter-mult B ( bdB * pdA ) pdB pdA
+                      ( λ m m≥ → stB m
+                          (≤-trans (+-monoˡ-≤ pdB
+                             (*-pos-lb bdB pdA pdA+)) m≥))
+                      qv qv≥ mb
+              eq″ = trans (sym (+-∸-assoc pv
+                          (≤-trans (m≤n+m ( pdA * pdB ) ( bdB * pdA )) qv≥)))
+                          (cong ( _∸ pdA * pdB ) eq)
+          in ( pv , ( qv ∸ pdA * pdB , ( ma , ( mb′ , eq″ ) ) ) )
+...   | no ¬p< | _
+        = let pv≥ = ¬<→≥ pv ( bdA * pdB + pdA * pdB ) ¬p<
+              pdAB≤pv = ≤-trans (m≤n+m ( pdA * pdB ) ( bdA * pdB )) pv≥
+              ma′ = iter-mult A ( bdA * pdB ) pdA pdB
+                      ( λ m m≥ → stA m
+                          (≤-trans (+-monoˡ-≤ pdA
+                             (*-pos-lb bdA pdB pdB+)) m≥))
+                      pv
+                      (subst ( _≤ pv )
+                         (cong ( bdA * pdB +_ ) (*-comm pdA pdB)) pv≥)
+                      ma
+              eq′ = trans (cong ( _+ qv ) (cong ( pv ∸_ ) (*-comm pdB pdA)))
+                      (trans (sym (pullʳ ( pdA * pdB ) pv qv pdAB≤pv))
+                             (cong ( _∸ pdA * pdB ) eq))
+          in ( pv ∸ pdB * pdA , ( qv , ( ma′ , ( mb , eq′ ) ) ) )
+
+-- The side's descent datum, from the side witness: a bounded side has
+--   no values at or above its cap; a pumped side steps down its
+--   chain; a UNION side chains the branch's own step scaled to the
+--   product period; a CONCATENATION side finds a component above its
+--   scaled cap and chains that component.
+-- Used by: win-cc (the WindowS? cat-cat arm).
+desc-cls : ( A : SL ) → ( sa : Side A ) → SideCls A
+desc-cls A (sdd-bdd u b) = ( 1 , ( s≤s z≤n , ( u , bdd-step A u b ) ) )
+desc-cls A (sdd-pmp p ( p+ , cl ) hb h)
+    = ( p , ( p+ , ( hb , pmp-step A p p+ cl hb h ) ) )
+desc-cls ( A₁ ∪ A₂ ) (sdd-sum .A₁ .A₂ sa₁ sa₂)
+    with desc-cls A₁ sa₁ | desc-cls A₂ sa₂
+...   | ( pd₁ , ( pd₁+ , ( bd₁ , st₁ ) ) ) | ( pd₂ , ( pd₂+ , ( bd₂ , st₂ ) ) )
+    = ( pd₁ * pd₂
+      , ( 0<*′ pd₁ pd₂ pd₁+ pd₂+
+      , ( bd₁ * pd₂ + bd₂ * pd₁ , ∪-step A₁ A₂ pd₁ pd₂ bd₁ bd₂ pd₁+ pd₂+ st₁ st₂ ) ) )
+desc-cls ( A₁ ⊕ A₂ ) (sdd-cat .A₁ .A₂ sa₁ sa₂)
+    with desc-cls A₁ sa₁ | desc-cls A₂ sa₂
+...   | ( pd₁ , ( pd₁+ , ( bd₁ , st₁ ) ) ) | ( pd₂ , ( pd₂+ , ( bd₂ , st₂ ) ) )
+    = ( pd₁ * pd₂
+      , ( 0<*′ pd₁ pd₂ pd₁+ pd₂+
+      , ( bd₁ * pd₂ + bd₂ * pd₁ + pd₁ * pd₂
+        , ⊕-step A₁ A₂ pd₁ pd₂ bd₁ bd₂ pd₁+ pd₂+ st₁ st₂ ) ) )
+
+-- The scan bound for a PAIR of sides with descent data: EXACTLY the
+--   two stopping cases — a window that cannot descend has its first
+--   value below `bdA + pdC · pdA` or its second below
+--   `bdC + pdA · pdC` (and then the window inequality bounds the
+--   first), so both values of a non-descending window sit below here.
+cc-bnd : ( bdA pdA bdC pdC k : ℕ ) → ℕ
+cc-bnd bdA pdA bdC pdC k = ( bdA + pdC * pdA ) ⊔ ( bdC + pdA * pdC + k )
+
+cc-bnd₁ : ( bdA pdA bdC pdC k : ℕ )
+  → bdA + pdC * pdA ≤ cc-bnd bdA pdA bdC pdC k
+cc-bnd₁ bdA pdA bdC pdC k = m≤m⊔n ( bdA + pdC * pdA ) ( bdC + pdA * pdC + k )
+
+cc-bnd₂ : ( bdA pdA bdC pdC k : ℕ )
+  → bdC + pdA * pdC + k ≤ cc-bnd bdA pdA bdC pdC k
+cc-bnd₂ bdA pdA bdC pdC k = m≤n⊔m ( bdA + pdC * pdA ) ( bdC + pdA * pdC + k )
+
+-- Purpose: shrink a window whose BOTH sides carry descent data (in
+--   particular a pair of concatenation sides): while the first value
+--   is at or above its scaled threshold AND the second (forced there
+--   by the window) at or above its own, `iter-mult` removes the
+--   product `pdA · pdC` from BOTH values along each side's own chain
+--   and `ride` preserves the window while strictly lowering the first
+--   value; below either threshold both values are bounded by `cc-bnd`.
+-- Used by: win-cc.
+shrink-cc : ( A C : SL ) ( bdA pdA bdC pdC k fuel : ℕ )
+  → ( pdA+ : zero < pdA ) → ( pdC+ : zero < pdC )
+  → ( stA : ( n : ℕ ) → bdA + pdA ≤ n → Sem A n → Sem A ( n ∸ pdA ) )
+  → ( stC : ( n : ℕ ) → bdC + pdC ≤ n → Sem C n → Sem C ( n ∸ pdC ) )
+  → ( w : WindowS A C k ) → proj₁ w ≤ fuel
+  → Σ[ a ∈ ℕ ] Σ[ c ∈ ℕ ]
+      ( ( Sem A a × Sem C c × c ≤ a × a < c + k )
+      × ( a ≤ cc-bnd bdA pdA bdC pdC k
+        × c ≤ cc-bnd bdA pdA bdC pdC k ) )
+shrink-cc A C bdA pdA bdC pdC k zero pdA+ pdC+ stA stC
+    ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) ) a≤0
+    = ( a , ( c , ( ( ma , ( mc , ( le , lt ) ) )
+      , ≤-trans a≤0 (m≤m+n zero (cc-bnd bdA pdA bdC pdC k))
+      , ≤-trans le (≤-trans a≤0 (m≤m+n zero (cc-bnd bdA pdA bdC pdC k))) ) ) )
+shrink-cc A C bdA pdA bdC pdC k (suc fuel) pdA+ pdC+ stA stC
+    ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) ) a≤f
+    with a <? ( bdA + pdC * pdA )
+...   | yes a<
+        = let a≤M = ≤-trans (<⇒≤ a<) (cc-bnd₁ bdA pdA bdC pdC k)
+          in ( a , ( c , ( ( ma , ( mc , ( le , lt ) ) )
+             , a≤M
+             , ≤-trans (<⇒≤ (≤-<-trans le a<)) (cc-bnd₁ bdA pdA bdC pdC k) ) ) )
+...   | no ¬a< with c <? ( bdC + pdA * pdC )
+...     | yes c<
+          = let c≤Y = <⇒≤ c<
+                c≤M = ≤-trans (≤-trans c≤Y (m≤m+n ( bdC + pdA * pdC ) k))
+                        (cc-bnd₂ bdA pdA bdC pdC k)
+                a≤M = ≤-trans
+                        (<⇒≤ (<-≤-trans lt (+-monoˡ-≤ k c≤Y)))
+                        (cc-bnd₂ bdA pdA bdC pdC k)
+          in ( a , ( c , ( ( ma , ( mc , ( le , lt ) ) ) , a≤M , c≤M ) ) )
+...     | no ¬c<
+          = let a≥  = ¬<→≥ a ( bdA + pdC * pdA ) ¬a<
+                c≥  = ¬<→≥ c ( bdC + pdA * pdC ) ¬c<
+                ma′ = subst ( λ z → Sem A ( a ∸ z ) ) (*-comm pdC pdA)
+                      (iter-mult A bdA pdA pdC stA a a≥ ma)
+                mc′ = iter-mult C bdC pdC pdA stC c c≥ mc
+                eqA = sym (m∸n+n≡m (≤-trans
+                      (subst ( pdA * pdC ≤_ )
+                         (cong ( bdA +_ ) (*-comm pdA pdC))
+                         (m≤n+m ( pdA * pdC ) bdA)) a≥))
+                eqC = sym (m∸n+n≡m (≤-trans (m≤n+m ( pdA * pdC ) bdC) c≥))
+                D+  = 0<*′ pdA pdC pdA+ pdC+
+                ( a′ , ( c′ , ( ma₁ , ( mc₁ , ( le′ , ( lt′ , ( a′<a , _ ) ) ) ) ) ) )
+                    = ride A C ( pdA * pdC ) k D+
+                        a c ( a ∸ pdA * pdC ) ( c ∸ pdA * pdC )
+                        eqA eqC ma′ mc′ le lt
+          in shrink-cc A C bdA pdA bdC pdC k fuel pdA+ pdC+ stA stC
+               ( a′ , ( c′ , ( ma₁ , ( mc₁ , ( le′ , lt′ ) ) ) ) )
+               (≤-chain-step {a′} {fuel} (<-≤-trans a′<a a≤f))
+
+-- Purpose: the window decision from a PAIR of descent data: the scan
+--   up to `cc-bnd` is complete because `shrink-cc` descends any
+--   window outside it into the scanned range.
+-- Used by: WindowS? (the cat-cat arm).
+win-cc : ( A C : SL ) → ( k : ℕ ) → SideCls A → SideCls C
+  → Maybe ( Dec ( WindowS A C k ) )
+win-cc A C k ( pdA , ( pdA+ , ( bdA , stA ) ) ) ( pdC , ( pdC+ , ( bdC , stC ) ) )
+    with sr→dec (srch-list (upto (cc-bnd bdA pdA bdC pdC k))
+      ( λ a → dec-× (Sem-dec A a) (win-in C k a) ))
+...   | yes ( a , ( _ , ( ma , ( c , ( mc , ( le , lt ) ) ) ) ) )
+    = just ( yes ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) ) )
+...   | no ¬q = just ( no ¬w )
+  where
+  ¬w : ( w : WindowS A C k ) → ⊥
+  ¬w ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) )
+    = let ( a′ , ( c′ , ( ( ma′ , ( mc′ , ( le′ , lt′ ) ) ) , a′≤M , _ ) ) )
+            = shrink-cc A C bdA pdA bdC pdC k ( a + c ) pdA+ pdC+ stA stC
+                ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) ) (m≤m+n a c)
+      in ¬q ( a′ , ( ∈-upto a′≤M
+               , ( ma′ , ( c′ , ( mc′ , ( le′ , lt′ ) ) ) ) ) )
+
 -- Purpose: the window decision for two descriptions given their
 --   sides: bounded sides bound themselves (and the window bounds the
 --   other side); two pumped sides go through `shrink`; a union side
 --   decomposes along the injection; a concatenation side is decided
 --   componentwise against a bounded or pumped other side, in both
---   orientations (`shrink-cat`, `shrink-catᵐ`). `nothing` is the
---   honest DON'T-KNOW: it stands only for a concatenation against a
---   concatenation (no common descent exists at paired concatenations
---   — §9), or when a component spine of a cat-vs-pump pair does not
---   compute.
+--   orientations (`shrink-cat`, `shrink-catᵐ`), and a concatenation
+--   against a concatenation through the descent datum of BOTH sides
+--   (`desc-cls`, `shrink-cc`, `win-cc`). `nothing` is the honest
+--   DON'T-KNOW: it stands only when a component spine of a
+--   cat-vs-pump pair does not compute.
 -- Used by: Window-dec, the §8 checks.
 WindowS? : ( A B : SL ) → ( sa : Side A ) → (sb : Side B) → ( k : ℕ )
   → Maybe ( Dec ( WindowS A B k ) )
@@ -3158,10 +3481,14 @@ WindowS? ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-pmp pC ( pC+
       ...   | ( a′ , ( c′ , ( ( ma′ , ( mc′ , ( le′ , lt′ ) ) ) , a′≤M , _ ) ) )
             = ¬q ( a′ , ( ∈-upto a′≤M
                      , ( ma′ , ( c′ , ( mc′ , ( le′ , lt′ ) ) ) ) ) )
---   paired concatenations: NO common descent is known — the honest
---   gap, with the exact obstruction, in §9.
-WindowS? ( A₁ ⊕ A₂ ) ( B₁ ⊕ B₂ ) (sdd-cat .A₁ .A₂ sa₁ sa₂)
-                        (sdd-cat .B₁ .B₂ sb₁ sb₂) k = nothing
+--   paired concatenations: both sides carry a descent datum
+--   (`desc-cls`), so the window descends at the PRODUCT of their
+--   periods (`shrink-cc`) and the scan up to `cc-bnd` is complete.
+WindowS? ( A₁ ⊕ A₂ ) ( C₁ ⊕ C₂ ) (sdd-cat .A₁ .A₂ sa₁ sa₂)
+                        (sdd-cat .C₁ .C₂ sc₁ sc₂) k
+  = win-cc ( A₁ ⊕ A₂ ) ( C₁ ⊕ C₂ ) k
+      ( desc-cls ( A₁ ⊕ A₂ ) (sdd-cat A₁ A₂ sa₁ sa₂) )
+      ( desc-cls ( C₁ ⊕ C₂ ) (sdd-cat C₁ C₂ sc₁ sc₂) )
 
 -- Purpose: the bridge. At r n is exactly the pair (realize r n s);
 --   len∈ consumes such a pair back.
@@ -3190,8 +3517,8 @@ wd2 r₁ r₂ k sa sb with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
 -- Purpose: the window decision at the regex level, for every pair
 --   whose length descriptions have computable sides. A `nothing`
 --   result is not a negative answer: it records the honest gaps —
---   a side that `Sem-side` declines, or a window at PAIRED
---   concatenations (no common descent, §9).
+--   a side that `Sem-side` declines, or a component spine of a
+--   cat-vs-pump window that does not compute.
 -- Used by: the §8 checks; the SumCompose wiring (next).
 Window-dec : ( r₁ r₂ : RE ) → ( k : ℕ )
   → Maybe ( Dec ( Window r₁ r₂ k ) )
@@ -3491,13 +3818,21 @@ win-pmp-cat : Maybe.map is-yes
   ≡ just true
 win-pmp-cat = refl
 
--- PAIRED concatenations: the honest DON'T-KNOW, pinned — both sides
---   are `sdd-cat` (two `●` shapes over mixed unions), no common
---   descent exists at paired concatenations (§9).
-win-cat-cat : Window-dec ( ( mb2 + star-b2b ` 290 ) ● b2b ` 291 )
-                         ( ( mb2 + star-b2b ` 292 ) ● b2b ` 293 ) 1
-  ≡ nothing
+-- PAIRED concatenations, now DECIDED: both sides are `sdd-cat` (two
+--   `●` shapes over mixed unions), and each carries a descent datum
+--   (`desc-cls`), so the window descends at the product of their
+--   periods. The sets {2,3,4,…}·{2,…} and {2,3,4,…}·{2,…} meet at
+--   (32, 32) at k=1; at k=0 no pair exists (b ≤ a < b).
+win-cat-cat : Maybe.map is-yes
+    (Window-dec ( ( mb2 + star-b2b ` 290 ) ● b2b ` 291 )
+                 ( ( mb2 + star-b2b ` 292 ) ● b2b ` 293 ) 1)
+  ≡ just true
 win-cat-cat = refl
+win-cat-cat-0 : Maybe.map is-no
+    (Window-dec ( ( mb2 + star-b2b ` 296 ) ● b2b ` 297 )
+                 ( ( mb2 + star-b2b ` 298 ) ● b2b ` 299 ) zero)
+  ≡ just true
+win-cat-cat-0 = refl
 
 -- ===== The wiring for SumCompose: windows at two UNBOUNDED regex sides. =====
 
@@ -3516,8 +3851,9 @@ pair₂-ub r₁ r₂ h₁ h₂
 --   computable sides — exactly the shape the `+` dispatch of
 --   SumCompose reaches when BOTH sides are unbounded (the bounded
 --   scans of WindowDecide need a `MaxLen`, which an unbounded regex
---   does not have). `nothing` is the honest DON'T-KNOW: the window at
---   PAIRED concatenations (§9).
+--   does not have). `nothing` is the honest DON'T-KNOW: it stands
+--   only when a component spine of a cat-vs-pump pair does not
+--   compute (§8).
 -- Used by: SumCompose (+-ub), the §8 checks.
 WindowSide? : ( r₁ r₂ : RE )
   → ( sa : Side ( lenSL r₁ ) ) → ( sb : Side ( lenSL r₂ ) )
@@ -3564,7 +3900,8 @@ below? {r₁} {r₂} w? (suc K) with below? {r₁} {r₂} w? K | w? (suc K)
 --   oracle answers `yes` from the constructed pair's OWN window
 --   (a true statement the scan never consults); inside the range a
 --   `nothing` answer makes the whole verdict `nothing` — the honest
---   don't-know (a window at paired concatenations, `WindowSide?`).
+--   don't-know (a component spine that does not compute,
+--   `WindowSide?`).
 -- Used by: SumCompose (+-ub).
 minDiff-ub? : ∀ { r₁ r₂ }
   → ( h₁ : Unbounded r₁ ) → ( h₂ : Unbounded r₂ )
@@ -3795,8 +4132,8 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
 ...       | _       | _       = nothing
 --   a pair INSIDE a concatenation: a pair whose values sit in
 --   DIFFERENT components has no common descent step — the honest
---   DON'T-KNOW at concatenation sides (§9), like the paired-cat
---   window.
+--   DON'T-KNOW at concatenation sides (§9): the descent datum of
+--   `desc-cls` moves ONE value, it never produces a PAIR.
 Dist? A g (sdd-cat A₁ A₂ s₁ s₂) = nothing
 ```
 
@@ -4014,8 +4351,36 @@ Closed here:
   untouched (`ride`). Checked: `win-cat-pmp`/`win-cat-pmp-0` (that
   `●`-shape against its own pump: yes at k=1, no at k=0 — the set
   {2,3,4,…} meets the evens at (2, 2)) and `win-pmp-cat` (the mirror
-  orientation); `win-cat-cat` pins the `nothing` that remains, and
-  `Dist?`/`mon-side` at a concatenation side stay `nothing` (below).
+  orientation).
+* PAIRED CONCATENATIONS, the last window shape (this increment): a
+  concatenation side against ANOTHER concatenation side has no spine
+  view and no pump to chain, but every side carries a DESCENT DATUM
+  (`SideCls`: above `bd + pd`, taking one `pd` off a value keeps it a
+  member). `desc-cls` computes that datum from the side witness:
+  trivially at a bound (`bdd-step`), down the chain at a pump
+  (`pmp-step` with `chain-of` + `closed-*ˡ`), along the branch a union
+  came from (`∪-step`, the branch bound SCALED by the other period),
+  and at a concatenation by finding the component ABOVE its scaled cap
+  (`⊕-step`, `⊕-thin`: the threshold absorbs one extra product, so
+  above it one component exceeds its own cap plus the product and the
+  pair of strict bounds contradicts below it). A window ROUND then
+  removes the PRODUCT `pdA · pdC` of the two sides' periods from BOTH
+  values: each side realises that product as a chain of its OWN
+  period (`iter-mult`, iterating a one-step datum with the bound
+  arithmetic `∸-+-assoc`, `pullʳ`, `∸-mono-≤`, `iter-bnd` — `_∸_`
+  never reduces at a neutral left argument, so every bound is carried
+  INSIDE the subtraction it must survive), and `ride` keeps both
+  window inequalities under the equal removal while STRICTLY lowering
+  the first value (`shrink-cc`). The scan bound is exactly the two
+  stopping cases, `cc-bnd = (bdA + pdC·pdA) ⊔ (bdC + pdA·pdC + k)`:
+  a window that cannot descend has one value below one threshold, and
+  the window inequality bounds the other (`win-cc` is complete).
+  Checked: `win-cat-cat` (the `●`-over-mixed-union shape against
+  itself: YES at k=1, the pair (32, 32) — the answer the previous
+  increment could only decline) and `win-cat-cat-0` (NO at k=0).
+  `Dist?` and `mon-side` at a concatenation side stay `nothing`
+  (below): the descent datum moves ONE value, it neither builds a pair
+  inside one side nor gives a `mon` body a spine view.
 * the REGEX-level wiring for `SumCompose` (the shape its `+` dispatch
   reaches when BOTH sides are unbounded and no zero rule fires):
   `pair₂-ub` (a cross pair at two unbounded regexes, with a
@@ -4028,7 +4393,8 @@ Closed here:
 * the PAIR-DISTANCE fragment (§8, `Dist?`): the two-membership
   question `∃ n. n ∈ A × n + g ∈ A` decided from side data —
   COMPLETE at every computable side that is not a concatenation (a
-  concatenation side is declined, like the paired-cat window): the
+  concatenation side is declined: the descent datum of `desc-cls`
+  moves ONE value and never produces the PAIR): the
   bounded scan, a single
   pump (`mult?` realizes a period multiple directly; otherwise the
   scan runs to the head bound, complete by `dist-ub`: dropping the
@@ -4116,40 +4482,24 @@ Open (what is honestly NOT decided):
   case (same head bound, one dispatch arm, one totality proof
   `mon-side-known`), and stand as theorems for the exact mixed
   shape.
-* the window and the distance at PAIRED concatenations: `WindowS?`
-  answers `nothing` for a pair of `sdd-cat` sides (`win-cat-cat`
-  pins it) and `Dist?` declines a concatenation side likewise. THE
-  OBVIOUS REMOVAL WORKS ON THE INEQUALITIES: taking `pd₁ · pd₂` —
-  the product of the two sides' periods — off BOTH window values is
-  an EQUAL removal, so both window inequalities survive it (`ride`),
-  and a value at or above a side's threshold loses one copy through
-  that side's own closure witness. What does not work is the
-  CHAINING, and it fails for two separate reasons. (i) A removal of
-  `pd₁ · pd₂` inside ONE component is `pd₂` steps of that component's
-  own period `pd₁`; each single step is available — it delivers a
-  membership AT THE SUBTRACTED VALUE `n ∸ pd₁` — but composing them
-  asks for that membership at the intermediate value, and the shape
-  `n ∸ pd₁ · pd₂` is NOT reached: the builtin `_∸_` on `ℕ` does not
-  reduce on a neutral argument (every one of its forms, `x ∸ y ∸ z`
-  against `x ∸ y + z`, `x ∸ y * z` against `x ∸ y ∸ z`, `x + y ∸ y`
-  against `x`, is a proposition, proved in the standard library as
-  `m+n∸n≡m` and friends
-  and never by `refl`), so the chained step lands in a nested form
-  that no later step, nor the window machinery, will accept. That is
-  why EVERY descending argument in this engine builds the descended
-  value EXPLICITLY instead of working with subtracted values. (ii)
-  Building it explicitly is exactly what `shrink-cat` does — it
-  removes `addP pB q₁` from ONE component of ONE side — and a window
-  pair at two concatenations needs the SAME removal value on both
-  coordinates: no amount is simultaneously `pd₂` copies of the left
-  side's component period and `pd₁` copies of the right side's,
-  unless it is built at the product, which is case (i). No
-  counterexample to decidability is known: this is an open question
-  about two concatenations of semilinear sets, not an unfinished
-  Agda proof. It is REACHED from the outside: `SumCompose` §7 (25)
-  pins a `+` node whose two child sides ARE published (as
-  concatenation sides) and whose verdict is `nothing` because the
-  oracle meets exactly this case.
+* the DISTANCE at PAIRED concatenations: `Dist?` still declines a
+  concatenation side — a PAIR whose values sit in different components
+  has no common descent step, and the descent datum of `desc-cls`
+  moves ONE value, it never produces a pair. The WINDOW at such a pair
+  is DECIDED now (the closed bullet above): both earlier arithmetic
+  obstacles dissolved — (i) the chained single-period steps no longer
+  land in nested neutral `_∸_` forms because every descending argument
+  builds the descended value EXPLICITLY (`iter-mult` carries the bound
+  inside the subtraction it must survive); (ii) the "no amount is
+  simultaneously `pd₂` copies of one side's period and `pd₁` copies of
+  the other's" objection answered itself: the amount built AT THE
+  PRODUCT is exactly what each side realises as its own chain of
+  period steps. No counterexample to deciding the DISTANCE at two
+  concatenations is known; that question stays open. The shape is
+  still REACHED from the outside — `SumCompose` §7 (25) pins a `+`
+  node whose two child sides ARE published (as concatenation sides) —
+  but the window oracle no longer declines the pair: the node
+  publishes, gap `0`.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

@@ -59,14 +59,16 @@ number of summands of a head at `p`, and a summand above the body's
 head bound `+ p` copies of the body's period descends `p` steps while
 `p · pA` is `pA` copies of the mon's own period; the same argument
 runs over a MIXED UNION body (one branch pumped, one bounded) at the
-LARGER branch bound `u ⊔ (hbA + addP p pA)` (`hb-mon-∪`,
-`hb-mon-∪ᵖ`) — a large summand can only come from the pumped branch;
-and every DEEPER union spine is closed the same way by the spine view
-at the largest leaf cap (`spine-of?`, `hb-mon-∪ⁿ`): the descent
-follows whichever pumped leaf carries the big summand, and two
-pumped leaves (or more) are no obstacle. The remaining honest gap
-(`nothing`): a `mon` whose body has NO positive value (recursively) —
-no ε-free star body is one.
+LARGER branch bound `u ⊔ (hbA + addP p pA)` — a large summand can
+only come from the pumped branch — and EVERY union spine, mixed and
+deeper ones included, is closed by the ONE spine arm at the largest
+leaf cap (`spine-of?`, `hb-mon-∪ⁿ`): the descent follows whichever
+pumped leaf carries the big summand, and two
+pumped leaves (or more) are no obstacle. The remaining honest gaps
+(`nothing`): a `mon` whose body has NO positive value (recursively) or
+whose body's own SIDE was declined — the `⊕` clause composes only LEAF
+sides, and `lenSL` builds a union side at a `●` inside a MIXED UNION
+(§8 `sd-⊕∪`).
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -76,7 +78,7 @@ module cgp.robust.greedyposix.Semilinear where
 
 ```agda
 import cgp.RE as RE
-open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉fst; ε∉_+_)
+open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∉fst; ε∉snd; ε∉$; ε∉_+_)
 
 import cgp.ParseTree as ParseTree
 open ParseTree
@@ -2054,7 +2056,9 @@ shrink-at-∪ᵖ A₁ A₂ p pA hbA u hA bA₂ (y ∷ ys) (yh ∷ ap) (there i)
 --   UNION — bounded branch A₁ (bound u) beside pumped branch A₂
 --   (period pA, head bound hbA): the two-moduli computation at the
 --   LARGER branch bound.
--- Used by: mon-side (the mixed-body case).
+-- Used by: no engine arm (the `sdd-sum` arm runs the spine view,
+--   `hb-mon-∪ⁿ`, which subsumes this shape at the same bound); the
+--   exact mixed-shape bound is kept as a theorem.
 hb-mon-∪ : ( A₁ A₂ : SL ) → ( p : ℕ ) → ( p+ : zero < p )
   → ( hp : Sem ( A₁ ∪ A₂ ) p )
   → ( u : ℕ ) → ( bA₁ : ( n : ℕ ) → Sem A₁ n → n ≤ u )
@@ -2095,7 +2099,7 @@ hb-mon-∪ A₁ A₂ p p+ hp u bA₁ pA hbA pA+ hA c ( xs , ( ap , tot ) ) ¬pre
 
 -- the mirror: pumped branch A₁ (period pA, head bound hbA) beside the
 --   bounded branch A₂ (bound u).
--- Used by: mon-side (the mixed-body case, other orientation).
+-- Used by: no engine arm (as `hb-mon-∪` above, other orientation).
 hb-mon-∪ᵖ : ( A₁ A₂ : SL ) → ( p : ℕ ) → ( p+ : zero < p )
   → ( hp : Sem ( A₁ ∪ A₂ ) p )
   → ( pA hbA : ℕ ) → ( pA+ : zero < pA ) → ( hA : head-bdd A₁ pA hbA )
@@ -2424,12 +2428,15 @@ dist-ub-∪ⁿ A v g (suc fuel) n n≤ ma mb
 --   pumped with head bound zero; over a body bounded by u the head
 --   bound p·u is the Apéry computation (hb-mon-bdd); over a body that
 --   is itself PUMPED (period pA, head bound hbA) the head bound is
---   the two-moduli computation p·(hbA + p·pA) (hb-mon-pmp); over a
---   MIXED UNION body (one branch pumped, one bounded) it is the same
---   computation at the LARGER branch bound (hb-mon-∪, hb-mon-∪ᵖ), and
---   over ANY deeper union spine at the LARGEST leaf cap (spine-of?
---   is total on `Side`; hb-mon-∪ⁿ). The helper stays nothing only
---   for a body with no positive value.
+--   the two-moduli computation p·(hbA + p·pA) (hb-mon-pmp); and over
+--   ANY union spine of computable leaves at the LARGEST leaf cap
+--   (spine-of?, hb-mon-∪ⁿ). A MIXED UNION body (one branch pumped,
+--   one bounded) runs through the SAME spine arm — the single-pump
+--   computations hb-mon-∪/hb-mon-∪ᵖ are its special case at the
+--   identical head bound p · (u ⊔ (hbA + addP p pA)), so the
+--   dispatch keeps exactly ONE `sdd-sum` arm (and its totality proof
+--   mirrors one arm: mon-side-known). The helper declines only at
+--   its caller's tests: posVal, or the body's own side.
 -- Used by: Sem-side.
 mon-side : ( A : SL ) → ( p : ℕ ) → Sem A p → zero < p
   → Side A → Maybe ( Side ( mon A ) )
@@ -2441,12 +2448,6 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 ...   | fail  | sdd-pmp pA ( pA+ , clA ) hbA hA
     = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (hbA + addP p pA) )
                ( hb-mon-pmp A p p+ hp pA hbA pA+ hA ) )
-...   | fail  | sdd-sum A₁ A₂ ( sdd-bdd u bA₁ ) ( sdd-pmp pA ( pA+ , clA₂ ) hbA hA )
-    = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (u ⊔ (hbA + addP p pA)) )
-               ( hb-mon-∪ A₁ A₂ p p+ hp u bA₁ pA hbA pA+ hA ) )
-...   | fail  | sdd-sum A₁ A₂ ( sdd-pmp pA ( pA+ , clA₁ ) hbA hA ) ( sdd-bdd u bA₂ )
-    = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (u ⊔ (hbA + addP p pA)) )
-               ( hb-mon-∪ᵖ A₁ A₂ p p+ hp pA hbA pA+ hA u bA₂ ) )
 ...   | fail  | sdd-sum A₁ A₂ sa₁ sb with spine-of? ( A₁ ∪ A₂ )
                                         ( sdd-sum A₁ A₂ sa₁ sb )
 ...     | just v  = just ( sdd-pmp p ( p+ , closed-mon ( A₁ ∪ A₂ ) p hp )
@@ -2469,7 +2470,9 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 --   body at the LARGER branch bound (hb-mon-∪, hb-mon-∪ᵖ), and over
 --   ANY union spine of computable leaves at the largest leaf cap
 --   (spine-of?, hb-mon-∪ⁿ). A mon stays nothing only when its body
---   has no positive value.
+--   has no positive value, or when the BODY's own side was declined —
+--   the `⊕` clause composes leaf sides only (§8 `sd-⊕∪`); `mon-side`
+--   never declines a side in hand (§8 `mon-side-known`).
 -- Used by: Window-dec, the §8 checks.
 Sem-side : ( A : SL ) → Maybe ( Side A )
 Sem-side ( pt p )      = just ( sdd-bdd p ( λ m eq → subst (m ≤_) (sym eq) ≤-refl ) )
@@ -2873,6 +2876,132 @@ sd-∪ⁿ² : Maybe.map (λ _ → true)
                       ( ε∉fst nε-b2b ) ) ` 268 ) ))
   ≡ just true
 sd-∪ⁿ² = refl
+
+-- ===== The totality of the SIDE construction, and one new stall. =====
+
+-- helper: a `just` answer is not `nothing`, at any answer type.
+-- Used by: the side-totality proofs below.
+just≢nothing⁺ : { A : Set } { x : A } → just x ≡ nothing → ⊥
+just≢nothing⁺ ()
+
+-- Lemma: the spine view is TOTAL on `Side` — every side in hand is
+--   walked: bounded leaves, pumped leaves, any nesting of `sdd-sum`.
+--   The case analysis is the structure of the side; the `sdd-sum`
+--   row mirrors the dispatch with the child walks as hypotheses.
+-- Used by: mon-side-known.
+∪-spine-known : ∀ { A₁ A₂ : SL } { sa : Side A₁ } { sb : Side A₂ }
+  → ( hl : ( spine-of? A₁ sa ≡ nothing ) → ⊥ )
+  → ( hs : ( spine-of? A₂ sb ≡ nothing ) → ⊥ )
+  → ( e : spine-of? ( A₁ ∪ A₂ ) ( sdd-sum A₁ A₂ sa sb ) ≡ nothing ) → ⊥
+∪-spine-known {A₁} {A₂} {sa} {sb} hl hs e
+    with spine-of? A₁ sa | spine-of? A₂ sb
+... | nothing | _ = hl refl
+... | just _ | nothing = hs refl
+... | just _ | just _ = just≢nothing⁺ e
+
+spine-of?-known : ( A : SL ) → ( sa : Side A )
+  → ( e : spine-of? A sa ≡ nothing ) → ⊥
+spine-of?-known A ( sdd-bdd u b )          ()
+spine-of?-known A ( sdd-pmp pA pq hbA hA ) ()
+spine-of?-known A ( sdd-sum A₁ A₂ sa sb ) e
+  = ∪-spine-known {A₁} {A₂} {sa} {sb}
+      (spine-of?-known A₁ sa) (spine-of?-known A₂ sb) e
+
+-- Lemma: `mon-side` NEVER declines a body side in hand. The case
+--   tree mirrors the `mon-side` dispatch clause by clause: the `ok`
+--   exactness certificate, a bounded body, a pumped body, and the
+--   single `sdd-sum` arm — closed by the totality of `spine-of?`
+--   (hypothesis `hv`). So a `mon` declines
+--   only at the TESTS its caller runs first: `posVal` or the body's
+--   own `Sem-side`.
+-- Used by: the stall audit below, §9.
+mon-side-known : ( A : SL ) → ( p : ℕ ) → ( hp : Sem A p )
+  → ( p+ : zero < p ) → ( sa : Side A )
+  → ( hv : ( e : spine-of? A sa ≡ nothing ) → ⊥ )
+  → ( e : mon-side A p hp p+ sa ≡ nothing ) → ⊥
+mon-side-known A p hp p+ sa hv e with exact-∀ A p | sa
+... | ok ex | _ = just≢nothing⁺ e
+... | fail | sdd-bdd u bA = just≢nothing⁺ e
+... | fail | sdd-pmp pA pq hbA hA = just≢nothing⁺ e
+... | fail | sdd-sum A₁ A₂ sa₁ sb
+    with spine-of? ( A₁ ∪ A₂ ) ( sdd-sum A₁ A₂ sa₁ sb )
+...   | just _  = just≢nothing⁺ e
+...   | nothing = hv refl
+
+-- the `+`/`●` rows of the star-body search: the case trees mirror
+--   the `posVal` dispatch, the child facts are hypotheses.
+-- Used by: posVal-lenSL-known.
++-pos-known : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( posVal (lenSL l) ≡ nothing ) → ⊥ )
+  → ( hs : ( posVal (lenSL s) ≡ nothing ) → ⊥ )
+  → ( e : posVal (lenSL ( l + s ` loc )) ≡ nothing ) → ⊥
++-pos-known {l} {s} {loc} hl hs e
+    with posVal (lenSL l) | posVal (lenSL s)
+... | nothing | _ = hl refl
+... | just _ | nothing = hs refl
+... | just _ | just _ = just≢nothing⁺ e
+
+●-pos-knownˡ : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( posVal (lenSL l) ≡ nothing ) → ⊥ )
+  → ( e : posVal (lenSL ( l ● s ` loc )) ≡ nothing ) → ⊥
+●-pos-knownˡ {l} {s} {loc} hl e
+    with posVal (lenSL l) | minVal (lenSL l) | posVal (lenSL s)
+        | minVal (lenSL s)
+... | just _ | _ | _ | _ = just≢nothing⁺ e
+... | nothing | _ | just _ | _ = just≢nothing⁺ e
+... | nothing | _ | nothing | _ = hl refl
+
+●-pos-knownʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( hs : ( posVal (lenSL s) ≡ nothing ) → ⊥ )
+  → ( e : posVal (lenSL ( l ● s ` loc )) ≡ nothing ) → ⊥
+●-pos-knownʳ {l} {s} {loc} hs e
+    with posVal (lenSL l) | minVal (lenSL l) | posVal (lenSL s)
+        | minVal (lenSL s)
+... | just _ | _ | _ | _ = just≢nothing⁺ e
+... | nothing | _ | just _ | _ = just≢nothing⁺ e
+... | nothing | _ | nothing | _ = hs refl
+
+-- Lemma: at an ε-FREE regex body `posVal` never declines — the body
+--   is inhabited and no tree of it has length 0, so a positive value
+--   exists. The structural recursion follows the `ε∉` proof; a star
+--   NODE has no ε-free constructor (every such node is a star body).
+-- Used by: the stall audit below, §9, SumCompose §8.
+posVal-lenSL-known : ( m : RE ) → ( nε : ε∉ m )
+  → ( e : posVal (lenSL m) ≡ nothing ) → ⊥
+posVal-lenSL-known ε ()
+posVal-lenSL-known ( $ c ` loc ) nε ()
+posVal-lenSL-known ( m * nε₁ ` loc ) ()
+posVal-lenSL-known ( l + s ` loc ) ( ε∉ nεl + nεs ) e
+  = +-pos-known {l} {s} {loc}
+      (posVal-lenSL-known l nεl) (posVal-lenSL-known s nεs) e
+posVal-lenSL-known ( l ● s ` loc ) ( ε∉fst nεl ) e
+  = ●-pos-knownˡ {l} {s} {loc} (posVal-lenSL-known l nεl) e
+posVal-lenSL-known ( l ● s ` loc ) ( ε∉snd nεs ) e
+  = ●-pos-knownʳ {l} {s} {loc} (posVal-lenSL-known s nεs) e
+
+-- The NEW honest stall, pinned: the `⊕` clause composes LEAF sides
+--   only — a side that is itself a union spine (`sdd-sum`) lands in
+--   its catch-all, and `lenSL` BUILDS such a side at a `●` whose
+--   factor is a mixed union: `((b●b + b) + (b●b)★) ● (b●b)` is
+--   `nothing` (labels 280-285).
+sd-⊕∪ : Sem-side
+    ( lenSL ( ( mb2 + star-b2b ` 280 ) ● b2b ` 281 ) )
+  ≡ nothing
+sd-⊕∪ = refl
+
+-- and the STAR over that body declines TOO: its `posVal` SUCCEEDS
+--   (`posVal-lenSL-known` at `ε∉snd nε-b2b`) but the body's side
+--   was declined, and the `mon` clause asks for both.
+sd-⊕∪★ : Sem-side
+    ( lenSL ( ( ( mb2 + star-b2b ` 282 ) ● b2b ` 283 )
+          * ( ε∉snd nε-b2b ) ` 284 ) )
+  ≡ nothing
+sd-⊕∪★ = refl
+
+-- CONTROL: the union side ITSELF is described (the ∪ clause nests
+--   `sdd-sum`) — the stall is in the `⊕` arm, not in the union.
+sd-∪-ok : ( Sem-side (lenSL ( mb2 + star-b2b ` 285 )) ≡ nothing ) → ⊥
+sd-∪-ok ()
 
 -- ===== The wiring for SumCompose: windows at two UNBOUNDED regex sides. =====
 
@@ -3364,10 +3493,17 @@ Closed here:
 
 Open (what is honestly NOT decided):
 
-* `Sem-side` returns `nothing` exactly for a `mon` whose body has NO
+* `Sem-side` declines at two shapes. (i) a `mon` whose body has NO
   positive value (`posVal` fails — for `lenSL` that means a body
-  whose only length is 0, which an ε-free star body never is): the
-  UNION cases are CLOSED at every nesting. `Spine`/`spine-of?` read
+  whose only length is 0; an ε-free star body never is one:
+  `posVal-lenSL-known`). (ii) the `⊕` clause composes LEAF sides
+  only: a side that is itself a union spine makes `⊕` answer
+  `nothing`, and `lenSL` BUILDS such sides — `sd-⊕∪`, the body
+  `((b●b + b) + (b●b)★) ● (b●b)`, is declined, and so is the star
+  over it (`sd-⊕∪★`: its `posVal` succeeds — the VALUES exist — but
+  the body's SHAPE was declined, and the `mon` clause asks for both).
+  Everything else is total on sides in hand: `spine-of?-known` walks
+  any side, `mon-side-known` never declines one. `Spine`/`spine-of?` read
   any `sdd-sum` spine (at any depth) as a tree of leaf data — a
   bound, or a period with a head bound — and `hb-mon-∪ⁿ` runs the
   two-moduli argument at the LARGEST leaf cap: a summand above that
@@ -3398,12 +3534,17 @@ Open (what is honestly NOT decided):
   before: no head bound, no scan bound). A `mon` over a MIXED UNION
   body — one branch BOUNDED, one branch PUMPED — computes as well:
   `sd-∪ᵇᵖ`/`sd-∪ᵖᵇ` — `((b●b) + b) + (b●b) ● (b●b)★` starred, in
-  BOTH orientations — with the same two-moduli computation run at the
-  LARGER branch bound `u ⊔ (hbA + addP p pA)` (`hb-mon-∪`,
-  `hb-mon-∪ᵖ`): a summand above that bound cannot come from the
-  bounded branch (its values sit below the merged bound), so the
-  descent applies to the pumped branch alone, and every bounded-branch
-  summand is small already.
+  BOTH orientations — at the LARGER branch bound `u ⊔ (hbA + addP p
+  pA)`: a summand above that bound cannot come from the bounded
+  branch (its values sit below the merged bound), so the descent
+  applies to the pumped branch alone, and every bounded-branch
+  summand is small already. These shapes now run through the SINGLE
+  `sdd-sum` arm: the spine computation `hb-mon-∪ⁿ` at one pumped
+  leaf IS the two-moduli argument at that bound — the dedicated
+  arms (`hb-mon-∪`, `hb-mon-∪ᵖ`) were folded away as its special
+  case (same head bound, one dispatch arm, one totality proof
+  `mon-side-known`), and stand as theorems for the exact mixed
+  shape.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

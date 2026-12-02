@@ -26,10 +26,14 @@ known.
 
 `nothing` from `KnownM?`/`KnownD?` below is a DON'T-KNOW; it is never
 claimed to be the exact no-verdict. NO constructed regex reaches one
-(§7 (21)–(22)): the shape formerly listed here — at `+`, a
+(§7 (21)–(23)): the shape formerly listed here — at `+`, a
 both-unbounded cross window whose descriptions have an unclosed `mon`
-side — no longer occurs (`+-ub` decides that window, and `Sem-side`
-answers for every regex, Semilinear §7/§9). The rule COVERAGE that
+side — no longer occurs: the Semilinear §8 closures decide every such
+window whose side computes, and at the two shapes `Sem-side` DOES
+decline (a body with no positive value — never an ε-free star body —
+or a `⊕` over a union side, which `lenSL` builds at a `●` inside a
+mixed union) the zero rules outrank the consumer at every probed
+instance (§7 (23)). The rule COVERAGE that
 still has holes is recorded in §8: at `●` with a RELATED left, the
 case where the exact-distance search finds no pair of right trees at
 the needed SIGNED difference and the node is not star-free — the
@@ -997,11 +1001,16 @@ dgp-+ {l} {s} {loc} kl ks =
 --   bounds the minimum, so the scan of `minDiff-ub?` covers it. The
 --   no-side is unreachable (the constructed pair IS a pair at that
 --   bound). A `nothing` is the honest gap: a description whose side
---   is not computable — after the Semilinear §7 closures (bounded
+--   is not computable. After the Semilinear §8 closures (bounded
 --   bodies by the Apéry head bound, pumped bodies by the two-moduli
---   bound, union spines of any depth by the spine view at the largest
---   leaf cap) that shape is only a body with NO positive value, and
---   an ε-free star body never is.
+--   bound, union spines of any depth — mixed included — by the spine
+--   view at the largest leaf cap) two shapes remain: a body with NO
+--   positive value (never an ε-free star body — `posVal-lenSL-known`),
+--   and a body whose side the `⊕` arm declines — `lenSL` builds a
+--   union side at a `●` inside a MIXED UNION (Semilinear §8
+--   `sd-⊕∪`, `sd-⊕∪★`). Every probed instance of the second shape
+--   still publishes at this node: the zero arms of `+-goM` outrace
+--   it (§7 (23)).
 -- Used by: +-go.
 +-ub : ∀ { l s : RE } { loc : ℕ }
   → ( kl : KGap l ) → ( ks : KGap s )
@@ -8535,8 +8544,14 @@ dispatch level, computed values split once); the roadmap recorded in
 §8: the `+` row's leaves reduce to two archive facts (a
 star-containing regex carries an NRP pair — the `CT?` core search is
 witnessed, its transport `rp-●-pad`/`rp-+ˡ`/`rp-+ʳ` preserves pair
-lengths; and `Sem-side (lenSL r)` never answers `nothing` —
-Semilinear §9's spine closure, stated as a lemma), and the `●` row's
+lengths; and the `+-ub` no-side leaf — NOTE: the blanket totality of
+`Sem-side (lenSL r)` is FALSE, the `⊕` arm composes leaf sides only
+and `lenSL` builds union sides at a `●` inside a mixed union, §7
+(23)/Semilinear §8 `sd-⊕∪`; what IS total is the side machinery
+itself (`spine-of?-known`, `mon-side-known`) plus
+`posVal-lenSL-known` at ε-free bodies — the leaf is closed by the
+zero arms outracing it: every probed stall instance reads `0`, §7
+(23)), and the `●` row's
 leaves are the star-position analysis (a refuted chain forces a
 star in the left or the right, and every shape of it is covered by a
 record scan or reads 0 by zero-propagation — the §7 (21)–(22) audit,
@@ -10240,6 +10255,67 @@ KnownM-★-starbody-head : mgapSC ( ( ( ( rs-bB * nε-rs-bB ` 1290 )
                                ● rs-sJ ` 1291 ) ) )
                             ≡ just 0
 KnownM-★-starbody-head = refl
+
+-- (23) the DESCRIPTION-side gap family — the ORACLE is unaffected.
+--   Semilinear §8 (`sd-⊕∪`, `sd-⊕∪★`) machine-pinned a NEW stall of
+--   the DESCRIPTOR: `Sem-side`'s `⊕` arm composes leaf sides only,
+--   and `lenSL` builds a union side at a `●` whose factor is a MIXED
+--   UNION — the body `u + c★ ● d₂` has no side, and so does its star
+--   (its `posVal` succeeds — the values exist, the shape is not
+--   described). The ORACLE publishes at every instance of the
+--   family, at `0`: the inner star's pair lifts (`CT?`), and the
+--   zero rules settle the node BEFORE any consumer asks for the
+--   side — at the `+` (`us-node + e★`, the `+-ub` consumer) and at
+--   the `●` scan-over-star (`●-min-pair` consumer) included.
+--   Labels 1400-1414.
+us-u : RE
+us-u = $ 'u' ` 1400
+
+us-c : RE
+us-c = $ 'c' ` 1401
+
+us-c★ : RE
+us-c★ = ( us-c * RE.ε∉$ ` 1402 )
+
+us-mix : RE
+us-mix = ( us-u + us-c★ ` 1403 )
+
+us-d2 : RE
+us-d2 = ( $ 'd' ` 1404 ) ● ( $ 'd' ` 1405 ) ` 1406
+
+nε-us-d2 : ε∉ us-d2
+nε-us-d2 = RE.ε∉snd RE.ε∉$
+
+us-node : RE
+us-node = ( us-mix ● us-d2 ` 1407 )
+
+nε-us-node : ε∉ us-node
+nε-us-node = RE.ε∉snd nε-us-d2
+
+us-node★ : RE
+us-node★ = ( us-node * nε-us-node ` 1408 )
+
+us-e : RE
+us-e = $ 'e' ` 1409
+
+us-e★ : RE
+us-e★ = ( us-e * RE.ε∉$ ` 1410 )
+
+us-a3 : RE
+us-a3 = ( $ 'a' ` 1411 ) ● ( ( $ 'a' ` 1412 ) ● ( $ 'a' ` 1413 )
+        ` 1415 ) ` 1414
+
+KnownM-⊕∪-node : mgapSC us-node ≡ just 0
+KnownM-⊕∪-node = refl
+
+KnownM-⊕∪-star : mgapSC us-node★ ≡ just 0
+KnownM-⊕∪-star = refl
+
+KnownM-⊕∪-sum : mgapSC ( us-node + us-e★ ` 1420 ) ≡ just 0
+KnownM-⊕∪-sum = refl
+
+KnownM-⊕∪-scan : mgapSC ( us-a3 ● us-node★ ` 1421 ) ≡ just 0
+KnownM-⊕∪-scan = refl
 ```
 
 ## 8. Status
@@ -10504,7 +10580,7 @@ Closed here:
   instances §7 (16)) refutes `KnownD? r ≡ nothing` for EVERY regex —
   the D criterion never declines to answer; `KnownM?` stays PARTIAL
   as a STATEMENT — its totality is REDUCED to two named row lemmas,
-  with NO observed don't-know (§6 TOTALITY-M, §7 (21)–(22));
+  with NO observed don't-know (§6 TOTALITY-M, §7 (21)–(23));
 * `●-goD` + `uniq?` (MinGap): the DGP side of `●` over a
   derivation-free LEFT is COMPUTED — both hypotheses of `dgp-●ʳ`
   (`¬ RP l` from the complete `rp?`, and `Uniq l` from `uniq?`, decided
@@ -10689,7 +10765,7 @@ Closed here:
    multiples of 5, and the cross gap `3 ∸ 1` of the second is
    neither), so the answers come from the scan. The one-padded shape
    (`mgap-●-core1`) is the regression guard for the rewrite.
- * The NO-OBSERVED-DON'T-KNOW audit (§7 (21)–(22)): every constructor
+ * The NO-OBSERVED-DON'T-KNOW audit (§7 (21)–(23)): every constructor
    combination whose engines were at some point don't-know families
    publishes a VERDICT — `+` at two pump sides with no zero minimum
    either side (window decides `1`), `+` with an EMPTY-verdict child
@@ -10700,7 +10776,12 @@ Closed here:
    MON right (the star at the head of the right `●`-spine — a side
    shape the battery had missed: `Sem-side` flattens `mon` to a PUMP
    (`mon-side`) and §6.3 computes the positive minimum EXACTLY —
-   `KnownM-●-monright` = `1`) — and the LAST
+   `KnownM-●-monright` = `1`) — and (23) adds the instances of a NEW
+   DESCRIPTOR stall (`Sem-side`'s `⊕` arm declines a side that is
+   itself a union spine — `lenSL` builds one at a `●` inside a mixed
+   union, Semilinear §8 `sd-⊕∪`): the ORACLE reads `0` at every such
+   instance, the zero arms outracing the side consumer —
+   and the LAST
    suspected stall family is NOT REACHABLE: a star body cannot BE a
    star (`ε∉?` at a star is `no`) but MAY hold one under `●` — then
    the body carries a related pair and the outer star reads `0` at
@@ -10721,9 +10802,15 @@ Closed here:
    star-containing regexes. The two open rows are mirrors of one
    dispatch clause each (the `●-known` technique), with a recorded
    roadmap: the `+` leaves reduce to `CT?`'s witnessed star-pair
-   transport (starful ⇒ NRP pair, lengths preserved) and a
-   `Sem-side (lenSL r)` totality lemma (Semilinear §9's closure,
-   stated as a lemma); the `●` leaves are the star-position analysis
+   transport (starful ⇒ NRP pair, lengths preserved) plus the
+   `+-ub` no-side leaf — whose blanket "no side" totality is FALSE
+   (`Sem-side`'s `⊕` arm composes leaf sides and `lenSL` builds a
+   union side at a `●` inside a mixed union: Semilinear §8 `sd-⊕∪`,
+   `sd-⊕∪★`; the side machinery itself and `posVal` at ε-free bodies
+   ARE total: `spine-of?-known`, `mon-side-known`,
+   `posVal-lenSL-known`) — closed by the zero arms outracing the
+   stall (every probed instance reads `0`, §7 (23)); the `●` leaves
+   are the star-position analysis
    — the §7 (21)–(22) audit promoted to a proof.
 
 Open:

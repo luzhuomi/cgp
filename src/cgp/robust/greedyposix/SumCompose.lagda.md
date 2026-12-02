@@ -1003,7 +1003,10 @@ dgp-+ {l} {s} {loc} kl ks =
 --   bounds the minimum, so the scan of `minDiff-ub?` covers it. The
 --   no-side is unreachable (the constructed pair IS a pair at that
 --   bound). A `nothing` is the honest gap: a side that is not
---   computable, or a WINDOW question the engine declines. After the
+--   computable ONLY — the WINDOW question is never declined on sides
+--   in hand (`minDiff-ub?-just`: `WindowS?` answers on EVERY pair of
+--   sides, `WindowS?-just`, and the scan is complete by
+--   `below?-just`, Semilinear §8/§9). After the
 --   Semilinear §8 closures (bounded bodies by the Apéry head bound,
 --   pumped bodies by the two-moduli bound, union spines of any depth —
 --   mixed included — by the spine view at the largest leaf cap, and
@@ -1015,7 +1018,11 @@ dgp-+ {l} {s} {loc} kl ks =
 --   a window at a PAIR of concatenation sides — is CLOSED: every
 --   side carries a descent datum (`desc-cls`) and `win-cc` decides
 --   the window round at the PRODUCT of the two periods (Semilinear
---   §8). No constructed shape reaches a `nothing` at this node: §7
+--   §8); and the whole window leaf is now a THEOREM, not an audit:
+--   `WindowS?` answers on every pair of sides (`WindowS?-just`) and
+--   `minDiff-ub?` never declines at published sides
+--   (`WindowSide?-just`, `below?-just`, `minDiff-ub?-just`,
+--   Semilinear §9). No constructed shape reaches a `nothing` at this node: §7
 --   (24) publishes (window answered componentwise) and so does the
 --   pair of those shapes, §7 (25) — both sides published as
 --   concatenation sides, both minima `1`, no zero arm, and the
@@ -8616,10 +8623,17 @@ reduces to:
   periods (Semilinear §8 PAIRED CONCATENATIONS). (The side machinery
   itself is total on sides in hand: `spine-of?-known`,
   `mon-side-known`.)
-* the WINDOW-LEAF TOTALITY (a proof, not an engine extension):
-  `minDiff-ub?` never answers `nothing` when both sides are
-  published. No counterexample is known and none is pinned any more;
-  the theorem is not stated.
+* the WINDOW-LEAF TOTALITY: STATED AND PROVED this increment
+  (Semilinear §8/§9): `WindowS?-just` — every pair of sides in hand
+  gets an answer — lifting through `WindowSide?-just` to
+  `below?-just`/`minDiff-ub?-just`: `minDiff-ub?` never answers
+  `nothing` when both sides are published. What that does NOT cover
+  at the both-unbounded leaf: a child whose SIDE is DECLINED
+  (`Sem-side` `nothing` — the `mon`-over-concatenation body,
+  `sd-cat-mon`). Such children are pre-empted by the zero arms in
+  every pinned shape (§7 (26)) — promoting that pre-emption to a
+  theorem (a no-side UNBOUNDED KNOWN child always publishes its zero
+  minimum) is the remaining case of the blanket `+-row`.
 * a PROOF gap: the RELATED-left `●` row — the star-position analysis
   (a refuted chain forces a star in the left or the right, and every
   shape of it is covered by a record scan or reads 0 by
@@ -8684,11 +8698,16 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 --   composition the previous increment added to `Sem-side`), at which
 --   the ORACLE ITSELF answered `nothing` — now PUBLISHES at value `0`
 --   (`win-cc` decides the (cat,cat) window from the sides' descent
---   data, Semilinear §8). Dropping `nub` is again OPEN and reduces to
---   a theorem, not an engine extension: the `+-ub` WINDOW leaf shown
---   total at every pair of published sides (every arm of `WindowS?`
---   is complete — `shrink`, `shrink-cat`/`shrink-catᵐ`, `win-cc` —
---   and every published side is walkable — `spine-of?-known`).
+--   data, Semilinear §8). The window leaf of `+-ub` is now PROVED
+--   total at every pair of published sides: `WindowS?-just` lifts
+--   through `WindowSide?-just` to `minDiff-ub?-just` (Semilinear
+--   §8/§9) — that arm's `nothing` is unreachable on sides in hand.
+--   Dropping `nub` remains OPEN and is PROOF work only in ONE case:
+--   the NO-SIDE child, a child whose side `Sem-side` declines (the
+--   `mon`-over-concatenation body, `sd-cat-mon`). §7 (26) shows the
+--   engine pre-empts such a child on the zero arms — the blanket row
+--   needs that pre-emption as a theorem: a no-side UNBOUNDED regex
+--   with a KNOWN status always publishes its zero minimum.
 --   §7 (26) shows the star child never even reaches
 --   that leaf — the zero arms pre-empt it on the star's own gap-0
 --   pair. The instance of the previous increment —
@@ -9063,10 +9082,15 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 --   the `+-row` hypothesis FALSE is CLOSED — the shape §7 (25) pinned
 --   (a `+` at a pair of concatenation sides, both sides published)
 --   now publishes at `0` (the descent datum `desc-cls`, the window
---   decision `win-cc`, Semilinear §8). Instantiating this driver at a
---   blanket `+-row` is blocked on PROOF only: the row must be proved
---   at both-unbounded children, i.e. the `+-ub` window leaf shown
---   total at every pair of published sides; the `●-row` hypothesis is
+--   decision `win-cc`, Semilinear §8), and the WINDOW LEAF of `+-ub`
+--   is now PROVED total at every pair of published sides
+--   (`WindowS?-just` → `WindowSide?-just` → `minDiff-ub?-just`,
+--   Semilinear §8/§9). Instantiating this driver at a
+--   blanket `+-row` is blocked on PROOF only, in ONE case: the row
+--   at both-unbounded children whose SIDE is declined — the
+--   pre-emption §7 (26) observes (the zero arms read such a child's
+--   zero minimum before `+-ub` is consulted) promoted to a theorem.
+--   The `●-row` hypothesis is
 --   a proof target too. The driver
 --   stands as the exact map of what an engine extension would buy:
 --   a `+-row` valid at all known children ⇒ totality minus the
@@ -11455,17 +11479,27 @@ Closed here:
    with both minima `1` so no zero arm fires), now PUBLISHES at `0`
    — the window decision in `+-ub` at a PAIR of concatenation sides
    is done by `win-cc` from the descent datum of both sides
-   (Semilinear §8). Dropping `nub` needs one totality theorem:
-   `minDiff-ub?` answers whenever both sides are published (every
-   arm of `WindowS?` is complete). Both former engine gaps are
+   (Semilinear §8). The WINDOW-LEAF TOTALITY was proved this
+   increment: `minDiff-ub?` answers whenever both sides are in hand
+   — `WindowS?-just` (every arm of `WindowS?` answers; the union
+   arms are placed LAST so the cat arms win the match — see
+   Semilinear §9) lifting through `WindowSide?-just` and
+   `below?-just` to `minDiff-ub?-just` (Semilinear §8/§9). Both
+   former engine gaps are
    closed: the side the descriptor did not compute (§7 (24)
    publishes — the `⊕` arm composes sides and `shrink-cat`/
    `shrink-catᵐ` decide a concatenation against a bounded or pumped
    other side) and the pair of concatenations (§7 (25)); the side
    machinery and `posVal` at ε-free bodies are already total:
    `spine-of?-known`,
-   `mon-side-known`, `posVal-lenSL-known`). The remaining proof
-   gaps are this WINDOW-LEAF TOTALITY and the RELATED-left `●` row
+   `mon-side-known`, `posVal-lenSL-known`). The blanket `+-row`
+   now needs exactly ONE further case: the NO-SIDE child — a
+   both-unbounded child whose side `Sem-side` declines (`mon` over
+   a concatenation body, `sd-cat-mon`) — pre-empted by the zero
+   arms in every pinned shape (§7 (26)); the pre-emption as a
+   theorem (a no-side UNBOUNDED regex with a KNOWN status always
+   publishes its zero minimum) is the last row case. The remaining
+   proof gap after it is the RELATED-left `●` row
    — the star-position analysis
    — the §7 (21)–(22) audit promoted to a proof.
 
@@ -11487,8 +11521,11 @@ Open:
   `win-★-pmp`), and likewise over a MIXED UNION body (one branch
   bounded, one pumped) at the LARGER branch bound (`Semilinear` §7
   `hb-mon-∪`, `hb-mon-∪ᵖ`, read back as `sd-∪ᵇᵖ`, `sd-∪ᵖᵇ`). A
-  `Sem-side` `nothing` now only occurs where the body has no positive
-  value — every union spine, at any depth, closes at the largest leaf
+  `Sem-side` `nothing` now occurs only where the body has no positive
+  value, or where the BODY's own side is a concatenation — `mon-side`
+  declines an `sdd-cat` (§7 `sd-cat-mon`; the pre-emption of such a
+  child by the zero arms is checked at §7 (26)). Every union spine,
+  at any depth, closes at the largest leaf
   cap (`Semilinear` §7 `spine-of?`, `hb-mon-∪ⁿ`, read back as
   `sd-∪ⁿ`, `sd-∪ⁿ²`). As
   SOON as one side has a zero minimum the node is settled without any

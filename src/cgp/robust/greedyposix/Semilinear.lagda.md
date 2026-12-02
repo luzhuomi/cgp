@@ -3365,6 +3365,18 @@ win-cc A C k ( pdA , ( pdA+ , ( bdA , stA ) ) ) ( pdC , ( pdC+ , ( bdC , stC ) )
       in ¬q ( a′ , ( ∈-upto a′≤M
                , ( ma′ , ( c′ , ( mc′ , ( le′ , lt′ ) ) ) ) ) )
 
+-- Lemma: the paired-descent decision always answers — the scan is a
+--   search over a Dec, and both of its results are `just`.
+-- Used by: WindowS?-just.
+win-cc-just : ( A C : SL ) → ( k : ℕ ) → ( clA : SideCls A )
+  → ( clC : SideCls C ) → is-just ( win-cc A C k clA clC ) ≡ true
+win-cc-just A C k ( pdA , ( pdA+ , ( bdA , stA ) ) )
+                  ( pdC , ( pdC+ , ( bdC , stC ) ) )
+  with sr→dec (srch-list (upto (cc-bnd bdA pdA bdC pdC k))
+    ( λ a → dec-× (Sem-dec A a) (win-in C k a) ))
+...   | yes _ = refl
+...   | no  _ = refl
+
 -- Purpose: the window decision for two descriptions given their
 --   sides: bounded sides bound themselves (and the window bounds the
 --   other side); two pumped sides go through `shrink`; a union side
@@ -3372,10 +3384,11 @@ win-cc A C k ( pdA , ( pdA+ , ( bdA , stA ) ) ) ( pdC , ( pdC+ , ( bdC , stC ) )
 --   componentwise against a bounded or pumped other side, in both
 --   orientations (`shrink-cat`, `shrink-catᵐ`), and a concatenation
 --   against a concatenation through the descent datum of BOTH sides
---   (`desc-cls`, `shrink-cc`, `win-cc`). `nothing` is the honest
---   DON'T-KNOW: it stands only when a component spine of a
---   cat-vs-pump pair does not compute.
--- Used by: Window-dec, the §8 checks.
+--   (`desc-cls`, `shrink-cc`, `win-cc`). The decision is TOTAL on
+--   sides in hand (`WindowS?-just`): the cat-vs-pump arms descend by
+--   the spine view where it walks (union-shaped components) and by
+--   the same product-descent fallback (`win-cc`) where it declines.
+-- Used by: Window-dec, WindowS?-just, the §8 checks.
 WindowS? : ( A B : SL ) → ( sa : Side A ) → (sb : Side B) → ( k : ℕ )
   → Maybe ( Dec ( WindowS A B k ) )
 WindowS? A B (sdd-bdd uA bA) (sdd-bdd uB bB) k
@@ -3400,6 +3413,79 @@ WindowS? A B (sdd-pmp pA ( pA+ , clA ) hbA hA) (sdd-pmp pB ( pB+ , clB ) hbB hB)
     ...   | ( a′ , ( b′ , ( ( ma′ , ( mb′ , ( le′ , lt′ ) ) ) , a′≤M , _ ) ) )
         = ¬q ( a′ , ( ∈-upto a′≤M
                  , ( ma′ , ( b′ , ( mb′ , ( le′ , lt′ ) ) ) ) ) )
+--   a concatenation against a BOUNDED side: the bound plus the
+--   window width bounds the sum — no descent needed.
+WindowS? ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-bdd uC bC) k
+  = just ( win-bdd ( A₁ ⊕ A₂ ) C ( uC + k ) k λ a c ma mc le lt →
+      ≤-trans (<⇒≤ lt) (+-monoˡ-≤ k (bC c mc)) )
+WindowS? C ( A₁ ⊕ A₂ ) (sdd-bdd uC bC) (sdd-cat .A₁ .A₂ sa₁ sa₂) k
+  = just ( win-bdd C ( A₁ ⊕ A₂ ) uC k λ c a mc ma le lt → bC c mc )
+--   a concatenation against a PUMPED side: the pump on the LEFT,
+--   the scan mirrored (`shrink-catᵐ`); where the spine view declines
+--   (a concatenation-shaped component) the descent datum of BOTH
+--   sides answers instead (`win-cc`).
+WindowS? C ( A₁ ⊕ A₂ ) (sdd-pmp pC ( pC+ , clC ) hbC hC) (sdd-cat .A₁ .A₂ sa₁ sa₂) k
+  with spine-of? _ sa₁ | spine-of? _ sa₂
+...   | nothing | _       = win-cc C ( A₁ ⊕ A₂ ) k
+      ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
+      ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
+...   | just _  | nothing = win-cc C ( A₁ ⊕ A₂ ) k
+      ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
+      ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
+...   | just v₁ | just v₂
+    with sr→dec (srch-list (upto (cat-bnd v₁ v₂ pC hbC k))
+      ( λ c → dec-× (Sem-dec C c) (win-in ( A₁ ⊕ A₂ ) k c) ))
+...     | yes ( c , ( _ , ( mc , ( a , ( ma , ( le , lt ) ) ) ) ) )
+        = just ( yes ( c , ( a , ( mc , ( ma , ( le , lt ) ) ) ) ) )
+...     | no ¬q = just ( no ¬w )
+      where
+      ¬w : ( w : WindowS C ( A₁ ⊕ A₂ ) k ) → ⊥
+      ¬w ( c , ( a , ( mc , ( ma , ( le , lt ) ) ) ) )
+        with shrink-catᵐ v₁ v₂ pC pC+ clC hbC hC k ( c + a )
+          ( c , ( a , ( mc , ( ma , ( le , lt ) ) ) ) )
+          (m≤m+n c a)
+      ...   | ( c′ , ( a′ , ( ( mc′ , ( ma′ , ( le′ , lt′ ) ) ) , c′≤M , _ ) ) )
+            = ¬q ( c′ , ( ∈-upto c′≤M
+                     , ( mc′ , ( a′ , ( ma′ , ( le′ , lt′ ) ) ) ) ) )
+--   a concatenation against a PUMPED side: the scan bound `cat-bnd`
+--   is complete by `shrink-cat` when the component spines walk; the
+--   descent datum of BOTH sides (`win-cc`) answers where the spine
+--   view declines.
+WindowS? ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-pmp pC ( pC+ , clC ) hbC hC) k
+  with spine-of? _ sa₁ | spine-of? _ sa₂
+...   | nothing | _       = win-cc ( A₁ ⊕ A₂ ) C k
+      ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
+      ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
+...   | just _  | nothing = win-cc ( A₁ ⊕ A₂ ) C k
+      ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
+      ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
+...   | just v₁ | just v₂
+    with sr→dec (srch-list (upto (cat-bnd v₁ v₂ pC hbC k))
+      ( λ a → dec-× (Sem-dec ( A₁ ⊕ A₂ ) a) (win-in C k a) ))
+...     | yes ( a , ( _ , ( ma , ( c , ( mc , ( le , lt ) ) ) ) ) )
+        = just ( yes ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) ) )
+...     | no ¬q = just ( no ¬w )
+      where
+      ¬w : ( w : WindowS ( A₁ ⊕ A₂ ) C k ) → ⊥
+      ¬w ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) )
+        with shrink-cat v₁ v₂ pC pC+ clC hbC hC k ( a + c )
+          ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) )
+          (m≤m+n a c)
+      ...   | ( a′ , ( c′ , ( ( ma′ , ( mc′ , ( le′ , lt′ ) ) ) , a′≤M , _ ) ) )
+            = ¬q ( a′ , ( ∈-upto a′≤M
+                     , ( ma′ , ( c′ , ( mc′ , ( le′ , lt′ ) ) ) ) ) )
+--   paired concatenations: both sides carry a descent datum
+--   (`desc-cls`), so the window descends at the PRODUCT of their
+--   periods (`shrink-cc`) and the scan up to `cc-bnd` is complete.
+WindowS? ( A₁ ⊕ A₂ ) ( C₁ ⊕ C₂ ) (sdd-cat .A₁ .A₂ sa₁ sa₂)
+                        (sdd-cat .C₁ .C₂ sc₁ sc₂) k
+  = win-cc ( A₁ ⊕ A₂ ) ( C₁ ⊕ C₂ ) k
+      ( desc-cls ( A₁ ⊕ A₂ ) (sdd-cat A₁ A₂ sa₁ sa₂) )
+      ( desc-cls ( C₁ ⊕ C₂ ) (sdd-cat C₁ C₂ sc₁ sc₂) )
+--   the two union arms come LAST: with a free side pattern (`sa`,
+--   `sb`) ahead of the cat arms, a call whose OTHER SL argument is
+--   a variable does not reduce to its cat arm — the reduction
+--   proofs of `WindowS?-just` need the cat arms to win the match.
 WindowS? ( A₁ ∪ A₂ ) B (sdd-sum .A₁ .A₂ sa₁ sa₂) sb k
   with WindowS? A₁ B sa₁ sb k | WindowS? A₂ B sa₂ sb k
 ...   | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _
@@ -3430,64 +3516,114 @@ WindowS? A ( B₁ ∪ B₂ ) sa (sdd-sum .B₁ .B₂ sb₁ sb₂) k
       = ¬₂ ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
 ...   | nothing | _ = nothing
 ...   | _       | nothing = nothing
---   a concatenation against a BOUNDED side: the bound plus the
---   window width bounds the sum — no descent needed.
-WindowS? ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-bdd uC bC) k
-  = just ( win-bdd ( A₁ ⊕ A₂ ) C ( uC + k ) k λ a c ma mc le lt →
-      ≤-trans (<⇒≤ lt) (+-monoˡ-≤ k (bC c mc)) )
-WindowS? C ( A₁ ⊕ A₂ ) (sdd-bdd uC bC) (sdd-cat .A₁ .A₂ sa₁ sa₂) k
-  = just ( win-bdd C ( A₁ ⊕ A₂ ) uC k λ c a mc ma le lt → bC c mc )
---   a concatenation against a PUMPED side: the pump on the LEFT,
---   the scan mirrored (`shrink-catᵐ`).
-WindowS? C ( A₁ ⊕ A₂ ) (sdd-pmp pC ( pC+ , clC ) hbC hC) (sdd-cat .A₁ .A₂ sa₁ sa₂) k
+
+-- Lemma: the window decision is TOTAL on sides in hand — every pair
+--   of sides gets an answer. The arithmetic arms reduce to `just` on
+--   the spot; the two union arms recurse on the side structure and
+--   refute the `nothing` leaves with the induction hypothesis (an
+--   `is-just` proof of a literal `nothing` is `false ≡ true`); the
+--   spine arms walk the union-shaped components and, where the spine
+--   view declines, the fallback and the cat-cat arm go through
+--   `win-cc`, which always answers (`win-cc-just`).
+-- Used by: the blanket `+` row of SumCompose §6 (the totality of
+--   `WindowSide?` and `minDiff-ub?`).
+WindowS?-just : ( A B : SL ) → ( sa : Side A ) → ( sb : Side B )
+  → ( k : ℕ ) → is-just ( WindowS? A B sa sb k ) ≡ true
+WindowS?-just A B (sdd-bdd uA bA) (sdd-bdd uB bB) k           = refl
+WindowS?-just A B (sdd-bdd uA bA) (sdd-pmp pB pq hbB hB) k    = refl
+WindowS?-just A B (sdd-pmp pA pq hbA hA) (sdd-bdd uB bB) k    = refl
+WindowS?-just A B (sdd-pmp pA ( pA+ , clA ) hbA hA)
+                       (sdd-pmp pB ( pB+ , clB ) hbB hB) k
+  with sr→dec (srch-list (upto (hbA + pA * pB + ( hbB + pB * pA + k )))
+    ( λ a → dec-× (Sem-dec A a) (win-in B k a) ))
+...   | yes _ = refl
+...   | no  _ = refl
+WindowS?-just ( A₁ ∪ A₂ ) B (sdd-sum .A₁ .A₂ sa₁ sa₂) sb k
+  with WindowS? A₁ B sa₁ sb k | WindowS?-just A₁ B sa₁ sb k
+     | WindowS? A₂ B sa₂ sb k | WindowS?-just A₂ B sa₂ sb k
+...   | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _ | _ | _
+    = refl
+...   | just (no ¬₁) | _ | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _
+    = refl
+...   | just (no ¬₁) | _ | just (no ¬₂) | _ = refl
+...   | just (no ¬₁) | _ | nothing | ()
+...   | nothing | () | _ | _
+--   the right-union arm refines the LEFT side by constructor: an
+--   outer call with a free side argument does not reduce (matching
+--   does not dismiss a constructor pattern against a bare variable),
+--   so the left shape is spelled out case by case.
+WindowS?-just A ( B₁ ∪ B₂ ) (sdd-bdd uA bA) (sdd-sum .B₁ .B₂ sb₁ sb₂) k
+  with WindowS? A B₁ (sdd-bdd uA bA) sb₁ k
+     | WindowS?-just A B₁ (sdd-bdd uA bA) sb₁ k
+     | WindowS? A B₂ (sdd-bdd uA bA) sb₂ k
+     | WindowS?-just A B₂ (sdd-bdd uA bA) sb₂ k
+...   | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _ | _ | _
+    = refl
+...   | just (no ¬₁) | _ | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _
+    = refl
+...   | just (no ¬₁) | _ | just (no ¬₂) | _ = refl
+...   | just (no ¬₁) | _ | nothing | ()
+...   | nothing | () | _ | _
+WindowS?-just A ( B₁ ∪ B₂ ) (sdd-pmp pA pq hbA hA)
+                            (sdd-sum .B₁ .B₂ sb₁ sb₂) k
+  with WindowS? A B₁ (sdd-pmp pA pq hbA hA) sb₁ k
+     | WindowS?-just A B₁ (sdd-pmp pA pq hbA hA) sb₁ k
+     | WindowS? A B₂ (sdd-pmp pA pq hbA hA) sb₂ k
+     | WindowS?-just A B₂ (sdd-pmp pA pq hbA hA) sb₂ k
+...   | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _ | _ | _
+    = refl
+...   | just (no ¬₁) | _ | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _
+    = refl
+...   | just (no ¬₁) | _ | just (no ¬₂) | _ = refl
+...   | just (no ¬₁) | _ | nothing | ()
+...   | nothing | () | _ | _
+WindowS?-just ( A₁ ⊕ A₂ ) ( B₁ ∪ B₂ ) (sdd-cat A₁ A₂ sa₁ sa₂)
+                              (sdd-sum .B₁ .B₂ sb₁ sb₂) k
+  with WindowS? ( A₁ ⊕ A₂ ) B₁ (sdd-cat A₁ A₂ sa₁ sa₂) sb₁ k
+     | WindowS?-just ( A₁ ⊕ A₂ ) B₁ (sdd-cat A₁ A₂ sa₁ sa₂) sb₁ k
+     | WindowS? ( A₁ ⊕ A₂ ) B₂ (sdd-cat A₁ A₂ sa₁ sa₂) sb₂ k
+     | WindowS?-just ( A₁ ⊕ A₂ ) B₂ (sdd-cat A₁ A₂ sa₁ sa₂) sb₂ k
+...   | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _ | _ | _
+    = refl
+...   | just (no ¬₁) | _ | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _
+    = refl
+...   | just (no ¬₁) | _ | just (no ¬₂) | _ = refl
+...   | just (no ¬₁) | _ | nothing | ()
+...   | nothing | () | _ | _
+WindowS?-just ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-bdd uC bC) k
+  = refl
+WindowS?-just C ( A₁ ⊕ A₂ ) (sdd-bdd uC bC) (sdd-cat .A₁ .A₂ sa₁ sa₂) k
+  = refl
+WindowS?-just C ( A₁ ⊕ A₂ ) (sdd-pmp pC ( pC+ , clC ) hbC hC)
+                          (sdd-cat .A₁ .A₂ sa₁ sa₂) k
   with spine-of? _ sa₁ | spine-of? _ sa₂
-...   | nothing | _       = nothing
-...   | just _  | nothing = nothing
-...   | just v₁ | just v₂
-    with sr→dec (srch-list (upto (cat-bnd v₁ v₂ pC hbC k))
-      ( λ c → dec-× (Sem-dec C c) (win-in ( A₁ ⊕ A₂ ) k c) ))
-...     | yes ( c , ( _ , ( mc , ( a , ( ma , ( le , lt ) ) ) ) ) )
-        = just ( yes ( c , ( a , ( mc , ( ma , ( le , lt ) ) ) ) ) )
-...     | no ¬q = just ( no ¬w )
-      where
-      ¬w : ( w : WindowS C ( A₁ ⊕ A₂ ) k ) → ⊥
-      ¬w ( c , ( a , ( mc , ( ma , ( le , lt ) ) ) ) )
-        with shrink-catᵐ v₁ v₂ pC pC+ clC hbC hC k ( c + a )
-          ( c , ( a , ( mc , ( ma , ( le , lt ) ) ) ) )
-          (m≤m+n c a)
-      ...   | ( c′ , ( a′ , ( ( mc′ , ( ma′ , ( le′ , lt′ ) ) ) , c′≤M , _ ) ) )
-            = ¬q ( c′ , ( ∈-upto c′≤M
-                     , ( mc′ , ( a′ , ( ma′ , ( le′ , lt′ ) ) ) ) ) )
---   a concatenation against a PUMPED side: the scan bound `cat-bnd`
---   is complete by `shrink-cat`; the component spines must compute
---   (they do unless a component is itself a concatenation, in which
---   case this arm declines honestly).
-WindowS? ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-pmp pC ( pC+ , clC ) hbC hC) k
+...   | nothing | _ = win-cc-just C ( A₁ ⊕ A₂ ) k
+      ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
+      ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
+...   | just _  | nothing = win-cc-just C ( A₁ ⊕ A₂ ) k
+      ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
+      ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
+...   | just v₁ | just v₂ with sr→dec (srch-list (upto (cat-bnd v₁ v₂ pC hbC k))
+                          ( λ c → dec-× (Sem-dec C c) (win-in ( A₁ ⊕ A₂ ) k c) ))
+...     | yes _ = refl
+...     | no  _ = refl
+WindowS?-just ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂)
+                          (sdd-pmp pC ( pC+ , clC ) hbC hC) k
   with spine-of? _ sa₁ | spine-of? _ sa₂
-...   | nothing | _       = nothing
-...   | just _  | nothing = nothing
-...   | just v₁ | just v₂
-    with sr→dec (srch-list (upto (cat-bnd v₁ v₂ pC hbC k))
-      ( λ a → dec-× (Sem-dec ( A₁ ⊕ A₂ ) a) (win-in C k a) ))
-...     | yes ( a , ( _ , ( ma , ( c , ( mc , ( le , lt ) ) ) ) ) )
-        = just ( yes ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) ) )
-...     | no ¬q = just ( no ¬w )
-      where
-      ¬w : ( w : WindowS ( A₁ ⊕ A₂ ) C k ) → ⊥
-      ¬w ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) )
-        with shrink-cat v₁ v₂ pC pC+ clC hbC hC k ( a + c )
-          ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) )
-          (m≤m+n a c)
-      ...   | ( a′ , ( c′ , ( ( ma′ , ( mc′ , ( le′ , lt′ ) ) ) , a′≤M , _ ) ) )
-            = ¬q ( a′ , ( ∈-upto a′≤M
-                     , ( ma′ , ( c′ , ( mc′ , ( le′ , lt′ ) ) ) ) ) )
---   paired concatenations: both sides carry a descent datum
---   (`desc-cls`), so the window descends at the PRODUCT of their
---   periods (`shrink-cc`) and the scan up to `cc-bnd` is complete.
-WindowS? ( A₁ ⊕ A₂ ) ( C₁ ⊕ C₂ ) (sdd-cat .A₁ .A₂ sa₁ sa₂)
-                        (sdd-cat .C₁ .C₂ sc₁ sc₂) k
-  = win-cc ( A₁ ⊕ A₂ ) ( C₁ ⊕ C₂ ) k
-      ( desc-cls ( A₁ ⊕ A₂ ) (sdd-cat A₁ A₂ sa₁ sa₂) )
+...   | nothing | _ = win-cc-just ( A₁ ⊕ A₂ ) C k
+      ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
+      ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
+...   | just _  | nothing = win-cc-just ( A₁ ⊕ A₂ ) C k
+      ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
+      ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
+...   | just v₁ | just v₂ with sr→dec (srch-list (upto (cat-bnd v₁ v₂ pC hbC k))
+                          ( λ a → dec-× (Sem-dec ( A₁ ⊕ A₂ ) a) (win-in C k a) ))
+...     | yes _ = refl
+...     | no  _ = refl
+WindowS?-just ( A₁ ⊕ A₂ ) ( C₁ ⊕ C₂ ) (sdd-cat .A₁ .A₂ sa₁ sa₂)
+                            (sdd-cat .C₁ .C₂ sc₁ sc₂) k
+  = win-cc-just ( A₁ ⊕ A₂ ) ( C₁ ⊕ C₂ ) k
+      ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
       ( desc-cls ( C₁ ⊕ C₂ ) (sdd-cat C₁ C₂ sc₁ sc₂) )
 
 -- Purpose: the bridge. At r n is exactly the pair (realize r n s);
@@ -3851,9 +3987,9 @@ pair₂-ub r₁ r₂ h₁ h₂
 --   computable sides — exactly the shape the `+` dispatch of
 --   SumCompose reaches when BOTH sides are unbounded (the bounded
 --   scans of WindowDecide need a `MaxLen`, which an unbounded regex
---   does not have). `nothing` is the honest DON'T-KNOW: it stands
---   only when a component spine of a cat-vs-pump pair does not
---   compute (§8).
+--   does not have). On sides in hand it NEVER declines
+--   (`WindowSide?-just`): the `nothing` branch only exists for sides
+--   the description engine does not publish (§8).
 -- Used by: SumCompose (+-ub), the §8 checks.
 WindowSide? : ( r₁ r₂ : RE )
   → ( sa : Side ( lenSL r₁ ) ) → ( sb : Side ( lenSL r₂ ) )
@@ -3862,6 +3998,21 @@ WindowSide? r₁ r₂ sa sb k with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
 ...   | just (yes w) = just ( yes (win→ w) )
 ...   | just (no ¬w) = just ( no ( λ w → ¬w (win← w) ) )
 ...   | nothing      = nothing
+
+-- Lemma: on sides IN HAND the window decision at regexes never
+--   declines: it abstracts the very `WindowS?` call the definition
+--   dispatches on, so every branch answers, and the `nothing` branch
+--   is refuted by `WindowS?-just`.
+-- Used by: the blanket `+` row of SumCompose §6.
+WindowSide?-just : ( r₁ r₂ : RE ) → ( sa : Side ( lenSL r₁ ) )
+  → ( sb : Side ( lenSL r₂ ) ) → ( k : ℕ )
+  → is-just ( WindowSide? r₁ r₂ sa sb k ) ≡ true
+WindowSide?-just r₁ r₂ sa sb k
+  with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
+     | WindowS?-just (lenSL r₁) (lenSL r₂) sa sb k
+...   | just (yes w) | _ = refl
+...   | just (no ¬w) | _ = refl
+...   | nothing | ()
 
 -- helper: is a PARTIAL window oracle decidable over a range? All
 --   answers k ≤ K must be present, otherwise `nothing` — an honest
@@ -3899,9 +4050,9 @@ below? {r₁} {r₂} w? (suc K) with below? {r₁} {r₂} w? K | w? (suc K)
 --   generic scan (`minDiff⊎?`) states it. ABOVE the scan range the
 --   oracle answers `yes` from the constructed pair's OWN window
 --   (a true statement the scan never consults); inside the range a
---   `nothing` answer makes the whole verdict `nothing` — the honest
---   don't-know (a component spine that does not compute,
---   `WindowSide?`).
+--   `nothing` answer would make the whole verdict `nothing`, but on
+--   sides in hand the oracle is TOTAL (`WindowSide?-just`), so the
+--   verdict never declines (`minDiff-ub?-just`).
 -- Used by: SumCompose (+-ub).
 minDiff-ub? : ∀ { r₁ r₂ }
   → ( h₁ : Unbounded r₁ ) → ( h₂ : Unbounded r₂ )
@@ -3923,6 +4074,40 @@ minDiff-ub? {r₁} {r₂} h₁ h₂ w? with below? {r₁} {r₂} w? (suc (gapped
       yes (win-↑ⁿ (≤-trans (n≤1+n (suc M))
                  (¬<→≥ k (suc (suc M)) (λ hlt → ¬k≤ (≤-pred′ hlt))))
                  (win-of-pair (pair₂-ub r₁ r₂ h₁ h₂)))
+
+-- Lemma: the range collector never declines on a total oracle: the
+--   `nothing` leaves refute on the oracle's totality (at zero and at
+--   `suc K`) or on the induction hypothesis (a lower `nothing`).
+-- Used by: minDiff-ub?-just.
+below?-just : ∀ { r₁ r₂ } → ( w? : ( k : ℕ ) → Maybe ( Dec ( Window r₁ r₂ k ) ) )
+  → ( tot : ( k : ℕ ) → is-just ( w? k ) ≡ true )
+  → ( K : ℕ ) → is-just ( below? {r₁} {r₂} w? K ) ≡ true
+below?-just {r₁} {r₂} w? tot zero with w? zero | tot zero
+...   | just d | _ = refl
+...   | nothing | ()
+below?-just {r₁} {r₂} w? tot (suc K)
+  with below? {r₁} {r₂} w? K | below?-just {r₁} {r₂} w? tot K
+     | w? (suc K) | tot (suc K)
+...   | just c  | _  | just d | _ = refl
+...   | just _  | _  | nothing | ()
+...   | nothing | () | _ | _
+
+-- Lemma: the two-unbounded scan never declines on sides in hand:
+--   its oracle is total (`WindowSide?-just`), so the range collector
+--   is total (`below?-just`), and the `nothing` branch is refuted.
+-- Used by: the blanket `+` row of SumCompose §6.
+minDiff-ub?-just : ∀ { r₁ r₂ } → ( h₁ : Unbounded r₁ ) → ( h₂ : Unbounded r₂ )
+  → ( sa : Side ( lenSL r₁ ) ) → ( sb : Side ( lenSL r₂ ) )
+  → is-just ( minDiff-ub? {r₁} {r₂} h₁ h₂ (WindowSide? r₁ r₂ sa sb) )
+      ≡ true
+minDiff-ub?-just {r₁} {r₂} h₁ h₂ sa sb
+  with below? {r₁} {r₂} (WindowSide? r₁ r₂ sa sb)
+           (suc (gapped (pair₂-ub r₁ r₂ h₁ h₂)))
+     | below?-just {r₁} {r₂} (WindowSide? r₁ r₂ sa sb)
+         (λ k → WindowSide?-just r₁ r₂ sa sb k)
+         (suc (gapped (pair₂-ub r₁ r₂ h₁ h₂)))
+...   | just c  | _  = refl
+...   | nothing | ()
 
 -- the wiring check: the item-1(a) shape against ITSELF — both sides
 --   unbounded — decides through the side data in hand: the pair
@@ -4390,6 +4575,21 @@ Closed here:
   anchored at that constructed gap: the true minimum is at most it,
   so the scan covers it). Checked at the item-1(a) shape against
   itself: `win-ub` / `win-ub-0`.
+* the WINDOW-LEAF TOTALITY (this increment, a proof not an engine
+  extension): `WindowS?-just` — EVERY pair of sides in hand gets an
+  answer, no `nothing` leaf of `WindowS?` is reachable: the union
+  arms carry the induction on the side structure (the IH refutes
+  their `nothing` leaves), the cat-vs-pump arms and the cat-cat arm
+  go through `win-cc-just` (the descent datum always answers). The
+  totality lifts: `WindowSide?-just` (the regex-level decision on
+  sides in hand) and `below?-just`/`minDiff-ub?-just` (the
+  two-unbounded scan never answers `nothing` when both sides are in
+  hand). NOTE: the dispatch ORDER of `WindowS?` carries content — a
+  union arm (free side pattern `sa`/`sb`) placed BEFORE the cat
+  arms leaves a call whose other SL argument is a VARIABLE stuck for
+  the evaluator (matching does not dismiss a constructor pattern
+  against a bare variable), and the totality proof of the cat arms
+  reduces the call — so the union arms come LAST.
 * the PAIR-DISTANCE fragment (§8, `Dist?`): the two-membership
   question `∃ n. n ∈ A × n + g ∈ A` decided from side data —
   COMPLETE at every computable side that is not a concatenation (a

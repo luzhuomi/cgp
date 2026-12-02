@@ -25,19 +25,24 @@ against the `minTree` of `l` (0 when `s` is unbounded). Hence
 known.
 
 `nothing` from `KnownM?`/`KnownD?` below is a DON'T-KNOW; it is never
-claimed to be the exact no-verdict. The shapes that still fail are
-listed in §8: at `+`, a both-unbounded cross window whose descriptions
-have an unclosed `mon` side; at `●` with a RELATED left, the case
-where the exact-distance search finds no pair of right trees at the
-needed SIGNED difference and the node is not star-free — the search
-DECIDES the pair-distance question for a bounded right factor (and
-period-multiples at a star, Semilinear §8), but the general verdict
-over the two length sets is open (§6.1), and after a refutation the
-POSITIVE minimum is computed only at a bare-star left with a bounded
-right (§6.2) — possibly PADDED by a bounded star-free factor
-(§6.2-bis) or TRAILED by a star-free spine (§6.2-ter; §6.2-quater
-covers spines WITH related pairs through PAIR-SET records with two
-independent star forests) — or at a star-free left — every one of its
+claimed to be the exact no-verdict. NO constructed regex reaches one
+(§7 (21)–(22)): the shape formerly listed here — at `+`, a
+both-unbounded cross window whose descriptions have an unclosed `mon`
+side — no longer occurs (`+-ub` decides that window, and `Sem-side`
+answers for every regex, Semilinear §7/§9). The rule COVERAGE that
+still has holes is recorded in §8: at `●` with a RELATED left, the
+case where the exact-distance search finds no pair of right trees at
+the needed SIGNED difference and the node is not star-free — the
+search DECIDES the pair-distance question for a bounded right factor
+(and period-multiples at a star, Semilinear §8), but the general
+verdict over the two length sets is open (§6.1), and after a
+refutation the POSITIVE minimum is computed only at a bare-star left
+with a bounded right (§6.2) — possibly PADDED by a bounded star-free
+factor (§6.2-bis) or TRAILED by a star-free spine (§6.2-ter;
+§6.2-quater covers spines WITH related pairs through PAIR-SET records
+with two independent star forests; multi-star spines never reach the
+refutation — they read 0 by zero-propagation, §7 (22)) — or at a
+star-free left — every one of its
 ordered pairs, length-ordered or deficit — against a pump-side right,
 or a MIXED UNION: one pumped leaf, possibly NESTED inside the `+`
 spine, beside bounded branches (§6.3). Everything the
@@ -7207,9 +7212,20 @@ mix-union? _ = nothing
 --   + composes through the window decision when either
 --   side is bounded, and takes gap 0 from a ZERO minimum whenever one
 --   is in reach (mgp-+-0: the ε-cross pair of two ε-trees;
---   mgp-+ˡ0/mgp-+ʳ0: lifting a child's zero minimum). nothing =
---   DON'T-KNOW: the both-unbounded cross window at + with no zero
---   minimum on either side; a ● whose balance search (the fixed
+--   mgp-+ˡ0/mgp-+ʳ0: lifting a child's zero minimum). The
+--   both-UNBOUNDED cross window at + is DECIDED too: `+-ub` runs the
+--   window through the description engine (`WindowSide?`, scan bound
+--   `pair₂-ub` — Semilinear's wiring for two unbounded sides).
+--   nothing =
+--   DON'T-KNOW: no constructed regex reaches it (§7 (21) runs every
+--   constructor combination — `+` at pump×pump sides with no zero
+--   minimum either side, `+` with an EMPTY-verdict child, `●` over
+--   bare-pump, mixed-union and two-pump-union rights, deep bridge
+--   peels into UNBOUNDED accumulated rights, stars inside `+`
+--   branches and over pair-carrying `+` bodies, RP-free `●` lefts
+--   over star-containing rights — and every one publishes a verdict,
+--   several at EXACT values; the totality STATEMENT for every regex
+--   — the M-side twin of `KnownD-known` — stays open); a ● whose balance search (the fixed
 --   minTree anchors, §6.1) found no pair of right trees at the needed
 --   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
 --   none either — the scan RUNS at every left that syntactically
@@ -7224,9 +7240,11 @@ mix-union? _ = nothing
 --   composes the branch statuses — the CROSS pairs between branches
 --   enter there — and `mgp-ldist`/`rdist-NRP` carry either verdict
 --   back (§7 `mgap-dist-1`, `mgap-dist-2`); what still stalls there
---   is a branch whose OWN status declines — and at a BOUNDED
---   right the spectrum scan refutes whenever no balance pair exists
---   (§7 `mgap-●-core+` answers only because the right there PUMPS);
+--   is a branch whose OWN status declines — and NO such branch is
+--   constructible at a BOUNDED right: star-free branches are exact-
+--   decided, a star over a pair-CARRYING body reads 0 (its swap pair)
+--   and the zero lifts through every rule above, a star over a
+--   pair-FREE body is §6.2 through the recursion (§7 (22));
 --   §6.2-ter needs a PAIR-FREE spine beside a
 --   bare star over a pair-free body, with a BOUNDED known right;
 --   §6.2-quater is §6.2-ter with the spine's pair-freeness RELAXED
@@ -9819,6 +9837,230 @@ dsN2 = ( ( ( dsD * nε-dsD ` 1031 ) + dsF ` 1032 )
 
 mgap-dist-2 : mgapSC dsN2 ≡ just 1
 mgap-dist-2 = refl
+
+-- (21) the TOTALITY BATTERY: every constructor combination whose
+--   engines were at some point DON'T-KNOW families publishes a
+--   VERDICT — the M-side oracle has no observed don't-know left;
+--   only the STATEMENT for every regex (the twin of `KnownD-known`)
+--   stays open. The combinations: `+` at TWO PUMP sides with no zero
+--   minimum either side (the `+-ub` description-engine path — value
+--   1, the parity-separated crosses); `+` with an EMPTY-verdict child
+--   (cross pair at the star's ε-tree: 0); `●` at a bare pump right
+--   (gap 0 through `seq₁` at two length-splits of one total); `●` at
+--   a MIXED-UNION right; a `●`-bridge peel into an UNBOUNDED
+--   accumulated right; a star inside a `+` branch inside a spine
+--   (both bridges at once); an RP-FREE `●` left over an unbounded
+--   right (right minimum lifts: 2 — the `●-go` path at a KNOWN right
+--   status, which is where the totality induction would need its
+--   hypothesis); a star over a `+`-body that HAS a pair at a bounded
+--   right (the star carries a gap-0 pair: 0); `●` at a TWO-PUMP
+--   union right (the right's own record is 0 — the zero-ʳ rule, no
+--   right-side search). Labels 1100-1199.
+tb-b1 : RE
+tb-b1 = $ 'a' ` 1100
+
+tb-c1 : RE
+tb-c1 = $ 'c' ` 1102
+
+tb-b2 : RE
+tb-b2 = ( $ 'd' ` 1110 ) ● ( $ 'd' ` 1111 ) ` 1112
+
+nε-tb-b2 : ε∉ tb-b2
+nε-tb-b2 = RE.ε∉fst RE.ε∉$
+
+tb-p2 : RE
+tb-p2 = ( $ 'p' ` 1113 ) ● ( $ 'p' ` 1114 ) ` 1115
+
+nε-tb-p2 : ε∉ tb-p2
+nε-tb-p2 = RE.ε∉fst RE.ε∉$
+
+tb-s1 : RE
+tb-s1 = ( $ 's' ` 1130 ) ● ( $ 's' ` 1131 ) ` 1132
+
+tb-q2 : RE
+tb-q2 = ( $ 'q' ` 1140 ) ● ( $ 'q' ` 1141 ) ` 1142
+
+nε-tb-q2 : ε∉ tb-q2
+nε-tb-q2 = RE.ε∉fst RE.ε∉$
+
+-- `+` at pump × pump, parity-separated: the window decides 1.
+KnownM-+-pumps : mgapSC ( ( ( tb-b1 ● ( tb-b2 * nε-tb-b2 ` 1120 ) ` 1121 )
+                        + ( tb-p2 * nε-tb-p2 ` 1122 ) ` 1123 ) )
+                  ≡ just 1
+KnownM-+-pumps = refl
+
+-- `+` with an EMPTY-verdict child: cross pair at the ε-tree: 0.
+KnownM-+-empty : mgapSC ( tb-s1 + ( tb-b2 * nε-tb-b2 ` 1133 ) ` 1134 )
+                   ≡ just 0
+KnownM-+-empty = refl
+
+-- `●` at a bare pump right: two length-splits of one total: 0.
+KnownM-●-pump : mgapSC ( ( tb-q2 * nε-tb-q2 ` 1143 )
+                      ● ( tb-b2 * nε-tb-b2 ` 1144 ) ` 1145 )
+                  ≡ just 0
+KnownM-●-pump = refl
+
+-- `●` at a MIXED-UNION right.
+KnownM-●-mixpump : is-just (KnownM? ( ( tb-q2 * nε-tb-q2 ` 1143 )
+                           ● ( tb-s1 + ( tb-b2 * nε-tb-b2 ` 1150 )
+                             ` 1151 ) ` 1152 ) ) ≡ true
+KnownM-●-mixpump = refl
+
+-- the bridge peeling into an UNBOUNDED accumulated right.
+KnownM-bridge-ub : is-just (KnownM? ( ( ( tb-q2 * nε-tb-q2 ` 1143 )
+                              ● tb-c1 ` 1155 )
+                            ● ( tb-b2 * nε-tb-b2 ` 1144 ) ` 1156 ) ) ≡ true
+KnownM-bridge-ub = refl
+
+-- stars inside `+` branches inside spines: both bridges at once.
+tb-rR : RE
+tb-rR = ( ( $ 'h' ` 1160 ) ● ( ( $ 'h' ` 1161 ) ● ( $ 'h' ` 1162 ) ` 1163 )
+        ` 1164 )
+    + ( ( $ 'h' ` 1165 ) ● ( $ 'h' ` 1166 ) ` 1167 ) ` 1168
+
+KnownM-dist-ub : is-just (KnownM? ( ( ( ( tb-b2 * nε-tb-b2 ` 1120 )
+                             + tb-s1 ` 1170 ) ● tb-c1 ` 1171 )
+                           ● tb-rR ` 1172 ) ) ≡ true
+KnownM-dist-ub = refl
+
+-- RP-FREE `●` left over an unbounded right: right minimum lifts: 2.
+KnownM-●-sfleft : mgapSC ( tb-s1 ● ( tb-b2 * nε-tb-b2 ` 1144 ) ` 1175 )
+                    ≡ just 2
+KnownM-●-sfleft = refl
+
+-- a star over a pair-carrying `+` body at a bounded right: 0.
+tb-w4 : RE
+tb-w4 = ( $ 'w' ` 1180 ) ● ( ( $ 'w' ` 1181 ) ● ( ( $ 'w' ` 1182 )
+        ● ( $ 'w' ` 1183 ) ` 1184 ) ` 1185 ) ` 1186
+
+KnownM-●-starbody : mgapSC ( ( ( ( $ 'y' ` 1190 )
+                            + ( ( $ 'y' ` 1191 ) ● ( $ 'y' ` 1192 )
+                              ` 1193 ) ` 1196 )
+                          * RE.ε∉_+_ (RE.ε∉$) (RE.ε∉fst RE.ε∉$) ` 1194 )
+                        ● tb-w4 ` 1195 )
+                    ≡ just 0
+KnownM-●-starbody = refl
+
+-- `●` at a TWO-PUMP union right: the right's own record is 0,
+--   the zero-ʳ rule settles the node with NO right-side search.
+KnownM-●-twopumps : mgapSC ( ( tb-q2 * nε-tb-q2 ` 1143 )
+                         ● ( ( tb-b2 * nε-tb-b2 ` 1144 )
+                           + ( tb-p2 * nε-tb-p2 ` 1122 ) ` 1197 ) ` 1198 )
+                      ≡ just 0
+KnownM-●-twopumps = refl
+
+-- (22) the LAST don't-know family is NOT REACHABLE. §8 used to claim
+--   a `nothing` could survive at a BOUNDED right "whose scan refutes
+--   at the deeper shapes" — multi-star spines, a star inside a star
+--   body, two stars as `+` branches. Every such shape COLLAPSES:
+--   (i) a star inside a star BODY is not constructible — `ε∉?` at a
+--   star node answers `no` (RE: a star carries its ε-tree), so a star
+--   body is star-free BY THE GRAMMAR; (ii) in a multi-star spine the
+--   node enclosing the FIRST star has a star-containing right factor:
+--   UNBOUNDED with a computable pump side, so the core search `CT?`
+--   settles that node at `0`, and a child's ZERO lifts through EVERY
+--   constructor (`mgp-●-0`, `mgp-●-0ʳ`, `mgp-+ˡ0`, `mgp-+ʳ0`), so
+--   every node above it reads 0 whatever the top right is — bounded,
+--   EMPTY-verdict, or pair-carrying; (iii) two stars as `+` branches:
+--   both sides have an ε-tree, `mgp-+-0` reads 0 before any bridge.
+--   Values EXACTLY `0` at every shape. Labels 1200-1269.
+rs-q2 : RE
+rs-q2 = ( $ 'q' ` 1200 ) ● ( $ 'q' ` 1201 ) ` 1202
+
+nε-rs-q2 : ε∉ rs-q2
+nε-rs-q2 = RE.ε∉fst RE.ε∉$
+
+rs-d2 : RE
+rs-d2 = ( $ 'd' ` 1203 ) ● ( $ 'd' ` 1204 ) ` 1205
+
+nε-rs-d2 : ε∉ rs-d2
+nε-rs-d2 = RE.ε∉fst RE.ε∉$
+
+rs-g2 : RE
+rs-g2 = ( $ 'g' ` 1250 ) ● ( $ 'g' ` 1251 ) ` 1252
+
+nε-rs-g2 : ε∉ rs-g2
+nε-rs-g2 = RE.ε∉fst RE.ε∉$
+
+rs-c1 : RE
+rs-c1 = $ 'c' ` 1206
+
+rs-e1 : RE
+rs-e1 = $ 'e' ` 1249
+
+rs-h1 : RE
+rs-h1 = $ 'h' ` 1253
+
+rs-f1 : RE
+rs-f1 = $ 'f' ` 1264
+
+-- bounded star-free right with NO related pair (EMPTY verdict)
+rs-sJ : RE
+rs-sJ = ( ( $ 'j' ` 1210 ) ● ( ( $ 'j' ` 1211 ) ● ( ( $ 'j' ` 1212 )
+        ● ( $ 'j' ` 1213 ) ` 1214 ) ` 1215 ) ` 1216 )
+
+-- two stars in a spine over the EMPTY-verdict bounded right: the
+--   enclosing node X = (q₂★ ● c) ● d₂★ reads 0 (CT? at the star
+--   right d₂★), the zero lifts through `mgp-●-0`.
+KnownM-2star-bdd : mgapSC ( ( ( ( ( rs-q2 * nε-rs-q2 ` 1220 )
+                            ● rs-c1 ` 1221 )
+                          ● ( rs-d2 * nε-rs-d2 ` 1222 ) ` 1223 )
+                        ● rs-sJ ` 1224 ) )
+                       ≡ just 0
+KnownM-2star-bdd = refl
+
+-- two stars as `+` branches at a bounded right: ε-trees both sides.
+KnownM-+-2stars : mgapSC ( ( ( ( rs-q2 * nε-rs-q2 ` 1220 )
+                          + ( rs-d2 * nε-rs-d2 ` 1222 ) ` 1227 )
+                        ● rs-sJ ` 1228 ) )
+                       ≡ just 0
+KnownM-+-2stars = refl
+
+-- the same two-star spine over a bounded right WITH pairs: the left
+--   status is already 0, the right shape changes nothing.
+rs-rP5 : RE
+rs-rP5 = ( ( $ 'f' ` 1230 ) ● ( ( $ 'f' ` 1231 ) ● ( ( $ 'f' ` 1232 )
+         ● ( ( $ 'f' ` 1233 ) ● ( $ 'f' ` 1234 ) ` 1235 ) ` 1236 )
+         ` 1237 ) ` 1238 )
+
+rs-rP4 : RE
+rs-rP4 = ( ( $ 'f' ` 1240 ) ● ( ( $ 'f' ` 1241 ) ● ( ( $ 'f' ` 1242 )
+         ● ( $ 'f' ` 1243 ) ` 1244 ) ` 1245 ) ` 1246 )
+
+KnownM-2star-pairright : mgapSC ( ( ( ( ( rs-q2 * nε-rs-q2 ` 1220 )
+                               ● rs-c1 ` 1221 )
+                             ● ( rs-d2 * nε-rs-d2 ` 1222 ) ` 1223 )
+                           ● ( rs-rP5 + rs-rP4 ` 1247 ) ` 1248 ) )
+                          ≡ just 0
+KnownM-2star-pairright = refl
+
+-- THREE stars on a long spine, bounded top right.
+rs-dN1 : RE
+rs-dN1 = ( rs-q2 * nε-rs-q2 ` 1220 ) ● rs-c1 ` 1221
+
+rs-dN2 : RE
+rs-dN2 = rs-dN1 ● ( rs-d2 * nε-rs-d2 ` 1222 ) ` 1223
+
+rs-dN3 : RE
+rs-dN3 = rs-dN2 ● rs-e1 ` 1254
+
+rs-dGH : RE
+rs-dGH = ( rs-g2 * nε-rs-g2 ` 1255 ) ● rs-h1 ` 1257
+
+KnownM-3star-spine : mgapSC ( ( ( ( rs-dN3 ● rs-dGH ` 1259 )
+                           ● rs-sJ ` 1260 ) ) )
+                         ≡ just 0
+KnownM-3star-spine = refl
+
+-- a multi-star branch under a `+` at the far left (the DIST bridge
+--   meeting the collapse): ((q₂★ ● c) ● (d₂★ + f)) ● j⁴.
+KnownM-2star-dist : mgapSC ( ( ( ( ( rs-q2 * nε-rs-q2 ` 1220 )
+                            ● rs-c1 ` 1221 )
+                          ● ( ( rs-d2 * nε-rs-d2 ` 1222 ) + rs-f1
+                            ` 1261 ) ` 1262 )
+                        ● rs-sJ ` 1263 ) )
+                       ≡ just 0
+KnownM-2star-dist = refl
 ```
 
 ## 8. Status
@@ -10081,8 +10323,9 @@ Closed here:
   have computable sides, and the ε-cross rule above) and their
   readbacks §7. `KnownD?` is now TOTAL: `KnownD-known` (§6 TOTALITY,
   instances §7 (16)) refutes `KnownD? r ≡ nothing` for EVERY regex —
-  the D criterion never declines to answer; `KnownM?` stays partial
-  (the pair-set enumeration, §8);
+  the D criterion never declines to answer; `KnownM?` stays PARTIAL
+  as a STATEMENT — no totality proof — with NO observed don't-know
+  (§7 (21)–(22));
 * `●-goD` + `uniq?` (MinGap): the DGP side of `●` over a
   derivation-free LEFT is COMPUTED — both hypotheses of `dgp-●ʳ`
   (`¬ RP l` from the complete `rp?`, and `Uniq l` from `uniq?`, decided
@@ -10267,6 +10510,25 @@ Closed here:
    multiples of 5, and the cross gap `3 ∸ 1` of the second is
    neither), so the answers come from the scan. The one-padded shape
    (`mgap-●-core1`) is the regression guard for the rewrite.
+ * The NO-OBSERVED-DON'T-KNOW audit (§7 (21)–(22)): every constructor
+   combination whose engines were at some point don't-know families
+   publishes a VERDICT — `+` at two pump sides with no zero minimum
+   either side (window decides `1`), `+` with an EMPTY-verdict child
+   (`0` at the ε-tree cross), `●` at bare-pump, mixed-union and
+   two-pump-union rights, bridge peels into UNBOUNDED accumulated
+   rights, stars inside `+` branches and over pair-carrying `+`
+   bodies, RP-FREE lefts over star-containing rights — and the LAST
+   suspected stall family is NOT REACHABLE: a star inside a star body
+   is not constructible (`ε∉?` at a star is `no` — a star body is
+   star-free by the grammar); every multi-star spine has a node whose
+   right factor contains the next star, and that node is a `CT?`
+   pump-zero, with the zero lifting through `mgp-●-0`/`mgp-●-0ʳ`/
+   `mgp-+ˡ0`/`mgp-+ʳ0` to the top, whatever the outer right is
+   (EMPTY-verdict, pair-carrying, deep — all `just 0`); two stars as
+   `+` branches is the ε-cross rule. What remains for a TOTAL
+   `Dec (Iso r)` is the STATEMENT that `KnownM? r ≢ nothing` holds
+   for EVERY regex (the induction the audit guides, twin of
+   `KnownD-known`) — not any identified shape.
 
 Open:
 
@@ -10361,12 +10623,15 @@ Open:
    `+` window fold's verdict back across it; the CROSS pairs between
    the branches are contributed by `+-goM` itself (`mgap-dist-1`,
    `mgap-dist-2`, §7 (20), values EXACTLY `1`; the pre-change stalls
-   machine-recorded in `probep2-before-final.log`). What stays open
-   there is a branch whose own status declines: at a BOUNDED right
-   every star-free branch is exact-decided (`sfM-go`) and a
-   pair-FREE body is answered by the §6.2 scan through the recursion,
-   so a declining branch needs a star body that HAS pairs and whose
-   balance search refutes — the same family as at a bare left.
+   machine-recorded in `probep2-before-final.log`). A branch whose OWN
+   status declines is then impossible at that BOUNDED right: star-free
+   branches are exact-decided (`sfM-go`), a star over a pair-CARRYING
+   body reads `0` (the swap pair at that star, and the zero lifts
+   through the `+` fold and every `●` rule), a star over a pair-FREE
+   body is answered by the §6.2 scan through the recursion — the
+   star-in-`+`-in-spine shape reads a verdict at EXACT values
+   (`KnownM-dist-ub`, `KnownM-●-starbody`, `KnownM-+-2stars`,
+   §7 (21)–(22)).
   A TRAILING-STAR left `X ● (m ★)`
   over a pair-free
   body adds the spine's inversion instead: with a PAIR-FREE spine the
@@ -10408,8 +10673,16 @@ Open:
   a BOUNDED known right by §6.2-bis, §6.2-ter and §6.2-quater; at an
   UNBOUNDED right the core search `CT?` now applies the spectrum scan
   to ALL of them — at any depth and through sum spines — and its
-  PUMP branch settles them at `0` (§7 (18)); what remains is a
-  BOUNDED right whose scan refutes at those deeper shapes.)
+  PUMP branch settles them at `0` (§7 (18)). A BOUNDED right with a
+  deeper shape never arises either: a shape beyond the record scans
+  needs TWO stars on the left (none inside a body — a star body is
+  star-free BY THE GRAMMAR: `ε∉?` answers `no` at a star), and then
+  the node enclosing the first star has a star-containing right
+  factor: unbounded with a computable pump, so `CT?` reads `0` and
+  the zero lifts through every constructor — every probe of that
+  family returns `just 0` (`KnownM-2star-bdd`, `KnownM-+-2stars`,
+  `KnownM-2star-pairright`, `KnownM-3star-spine`, `KnownM-2star-dist`,
+  §7 (22)).)
 * the headline `Dec (Iso r)` — CLOSED AS A PARTIAL DECISION (§6.5:
   `dec-Short?`/`dec-Long?`/`dec-Iso?`), assembled from the IFF
   decompositions (Descend §2/§4), the exact residual test `resid-●?`
@@ -10442,15 +10715,17 @@ Open:
   `residLP-abl-stL`, `residLP-abl-lF`): at those two shapes that
   record still answers `nothing`, so the verdicts come from the fit
   search and not from the record. A
-  TOTAL `dec-Iso` stays blocked on: every STAR-CONTAINING shape where
-  `KnownM?` itself stalls (the D oracle is TOTAL now —
-   `KnownD-known`; the M oracle still stalls at a BOUNDED
-   right whose spectrum-scan refutes — at a star body that HAS pairs
-   and whose balance search finds no pair, reached bare, through a
-   `●` spine, or through a `+` at the spine's far end: the
-   §6.2-quinquies bridge carries ANY `●` spine to the §6.2 record
-   scan and the §6.2-sexies bridge descends the `+` itself
-   (§7 `mgap-dist-1`, `mgap-dist-2`);
+  TOTAL `dec-Iso` stays blocked on: the TOTALITY STATEMENT for
+  `KnownM?` — the M-side twin of `KnownD-known`, still open. (The D
+  oracle is TOTAL; the M oracle has NO OBSERVED stall: the shape last
+  suspected — a star body that HAS pairs at a BOUNDED right whose
+  balance search refutes — reads `0` AT THE STAR itself (its swap
+  pair, `star-head` with unconstrained tails: `KnownM-●-starbody`),
+  so its scan is never even reached; the multi-star spines are
+  settled at `0` by the `CT?` pump answer at the first enclosing
+  node (§7 (22)); the §6.2-quinquies bridge carries ANY `●` spine to
+  the §6.2 record scan and the §6.2-sexies bridge descends the `+`
+  itself (§7 `mgap-dist-1`, `mgap-dist-2`);
   oracles
   ARE complete at a star-free regex now: every `+`/`●` dispatch falls
   through to the exact enumeration, §7 `KnownM-sum₄?`,

@@ -9953,9 +9953,14 @@ KnownM-●-twopumps = refl
 --   a `nothing` could survive at a BOUNDED right "whose scan refutes
 --   at the deeper shapes" — multi-star spines, a star inside a star
 --   body, two stars as `+` branches. Every such shape COLLAPSES:
---   (i) a star inside a star BODY is not constructible — `ε∉?` at a
---   star node answers `no` (RE: a star carries its ε-tree), so a star
---   body is star-free BY THE GRAMMAR; (ii) in a multi-star spine the
+--   (i) a star BODY cannot BE a star node — `ε∉?` at a star answers
+--   `no` (RE: a star carries its ε-tree) — yet a body MAY hold a
+--   star UNDER `●` (`ε∉ (c ● d₂★)` is inhabited by `ε∉fst`: one
+--   ε-free factor kills ε; a `+` body could not, both sides need
+--   ε-freeness): such a body HAS a related pair — the inner star's,
+--   lifted by the core transport — so the OUTER star reads `0` at its
+--   swap pair (`lift-swap`, `mgpZ?`) and the zero lifts upward;
+--   (ii) in a multi-star spine the
 --   node enclosing the FIRST star has a star-containing right factor:
 --   UNBOUNDED with a computable pump side, so the core search `CT?`
 --   settles that node at `0`, and a child's ZERO lifts through EVERY
@@ -9963,7 +9968,7 @@ KnownM-●-twopumps = refl
 --   every node above it reads 0 whatever the top right is — bounded,
 --   EMPTY-verdict, or pair-carrying; (iii) two stars as `+` branches:
 --   both sides have an ε-tree, `mgp-+-0` reads 0 before any bridge.
---   Values EXACTLY `0` at every shape. Labels 1200-1269.
+--   Values EXACTLY `0` at every shape. Labels 1200-1299.
 rs-q2 : RE
 rs-q2 = ( $ 'q' ` 1200 ) ● ( $ 'q' ` 1201 ) ` 1202
 
@@ -10061,6 +10066,33 @@ KnownM-2star-dist : mgapSC ( ( ( ( ( rs-q2 * nε-rs-q2 ` 1220 )
                         ● rs-sJ ` 1263 ) )
                        ≡ just 0
 KnownM-2star-dist = refl
+
+-- the corrected (i): a star body holding a star UNDER `●` — ε-free by
+--   `ε∉fst` (left factor) and by `ε∉snd` (right factor): the body has
+--   a related pair (the inner star's, lifted by the core transport),
+--   so the OUTER star reads 0 at its swap pair and the zero lifts
+--   past the bounded right.
+rs-bA : RE
+rs-bA = rs-c1 ● ( rs-d2 * nε-rs-d2 ` 1275 ) ` 1276
+
+nε-rs-bA : ε∉ rs-bA
+nε-rs-bA = RE.ε∉fst RE.ε∉$
+
+KnownM-★-starbody : mgapSC ( ( ( ( rs-bA * nε-rs-bA ` 1287 )
+                           ● rs-sJ ` 1288 ) ) )
+                         ≡ just 0
+KnownM-★-starbody = refl
+
+rs-bB : RE
+rs-bB = ( rs-d2 * nε-rs-d2 ` 1275 ) ● ( $ 'g' ` 1292 ) ` 1289
+
+nε-rs-bB : ε∉ rs-bB
+nε-rs-bB = RE.ε∉snd RE.ε∉$
+
+KnownM-★-starbody-head : mgapSC ( ( ( ( rs-bB * nε-rs-bB ` 1290 )
+                               ● rs-sJ ` 1291 ) ) )
+                            ≡ just 0
+KnownM-★-starbody-head = refl
 ```
 
 ## 8. Status
@@ -10518,9 +10550,10 @@ Closed here:
    two-pump-union rights, bridge peels into UNBOUNDED accumulated
    rights, stars inside `+` branches and over pair-carrying `+`
    bodies, RP-FREE lefts over star-containing rights — and the LAST
-   suspected stall family is NOT REACHABLE: a star inside a star body
-   is not constructible (`ε∉?` at a star is `no` — a star body is
-   star-free by the grammar); every multi-star spine has a node whose
+   suspected stall family is NOT REACHABLE: a star body cannot BE a
+   star (`ε∉?` at a star is `no`) but MAY hold one under `●` — then
+   the body carries a related pair and the outer star reads `0` at
+   its swap pair (`mgpZ?`/`lift-swap`, `KnownM-★-starbody`); every multi-star spine has a node whose
    right factor contains the next star, and that node is a `CT?`
    pump-zero, with the zero lifting through `mgp-●-0`/`mgp-●-0ʳ`/
    `mgp-+ˡ0`/`mgp-+ʳ0` to the top, whatever the outer right is
@@ -10675,8 +10708,10 @@ Open:
   to ALL of them — at any depth and through sum spines — and its
   PUMP branch settles them at `0` (§7 (18)). A BOUNDED right with a
   deeper shape never arises either: a shape beyond the record scans
-  needs TWO stars on the left (none inside a body — a star body is
-  star-free BY THE GRAMMAR: `ε∉?` answers `no` at a star), and then
+  needs TWO stars on the left and none inside a body (a star body
+  cannot BE a star, and one holding a star under `●` has a related
+  pair — the outer star reads `0` at its swap pair, `mgpZ?`,
+  `KnownM-★-starbody`), and then
   the node enclosing the first star has a star-containing right
   factor: unbounded with a computable pump, so `CT?` reads `0` and
   the zero lifts through every constructor — every probe of that

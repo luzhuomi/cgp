@@ -64,11 +64,15 @@ only come from the pumped branch — and EVERY union spine, mixed and
 deeper ones included, is closed by the ONE spine arm at the largest
 leaf cap (`spine-of?`, `hb-mon-∪ⁿ`): the descent follows whichever
 pumped leaf carries the big summand, and two
-pumped leaves (or more) are no obstacle. The remaining honest gaps
-(`nothing`): a `mon` whose body has NO positive value (recursively) or
-whose body's own SIDE was declined — the `⊕` clause composes only LEAF
-sides, and `lenSL` builds a union side at a `●` inside a MIXED UNION
-(§8 `sd-⊕∪`).
+pumped leaves (or more) are no obstacle. A `⊕` composition keeps BOTH
+sides as an `sdd-cat`
+(`lenSL` builds one at a `●` whose factor is a mixed union); its
+windows are decided componentwise, a concatenation against a bounded
+or pumped side in EITHER orientation (`shrink-cat`, `shrink-catᵐ`). The
+remaining honest gaps (`nothing`): a `mon` whose body has NO positive
+value (recursively) or whose body's side is an `sdd-cat` (no single
+spine view walks a concatenation, §8 `sd-⊕∪★`);
+and the window at PAIRED concatenations (§8 `win-cat-cat`, §9).
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -98,7 +102,8 @@ open LenSearch
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
   using ( Window; Pair₂; gapped; MinD; minDiff⊎?
-        ; dec-×; SRl; found; none; srch-list; sr→dec)
+        ; dec-×; SRl; found; none; srch-list; sr→dec
+        ; win-↑ⁿ; win-of-pair)
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using (is-yes; is-no)
@@ -124,12 +129,13 @@ open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s; _⊔_
 
 import Data.Nat.Properties as NP
 open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-pred; ≤-<-trans
-              ; <-≤-trans; <⇒≤; n<1+n
+              ; <-≤-trans; <⇒≤; n<1+n; n≤1+n
               ; m≤m⊔n; m≤n⊔m; ⊔-mono-≤
               ; m≤m+n; m≤n+m; m+n∸m≡n; m+n∸n≡m; m+[n∸m]≡n; m∸n≤m; m<m+n
               ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
               ; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; +-cancelˡ-≤; +-cancelˡ-<
-              ; +-cancelˡ-≡; +-cancelʳ-<; *-mono-≤; *-monoʳ-≤; *-monoˡ-≤; *-distribˡ-+)
+              ; +-cancelˡ-≡; +-cancelʳ-<; *-mono-≤; *-monoʳ-≤; *-monoˡ-≤; *-distribˡ-+
+              ; ≤-antisym)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
@@ -144,7 +150,7 @@ import Relation.Nullary as Nullary
 open Nullary using (¬_; Dec; yes; no)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 ```
 
 ## 1. Semilinear expressions
@@ -2139,13 +2145,20 @@ hb-mon-∪ᵖ A₁ A₂ p p+ hp pA hbA pA+ hA u bA₂ c ( xs , ( ap , tot ) ) ¬
                                  (+-swap-mid (S ys′) p (addP p pA′)))))
 
 -- Purpose: the decidable shape of one side of a window: either a
---   computed upper bound, or a period with a head bound.
+--   computed upper bound, or a period with a head bound. A `sdd-sum`
+--   keeps both sides of a union (a window over a union decomposes
+--   along the injection); a `sdd-cat` keeps both sides of a
+--   concatenation, used when no single bound or period describes the
+--   products (a concatenation over a MIXED union has no one period)
+--   — its window is decided componentwise, one side at a time
+--   (WindowS? cat arms, `shrink-cat`).
 -- Used by: WindowS?.
 data Side : SL → Set where
   sdd-bdd : ∀ {A} → ( u : ℕ ) → ( ( n : ℕ ) → Sem A n → n ≤ u ) → Side A
   sdd-pmp : ∀ {A} → ( p : ℕ ) → ( zero < p × Closed A p ) → ( hb : ℕ )
     → head-bdd A p hb → Side A
   sdd-sum : ( A₁ A₂ : SL ) → Side A₁ → Side A₂ → Side ( A₁ ∪ A₂ )
+  sdd-cat : ( A₁ A₂ : SL ) → Side A₁ → Side A₂ → Side ( A₁ ⊕ A₂ )
 
 -- ===== A UNION SPINE OF COMPUTABLE LEAVES ===============================
 --
@@ -2275,7 +2288,9 @@ hb-mon-∪ⁿ A v p p+ hp c ( xs , ( ap , tot ) ) ¬pre
                                  (+-swap-mid (S ys′) p (addP p pA′)))))
 
 -- helper: the spine view of a side, whenever every leaf of the spine
---   computes (the only `nothing` is a leaf with no computable side).
+--   computes — for UNION-shaped sides (bounded leaves, pumped leaves,
+--   any nesting of `sdd-sum`); a `sdd-cat` has no single spine view
+--   (a concatenation window is decided componentwise, WindowS?).
 -- Used by: mon-side (the spine catch-all).
 spine-of? : ( A : SL ) → ( sa : Side A ) → Maybe ( Spine A )
 spine-of? A ( sdd-bdd u b )                 = just ( sp-bdd u b )
@@ -2283,11 +2298,12 @@ spine-of? A ( sdd-pmp pA ( pA+ , _ ) hbA hA ) = just ( sp-pmp pA pA+ hbA hA )
 spine-of? A ( sdd-sum A₁ A₂ sa sb ) with spine-of? A₁ sa | spine-of? A₂ sb
 ...   | just v₁ | just v₂ = just ( sp-∪ v₁ v₂ )
 ...   | _       | _       = nothing
+spine-of? A ( sdd-cat A₁ A₂ sa sb ) = nothing
 
 -- helper: the LARGEST leaf period (1 if all bounded): stepping both
 --   coordinates of a pair by another leaf's period is always legal
 --   at it, which is what makes a common descent possible.
--- Used by: sp-lp≤, dist-ub-∪ⁿ.
+-- Used by: sp-lp≤, sp-desc≤, dist-ub-∪ⁿ.
 sp-per : ∀ {A} → ( v : Spine A ) → ℕ
 sp-per ( sp-bdd _ _ )      = 1
 sp-per ( sp-pmp pA _ _ _ ) = pA
@@ -2345,6 +2361,23 @@ sp-lp≤ A ( sp-∪ v₁ v₂ ) p cap lc y (inj₁ m₁) lt
 sp-lp≤ A ( sp-∪ v₁ v₂ ) p cap lc y (inj₂ m₂) lt
     = ≤-trans (sp-lp≤ _ v₂ p cap _ y m₂ lt)
         (m≤n⊔m (sp-per v₁) (sp-per v₂))
+
+-- accessor: the descent step WITH the bound on its period: the field
+--   `pA ≤ sp-per v` (the let-pattern makes the projections reduce, so
+--   `sp-lp≤` types at `pA`; a with-pattern variable would not be
+--   definitionally the projection, and consumers of the walk want
+--   the bound IN the destructured value).
+-- Used by: cat-desc, cat-descᵐ.
+sp-desc≤ : ( A : SL ) → ( v : Spine A ) → ( p cap : ℕ )
+  → ( lc : sp-cap v p ≤ cap )
+  → ( y : ℕ ) → ( m : Sem A y ) → ( lt : cap < y )
+  → Σ[ A₂ ∈ SL ] ( Σ[ pA ∈ ℕ ] ( zero < pA × pA ≤ sp-per v
+                × Σ[ y′ ∈ ℕ ] ( Sem A y′ × y ≡ y′ + addP p pA ) ) )
+sp-desc≤ A v p cap lc y m lt
+    = let ( A₂ , ( pA , ( pA+ , ( y′ , ( mem′ , eqy ) ) ) ) )
+              = sp-desc A v p cap lc y m lt
+        in A₂ , ( pA , ( pA+ , ( sp-lp≤ A v p cap lc y m lt
+                           , ( y′ , ( mem′ , eqy ) ) ) ) )
 
 -- helper: step down a strict successor bound.
 -- Used by: dist-ub-∪ⁿ.
@@ -2436,7 +2469,8 @@ dist-ub-∪ⁿ A v g (suc fuel) n n≤ ma mb
 --   identical head bound p · (u ⊔ (hbA + addP p pA)), so the
 --   dispatch keeps exactly ONE `sdd-sum` arm (and its totality proof
 --   mirrors one arm: mon-side-known). The helper declines only at
---   its caller's tests: posVal, or the body's own side.
+--   its caller's tests: posVal, or the body's own side — plus the
+--   `sdd-cat` body, for which no single spine view exists.
 -- Used by: Sem-side.
 mon-side : ( A : SL ) → ( p : ℕ ) → Sem A p → zero < p
   → Side A → Maybe ( Side ( mon A ) )
@@ -2448,6 +2482,7 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 ...   | fail  | sdd-pmp pA ( pA+ , clA ) hbA hA
     = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (hbA + addP p pA) )
                ( hb-mon-pmp A p p+ hp pA hbA pA+ hA ) )
+...   | fail  | sdd-cat A₁ A₂ sa₁ sb₂ = nothing   -- no spine view
 ...   | fail  | sdd-sum A₁ A₂ sa₁ sb with spine-of? ( A₁ ∪ A₂ )
                                         ( sdd-sum A₁ A₂ sa₁ sb )
 ...     | just v  = just ( sdd-pmp p ( p+ , closed-mon ( A₁ ∪ A₂ ) p hp )
@@ -2470,9 +2505,13 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 --   body at the LARGER branch bound (hb-mon-∪, hb-mon-∪ᵖ), and over
 --   ANY union spine of computable leaves at the largest leaf cap
 --   (spine-of?, hb-mon-∪ⁿ). A mon stays nothing only when its body
---   has no positive value, or when the BODY's own side was declined —
---   the `⊕` clause composes leaf sides only (§8 `sd-⊕∪`); `mon-side`
---   never declines a side in hand (§8 `mon-side-known`).
+--   has no positive value, or when the BODY's own side was declined;
+--   the `⊕` clause composes any two sides in hand — leaf shapes get
+--   leaf data, every other combination is kept as an `sdd-cat` of the
+--   two sides (its window is decided componentwise, WindowS?); a mon
+--   over an `sdd-cat` body is DECLINED (no single spine view exists
+--   for a concatenation, §9). `mon-side` never declines a UNION-
+--   SHAPED side in hand (§8 `mon-side-known`).
 -- Used by: Window-dec, the §8 checks.
 Sem-side : ( A : SL ) → Maybe ( Side A )
 Sem-side ( pt p )      = just ( sdd-bdd p ( λ m eq → subst (m ≤_) (sym eq) ≤-refl ) )
@@ -2510,7 +2549,8 @@ Sem-side ( A ⊕ B ) with Sem-side A | Sem-side B
         , closed-⊕ˡ A B ( pA * pB ) (closed-*ˡ A pA clA pB) )
         ( hbA + pA * pB + ( hbB + pB * pA ) )
         ( hb-⊕ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB ) )
-...   | _ | _ = nothing
+...   | just sa | just sb = just ( sdd-cat A B sa sb )
+...   | _                 | _     = nothing
 Sem-side ( mon A ) with posVal A | Sem-side A
 ...   | just ( p , ( hp , p+ ) ) | just sa = mon-side A p hp p+ sa
 ...   | _                        | _        = nothing
@@ -2661,26 +2701,373 @@ shrink A B pA pA+ clA hbA hA pB pB+ clB hbB hB k (suc fuel)
       pq′₂  = proj₁ (<-pos (pA * pB) (0<*′ pA pB pA+ pB+))
       eqpq₂ = proj₂ (<-pos (pA * pB) (0<*′ pA pB pA+ pB+))
 
+-- helper: the scan bound for a window whose LEFT side is a
+--   concatenation with component spines v₁, v₂ against a pumped side
+--   of period pB and head bound hbB: the larger of (the merged
+--   component caps at the pump's period) and (the head bound plus one
+--   pump period times the LARGEST component leaf period), plus the
+--   window width.
+-- Used by: cat-desc, cat-descᵐ, shrink-cat, shrink-catᵐ, WindowS?.
+cat-bnd : ∀ { A₁ A₂ : SL } → ( v₁ : Spine A₁ ) → ( v₂ : Spine A₂ )
+  → ( pB hbB k : ℕ ) → ℕ
+cat-bnd v₁ v₂ pB hbB k =
+  ( ( sp-cap v₁ pB + sp-cap v₂ pB )
+    ⊔ ( hbB + addP pB (sp-per v₁ ⊔ sp-per v₂) ) ) + k
+
+-- helper: ride a window along a COMMON removal: both values lose the
+--   same positive amount D, so both window inequalities survive and
+--   both values drop.
+-- Used by: cat-desc, cat-descᵐ.
+ride : ( A B : SL ) → ( D k : ℕ ) → ( D+ : zero < D )
+  → ( a b a′ b′ : ℕ )
+  → ( eqA : a ≡ a′ + D ) → ( eqB : b ≡ b′ + D )
+  → ( ma′ : Sem A a′ ) → ( mb′ : Sem B b′ )
+  → ( le : b ≤ a ) → ( lt : a < b + k )
+  → Σ[ x ∈ ℕ ] Σ[ y ∈ ℕ ]
+      ( Sem A x × Sem B y × y ≤ x × x < y + k × x < a × y < b )
+ride A B D k D+ a b a′ b′ eqA eqB ma′ mb′ le lt
+    = ( a′ , ( b′ , ( ma′ , ( mb′ , ( le′ , ( lt′ , ( a′<a , b′<b ) ) ) ) ) ) )
+  where
+  le′ : b′ ≤ a′
+  le′ = +-cancelˡ-≤ D b′ a′
+          (subst₂ ( λ u v → u ≤ v ) (sym (+-comm D b′)) (sym (+-comm D a′))
+             (subst₂ ( λ x y → x ≤ y ) eqB eqA le))
+  lt′ : a′ < b′ + k
+  lt′ = +-cancelˡ-< D a′ (b′ + k)
+          (subst ( λ u → u < D + (b′ + k) ) (+-comm a′ D)
+             (subst ( λ u → a′ + D < u )
+                (trans (sym (cong ( λ v → v + k ) (+-comm D b′)))
+                       (+-assoc D b′ k))
+                (subst ( λ v → a′ + D < v + k ) eqB
+                   (subst ( λ w → w < b + k ) eqA lt))))
+  a′<a : a′ < a
+  a′<a = subst ( a′ <_ ) (sym eqA) (m<m+n a′ D+)
+  b′<b : b′ < b
+  b′<b = subst ( b′ <_ ) (sym eqB) (m<m+n b′ D+)
+
+-- helper: above the SUM of the two component caps, if the first
+--   summand sits at or below ITS OWN cap then the second summand is
+--   above its cap.
+-- Used by: above-one.
+qv-above : ( pv qv cap₁ cap₂ : ℕ ) → ( a> : cap₁ + cap₂ < pv + qv )
+  → ( pv≤ : pv ≤ cap₁ ) → cap₂ < qv
+qv-above pv qv cap₁ cap₂ a> pv≤
+    = +-cancelˡ-< cap₁ cap₂ qv
+        (<-≤-trans a> (+-monoˡ-≤ qv pv≤))
+
+-- helper: the SAME fact as a DECISION: above the sum of two caps one
+--   of the two values is above ITS OWN cap (the second case is
+--   `qv-above`). Deciding here keeps the descent helpers' with-nesting
+--   free of cross-level evidence.
+-- Used by: cat-desc, cat-descᵐ.
+above-one : ( cap₁ cap₂ pv qv : ℕ )
+  → ( a> : cap₁ + cap₂ < pv + qv )
+  → ( cap₁ < pv ) ⊎ ( cap₂ < qv )
+above-one cap₁ cap₂ pv qv a> with cap₁ <? pv
+...   | yes pv> = inj₁ pv>
+...   | no ¬pv> = inj₂ (qv-above pv qv cap₁ cap₂ a> (¬<→≥ cap₁ pv ¬pv>))
+
+-- helper: branch on a decision INSIDE a term. Agda's `...` with-clauses
+--   cannot return to a SHALLOWER with-level once a deeper one has been
+--   opened (its clauses are re-read at the deepest level), and the
+--   descent helpers case-split at two levels; this keeps the inner
+--   split a term.
+-- Used by: cat-desc, cat-descᵐ.
+dec-on : ∀ { p } { P : Set p } { C : Set }
+  → ( P → C ) → ( ¬ P → C ) → Dec P → C
+dec-on f _ ( yes p ) = f p
+dec-on _ g ( no ¬p ) = g ¬p
+
+
+-- helper: the pump value is bounded when its chain is SHORTER than
+--   the number of steps the component descent removes: the chain
+--   index is below a positive `q₁ ≤ per`, so it sits at most at the
+--   head bound plus one period `per` (`head-bdd`, `addP`).
+-- Used by: cat-desc (both arms).
+cbnd : ( B : SL ) → ( pB hbB hc tc q₁ per : ℕ )
+  → ( hB : head-bdd B pB hbB )
+  → ( hcm : Sem B hc )
+  → ( ¬prec : ( h′ : ℕ ) → ¬ ( Σ[ s ∈ ℕ ] ( Sem B s × hc ≡ s + pB ) ) )
+  → ( q₁+ : zero < q₁ ) → ( tc<q₁ : tc < q₁ ) → ( q₁≤per : q₁ ≤ per )
+  → hc + pB * tc ≤ hbB + addP pB per
+cbnd B pB hbB hc tc q₁ per hB hcm ¬prec q₁+ tc<q₁ q₁≤per
+    = ≤-trans
+        (+-mono-≤ (hB hc hcm ¬prec)
+           (subst ( pB * tc ≤_ ) (sym (addP-*-eq pB q₁))
+              (*-monoʳ-≤ pB
+                 (≤-trans (<→∸1 tc q₁ q₁+ tc<q₁) (≤-∸1 q₁)))))
+        (+-monoʳ-≤ hbB
+           (subst ( addP pB q₁ ≤_ ) (sym (addP-*-eq pB per))
+              (subst ( λ z → z ≤ pB * per ) (sym (addP-*-eq pB q₁))
+                 (*-monoʳ-≤ pB q₁≤per))))
+
+-- helper: ONE descent round for a window whose LEFT side is a
+--   concatenation and whose RIGHT side is pumped: above the merged
+--   component cap one summand is above ITS cap at the pump's period
+--   pB, so it descends pB copies of its own leaf period (sp-desc),
+--   and the pump value descends the SAME number of pB-steps along
+--   its chain (chain-of, membership closed-*ˡ): addP-comm makes the
+--   two removals equal, so both window inequalities are untouched
+--   while both values drop. If the chain has FEWER copies than that,
+--   the pump value is bounded by the head bound plus one period of a
+--   largest component leaf.
+-- Used by: shrink-cat.
+cat-desc : ∀ { A₁ A₂ B : SL } → ( v₁ : Spine A₁ ) → ( v₂ : Spine A₂ )
+  → ( pB : ℕ ) → ( pB+ : zero < pB ) → ( clB : Closed B pB )
+  → ( hbB : ℕ ) → ( hB : head-bdd B pB hbB )
+  → ( k a b : ℕ )
+  → ( ma : Sem ( A₁ ⊕ A₂ ) a ) → ( mb : Sem B b )
+  → ( le : b ≤ a ) → ( lt : a < b + k )
+  → ( a> : sp-cap v₁ pB + sp-cap v₂ pB < a )
+  → ( Σ[ x ∈ ℕ ] Σ[ y ∈ ℕ ]
+        ( Sem ( A₁ ⊕ A₂ ) x × Sem B y × y ≤ x × x < y + k
+        × x < a × y < b ) )
+    ⊎ ( b ≤ hbB + addP pB (sp-per v₁ ⊔ sp-per v₂) )
+cat-desc {A₁} {A₂} {B} v₁ v₂ pB pB+ clB hbB hB k a b ma mb le lt a>
+    with ma | chain-of B pB pB+ b b ≤-refl mb
+...   | ( pv , ( qv , ( ma₁ , ( ma₂ , eqa ) ) ) )
+      | ( hc , ( hcm , ¬prec , ( tc , eqc ) ) )
+      with above-one (sp-cap v₁ pB) (sp-cap v₂ pB) pv qv
+          (subst ( λ w → sp-cap v₁ pB + sp-cap v₂ pB < w ) (sym eqa) a>)
+...     | inj₁ pv>
+        = let ( _ , ( q₁ , ( q₁+ , ( q₁≤₁ , ( pv₁ , ( ma₁′ , eqp ) ) ) ) ) )
+                  = sp-desc≤ _ v₁ pB (sp-cap v₁ pB) ≤-refl pv ma₁ pv>
+          in dec-on ( λ tc<q₁ →
+                inj₂ (subst ( λ z → z ≤ hbB + addP pB (sp-per v₁ ⊔ sp-per v₂) )
+                       (sym eqc)
+                       (cbnd B pB hbB hc tc q₁ (sp-per v₁ ⊔ sp-per v₂)
+                          hB hcm ¬prec q₁+ tc<q₁
+                          (≤-trans q₁≤₁ (m≤m⊔n (sp-per v₁) (sp-per v₂))))))
+              ( λ q₁≤tc →
+                inj₁ (ride (A₁ ⊕ A₂) B (addP pB q₁) k
+                       (subst ( zero <_ ) (sym (addP-*-eq pB q₁))
+                          (0<*′ pB q₁ pB+ q₁+))
+                       a b (pv₁ + qv) (hc + pB * (tc ∸ q₁))
+                       (trans (sym eqa) (trans (cong ( λ x → x + qv ) eqp)
+                          (+-swap-mid pv₁ (addP pB q₁) qv)))
+                       (trans eqc (trans (drop-step hc pB tc q₁
+                                   (≥-split tc q₁ (¬<→≥ tc q₁ q₁≤tc)))
+                          (cong ( (hc + pB * (tc ∸ q₁)) +_ )
+                             (sym (addP-*-eq pB q₁)))))
+                       (pv₁ , ( qv , ( ma₁′ , ( ma₂ , refl ) ) ) )
+                       (closed-*ˡ B pB clB (tc ∸ q₁) hc hcm) le lt))
+              (tc <? q₁)
+...     | inj₂ qv>
+        = let ( _ , ( q₁ , ( q₁+ , ( q₁≤₂ , ( qv₁ , ( ma₂′ , eqq ) ) ) ) ) )
+                  = sp-desc≤ _ v₂ pB (sp-cap v₂ pB) ≤-refl qv ma₂ qv>
+          in dec-on ( λ tc<q₁ →
+                inj₂ (subst ( λ z → z ≤ hbB + addP pB (sp-per v₁ ⊔ sp-per v₂) )
+                       (sym eqc)
+                       (cbnd B pB hbB hc tc q₁ (sp-per v₁ ⊔ sp-per v₂)
+                          hB hcm ¬prec q₁+ tc<q₁
+                          (≤-trans q₁≤₂ (m≤n⊔m (sp-per v₁) (sp-per v₂))))))
+              ( λ q₁≤tc →
+                inj₁ (ride (A₁ ⊕ A₂) B (addP pB q₁) k
+                       (subst ( zero <_ ) (sym (addP-*-eq pB q₁))
+                          (0<*′ pB q₁ pB+ q₁+))
+                       a b (pv + qv₁) (hc + pB * (tc ∸ q₁))
+                       (trans (sym eqa) (trans (cong (pv +_) eqq)
+                          (sym (+-assoc pv qv₁ (addP pB q₁)))))
+                       (trans eqc (trans (drop-step hc pB tc q₁
+                                   (≥-split tc q₁ (¬<→≥ tc q₁ q₁≤tc)))
+                          (cong ( (hc + pB * (tc ∸ q₁)) +_ )
+                             (sym (addP-*-eq pB q₁)))))
+                       (pv , ( qv₁ , ( ma₁ , ( ma₂′ , refl ) ) ) )
+                       (closed-*ˡ B pB clB (tc ∸ q₁) hc hcm) le lt))
+              (tc <? q₁)
+
+-- helper: a strict-successor bound: `x < suc y` gives `x ≤ y`
+--   (the descent fuel drops with the value, `shrink-cat`).
+-- Used by: shrink-cat, shrink-catᵐ.
+≤-chain-step : { x y : ℕ } → x < suc y → x ≤ y
+≤-chain-step {x} {y} h = ≤-pred′ h
+
+-- Purpose: shrink a window witness whose LEFT side is a concatenation
+--   and whose RIGHT side is pumped below `cat-bnd`: while the sum is
+--   above the merged component cap, cat-desc descends BOTH values
+--   (one summand at the pump period, the pump value along its
+--   chain); when it is not, the sum is bounded and the window
+--   inequality bounds the pump value too.
+-- Used by: WindowS? (the cat-pmp arms).
+shrink-cat : ∀ { A₁ A₂ B : SL } → ( v₁ : Spine A₁ ) → ( v₂ : Spine A₂ )
+  → ( pB : ℕ ) → ( pB+ : zero < pB ) → ( clB : Closed B pB )
+  → ( hbB : ℕ ) → ( hB : head-bdd B pB hbB )
+  → ( k fuel : ℕ ) → ( w : WindowS ( A₁ ⊕ A₂ ) B k )
+  → proj₁ w ≤ fuel
+  → Σ[ a ∈ ℕ ] Σ[ b ∈ ℕ ]
+      ( ( Sem ( A₁ ⊕ A₂ ) a × Sem B b × b ≤ a × a < b + k )
+      × ( a ≤ cat-bnd v₁ v₂ pB hbB k × b ≤ cat-bnd v₁ v₂ pB hbB k ) )
+shrink-cat {A₁} {A₂} {B} v₁ v₂ pB pB+ clB hbB hB k zero
+  ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) a≤0
+    = ( a , ( b , ( ( ma , ( mb , ( le , lt ) ) )
+      , ≤-trans a≤0 (m≤m+n zero (cat-bnd v₁ v₂ pB hbB k))
+      , ≤-trans le (≤-trans a≤0 (m≤m+n zero (cat-bnd v₁ v₂ pB hbB k))) ) ) )
+shrink-cat {A₁} {A₂} {B} v₁ v₂ pB pB+ clB hbB hB k (suc fuel)
+  ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) a≤f
+    with sp-cap v₁ pB + sp-cap v₂ pB <? a
+...   | no ¬a>
+      = let m  = sp-cap v₁ pB + sp-cap v₂ pB
+            hm = hbB + addP pB (sp-per v₁ ⊔ sp-per v₂)
+            s  = m ⊔ hm
+            a≤m = ¬<→≥ m a ¬a>
+        in ( a , ( b , ( ( ma , ( mb , ( le , lt ) ) )
+             , ≤-trans a≤m (≤-trans (m≤m⊔n m hm) (m≤m+n s k))
+             , ≤-trans le (≤-trans a≤m (≤-trans (m≤m⊔n m hm) (m≤m+n s k))) ) ) )
+...   | yes a> with cat-desc v₁ v₂ pB pB+ clB hbB hB k a b ma mb le lt a>
+...     | inj₁ ( a′ , ( b′ , ( ma′ , ( mb′ , ( le′ , ( lt′ , ( a′<a , b′<b ) ) ) ) ) ) )
+          = shrink-cat v₁ v₂ pB pB+ clB hbB hB k fuel
+              ( a′ , ( b′ , ( ma′ , ( mb′ , ( le′ , lt′ ) ) ) ) )
+              (≤-chain-step {a′} {fuel} (<-≤-trans a′<a a≤f))
+...     | inj₂ b≤m₂
+          = let m  = sp-cap v₁ pB + sp-cap v₂ pB
+                hm = hbB + addP pB (sp-per v₁ ⊔ sp-per v₂)
+                s  = m ⊔ hm
+            in ( a , ( b , ( ( ma , ( mb , ( le , lt ) ) )
+                 , ≤-trans (<⇒≤ lt)
+                     (≤-trans (+-monoˡ-≤ k b≤m₂)
+                        (+-monoˡ-≤ k (m≤n⊔m m hm)))
+                 , ≤-trans b≤m₂ (≤-trans (m≤n⊔m m hm) (m≤m+n s k)) ) ) )
+
+-- helper: the MIRROR of one descent round: the PUMPED side is the
+--   first side of the window and the concatenation the second. The
+--   summand of the sum side descends at the first side's pump
+--   period; the first side's value descends along its chain by the
+--   same removal (`addP-comm`); a short chain bounds the pump value.
+-- Used by: shrink-catᵐ.
+cat-descᵐ : ∀ { A B₁ B₂ : SL } → ( pA : ℕ ) → ( pA+ : zero < pA )
+  → ( clA : Closed A pA )
+  → ( hbA : ℕ ) → ( hA : head-bdd A pA hbA )
+  → ( v₁ : Spine B₁ ) → ( v₂ : Spine B₂ )
+  → ( k a b : ℕ )
+  → ( ma : Sem A a ) → ( mb : Sem ( B₁ ⊕ B₂ ) b )
+  → ( le : b ≤ a ) → ( lt : a < b + k )
+  → ( b> : sp-cap v₁ pA + sp-cap v₂ pA < b )
+  → ( Σ[ x ∈ ℕ ] Σ[ y ∈ ℕ ]
+        ( Sem A x × Sem ( B₁ ⊕ B₂ ) y × y ≤ x × x < y + k
+        × x < a × y < b ) )
+    ⊎ ( a ≤ hbA + addP pA (sp-per v₁ ⊔ sp-per v₂) )
+cat-descᵐ {A} {B₁} {B₂} pA pA+ clA hbA hA v₁ v₂ k a b ma mb le lt b>
+    with mb | chain-of A pA pA+ a a ≤-refl ma
+...   | ( pv , ( qv , ( mb₁ , ( mb₂ , eqb ) ) ) )
+      | ( ha , ( ham , ¬prea , ( ta , eqa ) ) )
+      with above-one (sp-cap v₁ pA) (sp-cap v₂ pA) pv qv
+          (subst ( λ w → sp-cap v₁ pA + sp-cap v₂ pA < w ) (sym eqb) b>)
+...     | inj₁ pv>
+        = let ( _ , ( q₁ , ( q₁+ , ( q₁≤₁ , ( pv₁ , ( mb₁′ , eqp ) ) ) ) ) )
+                  = sp-desc≤ _ v₁ pA (sp-cap v₁ pA) ≤-refl pv mb₁ pv>
+          in dec-on ( λ ta<q₁ →
+                inj₂ (subst ( λ z → z ≤ hbA + addP pA (sp-per v₁ ⊔ sp-per v₂) )
+                       (sym eqa)
+                       (cbnd A pA hbA ha ta q₁ (sp-per v₁ ⊔ sp-per v₂)
+                          hA ham ¬prea q₁+ ta<q₁
+                          (≤-trans q₁≤₁ (m≤m⊔n (sp-per v₁) (sp-per v₂))))))
+              ( λ q₁≤ta →
+                inj₁ (ride A (B₁ ⊕ B₂) (addP pA q₁) k
+                       (subst ( zero <_ ) (sym (addP-*-eq pA q₁))
+                          (0<*′ pA q₁ pA+ q₁+))
+                       a b (ha + pA * (ta ∸ q₁)) (pv₁ + qv)
+                       (trans eqa (trans (drop-step ha pA ta q₁
+                                   (≥-split ta q₁ (¬<→≥ ta q₁ q₁≤ta)))
+                          (cong ( (ha + pA * (ta ∸ q₁)) +_ )
+                             (sym (addP-*-eq pA q₁)))))
+                       (trans (sym eqb) (trans (cong ( λ x → x + qv ) eqp)
+                          (+-swap-mid pv₁ (addP pA q₁) qv)))
+                       (closed-*ˡ A pA clA (ta ∸ q₁) ha ham)
+                       (pv₁ , ( qv , ( mb₁′ , ( mb₂ , refl ) ) ) ) le lt))
+              (ta <? q₁)
+...     | inj₂ qv>
+        = let ( _ , ( q₁ , ( q₁+ , ( q₁≤₂ , ( qv₁ , ( mb₂′ , eqq ) ) ) ) ) )
+                  = sp-desc≤ _ v₂ pA (sp-cap v₂ pA) ≤-refl qv mb₂ qv>
+          in dec-on ( λ ta<q₁ →
+                inj₂ (subst ( λ z → z ≤ hbA + addP pA (sp-per v₁ ⊔ sp-per v₂) )
+                       (sym eqa)
+                       (cbnd A pA hbA ha ta q₁ (sp-per v₁ ⊔ sp-per v₂)
+                          hA ham ¬prea q₁+ ta<q₁
+                          (≤-trans q₁≤₂ (m≤n⊔m (sp-per v₁) (sp-per v₂))))))
+              ( λ q₁≤ta →
+                inj₁ (ride A (B₁ ⊕ B₂) (addP pA q₁) k
+                       (subst ( zero <_ ) (sym (addP-*-eq pA q₁))
+                          (0<*′ pA q₁ pA+ q₁+))
+                       a b (ha + pA * (ta ∸ q₁)) (pv + qv₁)
+                       (trans eqa (trans (drop-step ha pA ta q₁
+                                   (≥-split ta q₁ (¬<→≥ ta q₁ q₁≤ta)))
+                          (cong ( (ha + pA * (ta ∸ q₁)) +_ )
+                             (sym (addP-*-eq pA q₁)))))
+                       (trans (sym eqb) (trans (cong (pv +_) eqq)
+                          (sym (+-assoc pv qv₁ (addP pA q₁)))))
+                       (closed-*ˡ A pA clA (ta ∸ q₁) ha ham)
+                       (pv , ( qv₁ , ( mb₁ , ( mb₂′ , refl ) ) ) ) le lt))
+              (ta <? q₁)
+
+-- helper: `shrink-cat` mirrored: a window with a PUMPED left side and
+--   a concatenation right side, shrunk below the same `cat-bnd`
+--   (the pump value is the first coordinate and the fuel).
+-- Used by: WindowS? (the pmp-cat arm).
+shrink-catᵐ : ∀ { A B₁ B₂ : SL } → ( v₁ : Spine B₁ ) → ( v₂ : Spine B₂ )
+  → ( pA : ℕ ) → ( pA+ : zero < pA ) → ( clA : Closed A pA )
+  → ( hbA : ℕ ) → ( hA : head-bdd A pA hbA )
+  → ( k fuel : ℕ ) → ( w : WindowS A ( B₁ ⊕ B₂ ) k )
+  → proj₁ w ≤ fuel
+  → Σ[ a ∈ ℕ ] Σ[ b ∈ ℕ ]
+      ( ( Sem A a × Sem ( B₁ ⊕ B₂ ) b × b ≤ a × a < b + k )
+      × ( a ≤ cat-bnd v₁ v₂ pA hbA k × b ≤ cat-bnd v₁ v₂ pA hbA k ) )
+shrink-catᵐ {A} {B₁} {B₂} v₁ v₂ pA pA+ clA hbA hA k zero
+  ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) a≤0
+    = ( a , ( b , ( ( ma , ( mb , ( le , lt ) ) )
+      , ≤-trans a≤0 (m≤m+n zero (cat-bnd v₁ v₂ pA hbA k))
+      , ≤-trans le (≤-trans a≤0 (m≤m+n zero (cat-bnd v₁ v₂ pA hbA k))) ) ) )
+shrink-catᵐ {A} {B₁} {B₂} v₁ v₂ pA pA+ clA hbA hA k (suc fuel)
+  ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) a≤f
+    with sp-cap v₁ pA + sp-cap v₂ pA <? b
+...   | no ¬b>
+      = let m   = sp-cap v₁ pA + sp-cap v₂ pA
+            hm  = hbA + addP pA (sp-per v₁ ⊔ sp-per v₂)
+            s   = m ⊔ hm
+            b≤m = ¬<→≥ m b ¬b>
+        in ( a , ( b , ( ( ma , ( mb , ( le , lt ) ) )
+             , ≤-trans (<⇒≤ lt)
+                 (≤-trans (+-monoˡ-≤ k b≤m) (+-monoˡ-≤ k (m≤m⊔n m hm)))
+             , ≤-trans b≤m (≤-trans (m≤m⊔n m hm) (m≤m+n s k)) ) ) )
+...   | yes b> with cat-descᵐ pA pA+ clA hbA hA v₁ v₂ k a b ma mb le lt b>
+...     | inj₁ ( a′ , ( b′ , ( ma′ , ( mb′ , ( le′ , ( lt′ , ( a′<a , b′<b ) ) ) ) ) ) )
+          = shrink-catᵐ v₁ v₂ pA pA+ clA hbA hA k fuel
+              ( a′ , ( b′ , ( ma′ , ( mb′ , ( le′ , lt′ ) ) ) ) )
+              (≤-chain-step {a′} {fuel} (<-≤-trans a′<a a≤f))
+...     | inj₂ a≤m
+          = let m  = sp-cap v₁ pA + sp-cap v₂ pA
+                hm = hbA + addP pA (sp-per v₁ ⊔ sp-per v₂)
+                s  = m ⊔ hm
+            in ( a , ( b , ( ( ma , ( mb , ( le , lt ) ) )
+                 , ≤-trans a≤m (≤-trans (m≤n⊔m m hm) (m≤m+n s k))
+                 , ≤-trans le (≤-trans a≤m
+                     (≤-trans (m≤n⊔m m hm) (m≤m+n s k))) ) ) )
+
 -- Purpose: the window decision for two descriptions given their
---   sides. All four shape combinations have a complete scan:
---   bounded sides bound themselves (and the window bounds the other
---   side); two pumped sides go through shrink.
+--   sides: bounded sides bound themselves (and the window bounds the
+--   other side); two pumped sides go through `shrink`; a union side
+--   decomposes along the injection; a concatenation side is decided
+--   componentwise against a bounded or pumped other side, in both
+--   orientations (`shrink-cat`, `shrink-catᵐ`). `nothing` is the
+--   honest DON'T-KNOW: it stands only for a concatenation against a
+--   concatenation (no common descent exists at paired concatenations
+--   — §9), or when a component spine of a cat-vs-pump pair does not
+--   compute.
 -- Used by: Window-dec, the §8 checks.
-WindowS? : ( A B : SL ) → ( sa : Side A ) → ( sb : Side B ) → ( k : ℕ )
-  → Dec ( WindowS A B k )
+WindowS? : ( A B : SL ) → ( sa : Side A ) → (sb : Side B) → ( k : ℕ )
+  → Maybe ( Dec ( WindowS A B k ) )
 WindowS? A B (sdd-bdd uA bA) (sdd-bdd uB bB) k
-  = win-bdd A B uA k λ a b ma mb le lt → bA a ma
+  = just ( win-bdd A B uA k λ a b ma mb le lt → bA a ma )
 WindowS? A B (sdd-bdd uA bA) (sdd-pmp pB ( pB+ , clB ) hbB hB) k
-  = win-bdd A B uA k λ a b ma mb le lt → bA a ma
+  = just ( win-bdd A B uA k λ a b ma mb le lt → bA a ma )
 WindowS? A B (sdd-pmp pA ( pA+ , clA ) hbA hA) (sdd-bdd uB bB) k
-  = win-bdd A B (uB + k) k λ a b ma mb le lt →
-      ≤-trans (<⇒≤ lt) (+-monoˡ-≤ k (bB b mb))
+  = just ( win-bdd A B (uB + k) k λ a b ma mb le lt →
+      ≤-trans (<⇒≤ lt) (+-monoˡ-≤ k (bB b mb)) )
 WindowS? A B (sdd-pmp pA ( pA+ , clA ) hbA hA) (sdd-pmp pB ( pB+ , clB ) hbB hB) k
   with sr→dec (srch-list (upto (hbA + pA * pB + ( hbB + pB * pA + k )))
     ( λ a → dec-× (Sem-dec A a) (win-in B k a) ))
 ...   | yes ( a , ( _ , ( ma , ( b , ( mb , ( le , lt ) ) ) ) ) )
-    = yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
-...   | no ¬q = no ¬w
+    = just ( yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) )
+...   | no ¬q = just ( no ¬w )
     where
     ¬w : ( w : WindowS A B k ) → ⊥
     ¬w ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
@@ -2692,30 +3079,88 @@ WindowS? A B (sdd-pmp pA ( pA+ , clA ) hbA hA) (sdd-pmp pB ( pB+ , clB ) hbB hB)
                  , ( ma′ , ( b′ , ( mb′ , ( le′ , lt′ ) ) ) ) ) )
 WindowS? ( A₁ ∪ A₂ ) B (sdd-sum .A₁ .A₂ sa₁ sa₂) sb k
   with WindowS? A₁ B sa₁ sb k | WindowS? A₂ B sa₂ sb k
-...   | yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) | _
-    = yes ( a , ( b , ( inj₁ ma , ( mb , ( le , lt ) ) ) ) )
-...   | no ¬₁ | yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
-    = yes ( a , ( b , ( inj₂ ma , ( mb , ( le , lt ) ) ) ) )
-...   | no ¬₁ | no ¬₂ = no ¬sum
+...   | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _
+    = just ( yes ( a , ( b , ( inj₁ ma , ( mb , ( le , lt ) ) ) ) ) )
+...   | just (no ¬₁) | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) )
+    = just ( yes ( a , ( b , ( inj₂ ma , ( mb , ( le , lt ) ) ) ) ) )
+...   | just (no ¬₁) | just (no ¬₂) = just (no ¬sum)
     where
     ¬sum : ( w : WindowS ( A₁ ∪ A₂ ) B k ) → ⊥
     ¬sum ( a , ( b , ( (inj₁ ma) , ( mb , ( le , lt ) ) ) ) )
       = ¬₁ ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
     ¬sum ( a , ( b , ( (inj₂ ma) , ( mb , ( le , lt ) ) ) ) )
       = ¬₂ ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+...   | nothing | _ = nothing
+...   | _       | nothing = nothing
 WindowS? A ( B₁ ∪ B₂ ) sa (sdd-sum .B₁ .B₂ sb₁ sb₂) k
   with WindowS? A B₁ sa sb₁ k | WindowS? A B₂ sa sb₂ k
-...   | yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) | _
-    = yes ( a , ( b , ( ma , ( (inj₁ mb) , ( le , lt ) ) ) ) )
-...   | no ¬₁ | yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
-    = yes ( a , ( b , ( ma , ( (inj₂ mb) , ( le , lt ) ) ) ) )
-...   | no ¬₁ | no ¬₂ = no ¬sum
+...   | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) ) | _
+    = just ( yes ( a , ( b , ( ma , ( (inj₁ mb) , ( le , lt ) ) ) ) ) )
+...   | just (no ¬₁) | just (yes ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) ) )
+    = just ( yes ( a , ( b , ( ma , ( (inj₂ mb) , ( le , lt ) ) ) ) ) )
+...   | just (no ¬₁) | just (no ¬₂) = just (no ¬sum)
     where
     ¬sum : ( w : WindowS A ( B₁ ∪ B₂ ) k ) → ⊥
     ¬sum ( a , ( b , ( ma , ( (inj₁ mb) , ( le , lt ) ) ) ) )
       = ¬₁ ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
     ¬sum ( a , ( b , ( ma , ( (inj₂ mb) , ( le , lt ) ) ) ) )
       = ¬₂ ( a , ( b , ( ma , ( mb , ( le , lt ) ) ) ) )
+...   | nothing | _ = nothing
+...   | _       | nothing = nothing
+--   a concatenation against a BOUNDED side: the bound plus the
+--   window width bounds the sum — no descent needed.
+WindowS? ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-bdd uC bC) k
+  = just ( win-bdd ( A₁ ⊕ A₂ ) C ( uC + k ) k λ a c ma mc le lt →
+      ≤-trans (<⇒≤ lt) (+-monoˡ-≤ k (bC c mc)) )
+WindowS? C ( A₁ ⊕ A₂ ) (sdd-bdd uC bC) (sdd-cat .A₁ .A₂ sa₁ sa₂) k
+  = just ( win-bdd C ( A₁ ⊕ A₂ ) uC k λ c a mc ma le lt → bC c mc )
+--   a concatenation against a PUMPED side: the pump on the LEFT,
+--   the scan mirrored (`shrink-catᵐ`).
+WindowS? C ( A₁ ⊕ A₂ ) (sdd-pmp pC ( pC+ , clC ) hbC hC) (sdd-cat .A₁ .A₂ sa₁ sa₂) k
+  with spine-of? _ sa₁ | spine-of? _ sa₂
+...   | nothing | _       = nothing
+...   | just _  | nothing = nothing
+...   | just v₁ | just v₂
+    with sr→dec (srch-list (upto (cat-bnd v₁ v₂ pC hbC k))
+      ( λ c → dec-× (Sem-dec C c) (win-in ( A₁ ⊕ A₂ ) k c) ))
+...     | yes ( c , ( _ , ( mc , ( a , ( ma , ( le , lt ) ) ) ) ) )
+        = just ( yes ( c , ( a , ( mc , ( ma , ( le , lt ) ) ) ) ) )
+...     | no ¬q = just ( no ¬w )
+      where
+      ¬w : ( w : WindowS C ( A₁ ⊕ A₂ ) k ) → ⊥
+      ¬w ( c , ( a , ( mc , ( ma , ( le , lt ) ) ) ) )
+        with shrink-catᵐ v₁ v₂ pC pC+ clC hbC hC k ( c + a )
+          ( c , ( a , ( mc , ( ma , ( le , lt ) ) ) ) )
+          (m≤m+n c a)
+      ...   | ( c′ , ( a′ , ( ( mc′ , ( ma′ , ( le′ , lt′ ) ) ) , c′≤M , _ ) ) )
+            = ¬q ( c′ , ( ∈-upto c′≤M
+                     , ( mc′ , ( a′ , ( ma′ , ( le′ , lt′ ) ) ) ) ) )
+--   a concatenation against a PUMPED side: the scan bound `cat-bnd`
+--   is complete by `shrink-cat`; the component spines must compute
+--   (they do unless a component is itself a concatenation, in which
+--   case this arm declines honestly).
+WindowS? ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-pmp pC ( pC+ , clC ) hbC hC) k
+  with spine-of? _ sa₁ | spine-of? _ sa₂
+...   | nothing | _       = nothing
+...   | just _  | nothing = nothing
+...   | just v₁ | just v₂
+    with sr→dec (srch-list (upto (cat-bnd v₁ v₂ pC hbC k))
+      ( λ a → dec-× (Sem-dec ( A₁ ⊕ A₂ ) a) (win-in C k a) ))
+...     | yes ( a , ( _ , ( ma , ( c , ( mc , ( le , lt ) ) ) ) ) )
+        = just ( yes ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) ) )
+...     | no ¬q = just ( no ¬w )
+      where
+      ¬w : ( w : WindowS ( A₁ ⊕ A₂ ) C k ) → ⊥
+      ¬w ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) )
+        with shrink-cat v₁ v₂ pC pC+ clC hbC hC k ( a + c )
+          ( a , ( c , ( ma , ( mc , ( le , lt ) ) ) ) )
+          (m≤m+n a c)
+      ...   | ( a′ , ( c′ , ( ( ma′ , ( mc′ , ( le′ , lt′ ) ) ) , a′≤M , _ ) ) )
+            = ¬q ( a′ , ( ∈-upto a′≤M
+                     , ( ma′ , ( c′ , ( mc′ , ( le′ , lt′ ) ) ) ) ) )
+--   paired concatenations: no common descent — the honest gap (§9).
+WindowS? ( A₁ ⊕ A₂ ) ( B₁ ⊕ B₂ ) (sdd-cat .A₁ .A₂ sa₁ sa₂)
+                        (sdd-cat .B₁ .B₂ sb₁ sb₂) k = nothing
 
 -- Purpose: the bridge. At r n is exactly the pair (realize r n s);
 --   len∈ consumes such a pair back.
@@ -2737,14 +3182,15 @@ wd2 : ( r₁ r₂ : RE ) → ( k : ℕ )
   → Side ( lenSL r₁ ) → Side ( lenSL r₂ )
   → Maybe ( Dec ( Window r₁ r₂ k ) )
 wd2 r₁ r₂ k sa sb with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
-...   | yes w = just ( yes (win→ w) )
-...   | no ¬w = just ( no ( λ w → ¬w (win← w) ) )
+...   | just (yes w) = just ( yes (win→ w) )
+...   | just (no ¬w) = just ( no ( λ w → ¬w (win← w) ) )
+...   | nothing      = nothing
 
 -- Purpose: the window decision at the regex level, for every pair
 --   whose length descriptions have computable sides. A `nothing`
---   result is not a negative answer: it records exactly the honest
---   gap (a mon whose body's side is a UNION, or a body with no
---   positive value).
+--   result is not a negative answer: it records the honest gaps —
+--   a side that `Sem-side` declines, or a window at PAIRED
+--   concatenations (no common descent, §9).
 -- Used by: the §8 checks; the SumCompose wiring (next).
 Window-dec : ( r₁ r₂ : RE ) → ( k : ℕ )
   → Maybe ( Dec ( Window r₁ r₂ k ) )
@@ -2884,10 +3330,21 @@ sd-∪ⁿ² = refl
 just≢nothing⁺ : { A : Set } { x : A } → just x ≡ nothing → ⊥
 just≢nothing⁺ ()
 
--- Lemma: the spine view is TOTAL on `Side` — every side in hand is
---   walked: bounded leaves, pumped leaves, any nesting of `sdd-sum`.
---   The case analysis is the structure of the side; the `sdd-sum`
---   row mirrors the dispatch with the child walks as hypotheses.
+-- helper: a side is UNION-SHAPED: a bounded leaf, a pumped leaf, or
+--   a nesting of `sdd-sum` over union-shaped sides. These are exactly
+--   the sides the spine view walks; an `sdd-cat` is not union-shaped.
+-- Used by: spine-of?-known.
+data IsUnion : { A : SL } → Side A → Set where
+  iu-bdd : ∀ { A u b }            → IsUnion { A } ( sdd-bdd u b )
+  iu-pmp : ∀ { A pA pq hbA hA }   → IsUnion { A } ( sdd-pmp pA pq hbA hA )
+  iu-∪   : ∀ { A₁ A₂ : SL } { sa : Side A₁ } { sb : Side A₂ }
+    → IsUnion sa → IsUnion sb → IsUnion ( sdd-sum A₁ A₂ sa sb )
+
+-- Lemma: the spine view is TOTAL on union-shaped sides — every leaf
+--   is walked: bounded leaves, pumped leaves, any nesting of
+--   `sdd-sum`. The case analysis is the structure of the side; the
+--   `sdd-sum` row mirrors the dispatch with the child walks as
+--   hypotheses.
 -- Used by: mon-side-known.
 ∪-spine-known : ∀ { A₁ A₂ : SL } { sa : Side A₁ } { sb : Side A₂ }
   → ( hl : ( spine-of? A₁ sa ≡ nothing ) → ⊥ )
@@ -2899,13 +3356,13 @@ just≢nothing⁺ ()
 ... | just _ | nothing = hs refl
 ... | just _ | just _ = just≢nothing⁺ e
 
-spine-of?-known : ( A : SL ) → ( sa : Side A )
+spine-of?-known : ( A : SL ) → { sa : Side A } → IsUnion sa
   → ( e : spine-of? A sa ≡ nothing ) → ⊥
-spine-of?-known A ( sdd-bdd u b )          ()
-spine-of?-known A ( sdd-pmp pA pq hbA hA ) ()
-spine-of?-known A ( sdd-sum A₁ A₂ sa sb ) e
+spine-of?-known A ( iu-bdd )          ()
+spine-of?-known A ( iu-pmp )          ()
+spine-of?-known A {sdd-sum A₁ A₂ sa sb} ( iu-∪ ius iusb ) e
   = ∪-spine-known {A₁} {A₂} {sa} {sb}
-      (spine-of?-known A₁ sa) (spine-of?-known A₂ sb) e
+      (spine-of?-known A₁ ius) (spine-of?-known A₂ iusb) e
 
 -- Lemma: `mon-side` NEVER declines a body side in hand. The case
 --   tree mirrors the `mon-side` dispatch clause by clause: the `ok`
@@ -2923,6 +3380,7 @@ mon-side-known A p hp p+ sa hv e with exact-∀ A p | sa
 ... | ok ex | _ = just≢nothing⁺ e
 ... | fail | sdd-bdd u bA = just≢nothing⁺ e
 ... | fail | sdd-pmp pA pq hbA hA = just≢nothing⁺ e
+... | fail | sdd-cat A₁ A₂ sa₁ sb₂ = hv refl
 ... | fail | sdd-sum A₁ A₂ sa₁ sb
     with spine-of? ( A₁ ∪ A₂ ) ( sdd-sum A₁ A₂ sa₁ sb )
 ...   | just _  = just≢nothing⁺ e
@@ -2979,19 +3437,23 @@ posVal-lenSL-known ( l ● s ` loc ) ( ε∉fst nεl ) e
 posVal-lenSL-known ( l ● s ` loc ) ( ε∉snd nεs ) e
   = ●-pos-knownʳ {l} {s} {loc} (posVal-lenSL-known s nεs) e
 
--- The NEW honest stall, pinned: the `⊕` clause composes LEAF sides
---   only — a side that is itself a union spine (`sdd-sum`) lands in
---   its catch-all, and `lenSL` BUILDS such a side at a `●` whose
---   factor is a mixed union: `((b●b + b) + (b●b)★) ● (b●b)` is
---   `nothing` (labels 280-285).
-sd-⊕∪ : Sem-side
-    ( lenSL ( ( mb2 + star-b2b ` 280 ) ● b2b ` 281 ) )
-  ≡ nothing
+-- The `⊕` clause: an `sdd-cat` of BOTH sides is published — any two
+--   sides, leaf or union spine. `lenSL` builds such a composition
+--   at a `●` whose left factor is a mixed union: `((b●b + b) +
+--   (b●b)★) ● (b●b)` (labels 280-285) used to STOP at `nothing` —
+--   the `⊕` arm declined any side that is itself a union spine. It
+--   now PUBLISHES: the concatenation keeps both sides (sdd-cat), and
+--   its windows are decided componentwise (WindowS?, the cat arms).
+sd-⊕∪ : Maybe.map (λ _ → true)
+    (Sem-side ( lenSL ( ( mb2 + star-b2b ` 280 ) ● b2b ` 281 ) ))
+  ≡ just true
 sd-⊕∪ = refl
 
--- and the STAR over that body declines TOO: its `posVal` SUCCEEDS
---   (`posVal-lenSL-known` at `ε∉snd nε-b2b`) but the body's side
---   was declined, and the `mon` clause asks for both.
+-- and the STAR over that body: its `posVal` SUCCEEDS
+--   (`posVal-lenSL-known` at `ε∉snd nε-b2b`) and the body's side is
+--   IN HAND — but `mon` DECLINES a concatenation body: no single
+--   spine view walks it (`mon-side` fails at `sdd-cat`). This shape
+--   still stalls, and the stall is now EXACTLY that gap (§9).
 sd-⊕∪★ : Sem-side
     ( lenSL ( ( ( mb2 + star-b2b ` 282 ) ● b2b ` 283 )
           * ( ε∉snd nε-b2b ) ` 284 ) )
@@ -2999,9 +3461,42 @@ sd-⊕∪★ : Sem-side
 sd-⊕∪★ = refl
 
 -- CONTROL: the union side ITSELF is described (the ∪ clause nests
---   `sdd-sum`) — the stall is in the `⊕` arm, not in the union.
+--   `sdd-sum`) — it was never the union that stalled, only the `⊕`
+--   arm's refusal to keep non-leaf sides (now fixed above).
 sd-∪-ok : ( Sem-side (lenSL ( mb2 + star-b2b ` 285 )) ≡ nothing ) → ⊥
 sd-∪-ok ()
+
+-- The WINDOW at a concatenation side against a PUMPED side: the
+--   `●`-shape above (its side is an `sdd-cat` of a union spine and a
+--   bound) against the pumped `(b●b)★` — the (cat, pmp) arm of
+--   `WindowS?`: both component spines walk, the scan is bounded by
+--   `cat-bnd` and complete by `shrink-cat` (the summand descends at
+--   the pump period, the pump value along its chain, the removals
+--   equal by `addP-comm`). The set {2,3,4,…} meets the evens at
+--   (2, 2): yes at k=1; no at k=0 (b ≤ a < b is impossible).
+win-cat-pmp : Maybe.map is-yes
+    (Window-dec ( ( mb2 + star-b2b ` 286 ) ● b2b ` 287 ) star-b2b 1)
+  ≡ just true
+win-cat-pmp = refl
+win-cat-pmp-0 : Maybe.map is-no
+    (Window-dec ( ( mb2 + star-b2b ` 288 ) ● b2b ` 289 ) star-b2b zero)
+  ≡ just true
+win-cat-pmp-0 = refl
+
+-- the mirror orientation: pumped left, concatenation right (the
+--   bounded-side scan needs no descent).
+win-pmp-cat : Maybe.map is-yes
+    (Window-dec star-b2b ( ( mb2 + star-b2b ` 294 ) ● b2b ` 295 ) 1)
+  ≡ just true
+win-pmp-cat = refl
+
+-- PAIRED concatenations: the honest DON'T-KNOW, pinned — both sides
+--   are `sdd-cat` (two `●` shapes over mixed unions), no common
+--   descent exists at paired concatenations (§9).
+win-cat-cat : Window-dec ( ( mb2 + star-b2b ` 290 ) ● b2b ` 291 )
+                         ( ( mb2 + star-b2b ` 292 ) ● b2b ` 293 ) 1
+  ≡ nothing
+win-cat-cat = refl
 
 -- ===== The wiring for SumCompose: windows at two UNBOUNDED regex sides. =====
 
@@ -3016,19 +3511,46 @@ pair₂-ub r₁ r₂ h₁ h₂
         v₁ , le₁ = bigTree r₁ h₁ (lenU {r₂} v₂)
     in v₁ , ( v₂ , <⇒≤ le₁ )
 
--- Purpose: the TOTAL window decision at two regexes whose
---   descriptions have computable sides — exactly the shape the `+`
---   dispatch of SumCompose reaches when BOTH sides are unbounded (the
---   bounded scans of WindowDecide need a `MaxLen`, which an
---   unbounded regex does not have). The `()` clauses are unreachable:
---   a side witness IN HAND means the search succeeds.
--- Used by: SumCompose (+-go), the §8 checks.
+-- Purpose: the window decision at two regexes whose descriptions have
+--   computable sides — exactly the shape the `+` dispatch of
+--   SumCompose reaches when BOTH sides are unbounded (the bounded
+--   scans of WindowDecide need a `MaxLen`, which an unbounded regex
+--   does not have). `nothing` is the honest DON'T-KNOW: the window at
+--   PAIRED concatenations (§9).
+-- Used by: SumCompose (+-ub), the §8 checks.
 WindowSide? : ( r₁ r₂ : RE )
   → ( sa : Side ( lenSL r₁ ) ) → ( sb : Side ( lenSL r₂ ) )
-  → ( k : ℕ ) → Dec ( Window r₁ r₂ k )
+  → ( k : ℕ ) → Maybe ( Dec ( Window r₁ r₂ k ) )
 WindowSide? r₁ r₂ sa sb k with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
-...   | yes w = yes (win→ w)
-...   | no ¬w = no ( λ w → ¬w (win← w) )
+...   | just (yes w) = just ( yes (win→ w) )
+...   | just (no ¬w) = just ( no ( λ w → ¬w (win← w) ) )
+...   | nothing      = nothing
+
+-- helper: is a PARTIAL window oracle decidable over a range? All
+--   answers k ≤ K must be present, otherwise `nothing` — an honest
+--   don't-know at some queried k.
+-- Used by: minDiff-ub?.
+below? : ∀ { r₁ r₂ } → ( w? : ( k : ℕ ) → Maybe ( Dec ( Window r₁ r₂ k ) ) )
+  → ( K : ℕ ) → Maybe ( ( k : ℕ ) → ( k≤ : k ≤ K ) → Dec ( Window r₁ r₂ k ) )
+below? {r₁} {r₂} w? zero with w? zero
+...   | just d = just ( λ k k≤0 →
+              subst ( λ z → Dec ( Window r₁ r₂ z ) )
+                (sym (≤-antisym k≤0 z≤n)) d )
+...   | nothing = nothing
+below? {r₁} {r₂} w? (suc K) with below? {r₁} {r₂} w? K | w? (suc K)
+...   | _ | nothing = nothing
+...   | nothing | just d = nothing
+...   | just c | just d = just ( λ k k≤ → pick K c d k k≤ (k ≤? K) )
+  where
+  pick : ( K : ℕ )
+    → ( ( k : ℕ ) → ( k≤ : k ≤ K ) → Dec ( Window r₁ r₂ k ) )
+    → ( d : Dec ( Window r₁ r₂ (suc K) ) )
+    → ( k : ℕ ) → ( k≤ : k ≤ suc K ) → Dec ( k ≤ K )
+    → Dec ( Window r₁ r₂ k )
+  pick K c d k k≤ (yes k≤K) = c k k≤K
+  pick K c d k k≤ (no ¬k≤K) = subst ( λ z → Dec ( Window r₁ r₂ z ) )
+      (≤-antisym
+        (¬<→≥ k (suc K) (λ sk<k → ¬k≤K (≤-pred′ sk<k))) k≤) d
 
 -- Purpose: the min-diff scan for TWO UNBOUNDED sides. `WindowDecide`
 --   anchors its scan at a `MaxLen`; there is none here, so the scan
@@ -3037,27 +3559,45 @@ WindowSide? r₁ r₂ sa sb k with WindowS? (lenSL r₁) (lenSL r₂) sa sb k
 --   candidate only below it — scanning up to M covers the true
 --   minimum (≤ M, attained by that pair). The no-side is a fallback
 --   the constructed pair makes unreachable; it is kept because the
---   generic scan (`minDiff⊎?`) states it.
--- Used by: SumCompose (+-go).
+--   generic scan (`minDiff⊎?`) states it. ABOVE the scan range the
+--   oracle answers `yes` from the constructed pair's OWN window
+--   (a true statement the scan never consults); inside the range a
+--   `nothing` answer makes the whole verdict `nothing` — the honest
+--   don't-know (a window at paired concatenations, `WindowSide?`).
+-- Used by: SumCompose (+-ub).
 minDiff-ub? : ∀ { r₁ r₂ }
   → ( h₁ : Unbounded r₁ ) → ( h₂ : Unbounded r₂ )
-  → ( w? : ( k : ℕ ) → Dec ( Window r₁ r₂ k ) )
-  → MinD r₁ r₂ ( gapped (pair₂-ub r₁ r₂ h₁ h₂) )
-  ⊎ ( ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ gapped (pair₂-ub r₁ r₂ h₁ h₂) → ⊥ )
-minDiff-ub? {r₁} {r₂} h₁ h₂ w? = minDiff⊎? {r₁} {r₂} w? _
+  → ( w? : ( k : ℕ ) → Maybe ( Dec ( Window r₁ r₂ k ) ) )
+  → Maybe ( MinD r₁ r₂ ( gapped (pair₂-ub r₁ r₂ h₁ h₂) )
+          ⊎ ( ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ gapped (pair₂-ub r₁ r₂ h₁ h₂) → ⊥ ) )
+minDiff-ub? {r₁} {r₂} h₁ h₂ w? with below? {r₁} {r₂} w? (suc (gapped (pair₂-ub r₁ r₂ h₁ h₂)))
+...   | nothing = nothing
+...   | just c = just (minDiff⊎? {r₁} {r₂}
+      ( λ k → top k (k ≤? suc (gapped (pair₂-ub r₁ r₂ h₁ h₂))) )
+      (gapped (pair₂-ub r₁ r₂ h₁ h₂)))
+  where
+  top : ( k : ℕ )
+    → Dec ( k ≤ suc (gapped (pair₂-ub r₁ r₂ h₁ h₂)) )
+    → Dec ( Window r₁ r₂ k )
+  top k (yes k≤) = c k k≤
+  top k (no ¬k≤)
+    = let M = gapped (pair₂-ub r₁ r₂ h₁ h₂) in
+      yes (win-↑ⁿ (≤-trans (n≤1+n (suc M))
+                 (¬<→≥ k (suc (suc M)) (λ hlt → ¬k≤ (≤-pred′ hlt))))
+                 (win-of-pair (pair₂-ub r₁ r₂ h₁ h₂)))
 
 -- the wiring check: the item-1(a) shape against ITSELF — both sides
 --   unbounded — decides through the side data in hand: the pair
 --   (2, 2) has gap 0 (yes at k=1, no at k=0).
 win-ub : let r = b2b ● star-b2b ` 212
-         in Maybe.map is-yes
+         in Maybe.map (Maybe.map is-yes)
               (Maybe.map ( λ s → WindowSide? r r s s 1 ) (Sem-side (lenSL r)))
-            ≡ just true
+            ≡ just (just true)
 win-ub = refl
 win-ub-0 : let r = b2b ● star-b2b ` 212
-           in Maybe.map is-no
+           in Maybe.map (Maybe.map is-no)
                 (Maybe.map ( λ s → WindowSide? r r s s zero ) (Sem-side (lenSL r)))
-              ≡ just true
+              ≡ just (just true)
 win-ub-0 = refl
 
 -- ===== PAIR DISTANCE: the two-variable question (SumCompose §6.1) =====
@@ -3252,6 +3792,11 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
             = dist-scan (A₁ ∪ A₂) (A₁ ∪ A₂) g
                 (sp-cap (sp-∪ v₁ v₂) (sp-per (sp-∪ v₁ v₂)))
 ...       | _       | _       = nothing
+--   a pair INSIDE a concatenation: a pair whose values sit in
+--   DIFFERENT components has no common descent step — the honest
+--   DON'T-KNOW at concatenation sides (§9), like the paired-cat
+--   window.
+Dist? A g (sdd-cat A₁ A₂ s₁ s₂) = nothing
 ```
 
 ```agda
@@ -3449,6 +3994,27 @@ Closed here:
   mixed union are computations: self, mixed and bounded pairs of
   the item-1(a) shape `(b●b) ● (b●b)★`, and `(b●b)★ + (b●b)`
   against `(b●b)` (yes at k=1, no at k=0);
+* the CONCATENATION sides and their windows (this increment): the
+  `⊕` clause of `Sem-side` composes ANY two computable sides into an
+  `sdd-cat` — the `●` nodes of `lenSL` publish instead of declining
+  (`sd-⊕∪`) — and `WindowS?` decides a concatenation side against a
+  BOUNDED or PUMPED other side in BOTH orientations. The scan bound
+  `cat-bnd` (the merged component caps at the pump's period, or the
+  head bound plus one pump period times the LARGEST component leaf
+  period, plus the width) is complete by `shrink-cat`/`shrink-catᵐ`:
+  one round is `cat-desc`/`cat-descᵐ` — above the merged cap one
+  summand exceeds ITS OWN cap (`above-one`), so it descends copies of
+  its leaf period (`sp-desc`, with the period bound carried along:
+  `sp-desc≤`) while the pump value descends the SAME number of
+  pump-steps along its chain (`chain-of`, `closed-*ˡ`), the two
+  removals being equal (`addP-comm`); a chain SHORTER than that bounds
+  the pump value by the head bound plus one period of a largest leaf
+  (`cbnd`), and a common removal rides both window inequalities
+  untouched (`ride`). Checked: `win-cat-pmp`/`win-cat-pmp-0` (that
+  `●`-shape against its own pump: yes at k=1, no at k=0 — the set
+  {2,3,4,…} meets the evens at (2, 2)) and `win-pmp-cat` (the mirror
+  orientation); `win-cat-cat` pins the `nothing` that remains, and
+  `Dist?`/`mon-side` at a concatenation side stay `nothing` (below).
 * the REGEX-level wiring for `SumCompose` (the shape its `+` dispatch
   reaches when BOTH sides are unbounded and no zero rule fires):
   `pair₂-ub` (a cross pair at two unbounded regexes, with a
@@ -3460,7 +4026,9 @@ Closed here:
   itself: `win-ub` / `win-ub-0`.
 * the PAIR-DISTANCE fragment (§8, `Dist?`): the two-membership
   question `∃ n. n ∈ A × n + g ∈ A` decided from side data —
-  COMPLETE at every computable side: the bounded scan, a single
+  COMPLETE at every computable side that is not a concatenation (a
+  concatenation side is declined, like the paired-cat window): the
+  bounded scan, a single
   pump (`mult?` realizes a period multiple directly; otherwise the
   scan runs to the head bound, complete by `dist-ub`: dropping the
   shorter chain index from both values preserves the difference and
@@ -3496,12 +4064,14 @@ Open (what is honestly NOT decided):
 * `Sem-side` declines at two shapes. (i) a `mon` whose body has NO
   positive value (`posVal` fails — for `lenSL` that means a body
   whose only length is 0; an ε-free star body never is one:
-  `posVal-lenSL-known`). (ii) the `⊕` clause composes LEAF sides
-  only: a side that is itself a union spine makes `⊕` answer
-  `nothing`, and `lenSL` BUILDS such sides — `sd-⊕∪`, the body
-  `((b●b + b) + (b●b)★) ● (b●b)`, is declined, and so is the star
-  over it (`sd-⊕∪★`: its `posVal` succeeds — the VALUES exist — but
-  the body's SHAPE was declined, and the `mon` clause asks for both).
+  `posVal-lenSL-known`). (ii) a `mon` whose BODY's side is a
+  concatenation: `spine-of?` and `mon-side` decline an `sdd-cat`, for
+  no single spine view walks it. `lenSL` BUILDS such bodies — the star
+  over `((b●b + b) + (b●b)★) ● (b●b)` is pinned by `sd-⊕∪★`: its
+  `posVal` succeeds (the VALUES exist), but the body's SHAPE is a
+  concatenation and the `mon` clause asks for both. The `⊕` clause
+  itself no longer declines: it keeps BOTH sides (`sdd-cat`), and
+  `sd-⊕∪` PUBLISHES (the previous increment's stall).
   Everything else is total on sides in hand: `spine-of?-known` walks
   any side, `mon-side-known` never declines one. `Spine`/`spine-of?` read
   any `sdd-sum` spine (at any depth) as a tree of leaf data — a
@@ -3545,6 +4115,19 @@ Open (what is honestly NOT decided):
   case (same head bound, one dispatch arm, one totality proof
   `mon-side-known`), and stand as theorems for the exact mixed
   shape.
+* the window and the distance at PAIRED concatenations: `WindowS?`
+  answers `nothing` for a pair of `sdd-cat` sides (`win-cat-cat`
+  pins it) and `Dist?` declines a concatenation side likewise. A
+  descent round needs ONE summand above ITS OWN cap at a period the
+  other coordinate can answer with; at two concatenations the window
+  pairs DIFFERENT component sets on the two sides, and no single
+  removal descends both values while keeping the two window
+  inequalities. No counterexample to decidability is known: this is an
+  open question about two concatenations of semilinear sets, not an
+  unfinished Agda proof. It is REACHED from the outside: `SumCompose`
+  §7 (25) pins a `+` node whose two child sides ARE published (as
+  concatenation sides) and whose verdict is `nothing` because the
+  oracle meets exactly this case.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

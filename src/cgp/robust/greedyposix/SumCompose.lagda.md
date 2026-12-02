@@ -7252,6 +7252,10 @@ mix-union? _ = nothing
 --   star forests, the same BOUNDED known right); §6.3 needs a star-free left and a right
 --   whose side is a PUMP or a MIXED UNION whose branches hold exactly
 --   ONE pumped leaf — a nested `+` spine is walked by `mix-union?`;
+--   the MON side — a star at the head of the right's `●`-spine,
+--   `m★ ● r` — is FLATTENED to a PUMP by `Sem-side` (`mon-side`),
+--   so it is covered (§7 `KnownM-●-monright` reads the POSITIVE
+--   minimum `1` at exactly that shape);
 --   a side with TWO pumped leaves needs no scan (its MGP is 0 and
 --   the zero rule settles the node, §7 `mgap-●-mix₅`); a side with
 --   no computable description is not reached); an
@@ -9855,7 +9859,10 @@ mgap-dist-2 = refl
 --   hypothesis); a star over a `+`-body that HAS a pair at a bounded
 --   right (the star carries a gap-0 pair: 0); `●` at a TWO-PUMP
 --   union right (the right's own record is 0 — the zero-ʳ rule, no
---   right-side search). Labels 1100-1199.
+--   right-side search); `●` at a MON right (star at the head of the
+--   right `●`-spine — `Sem-side` flattens `mon` to a PUMP, §6.3
+--   computes the POSITIVE minimum exactly: `KnownM-●-monright` = `1`,
+--   labels 1300-1316). Labels 1100-1199.
 tb-b1 : RE
 tb-b1 = $ 'a' ` 1100
 
@@ -9948,6 +9955,35 @@ KnownM-●-twopumps : mgapSC ( ( tb-q2 * nε-tb-q2 ` 1143 )
                            + ( tb-p2 * nε-tb-p2 ` 1122 ) ` 1197 ) ` 1198 )
                       ≡ just 0
 KnownM-●-twopumps = refl
+
+-- `●` at a MON right — a star at the HEAD of the right `●`-spine,
+--   `m★ ● c`. A side shape the battery had not run: the left's
+--   minimum is a POSITIVE `1`, the right's lengths are ODD so no
+--   difference `1` is realized (the exact-distance rule refutes),
+--   the right's own minimum is `2` not `0`, and the left is
+--   STAR-FREE — the §6.3 pair-set scan applies because `Sem-side`
+--   FLATTENS `mon A` to a PUMP side when the body has a positive
+--   value (`mon-side`), and it computes the node's minimum EXACTLY
+--   `1`: the left pair (h³ , h²) with EQUAL right padding
+--   (3 + 1) ∸ (2 + 1). Labels 1300-1316.
+tb-h3 : RE
+tb-h3 = ( $ 'h' ` 1300 ) ● ( ( $ 'h' ` 1301 ) ● ( $ 'h' ` 1302 )
+          ` 1303 ) ` 1304
+
+tb-h2 : RE
+tb-h2 = ( $ 'h' ` 1305 ) ● ( $ 'h' ` 1306 ) ` 1307
+
+tb-lM : RE
+tb-lM = ( tb-h3 + tb-h2 ` 1308 )
+
+tb-cc : RE
+tb-cc = $ 'c' ` 1313
+
+tb-sM : RE
+tb-sM = ( ( tb-b2 * nε-tb-b2 ` 1314 ) ● tb-cc ` 1315 )
+
+KnownM-●-monright : mgapSC ( tb-lM ● tb-sM ` 1316 ) ≡ just 1
+KnownM-●-monright = refl
 
 -- (22) the LAST don't-know family is NOT REACHABLE. §8 used to claim
 --   a `nothing` could survive at a BOUNDED right "whose scan refutes
@@ -10549,7 +10585,11 @@ Closed here:
    (`0` at the ε-tree cross), `●` at bare-pump, mixed-union and
    two-pump-union rights, bridge peels into UNBOUNDED accumulated
    rights, stars inside `+` branches and over pair-carrying `+`
-   bodies, RP-FREE lefts over star-containing rights — and the LAST
+   bodies, RP-FREE lefts over star-containing rights, and `●` over a
+   MON right (the star at the head of the right `●`-spine — a side
+   shape the battery had missed: `Sem-side` flattens `mon` to a PUMP
+   (`mon-side`) and §6.3 computes the positive minimum EXACTLY —
+   `KnownM-●-monright` = `1`) — and the LAST
    suspected stall family is NOT REACHABLE: a star body cannot BE a
    star (`ε∉?` at a star is `no`) but MAY hold one under `●` — then
    the body carries a related pair and the outer star reads `0` at

@@ -43,7 +43,7 @@ open StarBound
         ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ
+open StarFreeDecide using ( StarFree; sf? ; is-yes? ; dec-ᵍ
         ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair
         ; sf-ε; sf-$; sf-+; sf-● )
 
@@ -2041,6 +2041,129 @@ ns-union = ns-star + ns-node ` 1456
 --   fires (the pair comes from the left injection):
 noSide-union : Σ[ q ∈ NRP ns-union ] ( keyN {ns-union} q ≡ zero )
 noSide-union = noSide-zeroPair ns-union refl
+
+-- (29) THE STAR-FREE HALF OF THE `●` ROW IS CLOSED — `KnownM?-sf` and
+--   `KnownM-known-sf` (§6 TOTALITY-M): `KnownM?` publishes at EVERY
+--   star-free regex, so the related-left `●` row hypothesis is asked
+--   ONLY at a node where `sf?` says NO. Below is the (28) ROW SHAPE
+--   with its STAR REPLACED BY LETTERS — same dispatch levels: a
+--   star-free RELATED left ` (b●b) + b ` (its `choice-lr` ordered pair
+--   has minimum `1`) over a right ` ( eee + (d●d) ) ● f `, a mixed
+--   UNION UNDER a concatenation. The union branches are in the order
+--   ` eee + (d●d) `: at a `+` an ORDERED pair needs the longer tree
+--   first and the greedy order only relates the LEFT injection over the
+--   right one (`no-ᵍ-+RL`), so this order carries a pair of minimum
+--   `1` (3 against 2) while `(d●d) + eee ` carries NO ordered pair at
+--   all — the machine corrected that first reading, whose `mgapSC` came
+--   out `nothing`. No star occurs in this tree, so NO case analysis of
+--   the `●` chain is needed here: `sf29-noDN` is a term turning a
+--   don't-know at the node into `⊥`, built by the theorem alone (no
+--   row hypothesis, no window). The last of the star-free claims pins
+--   the record the exact star-free search — the one the related-left
+--   chain ENDS IN, the subject of the four fall-through lemmas — builds
+--   at that node; which dispatch branch of the oracle gets there first
+--   is not claimed. The final two
+--   claims put the STAR BACK and show where the theorem stops: at the
+--   (28) node `sf?` answers NO, which is exactly the node the remaining
+--   `●-row★` hypothesis of `KnownM-known-sf` has to cover.
+
+sf29-b : RE
+sf29-b = $ 'b' ` 1500
+
+sf29-b2 : RE
+sf29-b2 = ( sf29-b ● sf29-b ` 1501 )
+
+sf29-L : RE
+sf29-L = sf29-b2 + sf29-b ` 1502
+
+sf29-d : RE
+sf29-d = $ 'd' ` 1503
+
+sf29-d2 : RE
+sf29-d2 = ( sf29-d ● sf29-d ` 1504 )
+
+sf29-e : RE
+sf29-e = $ 'e' ` 1505
+
+sf29-e3 : RE
+sf29-e3 = ( ( sf29-e ● sf29-e ` 1506 ) ● sf29-e ` 1507 )
+
+sf29-f : RE
+sf29-f = $ 'f' ` 1508
+
+sf29-R : RE
+sf29-R = sf29-e3 + sf29-d2 ` 1509
+
+sf29-R2 : RE
+sf29-R2 = ( sf29-R ● sf29-f ` 1510 )
+
+sf29-N : RE
+sf29-N = ( sf29-L ● sf29-R2 ` 1511 )
+
+--   the two children, at their exact minima: `1` each, so no zero arm
+--     of the `●` chain fires at the node.
+sf29-L-min : mgapSC sf29-L ≡ just 1
+sf29-L-min = refl
+
+sf29-R2-min : mgapSC sf29-R2 ≡ just 1
+sf29-R2-min = refl
+
+--   the node publishes, at value `0`, and the search that publishes it
+--     is the star-free enumeration.
+sf29-N-min : mgapSC sf29-N ≡ just 0
+sf29-N-min = refl
+
+sf29-N-just : is-just (KnownM? sf29-N) ≡ true
+sf29-N-just = refl
+
+--   star-freeness, built by hand; the engine's own decision agrees,
+--     and computes exactly this proof. `sf29-sfM` pins the exact
+--     record the star-free enumeration builds at the node (what the
+--     fall-through lemmas of §6.5 reason about); which dispatch branch
+--     of the oracle reaches it first is NOT claimed here.
+sf29-sf-L : StarFree sf29-L
+sf29-sf-L = sf-+ (sf-● sf-$ sf-$) sf-$
+
+sf29-sf-R2 : StarFree sf29-R2
+sf29-sf-R2 = sf-● (sf-+ (sf-● (sf-● sf-$ sf-$) sf-$) (sf-● sf-$ sf-$)) sf-$
+
+sf29-sf : StarFree sf29-N
+sf29-sf = sf-● sf29-sf-L sf29-sf-R2
+
+sf29-sf? : is-yes? (sf? sf29-N) ≡ true
+sf29-sf? = refl
+
+sf29-sf?-def : sf? sf29-N ≡ yes sf29-sf
+sf29-sf?-def = refl
+
+sf29-sfM : sfM-go sf29-N ≡ just (sfM sf29-N sf29-sf)
+sf29-sfM = refl
+
+--   THE THEOREM AT THE NODE: a don't-know here is absurd, with NO
+--     hypothesis about the `●` row.
+sf29-noDN : ( e : KnownM? sf29-N ≡ nothing ) → ⊥
+sf29-noDN = KnownM?-sf sf29-N sf29-sf
+
+--   WHERE THE THEOREM STOPS: the same shape with a STAR PUT BACK in
+--     the right factor and its union branches put back in the (28)
+--     order — the §7 (28) node `rA-N` of `SumRow`, up to its location
+--     tags. `sf?` answers NO there, so `KnownM?-sf` does not reach it;
+--     a node of exactly that kind is what `●-row★` in
+--     `KnownM-known-sf` is asked about.
+nε-sf29-d2 : ε∉ sf29-d2
+nε-sf29-d2 = RE.ε∉snd RE.ε∉$
+
+sf29★-R : RE
+sf29★-R = ( sf29-d2 * nε-sf29-d2 ` 1513 ) + sf29-e3 ` 1514
+
+sf29★-R2 : RE
+sf29★-R2 = ( sf29★-R ● sf29-f ` 1515 )
+
+sf29★-N : RE
+sf29★-N = ( sf29-L ● sf29★-R2 ` 1516 )
+
+sf29★-notsf : is-yes? (sf? sf29★-N) ≡ false
+sf29★-notsf = refl
 
 -- (28) is NOT here: it is the probe of the related-left `●` row, and
 --   forcing those nodes costs minutes against the seconds every claim

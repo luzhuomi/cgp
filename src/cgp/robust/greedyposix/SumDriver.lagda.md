@@ -1134,13 +1134,38 @@ a theorem. The book-keeping:
   (`mgp-+ˡ0`/`mgp-+ʳ0`) pre-empt the scan — the §7 (26)
   pre-emption, promoted. With both leaves closed the blanket
   `+-row` (no hypothesis) is a THEOREM.
-* THE ONLY PROOF GAP: the RELATED-left `●` row — the star-position
-  analysis (a refuted chain forces a star in the left or the right, and every
+* THE ONLY PROOF GAP: the RELATED-left `●` row AT A STAR-CONTAINING
+  NODE — the star-position analysis (a refuted chain forces a star in the left or the right, and every
   shape of it is covered by a record scan or reads 0 by
   zero-propagation — the §7 (21)–(22) audit, promoted to a proof).
-  The `KnownM-known` driver instantiates at `+-row` NOW: totality
-  reduces to this row ALONE.
-* THE ROW IS NOT REFUTED, AND ONE MORE SHAPE IS COVERED (this
+  `KnownM-known` instantiates at `+-row` and the `●` row; `KnownM-known-sf`
+  (next bullet) instantiates at `+-row` ALONE, so totality now reduces
+  to that row restricted to nodes the engine's own `sf?` marks as
+  star-containing.
+* THE STAR-FREE HALF OF THAT ROW IS CLOSED (this increment):
+  `KnownM?-sf` — `KnownM?` publishes at EVERY star-free regex, the
+  docstring claim "a star-free regex ALWAYS gets a verdict" promoted to
+  a theorem. It rests on the SHAPE of the related-left chain: it ENDS
+  in the exact search, `●-goM` → `●-goM-r` → `●-goM-r0` → `●-goM-d` →
+  `sfM-go ( l ● s ` loc )`, and the five record scans of §6.2 run
+  AFTER that search, never instead of it. The four fall-through lemmas
+  `●-goM-d-sf`, `●-goM-r0-sf`, `●-goM-r-sf`, `●-goM-sf` turn a
+  `nothing` out of any one of them into a `nothing` out of `sfM-go` —
+  the chain never SKIPS the exact search — and `sfM-go-nothing` reads
+  that as "this regex has a star". So at a star-free node the chain
+  answers, and the re-association dispatcher of §6.2-quinquies, which
+  the oracle consults only after it, needs no argument.
+  CONSEQUENCE FOR THE DRIVER: `KnownM-known-sf` — the structural
+  induction with ONE hypothesis, the related-left row asked ONLY at a
+  node where `sf? ( l ● s ` loc ) ≡ no ¬sf` (`sf?` decides which).
+  A don't-know can therefore only be a `●` node with a RELATED left
+  and A STAR INSIDE IT: that is the first theorem of the star-position
+  analysis, and it confines the search for a counterexample to the row
+  to those nodes. §7 (29) reads the theorem back at the (28) shape
+  with its star replaced by letters — same dispatch levels, star-free,
+  and there the exact star-free search the chain ENDS IN builds the
+  node's record.
+* THE ROW IS NOT REFUTED, AND ONE MORE SHAPE IS COVERED (the previous
   increment, §7 (28), the module `cgp.robust.greedyposix.SumRow`):
   the shape first probed as a don't-know —
   ` ( (b●b) + b ) ● ( ((d●d)★ + eee) ● f ) `, a MIXED UNION UNDER a
@@ -2164,6 +2189,157 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 ... | no ¬rl′ | kl | just (inj₁ _) = just≢nothing e
 ... | no ¬rl′ | kl | just (inj₂ _) = just≢nothing e
 
+-- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
+
+-- The chain at a RELATED left ENDS in the exact star-free search:
+--   `●-goM` → `●-goM-r` → `●-goM-r0` → `●-goM-d` → `sfM-go
+--   ( l ● s ` loc )`, and the five record scans of §6.2 run AFTER
+--   that search, never INSTEAD of it. So a `nothing` out of ANY of
+--   those four functions is a `nothing` out of `sfM-go`: the chain
+--   never SKIPS the exact search. Each proof mirrors its function's
+--   with-levels one at a time — the `just` arms are `just≢nothing`
+--   against the row hypothesis `e` (whose type the with-abstraction
+--   rewrites), and `in eq` names an intermediate result only where a
+--   lemma below needs it as a hypothesis.
+-- Used by: ●-goM-r0-sf (the next lemma), then ●-goM-sf; KnownM?-sf.
+●-goM-d-sf : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( p : RP l )
+  → ( e : ●-goM-d {l} {s} {loc} kl p ≡ nothing )
+  → sfM-go ( l ● s ` loc ) ≡ nothing
+●-goM-d-sf {l} {s} {loc} kl p e with ●-dist {l} {s} {loc} kl p
+... | just m     = ⊥-elim (just≢nothing e)
+... | nothing with ●-goM-★ {s} {loc} l
+...   | just m   = ⊥-elim (just≢nothing e)
+...   | nothing with sfM-go ( l ● s ` loc )
+...     | just k = ⊥-elim (just≢nothing e)
+...     | nothing = refl
+
+●-goM-r0-sf : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
+  → ( e : ●-goM-r0 {l} {s} {loc} kl ks p ≡ nothing )
+  → sfM-go ( l ● s ` loc ) ≡ nothing
+●-goM-r0-sf {l} {s} {loc} kl ks p e with ks
+... | nothing = ●-goM-d-sf {l} {s} {loc} kl p e
+... | just k₁ with zeroMin? k₁
+...   | just q  = ⊥-elim (just≢nothing e)
+...   | nothing with ●-goM-d {l} {s} {loc} kl p in d
+...     | just k = ⊥-elim (just≢nothing e)
+...     | nothing = ●-goM-d-sf {l} {s} {loc} kl p d
+
+●-goM-r-sf : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
+  → ( e : ●-goM-r {l} {s} {loc} kl ks p ≡ nothing )
+  → sfM-go ( l ● s ` loc ) ≡ nothing
+●-goM-r-sf {l} {s} {loc} nothing ks p e with rp? s | flatVal? s
+...   | no ¬rs | just ( n , fv ) = ●-goM-r0-sf {l} {s} {loc} nothing ks p e
+...   | yes rp | _               = ●-goM-r0-sf {l} {s} {loc} nothing ks p e
+...   | no ¬rs | nothing         = ●-goM-r0-sf {l} {s} {loc} nothing ks p e
+●-goM-r-sf {l} {s} {loc} (just (inj₁ q)) ks p e with rp? s | flatVal? s
+...   | no ¬rs | just ( n , fv )
+    = ⊥-elim (just≢nothing e)
+...   | yes rp | _
+    = ●-goM-r0-sf {l} {s} {loc} (just (inj₁ q)) ks p e
+...   | no ¬rs | nothing
+    = ●-goM-r0-sf {l} {s} {loc} (just (inj₁ q)) ks p e
+●-goM-r-sf {l} {s} {loc} (just (inj₂ ¬ns)) ks p e with rp? s | flatVal? s
+...   | no ¬rs | just ( n , fv )
+    = ⊥-elim (just≢nothing e)
+...   | yes rp | _
+    = ●-goM-r0-sf {l} {s} {loc} (just (inj₂ ¬ns)) ks p e
+...   | no ¬rs | nothing
+    = ●-goM-r0-sf {l} {s} {loc} (just (inj₂ ¬ns)) ks p e
+
+●-goM-sf : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
+  → ( e : ●-goM {l} {s} {loc} kl ks p ≡ nothing )
+  → sfM-go ( l ● s ` loc ) ≡ nothing
+●-goM-sf {l} {s} {loc} kl ks p e with kl
+... | nothing   = ●-goM-r-sf {l} {s} {loc} nothing ks p e
+... | just k₁ with zeroMin? k₁
+...   | just q  = ⊥-elim (just≢nothing e)
+...   | nothing = ●-goM-r-sf {l} {s} {loc} (just k₁) ks p e
+
+-- THE STAR-FREE TOTALITY: `KnownM?` publishes at EVERY star-free
+--   regex. This promotes the docstring claim "a star-free regex
+--   ALWAYS gets a verdict" to a theorem, and it is the STAR-FREE HALF
+--   OF THE `●` ROW: at a node whose two factors are star-free the row
+--   hypothesis is never needed — the chain's own fallback settles it.
+--   The induction is on the regex. `ε` and `$` are the fallback's own
+--   clauses (`e` absurd). At a `+`: the dispatch answers, or the node
+--   is handed to `sfM-go ( l + s ` loc )` and its `nothing`
+--   contradicts `sf-+`. At a `●` with a DERIVATION-FREE left the same
+--   argument runs through `●-go`. At a RELATED left the oracle runs the
+--   §6.2 chain FIRST, so a `just` out of it decides the node; when the
+--   chain declines, the four lemmas above give a `nothing` out of
+--   `sfM-go ( l ● s ` loc )`, contradicting `sf-●`. NOTE the shape of
+--   the argument: the re-association dispatcher of §6.2-quinquies,
+--   which the oracle consults only AFTER that chain, needs no argument
+--   here — the chain's fall-through already rules the don't-know out.
+--   (The dispatcher's own behaviour is not trivial to reason about from
+--   outside: at a `+` left its value depends on `+-goM` of the two
+--   RECURSIVE results, so any statement about it has to carry those
+--   results as patterns. Dropped as unnecessary, not as false.) The
+--   star constructor carries no star-free proof.
+-- Used by: KnownM-known-sf; the §7 (29) checks.
+
+-- the same reading of the derivation-FREE-left clause of `●`: the
+--   exact search is its last arm, so a don't-know there is exactly a
+--   star-containing node. (Stated as a `⊥`, not as an equation: the
+--   exact search's own verdict is a with-abstraction on `sf?`, and at
+--   a VARIABLE node that is stuck — the equation cannot be produced.)
+●-go-known : ∀ { l s : RE } { loc : ℕ } → ( ¬rl : ¬ ( RP l ) )
+  → ( ks : Maybe ( KGap s ) )
+  → ( e : ●-go {l} {s} {loc} ¬rl ks ≡ nothing )
+  → ( sf : StarFree ( l ● s ` loc ) ) → ⊥
+●-go-known {l} {s} {loc} ¬rl ks e sf with ks
+... | just (inj₁ _) = ⊥-elim (just≢nothing e)
+... | just (inj₂ _) = ⊥-elim (just≢nothing e)
+... | nothing       = sfM-go-nothing ( l ● s ` loc ) e sf
+
+KnownM?-sf : ( r : RE ) → ( sf : StarFree r )
+  → ( e : KnownM? r ≡ nothing ) → ⊥
+KnownM?-sf ε sf ()
+KnownM?-sf ( $ c ` loc ) sf ()
+KnownM?-sf ( l + s ` loc ) (sf-+ sf-l sf-s) e
+    with +-goM {l} {s} {loc} (KnownM? l) (KnownM? s)
+...   | just k  = ⊥-elim (just≢nothing e)
+...   | nothing = sfM-go-nothing ( l + s ` loc ) e (sf-+ sf-l sf-s)
+KnownM?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
+    with rp? l | KnownM? l | KnownM? s
+...   | no ¬rl | _ | ks = ●-go-known ¬rl ks e (sf-● sf-l sf-s)
+...   | yes rp | kl | ks with ●-goM {l} {s} {loc} kl ks rp in goM
+...     | just k  = ⊥-elim (just≢nothing e)
+...     | nothing = sfM-go-nothing ( l ● s ` loc )
+                      (●-goM-sf {l} {s} {loc} kl ks rp goM) (sf-● sf-l sf-s)
+KnownM?-sf ( m * nε ` loc ) ()
+
+-- The reduction, SHARPENED: one hypothesis, and it is asked ONLY AT A
+--   `●` NODE THAT CONTAINS A STAR. `KnownM?-sf` closes every
+--   star-free regex, `sf?` decides star-freeness, and the `+` row is
+--   the theorem `+-row` — so the induction needs the related-left row
+--   only where `sf? ( l ● s ` loc ) ≡ no ¬sf`. Read against the
+--   star-position analysis of §8: a don't-know is a `●` node with a
+--   RELATED left and A STAR SOMEWHERE IN IT, and nothing else.
+-- Used by: §8 (the reduced open item).
+KnownM-known-sf :
+    ( ●-row★ : ∀ { l s : RE } { loc : ℕ }
+      → ( ¬sf : ¬ StarFree ( l ● s ` loc ) )
+      → ( rl : Dec ( RP l ) ) → ( kl : Maybe ( KGap l ) )
+      → ( ks : Maybe ( KGap s ) )
+      → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+      → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+      → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥ )
+  → ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
+KnownM-known-sf ●-row★ ε ()
+KnownM-known-sf ●-row★ ( $ c ` loc ) ()
+KnownM-known-sf ●-row★ ( l + s ` loc ) e
+  = +-row (KnownM-known-sf ●-row★ l) (KnownM-known-sf ●-row★ s) e
+KnownM-known-sf ●-row★ ( l ● s ` loc ) e with sf? ( l ● s ` loc )
+... | yes sf = KnownM?-sf ( l ● s ` loc ) sf e
+... | no ¬sf = ●-row★ ¬sf (rp? l) (KnownM? l) (KnownM? s)
+                 (KnownM-known-sf ●-row★ l) (KnownM-known-sf ●-row★ s) e
+KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
+
 -- Purpose: the M-side totality REDUCED to two rows: given that the
 --   `+` clause and the RELATED-left `●` clause never decline at
 --   known children, EVERY regex publishes. The recursion is the
@@ -2185,6 +2361,10 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   §7 (28) (`SumRow`) — a mixed union under a concatenation over
 --   a related star-free left, both children publishing with positive
 --   minima — publishes, at four different taggings.
+--   UPDATE (same increment, see `KnownM-known-sf` above): THIS driver
+--   is no longer the sharpest one. `KnownM-known-sf` asks the `●` row
+--   ONLY at nodes `sf?` marks star-containing, which is the form the
+--   open item is now stated in (§8).
 -- Used by: §8 (the reduced open item); the future engine extension.
 KnownM-known :
     ( +-row : ∀ { l s : RE } { loc : ℕ }
@@ -2726,7 +2906,10 @@ Closed here:
    (`noSide-zeroMin`, the §7 (26) pre-emption promoted). The
    window-leaf totality at PUBLISHED sides is
    `minDiff-ub?-just` (Semilinear §8/§9). The ONE remaining
-   proof gap is the RELATED-left `●` row
+   proof gap is the RELATED-left `●` row AT A STAR-CONTAINING NODE
+   (`KnownM-known-sf`: the row is asked only where
+   `sf? ( l ● s ` loc ) ≡ no ¬sf`, because `KnownM?-sf` settles every
+   star-free regex)
    — the star-position analysis
    — the §7 (21)–(22) audit promoted to a proof.
 
@@ -2767,7 +2950,9 @@ Open:
   pairs of two stars balance at `2 + 0 = 0 + 2`, `mgap-●-dist` loc
   208; a left factor with NO ordered pair — only a DEFICIT pair —
   balances across a star, `mgap-●-def` loc 217). A star-free node is
-  answered by the enumeration (loc 193), a derivation-free left by
+  answered by the enumeration — NOW A THEOREM AT EVERY STAR-FREE REGEX
+  (`KnownM?-sf`, §6 TOTALITY-M; read back at the §7 (29) row shape with
+  its star replaced by letters) —, a derivation-free left by
   `●-go`/`●-goD`. What is NOT closed is the COMPLETENESS of the
   balance search: a node pair of gap `0` exists exactly when the
   length set of `s` realises a PAIR `(n, n + g)` for a signed
@@ -2930,8 +3115,9 @@ Open:
   record still answers `nothing`, so the verdicts come from the fit
   search and not from the record. A
   TOTAL `dec-Iso` stays blocked on: the TOTALITY of
-  `KnownM?` — reduced (§6 TOTALITY-M) to ONE PROOF gap, the
-  RELATED-left `●` row at known children: the blanket
+  `KnownM?` — reduced (§6 TOTALITY-M, `KnownM-known-sf`) to ONE PROOF
+  gap, the RELATED-left `●` row at known children AT A NODE `sf?`
+  MARKS STAR-CONTAINING (no star-free regex can decline: `KnownM?-sf`): the blanket
   `+` row is now a THEOREM (`+-row` — the `+-ub` window leaf total at
   every pair of published sides, and a declined-side child pre-empted
   on the zero arms by the no-side theorem — no constructed shape
@@ -2953,7 +3139,8 @@ Open:
   the §6.2 record scan and the §6.2-sexies bridge descends the `+`
   itself (§7 `mgap-dist-1`, `mgap-dist-2`);
   oracles
-  ARE complete at a star-free regex now: every `+`/`●` dispatch falls
+  ARE complete at a star-free regex now — A THEOREM (`KnownM?-sf`):
+  every `+`/`●` dispatch falls
   through to the exact enumeration, §7 `KnownM-sum₄?`,
   `KnownM-chain`, `dgap-chain-+`, `dgap-chain`), and the same in-test
   stall at a STAR-CONTAINING left — there the pair list is not

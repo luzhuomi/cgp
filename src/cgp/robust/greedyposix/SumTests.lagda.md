@@ -1,0 +1,2052 @@
+# SumTests: the §7 machine-check battery
+
+§7 of the `SumCompose` document, as its own module. It imports
+`cgp.robust.greedyposix.SumDriver` (§6.5/§8), which re-exports the
+base `cgp.robust.greedyposix.SumCompose` (§1-§6.4) - no name changes
+place. The section numbers keep the numbering of that one document.
+
+```agda
+{-# OPTIONS --rewriting #-}
+
+module cgp.robust.greedyposix.SumTests where
+
+import cgp.robust.greedyposix.SumDriver as SumDriver
+open SumDriver
+
+import cgp.RE as RE
+open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉)
+
+import cgp.ParseTree as ParseTree
+open ParseTree
+  using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat; _⊢_≟_)
+
+import cgp.greedy.Order as GreedyOrder
+open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
+
+import cgp.robust.greedyposix.IsoCheck as IsoCheck
+open IsoCheck
+  using ( tri; ShortPair; LongPair
+        ; short→noniso₁; noniso₁→¬iso; long→noniso₂; noniso₂→¬iso)
+
+import cgp.posix.Order as PosixOrder
+open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
+
+import cgp.robust.greedyposix.Iso as IsoMod
+open IsoMod using (Iso; iso)
+
+import cgp.robust.greedyposix.StarBound as StarBound
+open StarBound
+  using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
+        ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
+        ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
+        ; NormShort; NormLong; short-★-normalize; long-★-normalize
+        ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
+
+import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
+open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ
+        ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair
+        ; sf-ε; sf-$; sf-+; sf-● )
+
+import cgp.robust.greedyposix.Descend as Descend
+open Descend
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
+        ; dnp-+; dnp-●?; dnp-★?
+        ; sp-●-right
+        ; ShortPair-+→; ShortPair-+←ˡ; ShortPair-+←ʳ; ShortPair-+←×
+        ; LongPair-+→; LongPair-+←ˡ; LongPair-+←ʳ; LongPair-+←×
+        ; CrossShort; crossShort?; descend-●; descend-●-narrow
+        ; TopShort●; TopShort-●→; topShort→crossSS
+        ; descendLP-●; descendLP-●-narrow
+        ; TopLong●; TopLong-●→; topLong→crossSS
+        ; sp-●-liftL; sp-●-liftR; lp-●-liftL; lp-●-liftR
+        ; sp-★-lift; lp-★-lift; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
+        ; len-single)
+
+import cgp.robust.greedyposix.MinGap as MinGap
+open MinGap
+  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
+        ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
+        ; nrp-●ʳ-pad; gap-●-pad
+        ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
+        ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
+        ; dgp-●ʳ; inv-DNP-●; uniq?; gapP; dgapP; lb-DNP-●
+        ; Uniq; uniq-ε; uniq-$; uniq-●; dnp-●ˡ-pad
+        ; lb-DNP-●-pairR; ∸-ext
+        ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
+        ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
+        ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
+        ; resid-●?; residLP-●?; residLP-fit?)
+
+import cgp.robust.greedyposix.WindowDecide as WindowDecide
+open WindowDecide
+  using ( Window; Pair₂; gapped; MinD; pair-of-win
+        ; minDiff⊎-lb?; minDiff⊎-rb?)
+
+import cgp.robust.greedyposix.LenSearch as LenSearch
+open LenSearch using (lenU; at-dec; ≤-sep)
+
+import cgp.robust.greedyposix.Semilinear as Semilinear
+open Semilinear
+  using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
+        ; minDiff-ub?-just; posVal; posVal-lenSL-known
+        ; exact-∀; ok; fail
+        ; Dist?; realize; realize-Tot; Sem-dec; minVal
+        ; repl; AllP-repl; Tot-repl
+        ; len∈; Tot-unique; Tot-wlen
+        ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
+        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d)
+
+import Data.Bool as Bool
+open Bool using (Bool; true; false)
+
+import Data.List as List
+open List using (List; length; []; _∷_)
+
+import Data.Maybe as Maybe
+open Maybe using (Maybe; just; nothing; is-just)
+
+import Data.Nat as Nat
+open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_; _≟_; _⊔_)
+
+import Data.Nat.Properties as NatProperties
+open NatProperties
+  using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-≤-trans; <-irrefl
+        ; ∸-monoˡ-≤; ∸-monoʳ-≤; m∸n≤m; ≤-antisym
+        ; ≤-<-trans; ≰⇒>; _≤?_
+        ; n∸n≡0
+        ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0; m≤n⇒m≤n+o; m≤m+n; m≤n+m; m≤n+m∸n
+        ; +-comm; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; [m+n]∸[m+o]≡n∸o
+        ; +-assoc; +-suc; +-identityʳ; +-cancelˡ-≤; +-cancelˡ-<
+        ; m∸n+n≡m; m+n∸n≡m
+        ; m+n∸m≡n; m+[n∸m]≡n; ∸-+-assoc
+        ; *-monoʳ-≤; ∸-monoˡ-<
+        ; m≤m⊔n; m≤n⊔m; ⊔-lub; +-∸-assoc )
+
+import Data.Sum as Sum
+open Sum using (_⊎_; inj₁; inj₂)
+
+import Data.Product as Product
+open Product using (Σ; _×_; _,_; proj₁; proj₂; Σ-syntax)
+
+import Relation.Nullary as Nullary
+open Nullary using (¬_; Dec; yes; no)
+
+import Relation.Binary.PropositionalEquality as Eq
+open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂; inspect)
+
+import Data.Empty as Empty
+open Empty using (⊥; ⊥-elim)
+
+import Data.Unit as Unit
+open Unit using (⊤; tt)
+```
+
+## 7. Machine checks
+
+
+
+`b3` is a single-tree (derivation-free, DNP-free) three-letter
+sequence; every cross minimum below is realized against a star body or
+refuted by the disjoint ranges. Locations 170–206, 220–228, 232–250,
+270–282, 290–298, 401–422 and 443–473 are fresh labels.
+
+```agda
+b3 : RE
+b3 = ( $ 'b' ` 172 ) ● ( ( $ 'b' ` 173 ) ● ( $ 'b' ` 174 ) ` 176 ) ` 175
+
+-- left bounded (maxLen b2b = 2): the pair (b2b-tree , star-min-tree)
+--   has gap 0, and the star child's own minimum is 2 — the cross
+--   wins: MGP (b2b + b2b★) = 0.
+mgap-sum₁ : mgapSC ( b2b + b2b★ ` 170 ) ≡ just 0
+mgap-sum₁ = refl
+
+-- right bounded: the scan runs at K = 2 (the star child's minimum);
+--   the pair (star-min-tree , b2b-tree) has gap 0: MGP = 0.
+mgap-sum₂ : mgapSC ( b2b★ + b2b ` 171 ) ≡ just 0
+mgap-sum₂ = refl
+
+-- star (even lengths ≥ 2) against the single length 3: both children
+--   known (MGP 2 / exact none); the minimum cross gap is 4 ∸ 3 = 1
+--   and beats the star's own 2: MGP = 1.
+mgap-sum₃ : mgapSC ( b2b★ + b3 ` 176 ) ≡ just 1
+mgap-sum₃ = refl
+
+-- single length 1 against single length 2: no cross pair (2 ≤ 1
+--   fails), no ordered child — all three families are EMPTY. The `+`
+--   clause used to stop there and answer the DON'T-KNOW; the node is
+--   star-free, so it now falls through to the EXACT enumeration and
+--   publishes the EMPTY verdict (`sfM-go` → `sfM`, whose none-case IS
+--   that verdict). A verdict's POLARITY is pinned by the PAIR of
+--   checks: `is-just` (a verdict, not a don't-know) with `mgapSC ≡
+--   nothing` (it is the empty-family one, no number comes out).
+KnownM-sum₄? : is-just (KnownM? ( ( $ 'b' ` 178 ) + b2b ` 179 )) ≡ true
+KnownM-sum₄? = refl
+KnownM-sum₄ : mgapSC ( ( $ 'b' ` 178 ) + b2b ` 179 ) ≡ nothing
+KnownM-sum₄ = refl
+
+-- and the published verdict is exactly what the HEADLINE needs: it
+--   COMPOSES. Through `●-go`/`inv-NRP-●` the right's empty verdict is
+--   the node's empty verdict at a derivation-free left; through
+--   `●-goD`/`dgp-●ʳ` the right's DGP record is the node's, and the
+--   seq₂-lift preserves its number. The DGP side is the sharper
+--   demonstration: neither child of that `+` HAS a DGP (both are
+--   single-tree), so `dgp-+` refuses and the record can only come from
+--   the exact search — the node's own RL pair, long-gap 1 ∸ 2 = 0.
+--   Both ● nodes read `nothing` before the fall-through.
+--   Locations 630-635 are fresh labels.
+KnownM-chain? : is-just (KnownM? ( ( $ 'a' ` 630 )
+                 ● ( ( $ 'b' ` 178 ) + b2b ` 631 ) ` 632 )) ≡ true
+KnownM-chain? = refl
+KnownM-chain : mgapSC ( ( $ 'a' ` 630 )
+                 ● ( ( $ 'b' ` 178 ) + b2b ` 631 ) ` 632 ) ≡ nothing
+KnownM-chain = refl
+dgap-chain-+ : dgapSC ( ( $ 'b' ` 178 ) + b2b ` 634 ) ≡ just 0
+dgap-chain-+ = refl
+dgap-chain : dgapSC ( ( $ 'a' ` 633 )
+                 ● ( ( $ 'b' ` 178 ) + b2b ` 634 ) ` 635 ) ≡ just 0
+dgap-chain = refl
+-- the DGP dual: no DNP child (both single-tree), the RL pair
+--   (b2b-tree, b3-tree) has long-gap 3 ∸ 2 = 1: DGP = 1 — the
+--   unconditional existence of a DGP at a sum.
+dgap-sum₁ : dgapSC ( b3 + b2b ` 180 ) ≡ just 1
+dgap-sum₁ = refl
+
+-- two letters: the RL pair has long-gap 1 ∸ 1 = 0: DGP = 0.
+dgap-sum₂ : dgapSC ( ( $ 'b' ` 182 ) + ( $ 'c' ` 183 ) ` 184 )
+  ≡ just 0
+dgap-sum₂ = refl
+
+-- ● OVER A DERIVATION-FREE, UNIQUE LEFT (the computed uniqueness of
+--   MinGap uniq? — the m2 shape, previously only reachable with a
+--   hand-written uniq-b2b): the DGP is the right factor's star DGP
+--   (minLen b2b = 2), the seq₂-lift preserves the long-gap.
+dgap-●-m2 : dgapSC ( b2b ● b2b★ ` 190 ) ≡ just 2
+dgap-●-m2 = refl
+
+-- the same shape over a right factor with NO DNP pair (a single
+--   letter): the node has no DNP pair either — a VERDICT is published
+--   (is-just distinguishes it from the don't-know), and it is the
+--   empty-family one, so no number comes out.
+dgap-●-none? : is-just (KnownD? ( b2b ● ( $ 'c' ` 191 ) ` 192 )) ≡ true
+dgap-●-none? = refl
+dgap-●-none : dgapSC ( b2b ● ( $ 'c' ` 191 ) ` 192 ) ≡ nothing
+dgap-●-none = refl
+
+-- ● with a RELATED left factor is now answered by the exact star-free
+--   search as fallback: mb2 = (b●b) + b has the derivation
+--   (b●b) >ᵍ b (choice-lr), so the node's only ordered pairs are
+--   (5-letter tree, 4-letter tree) — MGP = 1.
+mgap-●-sf : mgapSC ( StarBound.mb2 ● b3 ` 193 ) ≡ just 1
+mgap-●-sf = refl
+
+-- BOTH sides unbounded, and both have an ε-tree (two star roots): the
+--   cross pair of the two empty forests has gap 0, which is minimal —
+--   no window question (the first closed family of item 1(a)).
+mgap-+-both★ : mgapSC ( b2b★ + StarBound.star-★-mb2 ` 196 ) ≡ just 0
+mgap-+-both★ = refl
+
+-- the same node with a left factor that has NO ε-tree ((b●b)★ ● b,
+--   lengths 1, 3, 5, …): that left factor is now DECIDED — its right
+--   factor `b` is single-valued with no related pair, so the node's
+--   ordered pairs are exactly the seq₁-lifts of the star's (`●-goM-flat`
+--   through `mgp-●ˡ-flat`, minimum 2, check below) — and this `+` node
+--   then takes the RIGHT child's zero minimum (`mgp-+ʳ0`): `just 0`.
+mgap-+-noε : mgapSC ( StarBound.star-●-b1 + StarBound.star-★-mb2 ` 197 )
+  ≡ just zero
+mgap-+-noε = refl
+
+-- the exact lift itself, read at the child: (b●b)★ ● b has minimum
+--   exactly the star's 2 (the seq₁-lift, nothing else exists).
+mgap-●-lift : mgapSC StarBound.star-●-b1 ≡ just 2
+mgap-●-lift = refl
+
+-- the PAIR-SET SPECTRUM scan: the left is `b2b★`, whose body is
+--   single-valued (length 2), so every related difference of the left
+--   is an EVEN number; the right `ε + (b●b)●(b●b)` has lengths {0,4}
+--   — a bounded side with bound 4. The star's own minimum pair has
+--   difference 2, which the right does NOT realise, and the fixed
+--   anchors miss it too (no tree of length 2), so the node is settled
+--   only by walking the spectrum: the difference 4 (two body copies
+--   against the empty forest) IS realised at (0, 4), the balance
+--   4 + 0 ≡ 0 + 4 holds, and a node pair of gap 0 is a minimum:
+--   MGP = 0.
+mgap-●-spectrum : mgapSC ( b2b★ ● ( ε + ( b2b ● b2b ` 222 ) ` 221 ) ` 220 )
+  ≡ just 0
+mgap-●-spectrum = refl
+
+-- the same scan over a body that is NOT single-valued: the left is
+--   `((b●b) + (b●b●b)) ★` — body lengths {2, 3}, so the old walk over
+--   the multiples of one body length did not apply, and the right
+--   `ε + (b●b)●(b●b●b)` has lengths {0, 5} (a BOUNDED side, bound 5).
+--   The star's minimum pair difference is 2, which the right does not
+--   realise; the difference 5 is a forest of TWO DIFFERENT body trees
+--   (2 + 3) — and the length description of the star says exactly
+--   which lengths it realises, so walking the description finds it:
+--   realised at (0, 5), the balance 5 + 0 ≡ 0 + 5 is a gap-0 node
+--   pair, the minimum is 0. No earlier rule settles this node (it
+--   answered `nothing` before the walk): the body's pair differences
+--   are not the star's, and `mgpZ?` finds no zero pair.
+mgap-●-spec-multi : mgapSC ( ( ( b2b + b3 ` 236 )
+                                * ( RE.ε∉_+_ (RE.ε∉fst RE.ε∉$)
+                                         (RE.ε∉fst RE.ε∉$) ) ` 232 )
+                             ● ( ε + ( b2b ● b3 ` 234 ) ` 233 ) ` 235 )
+  ≡ just 0
+mgap-●-spec-multi = refl
+
+-- and the guard for the OTHER half of the case split in `●-mult`'s
+--   scope note: the left `( (b●b) + b ) ★` has a BODY that carries a
+--   derivation (`(b●b) >ᵍ b`, `choice-lr`), and `star-head` puts NO
+--   condition on the tails — so `( u ∷ v ∷ [] ) >ᵍ ( v ∷ u ∷ [] )` is a
+--   gap-0 pair of the star (`lift-swap`, published by `mgpZ?`), and
+--   the node is settled at `0` by the zero rules without any scan.
+--   That is why the spectrum scan only ever has to work for a star
+--   whose BODY has no related pair.
+mgap-●-bodypair : mgapSC ( StarBound.star-★-mb2
+                             ● ( ε + ( b2b ● b2b ` 250 ) ` 249 ) ` 248 )
+  ≡ just 0
+mgap-●-bodypair = refl
+
+-- the SAME scan at a SEQ-shaped left: `((b●b)★ ● b) ● (ε + (b●b)●(b●b))`.
+--   The left's own minimum is 2 (the star's, transported through the
+--   single-valued factor `b`: `●-goM-flat`), it has NO zero pair, and
+--   the pair it publishes has difference 2 — which the right (lengths
+--   {0, 4}) does NOT realise, as the fixed anchors confirm (no right
+--   tree of length 2). But the star also relates a TWO-COPY forest to
+--   the empty one, difference 4; carried through the `b` factor by
+--   `rp-●-pad` (both sides padded with the SAME tree, length 1, which
+--   cancels in the difference: the pair is (5, 1)), the pair-distance
+--   decision realises the distance 4 at (0, 4) and 5 + 0 ≡ 1 + 4 is
+--   an ordered node pair of gap 0, so the minimum is 0. This node
+--   answered `nothing` before: the scan stopped at the bare star, it
+--   could not build a witness for a padded left.
+mgap-●-spec-seq : mgapSC ( StarBound.star-●-b1
+                             ● ( ε + ( b2b ● b2b ` 242 ) ` 241 ) ` 240 )
+  ≡ just 0
+mgap-●-spec-seq = refl
+
+-- and the same with a DIFFERENT padding factor: the left is
+--   `((b●b)★ ● ((b●b) + b))`. Its published pairs are the `seq₁`-
+--   lifts of the star's (difference 2), which the right does not
+--   realise; the padding tree the lift uses is now the SHORTEST tree
+--   of a multi-tree factor (`anyTree` picks the letter, length 1), and
+--   the two-copy forest (difference 4) balances the same way:
+--   5 + 0 ≡ 1 + 4.
+mgap-●-spec-seq2 : mgapSC ( ( b2b★ ● ( b2b + ( $ 'b' ` 244 ) ` 243 ) ` 242 )
+                             ● ( ε + ( b2b ● b2b ` 246 ) ` 245 ) ` 247 )
+  ≡ just 0
+mgap-●-spec-seq2 = refl
+
+-- the POSITIVE MINIMA of §6.2, at a BARE-STAR left with a PAIR-FREE
+--   body and a BOUNDED right with KNOWN status. `((b●b●b)★ ●
+--   ((b●b●b) + b))`: neither zero rule fires, the star has no zero
+--   pair (its body has no related pair, so its own pairs are the
+--   equal-head spines, minimum `minLen = 3`), and the node is
+--   starful, so the enumeration does not apply; the exact-distance
+--   anchors look for a right tree PAIR at the left's difference and
+--   find none. The seq₂ family is the right cross pair (lengths 3, 1,
+--   gap 2); the seq₁ family is one copied forest of the star against
+--   the right's trees: `3 + 1 ∸ 3 = 1`, and the fold proves no other
+--   pair is below. All three checks below answered `nothing` before
+--   this rule.
+b3★ : RE
+b3★ = b3 * ( RE.ε∉fst RE.ε∉$ ) ` 275
+mgap-●-pmin₁ : mgapSC ( b3★ ● ( b3 + ( $ 'b' ` 276 ) ` 278 ) ` 277 )
+  ≡ just 1
+mgap-●-pmin₁ = refl
+
+-- the same left, right side `(b●b) + b`: now the right's OWN minimum
+--   is the smaller family — the cross pair (2, 1) with gap `2 ∸ 1 =
+--   1` — and the seq₁ records only reach `3 + 1 ∸ 2 = 2`.
+mgap-●-pmin₂ : mgapSC ( b3★ ● ( b2b + ( $ 'b' ` 276 ) ` 280 ) ` 279 )
+  ≡ just 1
+mgap-●-pmin₂ = refl
+
+-- the same right, a star with minLen 2 on the left: `((b●b)★ ●
+--   ((b●b) + b))` — the seq₁ value `2 + 1 ∸ 2 = 1` and the right's
+--   minimum 1 agree, and the scan proves neither family goes lower.
+mgap-●-pmin₃ : mgapSC ( StarBound.star-b2b
+                          ● ( b2b + ( $ 'b' ` 276 ) ` 282 ) ` 281 )
+  ≡ just 1
+mgap-●-pmin₃ = refl
+
+-- PADDED left (§6.2-bis): `((b3★ ● mb2) ● (b³ + b))`. The scan runs
+--   at the star `b3★`, padding `r = mb2`, multi-length BOUNDED right
+--   `b³ + b` (own pair: trees 3 and 1). The minimum is ZERO, carried
+--   by the seq₁-at-`● r` record with INDEPENDENT paddings: take the
+--   star pair `(s ● x , x)` at `b3★` (the sole b3-tree `s`, length 3,
+--   `x` empty), pad the two sides with DIFFERENT `mb2` trees — `b` on
+--   the long side, `b●b` on the short — and with DIFFERENT right
+--   trees — `b` left, `b³` right: `3 + 1 + 1 = 2 + 3`, an equal-length
+--   pair, hence gap 0, automatically minimal. No earlier rule reaches
+--   it: no factor has a zero minimum (1 and 2), the distance rule
+--   balances its two left witnesses (gaps 1 and 3) against right
+--   distances ±2 only, the flat lift needs a single-valued right, the
+--   old star scan needs the left to BE the star, and the body-pair
+--   rule needs a body with related pairs (`b3` has none).
+mgap-●-pmin₄ : mgapSC ( ( b3★ ● StarBound.mb2 ` 360 )
+                          ● ( ( ( $ 'b' ` 353 )
+                              ● ( ( $ 'b' ` 354 ) ● ( $ 'b' ` 355 ) ` 356 )
+                              ` 357 ) + ( $ 'b' ` 358 ) ` 359 ) ` 361 )
+  ≡ just 0
+mgap-●-pmin₄ = refl
+
+-- TRAILING-STAR left (§6.2-ter): `((c●c) ● (d●d)★) ● (b⁶+b³)`.
+--   The spine `c●c` and the body `d●d` are pair-free, the right
+--   factor is multi-valued (lengths 6 and 3, own minimum 3 — the
+--   cross pair), and the spine pairs a single non-empty star forest
+--   against the right's trees: the minimum `1` is carried by the
+--   record with forest weight 4 — `(4 + 3) ∸ 6 = 1`, admissible since
+--   `6 ≤ 4 + 3` — while the star's own minimum forest (weight 2)
+--   cannot balance a length-6 right tree: `2 + 3 < 6` (that pairing
+--   is a DEFICIT node pair, no minimum carries it). The seq₂ family
+--   is the right's own minimum 3. No earlier rule reaches this node:
+--   the left is neither a bare star, a padded star nor a star-free
+--   regex, no factor has a zero minimum (2 and 3), and the
+--   distance/flat rules need shapes this node does not have.
+mgap-●-pmin₅ : mgapSC ( ( ( ( $ 'c' ` 369 ) ● ( $ 'c' ` 370 ) ` 368 )
+                          ● ( ( ( $ 'd' ` 366 ) ● ( $ 'd' ` 367 ) ` 365 )
+                              * ( RE.ε∉fst RE.ε∉$ ) ` 362 ) ` 363 )
+                          ● ( ( ( $ 'b' ` 373 )
+                              ● ( ( $ 'b' ` 374 )
+                                ● ( ( $ 'b' ` 379 )
+                                  ● ( ( $ 'b' ` 380 )
+                                    ● ( ( $ 'b' ` 381 ) ● ( $ 'b' ` 382 )
+                                        ` 383 )
+                                    ` 384 )
+                                  ` 385 )
+                                ` 386 )
+                              ` 377 )
+                            + ( ( $ 'b' ` 387 )
+                              ● ( ( $ 'b' ` 388 ) ● ( $ 'b' ` 389 ) ` 390 )
+                              ` 391 ) ` 371 ) ` 364 )
+  ≡ just 1
+mgap-●-pmin₅ = refl
+
+-- A TRAILING-STAR left with a RELATED spine (§6.2-quater):
+--   `((c²+c) ● (d●d)★) ● (b⁶+b³)`. The spine `c²+c` is STAR-FREE
+--   with exactly one ordered pair (the sum's free cross pair
+--   `c² > c`, lengths 2 and 1), the body `d●d` is pair-free, and the
+--   right is multi-valued (lengths 6 and 3). The minimum `0` is a
+--   PAIR-SET record: the spine pair (c², c) with TWO INDEPENDENT
+--   star forests (weights 2 and 0) and INDEPENDENT right trees (3
+--   and 6): `(2 + (2 + 3)) ∸ (1 + (0 + 6)) = 0`, admissible since
+--   `7 ≤ 7`. Nothing earlier reaches this node: §6.2-ter refuses the
+--   spine's pair, §6.3 refuses the star in the left, one COLLAPSED
+--   forest at equal right trees costs at least 2 (the body's own
+--   minimum), the right's own minimum is 3, and every PAIR-SET
+--   record at zero forest difference costs at least the pair gap 1.
+mgap-●-pmin₆ : mgapSC ( ( ( ( ( ( $ 'c' ` 443 ) ● ( $ 'c' ` 444 ) ` 445 )
+                            + ( $ 'c' ` 446 ) ` 447 )
+                           ● ( ( ( $ 'd' ` 448 ) ● ( $ 'd' ` 449 ) ` 450 )
+                               * ( RE.ε∉fst RE.ε∉$ ) ` 451 ) ` 452 )
+                          ● ( ( ( $ 'b' ` 460 )
+                              ● ( ( $ 'b' ` 461 )
+                                ● ( ( $ 'b' ` 462 )
+                                  ● ( ( $ 'b' ` 463 )
+                                    ● ( ( $ 'b' ` 464 ) ● ( $ 'b' ` 465 )
+                                        ` 466 )
+                                    ` 467 )
+                                  ` 468 )
+                                ` 469 )
+                              ` 470 )
+                            + b3 ` 471 ) ` 472 ) )
+  ≡ just 0
+mgap-●-pmin₆ = refl
+
+--   the SAME left, single-valued right `b³`: the right shift cancels
+--   and the minimum is the spine PAIR's own gap — the record (c², c)
+--   at EQUAL star forests gives `(2 + (0 + 3)) ∸ (1 + (0 + 3)) = 1`
+--   (admissible since `4 ≤ 5`); nothing goes below it because the
+--   deficit bound caps the forest difference and every forest length
+--   of this star is even. This node answered `nothing` before
+--   §6.2-quater.
+mgap-●-pmin₇ : mgapSC ( ( ( ( ( ( $ 'c' ` 443 ) ● ( $ 'c' ` 444 ) ` 445 )
+                            + ( $ 'c' ` 446 ) ` 447 )
+                           ● ( ( ( $ 'd' ` 448 ) ● ( $ 'd' ` 449 ) ` 450 )
+                               * ( RE.ε∉fst RE.ε∉$ ) ` 451 ) ` 452 )
+                          ● b3 ` 473 ) )
+  ≡ just 1
+mgap-●-pmin₇ = refl
+
+-- the PAIR-SET rule (§6.3): a STAR-FREE left with related pairs and an
+--   UNBOUNDED right. `mb2 = (b●b) + b` has exactly ONE ordered pair —
+--   the cross pair of its injections, trees of length 2 and 1 (its
+--   reverse is not ordered) — and `b2b★` is a PUMP side (period 2, even
+--   lengths): NO pair of its trees sits at the left's difference 1, so
+--   the exact-distance anchors find nothing and the node is starful, so
+--   the enumeration does not apply. The scan runs at
+--   `B = hb + per · suc (maxLen mb2)`: the equal-padding record of the
+--   pair gives exactly its gap `2 ∸ 1 = 1`; a record at a DIFFERENCE
+--   needs a realised distance at most 1 and the pump has none, and the
+--   right's own minimum is 2. All three checks below answered `nothing`
+--   before this rule.
+mgap-●-pair₁ : mgapSC ( StarBound.mb2 ● b2b★ ` 290 ) ≡ just 1
+mgap-●-pair₁ = refl
+
+-- the same right, the left `((b●b)●(b●b)) + b`: its own minimum is 3,
+--   but the pump DOES realise the difference 2, which stays admissible
+--   (`1 + (x + 2) ≤ 4 + x`), and the DESCENDED record — the pair
+--   against right trees at (2, 4) — reaches `4 + 2 ∸ (1 + 4) = 1`. The
+--   record family, not the left's own gap, decides the node.
+mgap-●-pair₂ : mgapSC ( ( ( b2b ● b2b ` 292 ) + ( $ 'b' ` 293 ) ` 291 )
+                      ● b2b★ ` 294 ) ≡ just 1
+mgap-●-pair₂ = refl
+
+-- the DEFICIT shape, the reason the length-order gate was dropped:
+--   `(b●b) + ((b●b)●b)` has exactly ONE ordered pair, the cross pair of
+--   trees of length 2 and 3 — the LONGER tree SECOND, so the left has NO
+--   admissible pair at all (its `KnownM?` is the `¬ NRP` verdict, and
+--   the §6.1 exact-distance rule is decided NO here: the pump realizes
+--   no odd distance). The pair IS admissible once padded TOWARD the
+--   deficit: its gap is exactly the padding difference MINUS 1, and the
+--   smallest difference the pump realizes at or above 1 is 2, so the
+--   least gap is `2 ∸ 1 = 1` — the record at right lengths (2, 0), the
+--   pump distance `per · suc δ` that `Semilinear.dist-ge` realizes
+--   below the head bound (0 here). Before the deficit case this answered
+--   `nothing`.
+mgap-●-pair-def : mgapSC ( ( b2b + ( b2b ● ( $ 'b' ` 296 ) ` 297 ) ` 295 )
+                          ● b2b★ ` 298 ) ≡ just 1
+mgap-●-pair-def = refl
+
+-- the MIXED-UNION right (§6.3, union clause): a BOUNDED branch beside
+--   a PUMPED one. `b4★` realises the multiples of 4 (period 4, head
+--   value 0); the other branch is the single length 2. The merged side
+--   is `sdd-sum` — neither ONE pump nor ONE bound — so the pump-side
+--   extraction fails and the dispatch runs the mixed search at
+--   `B = (hb ⊔ ub) + per · suc (maxLen l)`. The left `b5 + b4` has
+--   one ordered pair (trees 5 ▹ 4, difference 1): the right realises
+--   NO distance 1 (its distances are the multiples of 4 and the even
+--   cross differences), so no gap-0 balance exists, and the record of
+--   the pair at right lengths (0, 0) — the star's ε-tree on both
+--   sides — gives gap 1. Before the union clause this answered
+--   `nothing`.
+b4★ : RE
+b4★ = ( b2b ● b2b ` 320 ) * ( RE.ε∉fst (RE.ε∉fst RE.ε∉$) ) ` 321
+
+mgap-●-mix₁ : mgapSC ( ( ( ( b2b ● b2b ` 305 ) ● ( $ 'b' ` 306 ) ` 304 )
+                      + ( b2b ● b2b ` 307 ) ` 303 )
+                      ● ( b2b + b4★ ` 308 )
+                      ` 302 ) ≡ just 1
+mgap-●-mix₁ = refl
+
+-- the same MIXED right, a DEFICIT left: `(b●b) + ((b●b)●b)` carries
+--   its one ordered pair with the LONGER tree second (deficit 1). The
+--   pair only becomes admissible once padded TOWARD the deficit; the
+--   record at right lengths (2, 0) — the bounded branch first, the
+--   pumped one (its ε-tree) last — closes it to gap `|2 + 2 ∸ 3| = 1`,
+--   and a gap 0 needs distance 1 across the right's trees, which no
+--   pair REALISES (all its distances are EVEN).
+mgap-●-mix₂ : mgapSC ( ( b2b + ( b2b ● ( $ 'b' ` 313 ) ` 314 ) ` 312 )
+                      ● ( b2b + b4★ ` 315 )
+                      ` 311 ) ≡ just 1
+mgap-●-mix₂ = refl
+
+-- the NESTED-UNION right (§6.3, union clause, recursive case): the
+--   PUMPED leaf sits INSIDE a branch: `b2b + (b4★ + b6)` — the side is
+--   a `sdd-sum` of a bound and a `sdd-sum` (a pump and a bound), which
+--   no merge rule collapses (`Sem-side` merges bounds and pumps only
+--   pairwise). The spine walk (`mix-union?`) still finds exactly ONE
+--   pumped leaf (the star, period 4, head value 0) beside BOUNDED
+--   branches, glues the branch views (`nest∪ʳ`) and runs the same
+--   search at `B = (hb ⊔ ub) + per · suc (maxLen l)` with the MERGED
+--   complement bound `ub = 2 ⊔ 6`. The two bounded leaves have EVEN
+--   lengths (2 and 6) and the star the multiples of 4, so the right
+--   realises no ODD distance and no pair of its lengths balances the
+--   left's difference 1; its own minimum is 2. The record at the
+--   star's two ε-trees gives gap 1. Before this increment the side
+--   was a nested `sdd-sum` and this answered `nothing`.
+b6 : RE
+b6 = ( b2b ● b2b ` 341 ) ● b2b ` 342
+
+mgap-●-mix₃ : mgapSC ( StarBound.mb2
+                     ● ( b2b + ( b4★ + b6 ` 332 ) ` 331 )
+                     ` 330 ) ≡ just 1
+mgap-●-mix₃ = refl
+
+-- the same NESTED right, a DEFICIT left: the pair (trees 2 ◃ 3) has
+--   no gap-0 record (odd distance 1 again unrealised), and the record
+--   at (0, 0) — the star's ε-trees, inside the scan through the
+--   branch view — gives gap `|2 ∸ 3| = 1`.
+mgap-●-mix₄ : mgapSC ( ( b2b + ( b2b ● ( $ 'b' ` 336 ) ` 337 ) ` 335 )
+                      ● ( b2b + ( b4★ + b6 ` 334 ) ` 333 )
+                      ` 332 ) ≡ just 1
+mgap-●-mix₄ = refl
+
+-- TWO pumped leaves in the spine — the shape ONE pump view cannot
+--   bound — never reaches the search either: every pump leaf is a
+--   star, so BOTH halves of the top union carry an ε-tree, the
+--   right's own status is `0` (`mgp-+-0`: the `choice-lr` cross pair
+--   of the two ε-trees has gap `0 ∸ 0 = 0`), and that ZERO minimum
+--   lifts through `seq₂` (`mgp-●-0ʳ`, run by `●-goM-r0` before the
+--   scan dispatch) to settle the NODE at 0 — which is the truth:
+--   `((w ● ε₁) , (w ● ε₂))` is an ordered node pair of gap 0. No
+--   two-pump arm is needed.
+mgap-●-mix₅ : mgapSC ( StarBound.mb2
+                     ● ( ( b4★ + b2b ` 352 ) + ( b6 + b4★ ` 351 ) ` 350 )
+                     ` 349 ) ≡ just 0
+mgap-●-mix₅ = refl
+
+-- the DGP side of the same shape: (b●b)★ ● b. The right factor `b` is
+--   single-TREE, so the node's DNP pairs are exactly the seq₁-lifts of
+--   the star's and the left DGP transports (`dgp-●ˡ-uniq`): the star's
+--   2, exactly as `dgapZ b2b★` publishes for the star itself.
+dgap-●-lift : dgapSC StarBound.star-●-b1 ≡ just 2
+dgap-●-lift = refl
+
+-- a single-VALUED but multi-tree right factor settles the node at 0:
+--   `b + b` has one length (1) and two distinct trees, and the
+--   reversed pair (RightU b, LeftU b) is a DNP pair (`no-ᵍ-+RL`);
+--   padded by the same star forest its long-gap is 1 ∸ 1 = 0, the
+--   least a long-gap can be, so the node DGP is published WITHOUT any
+--   min-gap scan (`dgp-●ˡ-flat0`).
+dgap-●-flat0 : dgapSC ( b2b★ ● ( ( $ 'b' ` 227 ) + ( $ 'b' ` 228 ) ` 226 )
+                        ` 225 ) ≡ just 0
+dgap-●-flat0 = refl
+
+-- the `●` rule of item 1(b): the left factor HAS related pairs (a star
+--   over a derivable body), its minimum is 0, and the seq₁-padding
+--   carries it to the node — with a starful, NOT star-free node, so
+--   the finite enumeration could not have answered this.
+mgap-●-zero : mgapSC ( StarBound.star-★-mb2 ● b3 ` 198 ) ≡ just 0
+mgap-●-zero = refl
+
+-- the same shape with a NON-zero left minimum: (b●b)★ + b3 has
+--   minimum 1 (the §7 sum check at loc 176), so the LEFT rule does
+--   not fire — but the RIGHT factor is a star over a DERIVABLE body,
+--   whose own minimum IS 0 (the swapped forests of `lift-swap`), so
+--   `mgp-●-0ʳ` settles the node at 0. This is a starful node, so the
+--   finite enumeration could not have answered it either.
+mgap-●-nz : mgapSC ( ( b2b★ + b3 ` 176 ) ● StarBound.star-★-mb2 ` 199 )
+  ≡ just 0
+mgap-●-nz = refl
+
+-- a star-free related left with a zero minimum ((b●b) + (b●b): the
+--   cross pair of two equal-length trees): the rule fires BEFORE the
+--   enumeration and agrees with it.
+mgap-●-zero-sf : mgapSC ( ( b2b + b2b ` 201 ) ● b3 ` 202 ) ≡ just 0
+mgap-●-zero-sf = refl
+
+-- BOTH factors are stars with NON-zero minima (each 2), and the node
+--   is starful: neither zero rule fires and the finite enumeration
+--   cannot apply. The EXACT-DISTANCE rule settles it: the left
+--   factor's minimum pair (lengths 2, 0) is balanced by a right tree
+--   of length 2 (found by `at-dec`) — the pair of totals `2 + 0 =
+--   0 + 2` is ordered by seq₁ and has gap 0.
+mgap-●-dist : mgapSC ( b2b★ ● b2b★ ` 208 ) ≡ just 0
+mgap-●-dist = refl
+
+-- the §6.1 shape: the left factor has NO ordered pair at all — its
+--   only related pair (ε-tree , b2b-tree) is a DEFICIT pair (lengths
+--   0 < 2), so its status is the EMPTY verdict and no minimum of it
+--   is ever published — and the right factor is a star with NON-zero
+--   minimum 2. The rule still fires on the `rp?` WITNESS: the deficit
+--   pair is balanced by the star's own minimum pair (lengths 2, 0):
+--   totals `0 + 2 = 2 + 0`, gap 0. The node is starful, so neither
+--   zero rule nor the finite enumeration could have answered it.
+mgap-●-def : mgapSC ( ( ε + b2b ` 216 ) ● b2b★ ` 217 ) ≡ just 0
+mgap-●-def = refl
+
+-- the shape of item 1(a) EXACTLY: both sides have KNOWN statuses,
+--   both are unbounded, NEITHER has an ε-tree (lengths ≥ 2) and no
+--   zero minimum on either side (both minima are 2). No zero rule
+--   fires; the cross window is decided by the description engine
+--   (`+-ub`), and the minimum is 0 — the two sides have the SAME
+--   length set {2, 4, 6, …}.
+mgap-+-nz : mgapSC ( ( b2b ● b2b★ ` 203 ) + ( b2b ● b2b★ ` 203 ) ` 204 )
+  ≡ just 0
+mgap-+-nz = refl
+
+-- the same pair of factors with a right side whose minimum IS 0 (the
+--   star over the derivable body mb2): the lift mgp-+ʳ0 settles the
+--   node, and this is a shape the window fold could NOT reach (both
+--   sides unbounded).
+mgap-+-0r : mgapSC ( ( b2b ● b2b★ ` 205 ) + StarBound.star-★-mb2 ` 206 )
+  ≡ just 0
+mgap-+-0r = refl
+```
+
+```agda
+-- ===== §6.4 checks: min-gap fuel at the residual =====
+
+-- data: A1 = d³ + d² has exactly one ordered pair, its cross pair
+--   (gap 1); B1 = e + e² has lengths {1, 2}, so the ●-dist balance
+--   fires at lM = A1 ● B1 and the published minimum of the NODE is
+--   the gap-0 pair (d³-tree ● e-tree , d²-tree ● e²-tree), both of
+--   length 4.
+d3 : RE
+d3 = ( $ 'd' ` 401 ) ● ( ( $ 'd' ` 402 ) ● ( $ 'd' ` 403 ) ` 404 ) ` 405
+
+d2 : RE
+d2 = ( $ 'd' ` 406 ) ● ( $ 'd' ` 407 ) ` 408
+
+A1 : RE
+A1 = d3 + d2 ` 409
+
+B1 : RE
+B1 = ( $ 'e' ` 410 ) + ( ( $ 'e' ` 411 ) ● ( $ 'e' ` 412 ) ` 413 ) ` 414
+
+lM : RE
+lM = A1 ● B1 ` 415
+
+-- right factor of range 1 (lengths 1 and 0):
+rM : RE
+rM = ( $ 'c' ` 416 ) + ε ` 417
+
+-- right factor of a single length 2:
+rM2 : RE
+rM2 = ( $ 'c' ` 420 ) ● ( $ 'c' ` 421 ) ` 422
+
+mgap-lM : mgapSC lM ≡ just 0
+mgap-lM = refl
+
+-- the fuel pair the structural search reaches FIRST (the A1 pair,
+--   gap 1) FAILS the bounds test at rM (range 1): the unfueled leg
+--   answers nothing.
+resid-lM-old : is-just (sp-●-right {lM} {rM} {418} (nrp? lM)) ≡ false
+resid-lM-old = refl
+
+-- the MINIMUM pair (gap 0) passes the same test: the fueled leg
+--   builds the ShortPair witness at node 418.
+resid-lM-new : is-just (sp-●-right-min {lM} {rM} {418}) ≡ true
+resid-lM-new = refl
+
+-- and at a single-length right even the minimum pair finds no
+--   partner: the nothing here is the decided verdict for the shape,
+--   not a stop.
+resid-lM-no : is-just (sp-●-right-min {lM} {rM2} {419}) ≡ false
+resid-lM-no = refl
+```
+
+```agda
+-- ===== §6.5 checks: the headline assembler =====
+-- Locations 480–508 and 510–522 are fresh labels. The block exercises
+-- every decision shape: both certificate (yes) sides, both witness (no)
+-- sides, the exact residual tests in BOTH directions (including the
+-- FIT record, which closes the case the min-gap record could not
+-- answer), the fuel and fuel-free star legs.
+
+-- helpers: the POLARITY of a decided verdict, so a check pins the
+--   ANSWER and not only its existence — a don't-know reads `false`
+--   for both.
+-- Used by: the checks below.
+dec-yes? : {A : Set} → Maybe ( Dec A ) → Bool
+dec-yes? (just (yes _)) = true
+dec-yes? _              = false
+
+dec-no? : {A : Set} → Maybe ( Dec A ) → Bool
+dec-no? (just (no _)) = true
+dec-no? _             = false
+
+-- (1) derivation-free indices are DECIDED and certified (only one
+--   tree at ε and at a letter — no pair exists at all):
+dec-Iso-ε : is-just (dec-Iso? ε) ≡ true
+dec-Iso-ε = refl
+dec-Iso-$ : is-just (dec-Iso? ( $ 'q' ` 480 )) ≡ true
+dec-Iso-$ = refl
+
+-- (2) `b + b` over two single letters: the LR cross pair is in BOTH
+--   orders (the identical inner rule `choice-lr`), the RL pair in
+--   neither (`no-ᵍ-+RL`) — a genuine YES certificate THROUGH the
+--   glue: the `ᵖ→ᵍ` half runs `der-≟` at the cross pair:
+dec-Iso-++ : is-just (dec-Iso? ( ( $ 'b' ` 481 ) + ( $ 'b' ` 482 ) ` 483 ))
+           ≡ true
+dec-Iso-++ = refl
+
+-- (3) the star over a PAIR-FREE body: star-cons-nil pairs are not
+--   short (the winner is longer), the star-head/star-tail pairs are
+--   blocked by the body — no counterexample pair at the star either,
+--   certified (a shape `Descend.find-witness?` only searched):
+dec-Iso-b2b★ : is-just (dec-Iso? b2b★) ≡ true
+dec-Iso-b2b★ = refl
+
+-- (4) witnesses BUILT by the recursion: short at B1 (the `choice-lr`
+--   cross pair with |e| < |e●e|) and long at B1 (the reversed pair,
+--   no derivation, |e| < |e●e|):
+dec-SP-B1 : is-just (dec-Short? B1) ≡ true
+dec-SP-B1 = refl
+dec-LP-B1 : is-just (dec-Long? B1) ≡ true
+dec-LP-B1 = refl
+
+-- (5) the EXACT residual test at ● (the min-gap record of the left):
+--   A1 publishes its status, and its minimum pair (gap 1) does NOT
+--   balance against the range-1 right — the no-side of the exact
+--   decision settles the node:
+KnownM-A1 : is-just (KnownM? A1) ≡ true
+KnownM-A1 = refl
+dec-SP-490 : is-just (dec-Short? ( A1 ● rM ` 490 )) ≡ true
+dec-SP-490 = refl
+
+-- (6) the EXACT dual test at ● (the min-diff record of the left):
+--   A1 publishes its DGP status (`inj₁`) and its minimal long-gap is
+--   never BELOW the span of either right side, so both residuals are
+--   REFUTED — the no-side of `residLP-●?`, which assumes nothing
+--   about the record's lengths (MinGap `residLP-no`):
+KnownD-A1 : is-just (KnownD? A1) ≡ true
+KnownD-A1 = refl
+residLP-492 : dec-no? (lp-●-resid? {A1} {rM2}) ≡ true
+residLP-492 = refl
+residLP-490 : dec-no? (lp-●-resid? {A1} {rM}) ≡ true
+residLP-490 = refl
+
+-- and the NODES follow: the long side that used to stall is settled,
+--   so `dec-Iso?` certifies both (the short side was already decided
+--   by the exact test above, and `dec-Long?` answers `no` at 490):
+dec-Iso-492 : dec-yes? (dec-Iso? ( A1 ● rM2 ` 492 )) ≡ true
+dec-Iso-492 = refl
+dec-SP-492 : is-just (dec-Short? ( A1 ● rM2 ` 492 )) ≡ true
+dec-SP-492 = refl
+dec-Iso-491 : is-just (dec-Iso? ( A1 ● rM ` 491 )) ≡ true
+dec-Iso-491 = refl
+dec-LP-490 : dec-no? (dec-Long? ( A1 ● rM ` 490 )) ≡ true
+dec-LP-490 = refl
+
+-- the min-gap record ALONE, i.e. `lp-●-go` with its second leg
+--   removed — the ablation that shows WHERE the fit record is needed.
+-- Used by: residLP-abl-stL, residLP-abl-lF.
+lp-●-rec-only : ∀ { l s : RE } → Maybe ( Dec ( TopLong● l s ) )
+lp-●-rec-only {l} {s} with KnownD? l
+... | just (inj₁ dgp) = residLP-●? {l} {s} dgp (bounds s)
+... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (tl→dnp tl)))
+... | nothing = nothing
+
+-- (6b) the former stall of the dual test, CLOSED by the FIT record.
+--   stL's min-diff record pairs a TWO-letter tree against a ONE-letter
+--   tree, so it is the LONGER pair (|v| < |u|, no residual shape) and
+--   its long-gap is 0 — both read off the `no` verdict at the span
+--   itself (rM2: span 0), which needs no shape at all (`residLP-no`
+--   reads only minimality and the span bound). BELOW the span (rM:
+--   span 1) that record built no witness and said nothing: the ablation
+--   check below REPRODUCES that don't-know, and it is what used to
+--   stall the node. The FIT search over the COMPLETE pair list of stL
+--   says exactly what the record could not: stL has NO pair carrying
+--   the residual's shape |u₁| ≤ |v₁|. Its trees are the ONE-letter
+--   tree of the first branch and the TWO-letter tree of the second, and
+--   at a `+` the FIRST branch wins the greedy order whatever the
+--   lengths, so `¬ (u >ᵍ v)` holds for this pair ONLY in the direction
+--   that puts the longer tree first; `residLP-fit?` therefore REFUTES
+--   the residual and the node that used to stall is decided:
+stL : RE
+stL = ( $ 'a' ` 500 ) + ( ( $ 'a' ` 501 ) ● ( $ 'a' ` 502 ) ` 503 ) ` 504
+
+KnownD-stL : is-just (KnownD? stL) ≡ true
+KnownD-stL = refl
+residLP-abl-stL : is-just (lp-●-rec-only {stL} {rM}) ≡ false
+residLP-abl-stL = refl
+residLP-st-span : dec-no? (lp-●-resid? {stL} {rM}) ≡ true
+residLP-st-span = refl
+residLP-st-zero : dec-no? (lp-●-resid? {stL} {rM2}) ≡ true
+residLP-st-zero = refl
+dec-Iso-st : is-just (dec-Iso? ( stL ● rM2 ` 505 )) ≡ true
+dec-Iso-st = refl
+dec-Iso-st2 : is-just (dec-Iso? ( stL ● rM ` 522 )) ≡ true
+dec-Iso-st2 = refl
+
+
+-- (6c) the YES side of the original test, and the witness it builds:
+--   A1's record has long-gap 1 (the `no` verdicts above cap it, the
+--   `yes` below exceeds it), so a right of span 2 REALISES the
+--   residual — and the node carries a real LongPair through
+--   `TopLong-●→`. At an unbounded right the pump does the same, and
+--   that witness refutes `Iso` (the `no` verdict of the headline):
+rM3 : RE
+rM3 = ( ( $ 'c' ` 484 ) ● ( $ 'c' ` 485 ) ` 486 ) + ε ` 487
+
+residLP-A1-span2 : dec-yes? (lp-●-resid? {A1} {rM3}) ≡ true
+residLP-A1-span2 = refl
+
+residLP-A1-ub : dec-yes? (lp-●-resid? {A1} {b2b★}) ≡ true
+residLP-A1-ub = refl
+
+dec-LP-506 : dec-yes? (dec-Long? ( A1 ● rM3 ` 506 )) ≡ true
+dec-LP-506 = refl
+
+dec-LP-507 : dec-yes? (dec-Long? ( A1 ● b2b★ ` 507 )) ≡ true
+dec-LP-507 = refl
+
+dec-Iso-508 : dec-no? (dec-Iso? ( A1 ● b2b★ ` 508 )) ≡ true
+dec-Iso-508 = refl
+
+-- (6d) the YES side the fit record reaches and the min-gap record
+--   cannot. lF's trees are lengths 2 (first branch), 1 and 3 (the two
+--   branches of the right side); at a `+` the EARLIER branch wins the
+--   greedy order whatever the lengths, so the only pair of MINIMAL
+--   long-gap is the THREE-letter tree against the ONE-letter tree of
+--   the right-hand `+` — long-gap 0 and NO residual shape — and the
+--   ablation check below confirms the min-gap record answers `nothing`
+--   here. lF DOES however carry pairs of the residual's shape (the
+--   ONE-letter tree against the TWO-letter one, and the TWO- against
+--   the THREE-letter one), and their long-gap 1 is the FIT minimum:
+--   below a right of span 2 (rM3) the residual is REALISED, at span 1
+--   (rM) and at span 0 (rM2) it is REFUTED — the fit minimum is
+--   exactly the number the span test needs, where the record's 0 could
+--   only ever say "below" without a witness. The witness then decides
+--   the node: a real LongPair, and `Iso` refuted.
+lF : RE
+lF = ( ( $ 'c' ` 510 ) ● ( $ 'c' ` 511 ) ` 512 )
+   + ( ( $ 'b' ` 513 ) + ( ( $ 'd' ` 514 ) ● ( ( $ 'd' ` 515 ) ● ( $ 'd' ` 516 ) ` 517 ) ` 518 ) ` 519 ) ` 520
+
+residLP-abl-lF : is-just (lp-●-rec-only {lF} {rM3}) ≡ false
+residLP-abl-lF = refl
+residLP-lF-span2 : dec-yes? (lp-●-resid? {lF} {rM3}) ≡ true
+residLP-lF-span2 = refl
+residLP-lF-span1 : dec-no? (lp-●-resid? {lF} {rM}) ≡ true
+residLP-lF-span1 = refl
+residLP-lF-span0 : dec-no? (lp-●-resid? {lF} {rM2}) ≡ true
+residLP-lF-span0 = refl
+
+dec-LP-521 : dec-yes? (dec-Long? ( lF ● rM3 ` 521 )) ≡ true
+dec-LP-521 = refl
+dec-Iso-521 : dec-no? (dec-Iso? ( lF ● rM3 ` 521 )) ≡ true
+dec-Iso-521 = refl
+
+-- (7) the star legs: the `+` shape of `KnownM-sum₄` — the one whose
+--   STATUS used to be the don't-know before the star-free
+--   fall-through — is DECIDED for ShortPair, and the star LIFTS the
+--   body's decision without ever asking the body's status record:
+nε-bl2 : ε∉ ( ( $ 'b' ` 178 ) + b2b ` 179 )
+nε-bl2 = RE.ε∉_+_ RE.ε∉$ (RE.ε∉fst RE.ε∉$)
+dec-SP-bl2★ : is-just (dec-Short? ( ( ( $ 'b' ` 178 ) + b2b ` 179 )
+                                   * nε-bl2 ` 494 )) ≡ true
+dec-SP-bl2★ = refl
+
+-- (8) the FUEL witness path at a star: the body has NO short pair
+--   but an `NRP` pair (gap 1) — `sp-★-nrp` converts the fuel into a
+--   star witness:
+dec-SP-mb2★ : is-just (dec-Short? StarBound.star-★-mb2) ≡ true
+dec-SP-mb2★ = refl
+
+-- (9) an Iso certificate through ●: two pair-free factors, both
+--   residuals REFUTED through the projections `ts→nrp`/`tl→dnp` of
+--   the computed `inj₂` statuses of the left:
+dec-Iso-● : is-just (dec-Iso? ( b2b ● ( ( $ 'c' ` 496 ) ● ( $ 'c' ` 497 )
+                                        ` 499 ) ` 498 )) ≡ true
+dec-Iso-● = refl
+
+-- (10) THE ORACLE FALL-THROUGH AT THE NODE. `b + c` is two letters:
+--   neither child has a LongPair, the cross witness needs |v| < |u| and
+--   equal lengths do not give it, so `dec-Long? (b + c)` is an EXACT no —
+--   and its DGP record (the RL pair, long-gap 0, equal lengths so it
+--   carries the residual's shape) used to be the don't-know that
+--   `lp-●-resid?` cannot work without. Below the span 2 of rM3 the
+--   residual is REALISED, and that is the only route to the node: the
+--   witness decides it and `Iso` is refuted. Locations 636-640 are fresh labels.
+dec-LP-+-resid : dec-yes? (dec-Long? ( ( ( $ 'b' ` 637 )
+                              + ( $ 'c' ` 638 ) ` 639 )
+                           ● rM3 ` 640 )) ≡ true
+dec-LP-+-resid = refl
+dec-Iso-+-resid : dec-no? (dec-Iso? ( ( ( $ 'b' ` 637 )
+                             + ( $ 'c' ` 638 ) ` 639 )
+                          ● rM3 ` 640 )) ≡ true
+dec-Iso-+-resid = refl
+
+-- (11) A GAP-0 MINIMUM OF THE RIGHT FACTOR OF A `●` (`zeroDMin?` +
+--   `dgp-●-0ʳ`, run by `●-goD-0ʳ`): a right factor whose DGP sits at
+--   LONG-GAP 0 gives the NODE a DGP at 0, and NOTHING is asked of the
+--   left factor. The right `g0-0` = `b + (b ● b)` carries that record
+--   for the same reason as `dgap-chain-+` above — its reversed cross
+--   pair is never ordered (`no-ᵍ-+RL`) and its long-gap is `1 ∸ 2 = 0`
+--   — and it has TWO lengths, so the single-valued-right rule declines
+--   as well; both lefts below contain a star, so the exact enumeration
+--   has no tree list to work with. Locations 700-724 are fresh labels.
+g0-0 : RE
+g0-0 = ( $ 'b' ` 700 ) + ( ( $ 'b' ` 701 ) ● ( $ 'b' ` 702 ) ` 703 ) ` 704
+
+nε-g0 : ε∉ g0-0
+nε-g0 = RE.ε∉_+_ RE.ε∉$ (RE.ε∉fst RE.ε∉$)
+
+nε-c2 : ε∉ ( ( $ 'c' ` 710 ) ● ( $ 'c' ` 711 ) ` 712 )
+nε-c2 = RE.ε∉fst RE.ε∉$
+
+-- the right factor's own record, at 0 — the input the leg reads:
+dgap-g0 : dgapSC g0-0 ≡ just 0
+dgap-g0 = refl
+
+-- the two shapes: a star over a PAIR-FREE body, and a star over a body
+--   that HAS a related pair (the related-left branch of KnownD?).
+star-c2 : RE
+star-c2 = ( ( $ 'c' ` 710 ) ● ( $ 'c' ` 711 ) ` 712 ) * nε-c2 ` 713
+
+star-g0 : RE
+star-g0 = g0-0 * nε-g0 ` 719
+
+KnownD-★-c2 : is-just (KnownD? ( star-c2 ● g0-0 ` 720 )) ≡ true
+KnownD-★-c2 = refl
+dgap-★-c2 : dgapSC ( star-c2 ● g0-0 ` 720 ) ≡ just 0
+dgap-★-c2 = refl
+
+KnownD-★-sum : is-just (KnownD? ( star-g0 ● g0-0 ` 722 )) ≡ true
+KnownD-★-sum = refl
+dgap-★-sum : dgapSC ( star-g0 ● g0-0 ` 722 ) ≡ just 0
+dgap-★-sum = refl
+
+-- the same two nodes AT THE HEADLINE, composed with the span-2 right:
+--   the residual is REALISED below its span, the witness decides the
+--   node and `Iso` is refuted. First star-containing LEFTS decided
+--   this way.
+dec-LP-★-c2 : dec-yes? (dec-Long? ( ( star-c2 ● g0-0 ` 720 )
+                                  ● rM3 ` 721 )) ≡ true
+dec-LP-★-c2 = refl
+dec-Iso-★-c2 : dec-no? (dec-Iso? ( ( star-c2 ● g0-0 ` 720 )
+                                 ● rM3 ` 721 )) ≡ true
+dec-Iso-★-c2 = refl
+dec-LP-★-sum : dec-yes? (dec-Long? ( ( star-g0 ● g0-0 ` 722 )
+                                   ● rM3 ` 723 )) ≡ true
+dec-LP-★-sum = refl
+dec-Iso-★-sum : dec-no? (dec-Iso? ( ( star-g0 ● g0-0 ` 722 )
+                                  ● rM3 ` 723 )) ≡ true
+dec-Iso-★-sum = refl
+
+-- (12) THE FIT RULE (`●-goD-fit` + MinGap `dnp-●ˡ-pad²`/`dgap-●-pad²`):
+--   a ● whose LEFT factor carries a DNP pair is decided at 0 once the
+--   right factor's TREE RANGE absorbs that pair's long-gap. The node
+--   that the previous ablation recorded as a don't-know is now decided:
+--   `star-c2` = `(c●c)★` publishes the pair of two forests whose
+--   long-gap is ONE BODY = 2 (the ordered direction at a star is the
+--   extension, so a non-ordered pair differs by at least one body), and
+--   `rM3` = `(c●c) + ε` is BOUNDED with MIN tree ε and MAX tree `c●c`
+--   — a range of exactly 2. Padding the pair's shorter tree by `c●c`
+--   and its longer tree by ε is a node DNP pair of long-gap
+--   `2 + 0 ∸ 2 = 0`. Neither of the other routes reaches this node: the
+--   right's minimum is POSITIVE (`dgapSC rM3 ≡ just 2`) and
+--   `flatVal? rM3` declines (two lengths).
+KnownD-★-fit : is-just (KnownD? ( star-c2 ● rM3 ` 724 )) ≡ true
+KnownD-★-fit = refl
+dgap-★-fit : dgapSC ( star-c2 ● rM3 ` 724 ) ≡ just 0
+dgap-★-fit = refl
+
+-- THE UNBOUNDED BRANCH ASKS NO QUESTION: `pR` = `(d ● d)★` carries a
+--   POSITIVE minimum (its DNP pairs are forest pairs of a single-tree
+--   body, shortest difference one body = 2) and is UNBOUNDED, so
+--   `bigTree` absorbs any difference — the same pair of factors that
+--   answered the don't-know before this rule, in BOTH positions.
+zL : RE
+zL = ( $ 'b' ` 730 ) + ( $ 'c' ` 731 ) ` 732
+
+nε-dd : ε∉ ( ( $ 'd' ` 733 ) ● ( $ 'd' ` 734 ) ` 735 )
+nε-dd = RE.ε∉fst RE.ε∉$
+
+pR : RE
+pR = ( ( $ 'd' ` 733 ) ● ( $ 'd' ` 734 ) ` 735 ) * nε-dd ` 736
+
+dgap-pR : dgapSC pR ≡ just 2
+dgap-pR = refl
+dgap-zL : dgapSC zL ≡ just 0
+dgap-zL = refl
+
+KnownD-0ˡ : is-just (KnownD? ( zL ● pR ` 737 )) ≡ true
+KnownD-0ˡ = refl
+dgap-0ˡ : dgapSC ( zL ● pR ` 737 ) ≡ just 0
+dgap-0ˡ = refl
+
+KnownD-fit-ub : is-just (KnownD? ( pR ● pR ` 738 )) ≡ true
+KnownD-fit-ub = refl
+dgap-fit-ub : dgapSC ( pR ● pR ` 738 ) ≡ just 0
+dgap-fit-ub = refl
+
+-- THE RANGE TEST FAILS HERE, BUT THE NODE IS NO LONGER A DON'T-KNOW:
+--   the PAIR rule (§7 (14), `●-goD-pairR`) settles it. `star-c4` =
+--   `((c●c)●(c●c))★` has ONE tree per body length (all letters equal),
+--   so its published pair sits at long-gap 4 — above the range 2 of
+--   `rM3`, and `4 + 0 > 2` is the failing FIT test. The MIN test still
+--   fires (`2 ≤ 4 ∸ 2`), below. Locations 740-748 are fresh labels.
+nε-c4 : ε∉ ( ( ( $ 'c' ` 740 ) ● ( $ 'c' ` 741 ) ` 742 )
+           ● ( ( $ 'c' ` 743 ) ● ( $ 'c' ` 744 ) ` 745 ) ` 746 )
+nε-c4 = RE.ε∉fst (RE.ε∉fst RE.ε∉$)
+
+star-c4 : RE
+star-c4 = ( ( ( $ 'c' ` 740 ) ● ( $ 'c' ` 741 ) ` 742 )
+          ● ( ( $ 'c' ` 743 ) ● ( $ 'c' ` 744 ) ` 745 ) ` 746 )
+          * nε-c4 ` 747
+
+dgap-★-c4 : dgapSC star-c4 ≡ just 4
+dgap-★-c4 = refl
+
+-- (13) THE MIN OF THE TWO FAMILIES (`●-goD-min` + MinGap `lb-DNP-●`):
+--   the same node is settled at a NON-ZERO value. The left family
+--   cannot beat the right one: the right pair lifts past ANY left tree
+--   with its long-gap UNCHANGED (`R = 2`), while a left pair padded by
+--   two trees of `rM3` loses at most the MAX length 2, so its best is
+--   `4 ∸ 2 = 2 ≥ R`. The test `R ≤ L ∸ M` is exactly what makes the
+--   bound airtight, and the node's value is the right's own.
+KnownD-min-c4 : is-just (KnownD? ( star-c4 ● rM3 ` 748 )) ≡ true
+KnownD-min-c4 = refl
+dgap-min-c4 : dgapSC ( star-c4 ● rM3 ` 748 ) ≡ just 2
+dgap-min-c4 = refl
+
+-- THE `smaller` TEST OF THE MIN RULE NO LONGER OPENS A DON'T-KNOW:
+--   widening the right factor's RANGE makes the left family the smaller
+--   one, and the PAIR rule (§7 (14)) publishes its value. `rM4` =
+--   `((c●c)●c) + ε` has MAX length 3 and MIN length 0 (the ε), so its
+--   own minimum is the always-present `RL` cross pair at long-gap
+--   `3 ∸ 0 = 3`: the MIN test `3 ≤ 4 ∸ 3` fails, the FIT test
+--   `4 + 0 > 3` fails, `flatVal? rM4` declines and the node is not
+--   star-free. The PAIR rule reads the right factor's WHOLE RANGE
+--   `M ∸ m` in place of `M` — here the two coincide, `3 ∸ 0 = 3`, so
+--   its comparison fails too and what it publishes is the LEFT pair's
+--   REACHED value: the record's pair padded at the right's MAX tree (3
+--   letters) and its MIN tree (ε), long-gap `4 ∸ 3 = 1`. With `rM3`
+--   (max 2, min 0) the MIN test held and the SAME left factor answered
+--   2 above. Locations 750-756 are fresh.
+rM4 : RE
+rM4 = ( ( ( $ 'c' ` 750 ) ● ( $ 'c' ` 751 ) ` 752 )
+      ● ( $ 'c' ` 753 ) ` 754 )
+      + ε ` 755
+
+KnownD-pair-a1 : is-just (KnownD? ( star-c4 ● rM4 ` 756 )) ≡ true
+KnownD-pair-a1 = refl
+dgap-pair-a1 : dgapSC ( star-c4 ● rM4 ` 756 ) ≡ just 1
+dgap-pair-a1 = refl
+
+-- THE OTHER SIDE OF THE MIN TEST (`L ∸ M < R`): the TIGHTEST member of
+--   that window over the SAME right the positive case above uses.
+--   `star-c3` = `(c●(c●c))★` is a chain body: ONE tree per length, so
+--   it has NO DNP pair of its own and its star value is the
+--   `lift-dmin` value, the body's min length 3 (MinGap `dgpZ-★`);
+--   against `rM3` its pair cannot be absorbed (`3 > 2`) and its best
+--   is `3 ∸ 2 = 1 < 2` — the MIN rule declines, and the PAIR rule
+--   settles the node at that REACHED value 1. (The bare inequality
+--   `M < L` is NOT the window: the 4-letter chain star over the same
+--   right has `4 ∸ 2 = 2 ≥ 2` and the MIN rule decides it at 2 above.)
+--   Locations 757-763 are fresh labels.
+nε-c3 : ε∉ ( ( $ 'c' ` 757 ) ● ( ( $ 'c' ` 758 ) ● ( $ 'c' ` 759 ) ` 760 ) ` 761 )
+nε-c3 = RE.ε∉fst RE.ε∉$
+
+star-c3 : RE
+star-c3 = ( ( $ 'c' ` 757 ) ● ( ( $ 'c' ` 758 ) ● ( $ 'c' ` 759 ) ` 760 ) ` 761 )
+          * nε-c3 ` 762
+
+dgap-★-c3 : dgapSC star-c3 ≡ just 3
+dgap-★-c3 = refl
+
+KnownD-pair-a2 : is-just (KnownD? ( star-c3 ● rM3 ` 763 )) ≡ true
+KnownD-pair-a2 = refl
+dgap-pair-a2 : dgapSC ( star-c3 ● rM3 ` 763 ) ≡ just 1
+dgap-pair-a2 = refl
+
+-- (14) THE PAIR TEST (`●-goD-pairR` + MinGap `lb-DNP-●-pairR`): which
+--   side's witness is published is decided on the right factor's WHOLE
+--   LENGTH RANGE `M ∸ m`, NOT on its MAX length — a left pair cannot be
+--   cancelled by more than the RANGE, because BOTH right trees carry
+--   length and the shorter one sits at the factor's MIN length.
+--   `sPair` = `(c⁴) + (c²)` has TWO trees, a 4-letter one in the LEFT
+--   summand and a 2-letter one in the RIGHT: the always-present `RL`
+--   cross pair is its only DNP pair, so its own minimum is `4 ∸ 2 = 2`,
+--   its max length is 4 and its MIN length is 2. Over `star-c4`
+--   (published at 4) the FIT test `4 + 2 > 4` and the MIN test
+--   `2 > 4 ∸ 4 = 0` both decline, while the PAIR test
+--   `2 ≤ 4 ∸ (4 ∸ 2) = 2` HOLDS: the RIGHT minimum is the node's,
+--   witnessed by the right pair lifted past ANY left tree. This is the
+--   shape the MIN rule cannot reach — it asks `R ≤ L ∸ M` and the right
+--   factor's own MIN length is what the left pair's padding cannot
+--   cancel. Locations 766-777 are fresh labels.
+sPair : RE
+sPair = ( ( ( $ 'c' ` 766 ) ● ( $ 'c' ` 767 ) ` 768 )
+        ● ( ( $ 'c' ` 769 ) ● ( $ 'c' ` 770 ) ` 771 ) ` 772 )
+        + ( ( $ 'c' ` 773 ) ● ( $ 'c' ` 774 ) ` 775 ) ` 776
+
+dgap-sPair : dgapSC sPair ≡ just 2
+dgap-sPair = refl
+
+KnownD-pair-r : is-just (KnownD? ( star-c4 ● sPair ` 777 )) ≡ true
+KnownD-pair-r = refl
+dgap-pair-r : dgapSC ( star-c4 ● sPair ` 777 ) ≡ just 2
+dgap-pair-r = refl
+
+-- THE SAME TEST ON THE OTHER SIDE: `sPairBig` = `(c⁵) + (c²)` differs
+--   from `sPair` by ONE letter in the left summand — its minimum sits
+--   at `5 ∸ 2 = 3` and its range is `5 ∸ 2 = 3` — so the PAIR test
+--   `3 > 4 ∸ (5 ∸ 2) = 1` DECLINES and the LEFT side wins: the node
+--   publishes the left pair padded at the two EXTREME trees of the
+--   right, `4 ∸ 3 = 1`, not the right's `3`. The two nodes above differ
+--   in that comparison alone and their published numbers differ with it
+--   — the test is exactly the rule's scope. Locations 778-791 are fresh
+--   labels.
+sPairBig : RE
+sPairBig = ( ( ( ( $ 'c' ` 778 ) ● ( $ 'c' ` 779 ) ` 780 )
+             ● ( ( $ 'c' ` 781 ) ● ( $ 'c' ` 782 ) ` 783 ) ` 784 )
+             ● ( $ 'c' ` 785 ) ` 786 )
+           + ( ( $ 'c' ` 787 ) ● ( $ 'c' ` 788 ) ` 789 ) ` 790
+
+dgap-sPairBig : dgapSC sPairBig ≡ just 3
+dgap-sPairBig = refl
+
+KnownD-pair-l : is-just (KnownD? ( star-c4 ● sPairBig ` 791 )) ≡ true
+KnownD-pair-l = refl
+dgap-pair-l : dgapSC ( star-c4 ● sPairBig ` 791 ) ≡ just 1
+dgap-pair-l = refl
+
+-- THE WINDOW OF THE `●` D FAMILY IS CLOSED once both child records
+--   CARRY A PAIR: at a BOUNDED right either the FIT test holds or the
+--   PAIR rule fires UNCONDITIONALLY, and an UNBOUNDED right is the FIT
+--   rule's case (its `bigTree` absorbs any difference). What stayed
+--   out of reach there — a MISSING record — is now REFUTED to occur:
+--   `KnownD-known` (§6 TOTALITY) gives every factor a record; an
+--   `inj₂` right is a single-VALUED right (`not-flat→dnp`) and the
+--   single-valued dispatch covers it, and the tail closes the rest
+--   (§7 (16)).
+
+-- (15) THE NEW RECORDS CARRY THE HEADLINE. `dec-Long?` at a `●` reads
+--   the LEFT factor's DGP record (its residual leg `lp-●-resid?` runs on
+--   `KnownD? l`, §6.5), so a node the MIN/PAIR rules decide becomes a
+--   usable LEFT factor one level up. The three nodes below have left
+--   factors that were don't-knows two increments ago; each now reaches a
+--   `Dec (LongPair …)`, a `Dec (ShortPair …)` and a `Dec (Iso …)`.
+--   `pair-1` = `(((c●c)●(c●c))★ ● sPair) ● rM3`: BOTH witness questions
+--   come back NO, so the node carries an `Iso` **YES CERTIFICATE** — the
+--   first one built over a star-containing left through a DGP record
+--   (the two tests run on the left factor's published numbers, D = 2 by
+--   the PAIR rule and M = 2, read below). `pair-2`/`pair-3` carry left
+--   factors the PAIR rule settled at 1 and witnesses on BOTH sides: there
+--   `Iso` is REFUTED. Locations 900-917 are fresh labels.
+pair-1 = ( star-c4 ● sPair ` 900 ) ● rM3 ` 901
+pair-2 = ( star-c4 ● rM4 ` 902 ) ● rM3 ` 903
+pair-3 = ( star-c3 ● rM3 ` 904 ) ● rM3 ` 905
+
+mgap-pair-1 : mgapSC ( star-c4 ● sPair ` 900 ) ≡ just 2
+mgap-pair-1 = refl
+dgap-pair-1 : dgapSC ( star-c4 ● sPair ` 900 ) ≡ just 2
+dgap-pair-1 = refl
+
+dec-SP-pair-1 : dec-no? (dec-Short? pair-1) ≡ true
+dec-SP-pair-1 = refl
+dec-LP-pair-1 : dec-no? (dec-Long? pair-1) ≡ true
+dec-LP-pair-1 = refl
+dec-Iso-pair-1 : dec-yes? (dec-Iso? pair-1) ≡ true
+dec-Iso-pair-1 = refl
+
+dec-SP-pair-2 : dec-yes? (dec-Short? pair-2) ≡ true
+dec-SP-pair-2 = refl
+dec-LP-pair-2 : dec-yes? (dec-Long? pair-2) ≡ true
+dec-LP-pair-2 = refl
+dec-Iso-pair-2 : dec-no? (dec-Iso? pair-2) ≡ true
+dec-Iso-pair-2 = refl
+
+dec-SP-pair-3 : dec-yes? (dec-Short? pair-3) ≡ true
+dec-SP-pair-3 = refl
+dec-LP-pair-3 : dec-yes? (dec-Long? pair-3) ≡ true
+dec-LP-pair-3 = refl
+dec-Iso-pair-3 : dec-no? (dec-Iso? pair-3) ≡ true
+dec-Iso-pair-3 = refl
+
+-- THE SAME AUDIT ON DEEPER SHAPES — the new records mixed with stars,
+--   sums and UNBOUNDED factors, to a nesting depth of three. Every one
+--   of the five ANSWERS with a record, none is a don't-know; and the
+--   D value of the `pair-1` node itself is `0` (its left pair at 2 is
+--   absorbed by `rM3`'s range 2 — the FIT rule, not a new one). This is
+--   the machine side of the §6.5 claim that no NUMERIC stall is left in
+--   this family; the general statement is now the §6 theorem
+--   `KnownD-known` (instances at §7 (16)).
+deep-1 = star-c4 ● ( sPair ● sPairBig ` 906 ) ` 907
+deep-2 = ( sPair ● star-c4 ` 908 ) ● sPairBig ` 909
+deep-3 = ( ( star-c4 ● sPair ` 910 ) ● ( star-c3 ● rM3 ` 911 ) ` 917 )
+         ● rM3 ` 912
+deep-4 = ( rM4 ● rM4 ` 913 ) ● star-c4 ` 914
+deep-5 = star-c4 ● ( rM3 + sPair ` 915 ) ` 916
+
+KnownD-deep-1 : is-just (KnownD? deep-1) ≡ true
+KnownD-deep-1 = refl
+KnownD-deep-2 : is-just (KnownD? deep-2) ≡ true
+KnownD-deep-2 = refl
+KnownD-deep-3 : is-just (KnownD? deep-3) ≡ true
+KnownD-deep-3 = refl
+KnownD-deep-4 : is-just (KnownD? deep-4) ≡ true
+KnownD-deep-4 = refl
+KnownD-deep-5 : is-just (KnownD? deep-5) ≡ true
+KnownD-deep-5 = refl
+dgap-pair-1n : dgapSC pair-1 ≡ just 0
+dgap-pair-1n = refl
+
+-- (16) THE AUDIT IS NOW A THEOREM. `KnownD-known` (§6 TOTALITY) proves
+--   `KnownD? r ≡ nothing → ⊥` for EVERY regex — no instance below is a
+--   new DECISION (all compute), they PIN the theorem at the shapes the
+--   audit worried about: a BARE star, the star-containing lefts, the
+--   deepest (15) nestings, a node with a STAR-CONTAINING RIGHT, and a
+--   node whose record is the EMPTY verdict (`dgp-●-none` publishes
+--   `inj₂` at `b2b ● c` — the theorem covers EMPTY records too: what
+--   it refutes is a MISSING one). Locations 792-799 are fresh labels.
+nd-c4 : KnownD? star-c4 ≡ nothing → ⊥
+nd-c4 = KnownD-known star-c4
+
+nd-c3 : KnownD? star-c3 ≡ nothing → ⊥
+nd-c3 = KnownD-known star-c3
+
+nd-pair-1 : KnownD? pair-1 ≡ nothing → ⊥
+nd-pair-1 = KnownD-known pair-1
+
+nd-deep-3 : KnownD? deep-3 ≡ nothing → ⊥
+nd-deep-3 = KnownD-known deep-3
+
+nd-star-● : KnownD? ( sPair ● star-c4 ` 792 ) ≡ nothing → ⊥
+nd-star-● = KnownD-known ( sPair ● star-c4 ` 792 )
+
+nd-empty : KnownD? ( b2b ● ( $ 'c' ` 793 ) ` 794 ) ≡ nothing → ⊥
+nd-empty = KnownD-known ( b2b ● ( $ 'c' ` 793 ) ` 794 )
+
+nd-nest : KnownD? ( ( star-c3 ● ( rM4 ● rM3 ` 795 ) ` 796 )
+                  ● ( star-c4 + sPairBig ` 797 ) ` 798 )
+             ≡ nothing → ⊥
+nd-nest = KnownD-known ( ( star-c3 ● ( rM4 ● rM3 ` 795 ) ` 796 )
+                       ● ( star-c4 + sPairBig ` 797 ) ` 798 )
+
+-- AND THE READBACK MEANING: at the EMPTY node the theorem's record is
+--   the EMPTY one — `KnownD-known` does not force a pair, it forces a
+--   RECORD, and `dgapSC` of that node is still `nothing` (the honest
+--   reading: NO DNP pair exists at `b2b ● c`, §7 `dgap-●-none`).
+dgap-●-none2 : dgapSC ( b2b ● ( $ 'c' ` 793 ) ` 794 ) ≡ nothing
+dgap-●-none2 = refl
+
+-- (17) TRAILING STAR AT AN UNBOUNDED RIGHT (the new transport
+--   `rp-●-padˡ`, §6.2-quater). `trail`'s SPINE `Xt` carries the
+--   `choice-lr` pair of a sum, so `trail` is a §6.3 node itself and its
+--   own record reads 1. The node `trail ● (e●e)★` then escapes every
+--   existing rule: `trail` is NOT star-free (the star-free enumeration
+--   refuses it), the right is UNBOUNDED (the bounded scans need a
+--   finite tree list), the pump `(e●e)★` REALISES NO ODD DISTANCE —
+--   every tree has even length — so the exact-distance rule cannot
+--   balance the left minimum 1, and no left minimum of 0 exists (the
+--   zero rule refuses). Before this increment the node answered
+--   `nothing`; THE TRANSPORT answers it: `rp-●-padˡ` pads the STAR's
+--   pair with ONE TREE OF THE SPINE on both sides (`seq₂` at equal
+--   trees — nothing of `Xt` is asked), and the scan takes the star
+--   length `2 · 2 = 4`, which the pump realises as a right distance —
+--   a gap-0 node pair, so the node answers 0. The answer is NOT the
+--   left record 1 (no odd distance): it MUST come from the star pair,
+--   i.e. from this rule. Locations 800-814 are fresh.
+Xt : RE
+Xt = ( ( $ 'b' ` 800 ) ● ( $ 'b' ` 801 ) ` 802 ) + ( $ 'b' ` 803 ) ` 804
+
+nε-d2 : ε∉ ( ( $ 'd' ` 805 ) ● ( $ 'd' ` 806 ) ` 807 )
+nε-d2 = RE.ε∉fst RE.ε∉$
+
+trail : RE
+trail = Xt ● ( ( ( $ 'd' ` 805 ) ● ( $ 'd' ` 806 ) ` 807 )
+             * nε-d2 ` 808 ) ` 809
+
+mgap-trail-l : mgapSC trail ≡ just 1
+mgap-trail-l = refl
+
+nε-e2 : ε∉ ( ( $ 'e' ` 810 ) ● ( $ 'e' ` 811 ) ` 812 )
+nε-e2 = RE.ε∉fst RE.ε∉$
+
+trailN : RE
+trailN = trail ● ( ( ( $ 'e' ` 810 ) ● ( $ 'e' ` 811 ) ` 812 )
+                 * nε-e2 ` 813 ) ` 814
+
+mgap-trail-nd : is-just (KnownM? trailN) ≡ true
+mgap-trail-nd = refl
+
+mgap-trail-0 : mgapSC trailN ≡ just 0
+mgap-trail-0 = refl
+
+-- (18) THE CORE TRANSPORT `CT?`: the spectrum scan now reaches a star
+--   through ANY spine of `●`s and `+`s, not just one padding factor.
+--   The bodies are fresh (labels 860-888): left core `(d…d)★` with
+--   body length 3, right core `(e…e)★` with body length 5. Every
+--   related-pair difference of the left core that the old dispatch
+--   could reach is a multiple of 3; the pump right REALISES only
+--   multiples of 5, so the exact-distance rule (`●-dist`, reading the
+--   records and the found pair) fails at BOTH nodes — the 3 ∸ 1 cross
+--   gap of (2) is not a multiple of 5 either — and the answer 0 can
+--   only come from the scan's PUMP branch through the new transports:
+--   five copies of the length-3 body (15) against a distance the
+--   length-5 star realises at 15. Before this increment BOTH nodes
+--   answered `nothing` (read back below as `…-val` — and the probe
+--   recorded `nothing`); ONE padding factor was already covered (3),
+--   kept here as the REGRESSION guard for the rewrite.
+d3c : RE
+d3c = ( $ 'd' ` 860 ) ● ( ( $ 'd' ` 861 ) ● ( $ 'd' ` 862 ) ` 863 ) ` 864
+
+nε-d3c : ε∉ d3c
+nε-d3c = RE.ε∉fst RE.ε∉$
+
+e5 : RE
+e5 = ( $ 'e' ` 865 ) ● ( ( $ 'e' ` 866 ) ● ( ( $ 'e' ` 867 )
+   ● ( $ 'e' ` 868 ) ` 869 ) ` 870 ) ` 871
+
+nε-e5 : ε∉ e5
+nε-e5 = RE.ε∉fst RE.ε∉$
+
+-- (1) star with TWO padding factors: `((d3★ ● c) ● c) ● e5★`
+p1 : RE
+p1 = ( ( ( d3c * nε-d3c ` 872 ) ● ( $ 'c' ` 873 ) ` 874 )
+     ● ( $ 'c' ` 875 ) ` 876 )
+   ● ( e5 * nε-e5 ` 877 ) ` 878
+
+mgap-●-core2 : mgapSC p1 ≡ just 0
+mgap-●-core2 = refl
+
+-- (2) star behind a `+` branch: `(d3★ + f) ● e5★`
+p2 : RE
+p2 = ( ( d3c * nε-d3c ` 879 ) + ( $ 'f' ` 880 ) ` 881 )
+   ● ( e5 * nε-e5 ` 882 ) ` 883
+
+mgap-●-core+ : mgapSC p2 ≡ just 0
+mgap-●-core+ = refl
+
+-- (3) regression: ONE padding factor (the `rp-●-pad` transport,
+--   covered by the OLD hardcoded clause too — the rewrite keeps it).
+p3 : RE
+p3 = ( ( d3c * nε-d3c ` 884 ) ● ( $ 'c' ` 885 ) ` 886 )
+   ● ( e5 * nε-e5 ` 887 ) ` 888
+
+mgap-●-core1 : mgapSC p3 ≡ just 0
+mgap-●-core1 = refl
+
+-- (19) the RE-ASSOCIATION bridge (§6.2-quinquies): a bare star over
+--   a PAIR-FREE body under a multi-factor `●` spine, over a BOUNDED
+--   star-free right factor whose OWN minimum is 1 (lengths {2,3}).
+--   BEFORE the bridge the record scans stopped at ONE padding factor
+--   and these nodes read `nothing` — machine-recorded in the
+--   pre-change probe (`prober-before3.log`); the bridge right-nests
+--   the spine one peel at a time, §6.2 runs at the bare star over
+--   the accumulated right factor, and the record comes back through
+--   the transport. The minimum is 1: the right factor's own pair
+--   lifted past any star-padded left (a star pair has difference a
+--   MULTIPLE of 2, the accumulated right's spread is 1).
+rnG : RE
+rnG = ( $ 'g' ` 815 ) ● ( $ 'g' ` 816 ) ` 817
+
+nε-rnG : ε∉ rnG
+nε-rnG = RE.ε∉fst RE.ε∉$
+
+rnR : RE
+rnR = ( ( $ 'h' ` 820 ) ● ( ( $ 'h' ` 821 ) ● ( $ 'h' ` 822 ) ` 823 ) ` 824 )
+    + ( ( $ 'h' ` 825 ) ● ( $ 'h' ` 826 ) ` 827 ) ` 828
+
+-- TWO padding factors
+rnN2 : RE
+rnN2 = ( ( ( rnG * nε-rnG ` 830 ) ● ( $ 'c' ` 831 ) ` 832 )
+       ● ( $ 'c' ` 833 ) ` 834 )
+     ● rnR ` 835
+
+mgap-rn-2p : mgapSC rnN2 ≡ just 1
+mgap-rn-2p = refl
+
+-- THREE padding factors
+rnN3 : RE
+rnN3 = ( ( ( ( rnG * nε-rnG ` 830 ) ● ( $ 'c' ` 831 ) ` 832 )
+         ● ( $ 'c' ` 833 ) ` 834 )
+       ● ( $ 'c' ` 836 ) ` 837 )
+     ● rnR ` 838
+
+mgap-rn-3p : mgapSC rnN3 ≡ just 1
+mgap-rn-3p = refl
+
+-- control: ONE padding factor — covered by §6.2-bis before the bridge
+--   too; the regression guard keeps it.
+rnN1 : RE
+rnN1 = ( ( rnG * nε-rnG ` 830 ) ● ( $ 'c' ` 831 ) ` 832 )
+     ● rnR ` 839
+
+mgap-rn-1p : mgapSC rnN1 ≡ just 1
+mgap-rn-1p = refl
+
+-- (20) the DIST bridge (§6.2-sexies): a `+` at the spine's far end,
+--   over the SAME BOUNDED star-free right family as §7 (19) — here
+--   `h⁴ + h²` (lengths {2,4}, own minimum 2). BEFORE the bridge both
+--   nodes read `nothing` — machine-recorded in the pre-change probe
+--   (`probep2-before-final.log`: `tH-before`, `tI-before` proved the
+--   `nothing`); the bridge right-distributes the spine's right factor
+--   into the branches, `+-goM` composes the two branch statuses
+--   (there, and only there, enter the CROSS pairs between the
+--   branches), and `mgp-ldist` carries the record back. The minimum
+--   is 1 — a pair NO single branch contains: `ε★ · h⁴` against
+--   `f · h²` (lengths 4 and 3, related through `seq₁` over
+--   `choice-lr` at the distributed `+`); each branch's own minimum
+--   is 2 and no pair has gap 0 (the star branch is even, the
+--   padding branch odd).
+dsD : RE
+dsD = ( ( ( $ 'd' ` 1010 ) ● ( $ 'd' ` 1011 ) ` 1012 )
+      ● ( $ 'd' ` 1013 ) ` 1014 ) ● ( $ 'd' ` 1015 ) ` 1016
+
+nε-dsD : ε∉ dsD
+nε-dsD = RE.ε∉fst (RE.ε∉fst (RE.ε∉fst RE.ε∉$))
+
+dsF : RE
+dsF = $ 'f' ` 1017
+
+dsH : RE
+dsH = ( ( $ 'h' ` 1020 ) ● ( ( $ 'h' ` 1021 ) ● ( ( $ 'h' ` 1022 )
+    ● ( $ 'h' ` 1023 ) ` 1024 ) ` 1025 ) ` 1026 )
+  + ( ( $ 'h' ` 1027 ) ● ( $ 'h' ` 1028 ) ` 1029 ) ` 1030
+
+-- the bare `+` far end
+dsN1 : RE
+dsN1 = ( ( dsD * nε-dsD ` 1031 ) + dsF ` 1032 ) ● dsH ` 1033
+
+mgap-dist-1 : mgapSC dsN1 ≡ just 1
+mgap-dist-1 = refl
+
+-- a `●` spine peeled FIRST (the §6.2-quinquies step), THEN the `+`
+dsN2 : RE
+dsN2 = ( ( ( dsD * nε-dsD ` 1031 ) + dsF ` 1032 )
+       ● ( $ 'n' ` 1034 ) ` 1035 ) ● dsH ` 1036
+
+mgap-dist-2 : mgapSC dsN2 ≡ just 1
+mgap-dist-2 = refl
+
+-- (21) the TOTALITY BATTERY: every constructor combination whose
+--   engines were at some point DON'T-KNOW families publishes a
+--   VERDICT (the reading later refined: (21)-(23) all publish; the
+--   same family's §7 (25) instance — the `+-ub` window at a PAIR of
+--   concatenation sides, §7 (24) being the instance at an
+--   unpublished SIDE — publishes too now, the window decided from the
+--   two sides' descent data (Semilinear §8));
+--   only the STATEMENT for every regex (the twin of `KnownD-known`)
+--   stays open. The combinations: `+` at TWO PUMP sides with no zero
+--   minimum either side (the `+-ub` description-engine path — value
+--   1, the parity-separated crosses); `+` with an EMPTY-verdict child
+--   (cross pair at the star's ε-tree: 0); `●` at a bare pump right
+--   (gap 0 through `seq₁` at two length-splits of one total); `●` at
+--   a MIXED-UNION right; a `●`-bridge peel into an UNBOUNDED
+--   accumulated right; a star inside a `+` branch inside a spine
+--   (both bridges at once); an RP-FREE `●` left over an unbounded
+--   right (right minimum lifts: 2 — the `●-go` path at a KNOWN right
+--   status, which is where the totality induction would need its
+--   hypothesis); a star over a `+`-body that HAS a pair at a bounded
+--   right (the star carries a gap-0 pair: 0); `●` at a TWO-PUMP
+--   union right (the right's own record is 0 — the zero-ʳ rule, no
+--   right-side search); `●` at a MON right (star at the head of the
+--   right `●`-spine — `Sem-side` flattens `mon` to a PUMP, §6.3
+--   computes the POSITIVE minimum exactly: `KnownM-●-monright` = `1`,
+--   labels 1300-1316). Labels 1100-1199.
+tb-b1 : RE
+tb-b1 = $ 'a' ` 1100
+
+tb-c1 : RE
+tb-c1 = $ 'c' ` 1102
+
+tb-b2 : RE
+tb-b2 = ( $ 'd' ` 1110 ) ● ( $ 'd' ` 1111 ) ` 1112
+
+nε-tb-b2 : ε∉ tb-b2
+nε-tb-b2 = RE.ε∉fst RE.ε∉$
+
+tb-p2 : RE
+tb-p2 = ( $ 'p' ` 1113 ) ● ( $ 'p' ` 1114 ) ` 1115
+
+nε-tb-p2 : ε∉ tb-p2
+nε-tb-p2 = RE.ε∉fst RE.ε∉$
+
+tb-s1 : RE
+tb-s1 = ( $ 's' ` 1130 ) ● ( $ 's' ` 1131 ) ` 1132
+
+tb-q2 : RE
+tb-q2 = ( $ 'q' ` 1140 ) ● ( $ 'q' ` 1141 ) ` 1142
+
+nε-tb-q2 : ε∉ tb-q2
+nε-tb-q2 = RE.ε∉fst RE.ε∉$
+
+-- `+` at pump × pump, parity-separated: the window decides 1.
+KnownM-+-pumps : mgapSC ( ( ( tb-b1 ● ( tb-b2 * nε-tb-b2 ` 1120 ) ` 1121 )
+                        + ( tb-p2 * nε-tb-p2 ` 1122 ) ` 1123 ) )
+                  ≡ just 1
+KnownM-+-pumps = refl
+
+-- `+` with an EMPTY-verdict child: cross pair at the ε-tree: 0.
+KnownM-+-empty : mgapSC ( tb-s1 + ( tb-b2 * nε-tb-b2 ` 1133 ) ` 1134 )
+                   ≡ just 0
+KnownM-+-empty = refl
+
+-- `●` at a bare pump right: two length-splits of one total: 0.
+KnownM-●-pump : mgapSC ( ( tb-q2 * nε-tb-q2 ` 1143 )
+                      ● ( tb-b2 * nε-tb-b2 ` 1144 ) ` 1145 )
+                  ≡ just 0
+KnownM-●-pump = refl
+
+-- `●` at a MIXED-UNION right.
+KnownM-●-mixpump : is-just (KnownM? ( ( tb-q2 * nε-tb-q2 ` 1143 )
+                           ● ( tb-s1 + ( tb-b2 * nε-tb-b2 ` 1150 )
+                             ` 1151 ) ` 1152 ) ) ≡ true
+KnownM-●-mixpump = refl
+
+-- the bridge peeling into an UNBOUNDED accumulated right.
+KnownM-bridge-ub : is-just (KnownM? ( ( ( tb-q2 * nε-tb-q2 ` 1143 )
+                              ● tb-c1 ` 1155 )
+                            ● ( tb-b2 * nε-tb-b2 ` 1144 ) ` 1156 ) ) ≡ true
+KnownM-bridge-ub = refl
+
+-- stars inside `+` branches inside spines: both bridges at once.
+tb-rR : RE
+tb-rR = ( ( $ 'h' ` 1160 ) ● ( ( $ 'h' ` 1161 ) ● ( $ 'h' ` 1162 ) ` 1163 )
+        ` 1164 )
+    + ( ( $ 'h' ` 1165 ) ● ( $ 'h' ` 1166 ) ` 1167 ) ` 1168
+
+KnownM-dist-ub : is-just (KnownM? ( ( ( ( tb-b2 * nε-tb-b2 ` 1120 )
+                             + tb-s1 ` 1170 ) ● tb-c1 ` 1171 )
+                           ● tb-rR ` 1172 ) ) ≡ true
+KnownM-dist-ub = refl
+
+-- RP-FREE `●` left over an unbounded right: right minimum lifts: 2.
+KnownM-●-sfleft : mgapSC ( tb-s1 ● ( tb-b2 * nε-tb-b2 ` 1144 ) ` 1175 )
+                    ≡ just 2
+KnownM-●-sfleft = refl
+
+-- a star over a pair-carrying `+` body at a bounded right: 0.
+tb-w4 : RE
+tb-w4 = ( $ 'w' ` 1180 ) ● ( ( $ 'w' ` 1181 ) ● ( ( $ 'w' ` 1182 )
+        ● ( $ 'w' ` 1183 ) ` 1184 ) ` 1185 ) ` 1186
+
+KnownM-●-starbody : mgapSC ( ( ( ( $ 'y' ` 1190 )
+                            + ( ( $ 'y' ` 1191 ) ● ( $ 'y' ` 1192 )
+                              ` 1193 ) ` 1196 )
+                          * RE.ε∉_+_ (RE.ε∉$) (RE.ε∉fst RE.ε∉$) ` 1194 )
+                        ● tb-w4 ` 1195 )
+                    ≡ just 0
+KnownM-●-starbody = refl
+
+-- `●` at a TWO-PUMP union right: the right's own record is 0,
+--   the zero-ʳ rule settles the node with NO right-side search.
+KnownM-●-twopumps : mgapSC ( ( tb-q2 * nε-tb-q2 ` 1143 )
+                         ● ( ( tb-b2 * nε-tb-b2 ` 1144 )
+                           + ( tb-p2 * nε-tb-p2 ` 1122 ) ` 1197 ) ` 1198 )
+                      ≡ just 0
+KnownM-●-twopumps = refl
+
+-- `●` at a MON right — a star at the HEAD of the right `●`-spine,
+--   `m★ ● c`. A side shape the battery had not run: the left's
+--   minimum is a POSITIVE `1`, the right's lengths are ODD so no
+--   difference `1` is realized (the exact-distance rule refutes),
+--   the right's own minimum is `2` not `0`, and the left is
+--   STAR-FREE — the §6.3 pair-set scan applies because `Sem-side`
+--   FLATTENS `mon A` to a PUMP side when the body has a positive
+--   value (`mon-side`), and it computes the node's minimum EXACTLY
+--   `1`: the left pair (h³ , h²) with EQUAL right padding
+--   (3 + 1) ∸ (2 + 1). Labels 1300-1316.
+tb-h3 : RE
+tb-h3 = ( $ 'h' ` 1300 ) ● ( ( $ 'h' ` 1301 ) ● ( $ 'h' ` 1302 )
+          ` 1303 ) ` 1304
+
+tb-h2 : RE
+tb-h2 = ( $ 'h' ` 1305 ) ● ( $ 'h' ` 1306 ) ` 1307
+
+tb-lM : RE
+tb-lM = ( tb-h3 + tb-h2 ` 1308 )
+
+tb-cc : RE
+tb-cc = $ 'c' ` 1313
+
+tb-sM : RE
+tb-sM = ( ( tb-b2 * nε-tb-b2 ` 1314 ) ● tb-cc ` 1315 )
+
+KnownM-●-monright : mgapSC ( tb-lM ● tb-sM ` 1316 ) ≡ just 1
+KnownM-●-monright = refl
+
+-- (22) the LAST don't-know family is NOT REACHABLE. §8 used to claim
+--   a `nothing` could survive at a BOUNDED right "whose scan refutes
+--   at the deeper shapes" — multi-star spines, a star inside a star
+--   body, two stars as `+` branches. Every such shape COLLAPSES:
+--   (i) a star BODY cannot BE a star node — `ε∉?` at a star answers
+--   `no` (RE: a star carries its ε-tree) — yet a body MAY hold a
+--   star UNDER `●` (`ε∉ (c ● d₂★)` is inhabited by `ε∉fst`: one
+--   ε-free factor kills ε; a `+` body could not, both sides need
+--   ε-freeness): such a body HAS a related pair — the inner star's,
+--   lifted by the core transport — so the OUTER star reads `0` at its
+--   swap pair (`lift-swap`, `mgpZ?`) and the zero lifts upward;
+--   (ii) in a multi-star spine the
+--   node enclosing the FIRST star has a star-containing right factor:
+--   UNBOUNDED with a computable pump side, so the core search `CT?`
+--   settles that node at `0`, and a child's ZERO lifts through EVERY
+--   constructor (`mgp-●-0`, `mgp-●-0ʳ`, `mgp-+ˡ0`, `mgp-+ʳ0`), so
+--   every node above it reads 0 whatever the top right is — bounded,
+--   EMPTY-verdict, or pair-carrying; (iii) two stars as `+` branches:
+--   both sides have an ε-tree, `mgp-+-0` reads 0 before any bridge.
+--   Values EXACTLY `0` at every shape. Labels 1200-1299.
+rs-q2 : RE
+rs-q2 = ( $ 'q' ` 1200 ) ● ( $ 'q' ` 1201 ) ` 1202
+
+nε-rs-q2 : ε∉ rs-q2
+nε-rs-q2 = RE.ε∉fst RE.ε∉$
+
+rs-d2 : RE
+rs-d2 = ( $ 'd' ` 1203 ) ● ( $ 'd' ` 1204 ) ` 1205
+
+nε-rs-d2 : ε∉ rs-d2
+nε-rs-d2 = RE.ε∉fst RE.ε∉$
+
+rs-g2 : RE
+rs-g2 = ( $ 'g' ` 1250 ) ● ( $ 'g' ` 1251 ) ` 1252
+
+nε-rs-g2 : ε∉ rs-g2
+nε-rs-g2 = RE.ε∉fst RE.ε∉$
+
+rs-c1 : RE
+rs-c1 = $ 'c' ` 1206
+
+rs-e1 : RE
+rs-e1 = $ 'e' ` 1249
+
+rs-h1 : RE
+rs-h1 = $ 'h' ` 1253
+
+rs-f1 : RE
+rs-f1 = $ 'f' ` 1264
+
+-- bounded star-free right with NO related pair (EMPTY verdict)
+rs-sJ : RE
+rs-sJ = ( ( $ 'j' ` 1210 ) ● ( ( $ 'j' ` 1211 ) ● ( ( $ 'j' ` 1212 )
+        ● ( $ 'j' ` 1213 ) ` 1214 ) ` 1215 ) ` 1216 )
+
+-- two stars in a spine over the EMPTY-verdict bounded right: the
+--   enclosing node X = (q₂★ ● c) ● d₂★ reads 0 (CT? at the star
+--   right d₂★), the zero lifts through `mgp-●-0`.
+KnownM-2star-bdd : mgapSC ( ( ( ( ( rs-q2 * nε-rs-q2 ` 1220 )
+                            ● rs-c1 ` 1221 )
+                          ● ( rs-d2 * nε-rs-d2 ` 1222 ) ` 1223 )
+                        ● rs-sJ ` 1224 ) )
+                       ≡ just 0
+KnownM-2star-bdd = refl
+
+-- two stars as `+` branches at a bounded right: ε-trees both sides.
+KnownM-+-2stars : mgapSC ( ( ( ( rs-q2 * nε-rs-q2 ` 1220 )
+                          + ( rs-d2 * nε-rs-d2 ` 1222 ) ` 1227 )
+                        ● rs-sJ ` 1228 ) )
+                       ≡ just 0
+KnownM-+-2stars = refl
+
+-- the same two-star spine over a bounded right WITH pairs: the left
+--   status is already 0, the right shape changes nothing.
+rs-rP5 : RE
+rs-rP5 = ( ( $ 'f' ` 1230 ) ● ( ( $ 'f' ` 1231 ) ● ( ( $ 'f' ` 1232 )
+         ● ( ( $ 'f' ` 1233 ) ● ( $ 'f' ` 1234 ) ` 1235 ) ` 1236 )
+         ` 1237 ) ` 1238 )
+
+rs-rP4 : RE
+rs-rP4 = ( ( $ 'f' ` 1240 ) ● ( ( $ 'f' ` 1241 ) ● ( ( $ 'f' ` 1242 )
+         ● ( $ 'f' ` 1243 ) ` 1244 ) ` 1245 ) ` 1246 )
+
+KnownM-2star-pairright : mgapSC ( ( ( ( ( rs-q2 * nε-rs-q2 ` 1220 )
+                               ● rs-c1 ` 1221 )
+                             ● ( rs-d2 * nε-rs-d2 ` 1222 ) ` 1223 )
+                           ● ( rs-rP5 + rs-rP4 ` 1247 ) ` 1248 ) )
+                          ≡ just 0
+KnownM-2star-pairright = refl
+
+-- THREE stars on a long spine, bounded top right.
+rs-dN1 : RE
+rs-dN1 = ( rs-q2 * nε-rs-q2 ` 1220 ) ● rs-c1 ` 1221
+
+rs-dN2 : RE
+rs-dN2 = rs-dN1 ● ( rs-d2 * nε-rs-d2 ` 1222 ) ` 1223
+
+rs-dN3 : RE
+rs-dN3 = rs-dN2 ● rs-e1 ` 1254
+
+rs-dGH : RE
+rs-dGH = ( rs-g2 * nε-rs-g2 ` 1255 ) ● rs-h1 ` 1257
+
+KnownM-3star-spine : mgapSC ( ( ( ( rs-dN3 ● rs-dGH ` 1259 )
+                           ● rs-sJ ` 1260 ) ) )
+                         ≡ just 0
+KnownM-3star-spine = refl
+
+-- a multi-star branch under a `+` at the far left (the DIST bridge
+--   meeting the collapse): ((q₂★ ● c) ● (d₂★ + f)) ● j⁴.
+KnownM-2star-dist : mgapSC ( ( ( ( ( rs-q2 * nε-rs-q2 ` 1220 )
+                            ● rs-c1 ` 1221 )
+                          ● ( ( rs-d2 * nε-rs-d2 ` 1222 ) + rs-f1
+                            ` 1261 ) ` 1262 )
+                        ● rs-sJ ` 1263 ) )
+                       ≡ just 0
+KnownM-2star-dist = refl
+
+-- the corrected (i): a star body holding a star UNDER `●` — ε-free by
+--   `ε∉fst` (left factor) and by `ε∉snd` (right factor): the body has
+--   a related pair (the inner star's, lifted by the core transport),
+--   so the OUTER star reads 0 at its swap pair and the zero lifts
+--   past the bounded right.
+rs-bA : RE
+rs-bA = rs-c1 ● ( rs-d2 * nε-rs-d2 ` 1275 ) ` 1276
+
+nε-rs-bA : ε∉ rs-bA
+nε-rs-bA = RE.ε∉fst RE.ε∉$
+
+KnownM-★-starbody : mgapSC ( ( ( ( rs-bA * nε-rs-bA ` 1287 )
+                           ● rs-sJ ` 1288 ) ) )
+                         ≡ just 0
+KnownM-★-starbody = refl
+
+rs-bB : RE
+rs-bB = ( rs-d2 * nε-rs-d2 ` 1275 ) ● ( $ 'g' ` 1292 ) ` 1289
+
+nε-rs-bB : ε∉ rs-bB
+nε-rs-bB = RE.ε∉snd RE.ε∉$
+
+KnownM-★-starbody-head : mgapSC ( ( ( ( rs-bB * nε-rs-bB ` 1290 )
+                               ● rs-sJ ` 1291 ) ) )
+                            ≡ just 0
+KnownM-★-starbody-head = refl
+
+-- (23) the DESCRIPTION-side gap family — the ORACLE is unaffected.
+--   Semilinear §8 (`sd-⊕∪`, `sd-⊕∪★`) machine-pinned a stall of
+--   the DESCRIPTOR as it then stood: `Sem-side`'s `⊕` arm composed
+--   leaf sides only, and `lenSL` builds a union side at a `●` whose
+--   factor is a MIXED UNION — the body `u + c★ ● d₂` had no side,
+--   and so did its star (its `posVal` succeeds — the values exist,
+--   the shape was not described). THE SIDE IS NOW PUBLISHED (§7 (24),
+--   Semilinear `sd-⊕∪`); the star still declines (`sd-⊕∪★`: `mon`
+--   declines a concatenation body). The ORACLE publishes at every
+--   instance of the
+--   family, at `0`: the inner star's pair lifts (`CT?`), and the
+--   zero rules settle the node BEFORE any consumer asks for the
+--   side — at the `+` (`us-node + e★`, the `+-ub` consumer) and at
+--   the `●` scan-over-star (`●-min-pair` consumer) included.
+--   Labels 1400-1414.
+us-u : RE
+us-u = $ 'u' ` 1400
+
+us-c : RE
+us-c = $ 'c' ` 1401
+
+us-c★ : RE
+us-c★ = ( us-c * RE.ε∉$ ` 1402 )
+
+us-mix : RE
+us-mix = ( us-u + us-c★ ` 1403 )
+
+us-d2 : RE
+us-d2 = ( $ 'd' ` 1404 ) ● ( $ 'd' ` 1405 ) ` 1406
+
+nε-us-d2 : ε∉ us-d2
+nε-us-d2 = RE.ε∉snd RE.ε∉$
+
+us-node : RE
+us-node = ( us-mix ● us-d2 ` 1407 )
+
+nε-us-node : ε∉ us-node
+nε-us-node = RE.ε∉snd nε-us-d2
+
+us-node★ : RE
+us-node★ = ( us-node * nε-us-node ` 1408 )
+
+us-e : RE
+us-e = $ 'e' ` 1409
+
+us-e★ : RE
+us-e★ = ( us-e * RE.ε∉$ ` 1410 )
+
+us-a3 : RE
+us-a3 = ( $ 'a' ` 1411 ) ● ( ( $ 'a' ` 1412 ) ● ( $ 'a' ` 1413 )
+        ` 1415 ) ` 1414
+
+KnownM-⊕∪-node : mgapSC us-node ≡ just 0
+KnownM-⊕∪-node = refl
+
+KnownM-⊕∪-star : mgapSC us-node★ ≡ just 0
+KnownM-⊕∪-star = refl
+
+KnownM-⊕∪-sum : mgapSC ( us-node + us-e★ ` 1420 ) ≡ just 0
+KnownM-⊕∪-sum = refl
+
+KnownM-⊕∪-scan : mgapSC ( us-a3 ● us-node★ ` 1421 ) ≡ just 0
+KnownM-⊕∪-scan = refl
+
+-- (24) the ENGINE gap of the earlier increment, CLOSED here — the
+--   counterexample that made the blanket `+` row FALSE no longer is
+--   one. The left factor is the Semilinear §8 STALL shape at its
+--   simplest member: a MIXED UNION `b + (d●d)★` under a `●`. The star
+--   body `d●d` has length 2 while the bounded branch `b` has length 1:
+--   every cross pair at the inner `+` has ODD gap, the two minima are
+--   `1` (`nd-l-min`, `nd-s-min`) so NO zero arm of `+-goM` fires —
+--   unlike the (23) family — and both sides are UNBOUNDED, so the node
+--   runs the ORACLE. The `⊕` arm now COMPOSES the union side with the
+--   pump side of the `●` (`nd-side-ok`: the side is published, not
+--   declined) and the window questions at that concatenation side are
+--   answered componentwise, so the node PUBLISHES (`KnownM-+-publ`,
+--   value `0` in `nd-node-min`). The no-side leaf moved to (25) —
+--   and is closed there now.
+--   Labels 1422-1432.
+nd-b : RE
+nd-b = $ 'b' ` 1422
+
+nd-d2 : RE
+nd-d2 = ( ( $ 'd' ` 1423 ) ● ( $ 'd' ` 1424 ) ` 1425 )
+
+nε-nd-d2 : ε∉ nd-d2
+nε-nd-d2 = RE.ε∉snd RE.ε∉$
+
+nd-f : RE
+nd-f = $ 'f' ` 1426
+
+nd-l : RE
+nd-l = ( ( nd-b + ( nd-d2 * nε-nd-d2 ` 1427 ) ` 1428 ) ● nd-f ` 1429 )
+
+nd-e★ : RE
+nd-e★ = ( ( $ 'e' ` 1430 ) * RE.ε∉$ ` 1431 )
+
+nd-node : RE
+nd-node = ( nd-l + nd-e★ ` 1432 )
+
+-- the left SIDE is now described: the `⊕` arm composes the union
+--   side and the pump side of the `●` into a concatenation side:
+nd-side-ok : ( Sem-side (lenSL nd-l) ≡ nothing ) → ⊥
+nd-side-ok ()
+
+-- both minima are `1`: the zero arms never see a zero to propagate:
+nd-l-min : mgapSC nd-l ≡ just 1
+nd-l-min = refl
+
+nd-s-min : mgapSC nd-e★ ≡ just 1
+nd-s-min = refl
+
+-- the NODE publishes: the window questions at the concatenation side
+--   are answered componentwise (Semilinear `shrink-cat`/`shrink-catᵐ`).
+KnownM-+-publ : is-just (KnownM? nd-node) ≡ true
+KnownM-+-publ = refl
+
+nd-node-min : mgapSC nd-node ≡ just 0
+nd-node-min = refl
+
+-- (25) the no-side leaf CLOSED: at a `+` of TWO of those shapes both
+--   sides are computed (each `●` publishes a concatenation side),
+--   both minima are still `1` (`nd2-l₁-min`, `nd2-l₂-min`) so no zero
+--   arm fires, and the window question at the PAIR of CONCATENATION
+--   sides — the don't-know the previous increment pinned — is now
+--   DECIDED: every side carries a DESCENT DATUM (`desc-cls`) and
+--   `win-cc` descends the window at the PRODUCT of the two sides'
+--   periods (Semilinear §8). The ORACLE answers, and so does the
+--   node: gap `0` (`nd2-node-min`) — the two children are
+--   structurally different but share length `1` (each `ε`-tail
+--   closes one `●`), so a cross pair at gap `0` is immediate once
+--   the window answers. This removes the pinned counterexample to
+--   dropping the hypothesis `nub` of `+-rowM` (§6).
+--   A stall REMAINS at the SIDE level: a `mon` over such a body —
+--   `mon-side` declines a concatenation body (`sd-cat-mon`).
+--   Labels 1433-1442.
+nd2-b : RE
+nd2-b = $ 'b' ` 1433
+
+nd2-d2 : RE
+nd2-d2 = ( ( $ 'd' ` 1434 ) ● ( $ 'd' ` 1435 ) ` 1436 )
+
+nε-nd2-d2 : ε∉ nd2-d2
+nε-nd2-d2 = RE.ε∉snd RE.ε∉$
+
+nd2-l₁ : RE
+nd2-l₁ = ( nd2-b + ( nd2-d2 * nε-nd2-d2 ` 1437 ) ` 1438 )
+           ● ( $ 'f' ` 1439 ) ` 1440
+
+nd2-g : RE
+nd2-g = $ 'g' ` 1441
+
+nd2-h2 : RE
+nd2-h2 = ( ( $ 'h' ` 1442 ) ● ( $ 'h' ` 1443 ) ` 1444 )
+
+nε-nd2-h2 : ε∉ nd2-h2
+nε-nd2-h2 = RE.ε∉snd RE.ε∉$
+
+nd2-l₂ : RE
+nd2-l₂ = ( nd2-g + ( nd2-h2 * nε-nd2-h2 ` 1445 ) ` 1446 )
+           ● ( $ 'k' ` 1447 ) ` 1448
+
+nd2-node : RE
+nd2-node = nd2-l₁ + nd2-l₂ ` 1449
+
+-- both sides publish (as `sdd-cat`):
+nd2-side₁ : is-just (Sem-side (lenSL nd2-l₁)) ≡ true
+nd2-side₁ = refl
+
+nd2-side₂ : is-just (Sem-side (lenSL nd2-l₂)) ≡ true
+nd2-side₂ = refl
+
+-- both minima are `1`: no zero arm applies:
+nd2-l₁-min : mgapSC nd2-l₁ ≡ just 1
+nd2-l₁-min = refl
+
+nd2-l₂-min : mgapSC nd2-l₂ ≡ just 1
+nd2-l₂-min = refl
+
+-- the NODE now PUBLISHES — the (cat,cat) window is decided (the
+--   descent datum of BOTH sides, Semilinear §8 `desc-cls`/`win-cc`):
+KnownM-+-catcat : is-just (KnownM? nd2-node) ≡ true
+KnownM-+-catcat = refl
+
+nd2-node-min : mgapSC nd2-node ≡ just 0
+nd2-node-min = refl
+
+-- and a star over that body: `mon-side` declines a concatenation body
+nε-nd2-l₁ : ε∉ nd2-l₁
+nε-nd2-l₁ = RE.ε∉snd RE.ε∉$
+
+sd-cat-mon : Sem-side (lenSL ( nd2-l₁ * nε-nd2-l₁ ` 1450 ))
+  ≡ nothing
+sd-cat-mon = refl
+
+-- (26) THE (25) WINDOW LEAF IS NOT REACHED BY A STAR CHILD. The
+--   star of (25)'s body has NO SIDE (`sd-cat-mon`), yet at a `+`
+--   over it the row PUBLISHES: the zero arms read the star's STATUS,
+--   which `mgpZ?` computes with no side at all — (25)'s body carries
+--   a related pair (it contains a star), so the star's MGP is the
+--   gap-0 swap-tail pair (`lift-swap`), `zeroMin?` sees the key 0,
+--   and `mgp-+ˡ0` answers the node at `0` BEFORE `+-ub` is consulted
+--   — even though the right child is the (24) shape, with NO ε-tree
+--   and minimum gap `1` (`nd-l-min`). A no-side child and the
+--   window leaf are DIFFERENT leaves: only a pair of PUBLISHED sides
+--   reaches the (cat,cat) window (25 — decided now); a star child
+--   short-circuits the row
+--   through its own gap-0 pair. Labels 1451-1452.
+nd3-node : RE
+nd3-node = ( nd2-l₁ * nε-nd2-l₁ ` 1451 ) + nd-l ` 1452
+
+KnownM-+-noSide : is-just (KnownM? nd3-node) ≡ true
+KnownM-+-noSide = refl
+
+nd3-node-min : mgapSC nd3-node ≡ just 0
+nd3-node-min = refl
+
+-- (27) THE NO-SIDE THEOREM READ BACK AT THE (26) SHAPE. The star
+--   of (25)/(26) is a NO-SIDE regex (`sd-cat-mon`), and the
+--   theorem (§6) says MORE than the pre-emption: the declined side
+--   FORCES a key-0 pair. `noSide-zeroPair` at the star publishes
+--   the swap pair itself; the pair lifts through `nrp-+ˡ` to a `+`
+--   NODE over it with its key intact (`gap-+ˡ`) — the fact the
+--   `mgp-+ˡ0` arm of (26) reads — and `noSide-zeroMin` publishes
+--   the ZERO through `zeroMin?` at that node (its `eq` side
+--   hypothesis is `refl`: the node's `Sem-side` call computes to
+--   `nothing` at the ∪-catch, the star child declining). The
+--   no-side pair is not an artifact of a star root either: at the
+--   `+` UNION of two no-side regexes the ∪-catch propagates the
+--   `nothing` and the theorem fires on the left injection.
+--   Labels 1453-1456.
+ns-star : RE
+ns-star = nd2-l₁ * nε-nd2-l₁ ` 1453
+
+noSide-star : Σ[ q ∈ NRP ns-star ] ( keyN {ns-star} q ≡ zero )
+noSide-star = noSide-zeroPair ns-star refl
+
+ns-node : RE
+ns-node = ns-star + nd-l ` 1454
+
+noSide-lift : Σ[ q ∈ NRP ns-node ] ( keyN {ns-node} q ≡ zero )
+noSide-lift = ( nrp-+ˡ {ns-star} {nd-l} {1454} (proj₁ noSide-star)
+              , trans (gap-+ˡ {ns-star} {nd-l} {1454} (proj₁ noSide-star))
+                       (proj₂ noSide-star) )
+
+-- the theorem term at the node: `noSide-zeroMin` read AT the
+--   published status.
+noSide-node-min : ( kr : KGap ns-node ) → ( KnownM? ns-node ≡ just kr )
+  → is-just (zeroMin? kr) ≡ true
+noSide-node-min kr eq = noSide-zeroMin kr refl
+
+-- the same shape as (26) at THIS label: the no-side left child
+--   short-circuits the row, the node publishes at `0` with the
+--   right child the (24) shape (minimum `1`, no ε-tree):
+ns-node-min : mgapSC ns-node ≡ just 0
+ns-node-min = refl
+
+ns-union : RE
+ns-union = ns-star + ns-node ` 1456
+
+-- the union of two no-side regexes is no-side, and the theorem
+--   fires (the pair comes from the left injection):
+noSide-union : Σ[ q ∈ NRP ns-union ] ( keyN {ns-union} q ≡ zero )
+noSide-union = noSide-zeroPair ns-union refl
+
+-- (28) is NOT here: it is the probe of the related-left `●` row, and
+--   forcing those nodes costs minutes against the seconds every claim
+--   here costs. It is `cgp.robust.greedyposix.SumRow` - the shape is
+--   COVERED (the re-association/distribution bridge answers it), the
+--   row is not refuted.
+
+```
+

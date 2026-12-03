@@ -2494,6 +2494,59 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
                             ( hb-mon-∪ⁿ ( A₁ ∪ A₂ ) v p p+ hp ) )
 ...     | nothing = nothing
 
+-- helper: the merges of two PUBLISHED sides, as TOTAL functions of
+--   the side records (the `Sem-side` arms move here). Stated apart
+--   they return a `Side`, not a `Maybe`: the clause of `Sem-side`
+--   then only tests the HEAD of the child values, so a call at two
+--   published sides reduces to `just (merge …)` even when the sides
+--   themselves are VARIABLES — the arms of the old clause matched
+--   the side CONSTRUCTORS and stuck at abstract sides ("matching
+--   does not dismiss a constructor pattern against a bare variable",
+--   §9). Values are unchanged: the arms of the old clauses and the
+--   clauses below are the same case tree, regrouped.
+-- Used by: Sem-side.
+∪-merge : ( A B : SL ) → ( sa : Side A ) → ( sb : Side B ) → Side ( A ∪ B )
+∪-merge A B ( sdd-bdd uA bA ) ( sdd-bdd uB bB )
+  = sdd-bdd ( uA + uB )
+      λ { m (inj₁ x) → ≤-trans (bA m x) (m≤m+n uA uB)
+        ; m (inj₂ y) → ≤-trans (bB m y) (m≤n+m uB uA) }
+∪-merge A B ( sdd-pmp pA ( pA+ , clA ) hbA hA ) ( sdd-pmp pB ( pB+ , clB ) hbB hB )
+  = sdd-pmp ( pA * pB ) ( 0<*′ pA pB pA+ pB+ , ∪-closed )
+      ( hbA + pA * pB + ( hbB + pB * pA ) )
+      ( hb-∪ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB )
+  where
+  ∪-closed : Closed ( A ∪ B ) ( pA * pB )
+  ∪-closed = λ { m (inj₁ x) → inj₁ (closed-*ˡ A pA clA pB m x)
+               ; m (inj₂ y) → inj₂ (subst (Sem B) (cong (m +_) (*-comm pB pA))
+                            (closed-*ˡ B pB clB pA m y)) }
+∪-merge A B sa sb = sdd-sum A B sa sb
+
+-- helper: the `⊕` merge — bounds add, a bounded factor ABSORBS a
+--   pump (its values live below the pump's period, §4), two pumps
+--   take the product period; every other pair is kept as the
+--   PAIR OF SIDES (`sdd-cat`, §8: its window is decided
+--   componentwise — `desc-cls`/`win-cc`).
+-- Used by: Sem-side.
+⊕-merge : ( A B : SL ) → ( sa : Side A ) → ( sb : Side B ) → Side ( A ⊕ B )
+⊕-merge A B ( sdd-bdd uA bA ) ( sdd-bdd uB bB )
+  = sdd-bdd ( uA + uB )
+      λ { m ( p , ( q , ( pa , ( qb , eq ) ) ) ) →
+          subst (λ n → n ≤ (uA + uB)) eq
+            (+-mono-≤ (bA p pa) (bB q qb)) }
+⊕-merge A B ( sdd-bdd uA bA ) ( sdd-pmp pB ( pB+ , clB ) hbB hB )
+  = sdd-pmp pB ( pB+ , closed-⊕ʳ A B pB clB ) ( uA + hbB )
+      ( hb-⊕ʳ A B pB uA hbB bA hB )
+⊕-merge A B ( sdd-pmp pA ( pA+ , clA ) hbA hA ) ( sdd-bdd uB bB )
+  = sdd-pmp pA ( pA+ , closed-⊕ˡ A B pA clA ) ( hbA + uB )
+      ( hb-⊕ˡ A B pA hbA uB pA+ clA hA bB )
+⊕-merge A B ( sdd-pmp pA ( pA+ , clA ) hbA hA ) ( sdd-pmp pB ( pB+ , clB ) hbB hB )
+  = sdd-pmp ( pA * pB )
+      ( 0<*′ pA pB pA+ pB+
+      , closed-⊕ˡ A B ( pA * pB ) (closed-*ˡ A pA clA pB) )
+      ( hbA + pA * pB + ( hbB + pB * pA ) )
+      ( hb-⊕ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB )
+⊕-merge A B sa sb = sdd-cat A B sa sb
+
 -- Purpose: the side data of a description, whenever it is
 --   syntactically computable: points are bounded; ⊕ combines any
 --   shapes (bounds add, periods pass through, head bounds absorb the
@@ -2520,41 +2573,13 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 Sem-side : ( A : SL ) → Maybe ( Side A )
 Sem-side ( pt p )      = just ( sdd-bdd p ( λ m eq → subst (m ≤_) (sym eq) ≤-refl ) )
 Sem-side ( A ∪ B ) with Sem-side A | Sem-side B
-...   | just ( sdd-bdd uA bA ) | just ( sdd-bdd uB bB )
-    = just ( sdd-bdd ( uA + uB )
-        λ { m (inj₁ x) → ≤-trans (bA m x) (m≤m+n uA uB)
-          ; m (inj₂ y) → ≤-trans (bB m y) (m≤n+m uB uA) } )
-...   | just ( sdd-pmp pA ( pA+ , clA ) hbA hA ) | just ( sdd-pmp pB ( pB+ , clB ) hbB hB )
-    = just ( sdd-pmp ( pA * pB ) ( 0<*′ pA pB pA+ pB+ , ∪-closed )
-        ( hbA + pA * pB + ( hbB + pB * pA ) )
-        ( hb-∪ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB ) )
-    where
-    ∪-closed : Closed ( A ∪ B ) ( pA * pB )
-    ∪-closed = λ { m (inj₁ x) → inj₁ (closed-*ˡ A pA clA pB m x)
-                 ; m (inj₂ y) → inj₂ (subst (Sem B) (cong (m +_) (*-comm pB pA))
-                              (closed-*ˡ B pB clB pA m y)) }
-...   | just sa | just sb = just ( sdd-sum A B sa sb )
-...   | _       | _       = nothing
+...   | nothing | _       = nothing
+...   | just sa | nothing = nothing
+...   | just sa | just sb = just ( ∪-merge A B sa sb )
 Sem-side ( A ⊕ B ) with Sem-side A | Sem-side B
-...   | just ( sdd-bdd uA bA ) | just ( sdd-bdd uB bB )
-    = just ( sdd-bdd ( uA + uB )
-        λ { m ( p , ( q , ( pa , ( qb , eq ) ) ) ) →
-            subst (λ n → n ≤ (uA + uB)) eq
-              (+-mono-≤ (bA p pa) (bB q qb)) } )
-...   | just ( sdd-bdd uA bA ) | just ( sdd-pmp pB ( pB+ , clB ) hbB hB )
-    = just ( sdd-pmp pB ( pB+ , closed-⊕ʳ A B pB clB ) ( uA + hbB )
-        ( hb-⊕ʳ A B pB uA hbB bA hB ) )
-...   | just ( sdd-pmp pA ( pA+ , clA ) hbA hA ) | just ( sdd-bdd uB bB )
-    = just ( sdd-pmp pA ( pA+ , closed-⊕ˡ A B pA clA ) ( hbA + uB )
-        ( hb-⊕ˡ A B pA hbA uB pA+ clA hA bB ) )
-...   | just ( sdd-pmp pA ( pA+ , clA ) hbA hA ) | just ( sdd-pmp pB ( pB+ , clB ) hbB hB )
-    = just ( sdd-pmp ( pA * pB )
-        ( 0<*′ pA pB pA+ pB+
-        , closed-⊕ˡ A B ( pA * pB ) (closed-*ˡ A pA clA pB) )
-        ( hbA + pA * pB + ( hbB + pB * pA ) )
-        ( hb-⊕ᵐᵖ A B pA pB hbA hbB pA+ clA hA pB+ clB hB ) )
-...   | just sa | just sb = just ( sdd-cat A B sa sb )
-...   | _                 | _     = nothing
+...   | nothing | _       = nothing
+...   | just sa | nothing = nothing
+...   | just sa | just sb = just ( ⊕-merge A B sa sb )
 Sem-side ( mon A ) with posVal A | Sem-side A
 ...   | just ( p , ( hp , p+ ) ) | just sa = mon-side A p hp p+ sa
 ...   | _                        | _        = nothing

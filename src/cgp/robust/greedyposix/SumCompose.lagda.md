@@ -152,10 +152,12 @@ open LenSearch using (lenU; at-dec; ≤-sep)
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
   using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
+        ; minDiff-ub?-just; posVal; posVal-lenSL-known
+        ; exact-∀; ok; fail
         ; Dist?; realize; realize-Tot; Sem-dec; minVal
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
-        ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_
+        ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d)
 
 import Data.Bool as Bool
@@ -175,6 +177,7 @@ open NatProperties
   using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-≤-trans; <-irrefl
         ; ∸-monoˡ-≤; ∸-monoʳ-≤; m∸n≤m; ≤-antisym
         ; ≤-<-trans; ≰⇒>; _≤?_
+        ; n∸n≡0
         ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0; m≤n⇒m≤n+o; m≤m+n; m≤n+m; m≤n+m∸n
         ; +-comm; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; [m+n]∸[m+o]≡n∸o
         ; +-assoc; +-suc; +-identityʳ; +-cancelˡ-≤; +-cancelˡ-<
@@ -7269,20 +7272,21 @@ mix-union? _ = nothing
 --   over star-containing rights — and every one of those publishes a
 --   verdict, several at EXACT values. The totality picture (§6
 --   TOTALITY-M): the star row, the derivation-free-left `●` row, the
---   star-free fallback and the `+` row at NOT-both-unbounded children
---   (`+-rowM`) are CLOSED outright. The ENGINE gap of the previous
+--   star-free fallback and the `+` row (the blanket `+-row`, no
+--   hypothesis; `+-rowM` is its weakening) are CLOSED outright. The ENGINE gap of the previous
 --   increments is CLOSED: the "sides the descriptor does not compute"
 --   gap of §7 (24) was closed by the `⊕` arm (composition +
 --   componentwise windows), and the window decision at a PAIR of
 --   concatenation sides, §7 (25), by the sides' descent data
 --   (`desc-cls`/`win-cc`, Semilinear §8). NO constructed `+` node
---   declines at the oracle any more. What remains open is (a) the
---   blanket `+` row as a THEOREM: its proof needs the `+-ub` window
---   leaf total at EVERY pair of published sides — every arm of
---   `WindowS?` is complete (`shrink`, `shrink-cat`/`shrink-catᵐ`,
---   `win-cc`) and every published side is walkable
---   (`spine-of?-known`), but the combined totality theorem is not
---   stated — and (b) a PROOF gap, the RELATED-left `●` row (the star-position
+--   declines at the oracle any more. The blanket `+` row is a THEOREM
+--   now (`+-row`, §6 TOTALITY-M): the `+-ub` window leaf is total at
+--   EVERY pair of published sides (`WindowS?-just` →
+--   `minDiff-ub?-just`, Semilinear §8/§9), and a DECLINED-side child
+--   never reaches that leaf — the no-side theorem (a declined side
+--   forces a star below, the star's swap pair reads key 0, the zero
+--   arms pre-empt the scan). What remains open is one PROOF gap, the
+--   RELATED-left `●` row (the star-position
 --   analysis, the §7 (21)-(22) audit promoted to a proof); a ● whose balance search (the fixed
 --   minTree anchors, §6.1) found no pair of right trees at the needed
 --   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
@@ -8561,7 +8565,7 @@ KnownD-known ( m * nε ` loc ) e
   = ★-known m nε loc ( λ en → proj₂ (dnp?-chain m en) ) e
 ```
 
-### TOTALITY-M: the driver and the rows — the `+` row CLOSED except at two unbounded sides
+### TOTALITY-M: the driver and the rows — the `+` row CLOSED outright (blanket `+-row`)
 
 The twin of `KnownD-known` is NOT yet proved outright — and this
 section says EXACTLY what stands between the two. The D tail was one
@@ -8569,9 +8573,11 @@ shared numeric chain (`●-tail-pair`/`●-tail-noR`); the M `●` chain is
 longer (zero rules, the exact-distance search, the spectrum scan, five
 record scans, the pair-set scan), and its completeness is the open
 research step. What is closed here: the structural induction ITSELF,
-as a driver `KnownM-known` that takes precisely two row lemmas as
-hypotheses — the `+` clause and the RELATED-left `●` clause never
-declining at KNOWN children — and closes everything else:
+as a driver `KnownM-known` that takes two row lemmas as hypotheses —
+the `+` clause and the RELATED-left `●` clause never declining at
+KNOWN children — and closes everything else. THIS INCREMENT closes
+the first hypothesis outright (`+-row`, no hypothesis): instantiating
+the driver reduces to the `●-row` ALONE.
 
 * ε and $ answer the star-free fallback (absurd patterns: the
   dispatch reduces to `just` there);
@@ -8587,29 +8593,28 @@ declining at KNOWN children — and closes everything else:
   star-containing regex — the fallback is not a gap for star-free
   nodes, ever.
 
-So the two rows are NOT symmetric. The `+` row is a THEOREM with one
-hypothesis — `+-rowM`: the `+` clause never declines at KNOWN
-children unless BOTH sides are UNBOUNDED. Its case tree mirrors the
-dispatch (`●-known` style, one with-level per dispatch level: the
-zero arms of `+-goM`, then `+-go`/`+-lb`/`+-rb`); it closes every arm
-directly, and its two `nothing` leaves — both children answering the
-EMPTY verdict — are refuted by `nrp-of-¬sf`: a star-CONTAINING regex
-carries an ORDERED related pair (the star's own `star-cons-nil` pair
-— singleton forest over the EMPTY forest, the witness the core search
-`CT?` transports — lifted by `nrp-+ˡ`/`nrp-+ʳ`/`nrp-●-padˡ`/
-`nrp-●ʳ-pad`), so an EMPTY verdict is only ever a STAR-FREE fact,
-and two star-free children make the node's own with-tree reduce to a
-`just` (the fallback publishes) — the hypothesis `nub` could NOT be
-dropped at the PREVIOUS increment: §7 (25) pinned a regex at which
-the ORACLE itself answered `nothing` (a `+` of two unbounded sides
-whose sides ARE both published — as concatenation sides — with both
-minima `1` so no zero arm fires; the window question lands on the
-PAIR of concatenation sides). THAT witness now PUBLISHES (the descent
+The `+` row is CLOSED — the blanket `+-row`, NO hypothesis. Its
+case tree mirrors the dispatch (`●-known` style, one with-level per
+dispatch level: the zero arms of `+-goM`, then `+-go`/`+-lb`/`+-rb`);
+it closes every arm directly, and its two `nothing` leaves — both
+children answering the EMPTY verdict — are refuted by `nrp-of-¬sf`: a
+star-CONTAINING regex carries an ORDERED related pair (the star's own
+`star-cons-nil` pair — singleton forest over the EMPTY forest, the
+witness the core search `CT?` transports — lifted by
+`nrp-+ˡ`/`nrp-+ʳ`/`nrp-●-padˡ`/`nrp-●ʳ-pad`), so an EMPTY verdict is
+only ever a STAR-FREE fact, and two star-free children make the
+node's own with-tree reduce to a `just` (the fallback publishes). The
+HYPOTHESIS version `+-rowM` (never declining at KNOWN children unless
+BOTH sides are UNBOUNDED) stood at the previous increment: §7 (25)
+had pinned a regex at which the ORACLE itself answered `nothing` (a
+`+` of two unbounded sides whose sides ARE both published — as
+concatenation sides — with both minima `1` so no zero arm fires; the
+window question lands on the PAIR of concatenation sides), so `nub`
+could NOT be dropped THEN. That witness now PUBLISHES (the descent
 datum of both sides decides the window, `win-cc`, Semilinear §8; §7
-(25) answers `0`), so the blanket row is no longer FALSE — dropping
-`nub` is again OPEN, and it reduces to one totality theorem: the
-`+-ub` window answers at EVERY pair of PUBLISHED sides. The totality
-reduces to:
+(25) answers `0`), and this increment closes the SECOND leaf — the
+DECLINED-side child — so `nub` is DROPPED and the blanket `+-row` is
+a theorem. The book-keeping:
 
 * the ENGINE gaps: CLOSED. The gap of two increments ago —
   `Sem-side`'s `⊕` arm declining a union side, which §7 (24) pinned —
@@ -8623,21 +8628,33 @@ reduces to:
   periods (Semilinear §8 PAIRED CONCATENATIONS). (The side machinery
   itself is total on sides in hand: `spine-of?-known`,
   `mon-side-known`.)
-* the WINDOW-LEAF TOTALITY: STATED AND PROVED this increment
-  (Semilinear §8/§9): `WindowS?-just` — every pair of sides in hand
-  gets an answer — lifting through `WindowSide?-just` to
+* the WINDOW-LEAF TOTALITY: PROVED (Semilinear §8/§9):
+  `WindowS?-just` — every pair of sides in hand gets an answer —
+  lifting through `WindowSide?-just` to
   `below?-just`/`minDiff-ub?-just`: `minDiff-ub?` never answers
-  `nothing` when both sides are published. What that does NOT cover
-  at the both-unbounded leaf: a child whose SIDE is DECLINED
-  (`Sem-side` `nothing` — the `mon`-over-concatenation body,
-  `sd-cat-mon`). Such children are pre-empted by the zero arms in
-  every pinned shape (§7 (26)) — promoting that pre-emption to a
-  theorem (a no-side UNBOUNDED KNOWN child always publishes its zero
-  minimum) is the remaining case of the blanket `+-row`.
-* a PROOF gap: the RELATED-left `●` row — the star-position analysis
-  (a refuted chain forces a star in the left or the right, and every
+  `nothing` when both sides are published. The leaf that leaves
+  the both-unbounded case NOT covered by that theorem — a child
+  whose SIDE is DECLINED (`Sem-side` `nothing` — the
+  `mon`-over-concatenation body, `sd-cat-mon`) — is CLOSED THIS
+  increment by the NO-SIDE THEOREM: `sfSide-bdd` (a STAR-FREE regex
+  PUBLISHES a bound — the `∪-merge`/`⊕-merge` helpers make the
+  `Sem-side` merges TOTAL on published sides, the value-preserving
+  Semilinear refactor this increment) reads as the contrapositive: a
+  DECLINED side needs a STAR below, and `star-zeroPair` (the
+  `lift-swap` construction on bare pairs) makes the star body's
+  ORDERED pair read key `0` — swapped tails, equal lengths.
+  `noSide-zeroPair` carries that pair up through the
+  key-preserving lifts, and `noSide-zeroMin` publishes the zero
+  MINIMUM: at a KNOWN no-side regex the `+-goM` zero arms
+  (`mgp-+ˡ0`/`mgp-+ʳ0`) pre-empt the scan — the §7 (26)
+  pre-emption, promoted. With both leaves closed the blanket
+  `+-row` (no hypothesis) is a THEOREM.
+* THE ONLY PROOF GAP: the RELATED-left `●` row — the star-position
+  analysis (a refuted chain forces a star in the left or the right, and every
   shape of it is covered by a record scan or reads 0 by
   zero-propagation — the §7 (21)–(22) audit, promoted to a proof).
+  The `KnownM-known` driver instantiates at `+-row` NOW: totality
+  reduces to this row ALONE.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -8681,6 +8698,156 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 ... | no ¬sf₁ | _ = nrp-●-padˡ {l} {s} {loc}
                            {anyTree s} (nrp-of-¬sf l ¬sf₁)
 
+-- ===== THE NO-SIDE THEOREM: THE DECLINED SIDE STILL FORCES ZERO =====
+
+-- The `+-ub` window leaf is TOTAL on published sides
+--   (`minDiff-ub?-just`, Semilinear §8/§9); the ONE configuration it
+--   does not cover is a child whose SIDE `Sem-side` declines.
+--   Semilinear §8 pins that shape (a star over a body whose side is
+--   a concatenation — `mon-side` declines `sdd-cat`; §7
+--   `sd-cat-mon`), and the ∪/⊕ catch-arms propagate the `nothing`
+--   upward. §7 (26) OBSERVED the engine pre-empting such a child at
+--   every root it pinned — the `+-goM` zero arms read the child's
+--   zero minimum before the scan runs. This section promotes that
+--   observation to a theorem. The argument is the contrapositive
+--   (`sfSide-bdd`): a DECLINED side needs a star below, and a
+--   star's swapped pair reads ZERO; the both-published arms read
+--   `just` because the merges are TOTAL on sides in hand
+--   (`∪-merge`/`⊕-merge`, Semilinear). All side hypotheses are
+--   carried as `in`-bound equations of the with-scrutinee — the
+--   only form in which a split VALUE can name the term it computes.
+
+-- helper: a VALUE-level witness that a `Sem-side` call published a
+--   BOUND. The witness is indexed by the COMPUTED VALUE (a side
+--   record alone would say nothing: every regex admits hand-made
+--   `sdd-cat`/`sdd-sum` wrappers over its own side).
+-- Used by: sfSide-bdd.
+data BddVal : ( A : SL ) → Maybe ( Side A ) → Set where
+  bv : ∀ { A u b } → BddVal A ( just ( sdd-bdd u b ) )
+
+-- Lemma: a STAR-FREE regex publishes a BOUND — the merge arms of
+--   `Sem-side` close the star-free shapes (∪: two bounds, ⊕: bounds
+--   add), and a `nothing`/pump/sum value needs a star below
+--   (induction). This is the exact contrapositive of the Semilinear
+--   §8 shape audit.
+-- Used by: noSide-zeroPair (the star clause).
+sfSide-bdd : ( r : RE ) → ( sf : StarFree r )
+  → { sv : Maybe ( Side (lenSL r) ) } → ( Sem-side (lenSL r) ≡ sv )
+  → BddVal (lenSL r) sv
+sfSide-bdd ε sf-ε refl = bv
+sfSide-bdd ( $ c ` loc ) sf-$ refl = bv
+sfSide-bdd ( l + s ` loc ) (sf-+ sf₁ sf₂) ev
+  with Sem-side (lenSL l) in e₁ | Sem-side (lenSL s) in e₂
+... | sv₁ | sv₂ with sfSide-bdd l sf₁ e₁ | sfSide-bdd s sf₂ e₂
+...   | bv | bv = subst (λ w → BddVal (lenSL l ∪ lenSL s) w) ev bv
+sfSide-bdd ( l ● s ` loc ) (sf-● sf₁ sf₂) ev
+  with Sem-side (lenSL l) in e₁ | Sem-side (lenSL s) in e₂
+... | sv₁ | sv₂ with sfSide-bdd l sf₁ e₁ | sfSide-bdd s sf₂ e₂
+...   | bv | bv = subst (λ w → BddVal (lenSL l ⊕ lenSL s) w) ev bv
+sfSide-bdd ( m * nε ` loc ) ()
+
+-- helper: ANY ordered pair of a star BODY makes the STAR answer
+--   ZERO: the swap-tail forests `([u , v] , [v , u])` are related
+--   (star-head takes INDEPENDENT tails) and have EQUAL lengths.
+--   This is `lift-swap`'s construction (MinGap §3) stated on bare
+--   pairs (the pair, not the minimality record — the zero theorem
+--   needs only the witness).
+-- Used by: noSide-zeroPair (the star clause).
+star-zeroPair : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( q : NRP m ) → Σ[ q ∈ NRP ( m * nε ` loc ) ]
+      ( keyN {m * nε ` loc} q ≡ zero )
+star-zeroPair {m} {nε} {loc} ( u , ( v , ( d , _ ) ) )
+    = ( xs , ( ys , ( GreedyOrder.sub (GreedyOrder.star-head d)
+                    , subst (λ z → length (proj₁ (flat {m * nε ` loc} ys)) Nat.≤ z)
+                        (sym eq2) ≤-refl ) ) )
+      , trans (cong₂ _∸_ eq2 (refl {x = length (proj₁ (flat {m * nε ` loc} ys))}))
+              (n∸n≡0 (length (proj₁ (flat {m * nε ` loc} ys))))
+  where
+  xs : U ( m * nε ` loc )
+  xs = ListU {m} {nε} {loc} ( u ∷ v ∷ [] )
+  ys : U ( m * nε ` loc )
+  ys = ListU {m} {nε} {loc} ( v ∷ u ∷ [] )
+  wl2 : ( t s : U m )
+    → wlen {m} (t ∷ s ∷ [])
+      ≡ length (proj₁ (flat {m} t)) + length (proj₁ (flat {m} s))
+  wl2 t s = cong (length (proj₁ (flat {m} t)) +_)
+             (+-identityʳ (length (proj₁ (flat {m} s))))
+  eq-wl : wlen {m} (u ∷ v ∷ []) ≡ wlen {m} (v ∷ u ∷ [])
+  eq-wl = trans (wl2 u v) (trans (sym (+-comm (length (proj₁ (flat {m} v)))
+                                              (length (proj₁ (flat {m} u)))))
+                                 (sym (wl2 v u)))
+  eq2 : length (proj₁ (flat {m * nε ` loc} xs))
+      ≡ length (proj₁ (flat {m * nε ` loc} ys))
+  eq2 = trans (len-ListU {m} {nε} {loc} (u ∷ v ∷ []))
+          (trans eq-wl (sym (len-ListU {m} {nε} {loc} (v ∷ u ∷ []))))
+
+-- Lemma (THE NO-SIDE THEOREM): a regex whose LENGTH DESCRIPTION is
+--   declined (`Sem-side (lenSL r) ≡ nothing`) ALWAYS carries an
+--   ordered related pair of gap ZERO. At a STAR the body is never
+--   star-free — `sfSide-bdd` refutes that reading — so the body has
+--   a pair (`nrp-of-¬sf`) and `star-zeroPair` swaps it to the key-0
+--   pair; at `+`/`●` the pair travels up through the key-preserving
+--   lifts (`gap-+ˡ`/`gap-+ʳ`, `gap-●-padˡ`/`gap-●-pad` with
+--   `anyTree` padding), and a BOTH-PUBLISHED arm reads `just` (the
+--   merge is total on sides in hand) — absurd against `nothing`.
+-- Used by: noSide-zeroMin, the blanket `+-row`.
+noSide-zeroPair : ( r : RE )
+  → ( Sem-side (lenSL r) ≡ nothing )
+  → Σ[ q ∈ NRP r ] ( keyN {r} q ≡ zero )
+noSide-zeroPair ε ns = ⊥-elim (just≢nothing ns)
+noSide-zeroPair ( $ c ` loc ) ns = ⊥-elim (just≢nothing ns)
+noSide-zeroPair ( l + s ` loc ) ns
+  with Sem-side (lenSL l) in eₗ | Sem-side (lenSL s) in eₛ
+noSide-zeroPair ( l + s ` loc ) ns | just sl | just ss = ⊥-elim (just≢nothing ns)
+noSide-zeroPair ( l + s ` loc ) ns | nothing | _ with noSide-zeroPair l eₗ
+noSide-zeroPair ( l + s ` loc ) ns | nothing | _ | q , eq
+    = ( nrp-+ˡ {l} {s} {loc} q , trans (gap-+ˡ {l} {s} {loc} q) eq )
+noSide-zeroPair ( l + s ` loc ) ns | just sl | nothing with noSide-zeroPair s eₛ
+noSide-zeroPair ( l + s ` loc ) ns | just sl | nothing | q , eq
+    = ( nrp-+ʳ {l} {s} {loc} q , trans (gap-+ʳ {l} {s} {loc} q) eq )
+noSide-zeroPair ( l ● s ` loc ) ns
+  with Sem-side (lenSL l) in eₗ | Sem-side (lenSL s) in eₛ
+noSide-zeroPair ( l ● s ` loc ) ns | just sl | just ss = ⊥-elim (just≢nothing ns)
+noSide-zeroPair ( l ● s ` loc ) ns | nothing | _ with noSide-zeroPair l eₗ
+noSide-zeroPair ( l ● s ` loc ) ns | nothing | _ | q , eq
+    = ( nrp-●-padˡ {l} {s} {loc} {anyTree s} q
+      , trans (gap-●-padˡ {l} {s} {loc} {anyTree s} q) eq )
+noSide-zeroPair ( l ● s ` loc ) ns | just sl | nothing with noSide-zeroPair s eₛ
+noSide-zeroPair ( l ● s ` loc ) ns | just sl | nothing | q , eq
+    = ( nrp-●ʳ-pad {l} {s} {loc} {anyTree l} q
+      , trans (gap-●-pad {l} {s} {loc} {anyTree l} q) eq )
+noSide-zeroPair ( m * nε ` loc ) ns
+  with sf? m | posVal (lenSL m) in ep | Sem-side (lenSL m) in em
+noSide-zeroPair ( m * nε ` loc ) ns | no ¬sf | _ | _
+  = star-zeroPair (nrp-of-¬sf m ¬sf)
+noSide-zeroPair ( m * nε ` loc ) ns | yes sf | nothing | _
+  = ⊥-elim (posVal-lenSL-known m nε ep)
+noSide-zeroPair ( m * nε ` loc ) ns | yes sf | just pv | nothing
+  with sfSide-bdd m sf em
+noSide-zeroPair ( m * nε ` loc ) ns | yes sf | just pv | nothing | ()
+noSide-zeroPair ( m * nε ` loc ) ns | yes sf | just ( p , ( hp , p+ ) ) | just sa
+  with sfSide-bdd m sf em | exact-∀ (lenSL m) p
+noSide-zeroPair ( m * nε ` loc ) ns | yes sf | just ( p , ( hp , p+ ) ) | just sa
+  | bv | ok ex = ⊥-elim (just≢nothing ns)
+noSide-zeroPair ( m * nε ` loc ) ns | yes sf | just ( p , ( hp , p+ ) ) | just sa
+  | bv | fail = ⊥-elim (just≢nothing ns)
+
+-- Theorem (the no-side pre-emption, promoted): a no-side regex with
+--   a KNOWN status publishes its ZERO minimum — the key-0 pair
+--   bounds the MINIMUM to `0` by the minimality field, and
+--   `zeroMin?` reads that number as a test. At the `+` dispatch the
+--   zero arm (`mgp-+ˡ0`/`mgp-+ʳ0`) therefore fires before `+-ub` is
+--   consulted: a DECLINED child side never declines the node.
+-- Used by: the blanket `+-row`.
+noSide-zeroMin : ∀ { r : RE } → ( kr : KGap r )
+  → ( Sem-side (lenSL r) ≡ nothing ) → is-just (zeroMin? kr) ≡ true
+noSide-zeroMin {r} (inj₂ ¬nr) ns
+  = ⊥-elim (¬nr (proj₁ (noSide-zeroPair r ns)))
+noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
+... | q , eq with keyN {r} p ≤? zero
+...   | yes p0 = refl
+...   | no ¬p0 = ⊥-elim (¬p0 (subst (keyN {r} p Nat.≤_) eq (minp q)))
+
 -- The `+` row of the M oracle: the dispatch never declines at KNOWN
 --   children — with ONE hypothesis excluded, `nub`: NOT both sides
 --   unbounded. The case tree mirrors the `KnownM?` clause level by
@@ -8702,18 +8869,16 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 --   total at every pair of published sides: `WindowS?-just` lifts
 --   through `WindowSide?-just` to `minDiff-ub?-just` (Semilinear
 --   §8/§9) — that arm's `nothing` is unreachable on sides in hand.
---   Dropping `nub` remains OPEN and is PROOF work only in ONE case:
---   the NO-SIDE child, a child whose side `Sem-side` declines (the
---   `mon`-over-concatenation body, `sd-cat-mon`). §7 (26) shows the
---   engine pre-empts such a child on the zero arms — the blanket row
---   needs that pre-emption as a theorem: a no-side UNBOUNDED regex
---   with a KNOWN status always publishes its zero minimum.
---   §7 (26) shows the star child never even reaches
---   that leaf — the zero arms pre-empt it on the star's own gap-0
---   pair. The instance of the previous increment —
---   `((b + (d●d)★) ● f) + e★`, where the left SIDE was declined —
---   now publishes (§7 (24), value `0`).
--- Used by: the TOTALITY-M discussion; the (future) engine extension.
+--   UPDATE (this increment): `nub` IS DROPPED — the blanket `+-row`
+--   below carries NO hypothesis. Its last open leaf was the NO-SIDE
+--   child, a child whose side `Sem-side` declines (the
+--   `mon`-over-concatenation body, `sd-cat-mon`): the no-side
+--   theorem (`noSide-zeroPair`/`noSide-zeroMin`) proves the
+--   pre-emption §7 (26) observed — such a child always publishes its
+--   ZERO minimum, so the zero arms answer first — and §7 (27) reads
+--   the theorem back at the shape.
+-- Used by: the TOTALITY-M discussion (`+-row` is the operative row);
+--   §7 (25).
 +-rowM : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
@@ -9045,6 +9210,434 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu = nub hlu hsu
 
+-- The BLANKET `+` row: the dispatch NEVER declines at KNOWN children
+--   — no hypothesis at all. The case tree is `+-rowM`'s verbatim with
+--   `nub` dropped; its chain binds the zero-minimum tests with `in`
+--   (`zeroMin? kl in gₗ | zeroMin? ks in gₛ`), and the four `nub`
+--   leaves become the scan leaf read TOTAL: at two PUBLISHED sides
+--   `minDiff-ub?` answers (`minDiff-ub?-just` — the window oracle
+--   `WindowSide?` is total on sides, Semilinear §8/§9), and a
+--   DECLINED side contradicts the child's own KNOWN status through
+--   the no-side theorem (`noSide-zeroMin`: the declined side FORCES
+--   a zero minimum — its `is-just (zeroMin? kl) ≡ true` transports
+--   along the chain equation `gₗ` to `false ≡ true`) — the §7 (26)
+--   pre-emption, promoted. With this row the `KnownM-known` driver
+--   needs ONLY the `●-row`.
+-- Used by: the TOTALITY-M discussion; the (future) engine extension.
++-row : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( e : KnownM? ( l + s ` loc ) ≡ nothing ) → ⊥
++-row {l} {s} {loc} hl hs e with KnownM? l | KnownM? s
++-row {l} {s} {loc} hl hs e | nothing | _ = hl refl
++-row {l} {s} {loc} hl hs e | _ | nothing = hs refl
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    with at-dec l zero | at-dec s zero | zeroMin? kl in gₗ | zeroMin? ks in gₛ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | just _  | just _  = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | just _  | nothing = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | just _  = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing with bounds l
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P with kl
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₁ pL = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl with ks
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu with bounds s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    with kl
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL | inj₂ P = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl with ks
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu with Sem-side (lenSL l) in eₗ | Sem-side (lenSL s) in eₛ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ with noSide-zeroMin kl eₗ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ | h with subst (λ w → is-just w ≡ true) gₗ h
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ | h | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing with noSide-zeroMin ks eₛ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h with subst (λ w → is-just w ≡ true) gₛ h
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
+           | minDiff-ub?-just hlu hsu sl ss
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₁ md) | _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₂ P) | _ = ⊥-elim (P (pair₂-ub l s hlu hsu) ≤-refl)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | just _  | just _  = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | just _  | nothing = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | just _  = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing with bounds l
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P with kl
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₁ pL = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl with ks
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu with bounds s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    with kl
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL | inj₂ P = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl with ks
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu with Sem-side (lenSL l) in eₗ | Sem-side (lenSL s) in eₛ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ with noSide-zeroMin kl eₗ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ | h with subst (λ w → is-just w ≡ true) gₗ h
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ | h | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing with noSide-zeroMin ks eₛ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h with subst (λ w → is-just w ≡ true) gₛ h
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
+           | minDiff-ub?-just hlu hsu sl ss
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₁ md) | _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₂ P) | _ = ⊥-elim (P (pair₂-ub l s hlu hsu) ≤-refl)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | just _  | just _  = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | just _  | nothing = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | just _  = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing with bounds l
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P with kl
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₁ pL = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl with ks
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu with bounds s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    with kl
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL | inj₂ P = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl with ks
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu with Sem-side (lenSL l) in eₗ | Sem-side (lenSL s) in eₛ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ with noSide-zeroMin kl eₗ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ | h with subst (λ w → is-just w ≡ true) gₗ h
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ | h | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing with noSide-zeroMin ks eₛ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h with subst (λ w → is-just w ≡ true) gₛ h
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
+           | minDiff-ub?-just hlu hsu sl ss
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₁ md) | _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₂ P) | _ = ⊥-elim (P (pair₂-ub l s hlu hsu) ≤-refl)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | just _  | just _  = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | just _  | nothing = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | just _  = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing with bounds l
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P with kl
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₁ pL = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl with ks
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu with bounds s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    with kl
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₁ pL | inj₂ P = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl with ks
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+    | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu with Sem-side (lenSL l) in eₗ | Sem-side (lenSL s) in eₛ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ with noSide-zeroMin kl eₗ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ | h with subst (λ w → is-just w ≡ true) gₗ h
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | nothing | _ | h | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing with noSide-zeroMin ks eₛ
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h with subst (λ w → is-just w ≡ true) gₛ h
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
+           | minDiff-ub?-just hlu hsu sl ss
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₁ md) | _ = just≢nothing e
++-row {l} {s} {loc} hl hs e | just kl | just ks
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₂ P) | _ = ⊥-elim (P (pair₂-ub l s hlu hsu) ≤-refl)
+
 -- the STAR row of the M oracle: at a STAR the status is NEVER
 --   missing — `mgpZ?` answers at every body (MinGap §3). The case
 --   tree mirrors `mgpZ?`'s single test (its two branches both
@@ -9078,23 +9671,18 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 --   known children, EVERY regex publishes. The recursion is the
 --   structural induction on `r`; every other constructor closes by
 --   the lemmas above (ε, $ by the fallback's absurdity; the star by
---   `★-knownM`). UPDATE (this increment): the engine gap that made
---   the `+-row` hypothesis FALSE is CLOSED — the shape §7 (25) pinned
---   (a `+` at a pair of concatenation sides, both sides published)
---   now publishes at `0` (the descent datum `desc-cls`, the window
---   decision `win-cc`, Semilinear §8), and the WINDOW LEAF of `+-ub`
---   is now PROVED total at every pair of published sides
---   (`WindowS?-just` → `WindowSide?-just` → `minDiff-ub?-just`,
---   Semilinear §8/§9). Instantiating this driver at a
---   blanket `+-row` is blocked on PROOF only, in ONE case: the row
---   at both-unbounded children whose SIDE is declined — the
---   pre-emption §7 (26) observes (the zero arms read such a child's
---   zero minimum before `+-ub` is consulted) promoted to a theorem.
---   The `●-row` hypothesis is
---   a proof target too. The driver
---   stands as the exact map of what an engine extension would buy:
---   a `+-row` valid at all known children ⇒ totality minus the
---   `●-row`.
+--   `★-knownM`). UPDATE (this increment): the `+` row is PROVED —
+--   the blanket `+-row` above, NO hypothesis: the engine gap that
+--   made it FALSE (§7 (25), a pair of concatenation sides) closed at
+--   the previous increment (`win-cc`, Semilinear §8), the window
+--   leaf at published sides is total (`minDiff-ub?-just`,
+--   Semilinear §8/§9), and the DECLINED-side leaf closed HERE by
+--   the no-side theorem (`sfSide-bdd`, `noSide-zeroPair`,
+--   `noSide-zeroMin` — a declined side forces a star below, the
+--   star's swap pair reads key 0, the zero arms pre-empt the scan).
+--   Instantiate this driver at `+-row` and the ONLY remaining
+--   hypothesis is the `●-row` — the RELATED-left row, the star-
+--   position analysis, the sole open proof target (§6 TOTALITY-M).
 -- Used by: §8 (the reduced open item); the future engine extension.
 KnownM-known :
     ( +-row : ∀ { l s : RE } { loc : ℕ }
@@ -10970,6 +11558,54 @@ KnownM-+-noSide = refl
 
 nd3-node-min : mgapSC nd3-node ≡ just 0
 nd3-node-min = refl
+
+-- (27) THE NO-SIDE THEOREM READ BACK AT THE (26) SHAPE. The star
+--   of (25)/(26) is a NO-SIDE regex (`sd-cat-mon`), and the
+--   theorem (§6) says MORE than the pre-emption: the declined side
+--   FORCES a key-0 pair. `noSide-zeroPair` at the star publishes
+--   the swap pair itself; the pair lifts through `nrp-+ˡ` to a `+`
+--   NODE over it with its key intact (`gap-+ˡ`) — the fact the
+--   `mgp-+ˡ0` arm of (26) reads — and `noSide-zeroMin` publishes
+--   the ZERO through `zeroMin?` at that node (its `eq` side
+--   hypothesis is `refl`: the node's `Sem-side` call computes to
+--   `nothing` at the ∪-catch, the star child declining). The
+--   no-side pair is not an artifact of a star root either: at the
+--   `+` UNION of two no-side regexes the ∪-catch propagates the
+--   `nothing` and the theorem fires on the left injection.
+--   Labels 1453-1456.
+ns-star : RE
+ns-star = nd2-l₁ * nε-nd2-l₁ ` 1453
+
+noSide-star : Σ[ q ∈ NRP ns-star ] ( keyN {ns-star} q ≡ zero )
+noSide-star = noSide-zeroPair ns-star refl
+
+ns-node : RE
+ns-node = ns-star + nd-l ` 1454
+
+noSide-lift : Σ[ q ∈ NRP ns-node ] ( keyN {ns-node} q ≡ zero )
+noSide-lift = ( nrp-+ˡ {ns-star} {nd-l} {1454} (proj₁ noSide-star)
+              , trans (gap-+ˡ {ns-star} {nd-l} {1454} (proj₁ noSide-star))
+                       (proj₂ noSide-star) )
+
+-- the theorem term at the node: `noSide-zeroMin` read AT the
+--   published status.
+noSide-node-min : ( kr : KGap ns-node ) → ( KnownM? ns-node ≡ just kr )
+  → is-just (zeroMin? kr) ≡ true
+noSide-node-min kr eq = noSide-zeroMin kr refl
+
+-- the same shape as (26) at THIS label: the no-side left child
+--   short-circuits the row, the node publishes at `0` with the
+--   right child the (24) shape (minimum `1`, no ε-tree):
+ns-node-min : mgapSC ns-node ≡ just 0
+ns-node-min = refl
+
+ns-union : RE
+ns-union = ns-star + ns-node ` 1456
+
+-- the union of two no-side regexes is no-side, and the theorem
+--   fires (the pair comes from the left injection):
+noSide-union : Σ[ q ∈ NRP ns-union ] ( keyN {ns-union} q ≡ zero )
+noSide-union = noSide-zeroPair ns-union refl
 ```
 
 ## 8. Status
@@ -11233,14 +11869,16 @@ Closed here:
   readbacks §7. `KnownD?` is now TOTAL: `KnownD-known` (§6 TOTALITY,
   instances §7 (16)) refutes `KnownD? r ≡ nothing` for EVERY regex —
   the D criterion never declines to answer; `KnownM?` stays PARTIAL
-  as a STATEMENT — its `+` row is CLOSED except at a pair of
-  UNBOUNDED sides (`+-rowM`, §6 TOTALITY-M). The don't-know §7 (25)
-  observed at exactly that exception is CLOSED: the `+-ub` window at
+  as a STATEMENT — its `+` row is now CLOSED OUTRIGHT (the blanket
+  `+-row`, §6 TOTALITY-M); what remains open is the RELATED-left
+  `●` row. The don't-know §7 (25)
+  observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent
   data (`desc-cls`/`win-cc`, Semilinear §8) and §7 (25) answers `0`
-  — NO constructed shape declines at `KnownM?` any more; what
-  remains is PROOF work: the blanket `+` row (window-leaf totality
-  at published sides) and the RELATED-left `●` row;
+  — NO constructed shape declines at `KnownM?` any more; the
+  declined-side exception is closed by the no-side theorem
+  (`sfSide-bdd`/`noSide-zeroPair`/`noSide-zeroMin` — the §7 (26)
+  pre-emption promoted to a proof);
 * `●-goD` + `uniq?` (MinGap): the DGP side of `●` over a
   derivation-free LEFT is COMPUTED — both hypotheses of `dgp-●ʳ`
   (`¬ RP l` from the complete `rp?`, and `Uniq l` from `uniq?`, decided
@@ -11466,40 +12104,27 @@ Closed here:
    computes every body), the derivation-free-left `●` row
    (`●-norowM`, `●-go` composes either right verdict), the fallback
    (`sfM-go-nothing`: declines only at star-containing regexes) and
-   the `+` row at NOT-both-unbounded children (`+-rowM`, mirrored
-   with the `●-known` technique, every arm closed) are THEOREMS —
-   and the pair transport the `+` row needs is a theorem too:
+   the `+` row are THEOREMS — and the pair transport the `+` row
+   needs is a theorem too:
    `nrp-of-¬sf`, a star-CONTAINING regex carries an ORDERED related
    pair (the star's `star-cons-nil` witness lifted through the `CT?`
    transports), so the EMPTY verdict is only ever a star-free fact.
-   The `nub` hypothesis of `+-rowM` is NO LONGER an ENGINE gap —
-   it is now only PROOF work: its pinned counterexample, §7 (25)
-   (a `+` of two `((b + (d●d)★) ● f)`-shaped factors: an unbounded
-   pair whose sides ARE both published — as concatenation sides —
-   with both minima `1` so no zero arm fires), now PUBLISHES at `0`
-   — the window decision in `+-ub` at a PAIR of concatenation sides
-   is done by `win-cc` from the descent datum of both sides
-   (Semilinear §8). The WINDOW-LEAF TOTALITY was proved this
-   increment: `minDiff-ub?` answers whenever both sides are in hand
-   — `WindowS?-just` (every arm of `WindowS?` answers; the union
-   arms are placed LAST so the cat arms win the match — see
-   Semilinear §9) lifting through `WindowSide?-just` and
-   `below?-just` to `minDiff-ub?-just` (Semilinear §8/§9). Both
-   former engine gaps are
-   closed: the side the descriptor did not compute (§7 (24)
-   publishes — the `⊕` arm composes sides and `shrink-cat`/
-   `shrink-catᵐ` decide a concatenation against a bounded or pumped
-   other side) and the pair of concatenations (§7 (25)); the side
-   machinery and `posVal` at ε-free bodies are already total:
-   `spine-of?-known`,
-   `mon-side-known`, `posVal-lenSL-known`). The blanket `+-row`
-   now needs exactly ONE further case: the NO-SIDE child — a
-   both-unbounded child whose side `Sem-side` declines (`mon` over
-   a concatenation body, `sd-cat-mon`) — pre-empted by the zero
-   arms in every pinned shape (§7 (26)); the pre-emption as a
-   theorem (a no-side UNBOUNDED regex with a KNOWN status always
-   publishes its zero minimum) is the last row case. The remaining
-   proof gap after it is the RELATED-left `●` row
+   The `nub` hypothesis of `+-rowM` is DROPPED this increment: the
+   blanket `+-row` (NO hypothesis) is a THEOREM. Its two open leaves
+   were closed one per increment: the pair of CONCATENATION sides
+   (§7 (25), the former counterexample, now PUBLISHES at `0` — the
+   window decision `win-cc` from the descent datum of both sides,
+   Semilinear §8), and the DECLINED-SIDE child — the NO-SIDE
+   THEOREM this increment: `sfSide-bdd` (a STAR-FREE regex publishes
+   a BOUND — the `Sem-side` merges are now TOTAL on published sides
+   via the value-preserving `∪-merge`/`⊕-merge` refactor) forces a
+   STAR below a declined side, and that star's swap pair reads key
+   `0` (`star-zeroPair`), carried up by the key-preserving lifts —
+   so the `+-goM` zero arms pre-empt the scan on a no-side child
+   (`noSide-zeroMin`, the §7 (26) pre-emption promoted). The
+   window-leaf totality at PUBLISHED sides is
+   `minDiff-ub?-just` (Semilinear §8/§9). The ONE remaining
+   proof gap is the RELATED-left `●` row
    — the star-position analysis
    — the §7 (21)–(22) audit promoted to a proof.
 
@@ -11523,8 +12148,8 @@ Open:
   `hb-mon-∪`, `hb-mon-∪ᵖ`, read back as `sd-∪ᵇᵖ`, `sd-∪ᵖᵇ`). A
   `Sem-side` `nothing` now occurs only where the body has no positive
   value, or where the BODY's own side is a concatenation — `mon-side`
-  declines an `sdd-cat` (§7 `sd-cat-mon`; the pre-emption of such a
-  child by the zero arms is checked at §7 (26)). Every union spine,
+  declines an `sdd-cat` (§7 `sd-cat-mon`; such a child is now
+  proved pre-empted by the zero arms — `noSide-zeroMin`, §7 (27))). Every union spine,
   at any depth, closes at the largest leaf
   cap (`Semilinear` §7 `spine-of?`, `hb-mon-∪ⁿ`, read back as
   `sd-∪ⁿ`, `sd-∪ⁿ²`). As
@@ -11694,14 +12319,17 @@ Open:
   record still answers `nothing`, so the verdicts come from the fit
   search and not from the record. A
   TOTAL `dec-Iso` stays blocked on: the TOTALITY of
-  `KnownM?` — reduced (§6 TOTALITY-M) to TWO PROOF gaps: the blanket
-  `+` row (the `+-ub` window leaf shown total at every pair of
-  published sides — no constructed shape declines there any more: the
+  `KnownM?` — reduced (§6 TOTALITY-M) to ONE PROOF gap, the
+  RELATED-left `●` row at known children: the blanket
+  `+` row is now a THEOREM (`+-row` — the `+-ub` window leaf total at
+  every pair of published sides, and a declined-side child pre-empted
+  on the zero arms by the no-side theorem — no constructed shape
+  declines at `KnownM?` any more: the
   last pinned instance, §7 (25), answers `0` from the descent data
   `desc-cls`/`win-cc`, and the §7 (24) shape — a side the descriptor
-  did not compute — is CLOSED too) and the RELATED-left `●` row at
-  known children; the induction, the star row, the derivation-free-left row
-  and the `+` row at not-both-unbounded children (`+-rowM`) are done.
+  did not compute — is CLOSED too); the induction, the star row, the
+  derivation-free-left row and the `+` row (`+-rowM` and the blanket
+  `+-row`) are done.
   (The D
   oracle is TOTAL; NO M stall is OBSERVED any more; the shape last
   suspected — a star body that HAS pairs at a BOUNDED right whose

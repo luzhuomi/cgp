@@ -3012,5 +3012,291 @@ r32-Nflat-sf = refl
 
 r32-Tflat : ( e : KnownM? r32-Nflat ≡ nothing ) → ⊥
 r32-Tflat e = ●-row★-flat just≢nothing just≢nothing r32-f-flat r32-f-rp e
+
+
+-- ===== (33) THE ROW'S RESIDUAL SHAPE, HUNTED: A LEFT THAT IS A `+` ===
+--   ===== WITH A STAR IN IT — AND THE BRIDGE THAT COVERS IT =====
+--
+-- (32) ended with this: at its nodes, the instances of `●-Row★` (related
+--   left, star-containing node) were EXACTLY the nodes three
+--   record-level rules answer. So the row's residual shape is an
+--   instance — `rp? l = yes`, `sf? node = no`, both records published —
+--   at which NO rule of the `●-goM-r0` list fires. Two batteries have
+--   now looked for such a node and neither found one.
+--
+-- The lefts here are star-CONTAINING, so `●-min-pair-go` (which asks
+--   `sf? l = yes`) declines, and they are NOT one of the four shapes the
+--   star scans read: not a bare star, not a padded star `( m ★ ) ● r `,
+--   not a trailing star ` X ● ( m ★ ) `, not a star spine — they are
+--   `+` spines with a star in a branch, a star under `●` inside a `+`,
+--   and a trailing star inside a `+`. `r33-L₆` is the CONTROL: a
+--   trailing star whose spine ` ( b + b ● b ) ` is star-free and
+--   related, the §6.2-quater shape `●-min-★spine-go` would read — and
+--   indeed at its two nodes no star scan is even REACHED, because
+--   `●-goM-★` answers first.
+--
+-- WHAT THE BATTERY SAYS (all `refl`):
+--   * `r33-rp₁`…`r33-rp₆`: every one of these lefts IS related — a
+--     star carries a length-ordered pair (`nrp-of-¬sf`), and a `+` adds
+--     cross pairs;
+--   * `r33-mask-is : r33-mask ≡ 0` — the oracle publishes at all
+--     FOURTEEN nodes: still no counterexample to the row;
+--   * `r33-digits-is` — the FIRST rule to fire, node by node, as base-10
+--     digits (0 `●-dist`, 1 `●-goM-★`, 2-6 the four star scans and the
+--     pair-set scan, 7 none, 8 an unrelated left): the value
+--     11000000110111 reads, node 1 first, as `●-goM-★` at nodes
+--     1,2,3,5,6,13,14 and `●-dist` at nodes 4,7,8,9,10,11,12. NO node
+--     reaches the star scans or the pair-set scan, and NO node falls
+--     through the whole list;
+--   * `r33-cover-is : r33-cover ≡ 16383` — some record-level rule fires
+--     at EVERY node;
+--   * `r33-rn-is : r33-rn ≡ 16383` — and so does the re-association /
+--     distribution BRIDGE `●-min-★rn-go`, at every node, independently of
+--     which scan wins.
+--
+-- THE THEOREM THAT MAKES THE BRIDGE A GATE: `●-row★-rn` (SumDriver §6.5)
+--   — the row's hypothesis is discharged at any node where the bridge
+--   publishes, whatever the record-level rules did. `r33-Trn` instances
+--   it at `r33-N01`. Read with `r33-rn-is`, the five `+`-with-a-star
+--   left shapes of this battery are covered by a PROOF, not by a probe:
+--   the row holds at every node of that family because the bridge
+--   reaches them.
+
+-- the star used by the control and by the `+` of two stars
+r33-c2★ : RE
+r33-c2★ = ( r32-c2 * nε-r32-c2 ` 1908 )
+
+-- the lefts: star-containing, none of them a star-scan shape
+r33-L1 : RE
+r33-L1 = ( r32-d2★ + r32-b ` 1910 )
+
+r33-L2 : RE
+r33-L2 = ( r32-b + r32-d2★ ` 1911 )
+
+r33-L3 : RE
+r33-L3 = ( r32-d2★ + r33-c2★ ` 1912 )
+
+r33-L4 : RE
+r33-L4 = ( ( r32-d2★ ● r32-f ` 1913 ) + r32-b ` 1914 )
+
+r33-L5 : RE
+r33-L5 = ( ( r32-b ● r32-d2★ ` 1915 ) + r32-b ` 1916 )
+
+r33-L6 : RE
+r33-L6 = ( ( r32-b + r32-b2 ` 1917 ) ● r32-d2★ ` 1918 )
+
+-- the rights: star-containing, POSITIVE minimum, multi-valued
+r33-S1 : RE
+r33-S1 = ( r32-d2★ ● r32-f ` 1930 )
+
+r33-S2 : RE
+r33-S2 = ( r32-d2★ ● r32-d2★ ` 1931 )
+
+r33-S3 : RE
+r33-S3 = ( r32-f ● r32-d2★ ` 1932 )
+
+r33-S4 : RE
+r33-S4 = ( r32-d2★ + r32-f ` 1933 )
+
+-- the nodes
+r33-N01 : RE
+r33-N01 = ( r33-L1 ● r33-S1 ` 1940 )
+
+r33-N02 : RE
+r33-N02 = ( r33-L1 ● r33-S2 ` 1941 )
+
+r33-N03 : RE
+r33-N03 = ( r33-L1 ● r33-S3 ` 1942 )
+
+r33-N04 : RE
+r33-N04 = ( r33-L1 ● r33-S4 ` 1943 )
+
+r33-N05 : RE
+r33-N05 = ( r33-L2 ● r33-S1 ` 1944 )
+
+r33-N06 : RE
+r33-N06 = ( r33-L2 ● r33-S2 ` 1945 )
+
+r33-N07 : RE
+r33-N07 = ( r33-L3 ● r33-S1 ` 1946 )
+
+r33-N08 : RE
+r33-N08 = ( r33-L3 ● r33-S3 ` 1947 )
+
+r33-N09 : RE
+r33-N09 = ( r33-L4 ● r33-S1 ` 1948 )
+
+r33-N10 : RE
+r33-N10 = ( r33-L4 ● r33-S2 ` 1949 )
+
+r33-N11 : RE
+r33-N11 = ( r33-L5 ● r33-S1 ` 1950 )
+
+r33-N12 : RE
+r33-N12 = ( r33-L5 ● r33-S3 ` 1951 )
+
+r33-N13 : RE
+r33-N13 = ( r33-L6 ● r33-S1 ` 1952 )
+
+r33-N14 : RE
+r33-N14 = ( r33-L6 ● r33-S2 ` 1953 )
+
+-- the row's premise at every left, and at four of the nodes
+r33-rp1 : is-yes? (rp? r33-L1) ≡ true
+r33-rp1 = refl
+
+r33-rp2 : is-yes? (rp? r33-L2) ≡ true
+r33-rp2 = refl
+
+r33-rp3 : is-yes? (rp? r33-L3) ≡ true
+r33-rp3 = refl
+
+r33-rp4 : is-yes? (rp? r33-L4) ≡ true
+r33-rp4 = refl
+
+r33-rp5 : is-yes? (rp? r33-L5) ≡ true
+r33-rp5 = refl
+
+r33-rp6 : is-yes? (rp? r33-L6) ≡ true
+r33-rp6 = refl
+
+r33-sf01 : is-yes? (sf? r33-N01) ≡ false
+r33-sf01 = refl
+
+r33-sf07 : is-yes? (sf? r33-N07) ≡ false
+r33-sf07 = refl
+
+r33-sf09 : is-yes? (sf? r33-N09) ≡ false
+r33-sf09 = refl
+
+r33-sf13 : is-yes? (sf? r33-N13) ≡ false
+r33-sf13 = refl
+
+-- the seven record-level rules of `●-goM-r0`, in the order it tries
+--   them: 0 `●-dist`, 1 `●-goM-★`, 2 `●-min-★-go`, 3 `●-min-★seq-go`,
+--   4 `●-min-★tail-go`, 5 `●-min-★spine-go`, 6 `●-min-pair-go`,
+--   7 NONE of them (the row's own shape), 8 an unrelated left.
+r33-rule : ( l s : RE ) ( loc : ℕ ) → ℕ
+r33-rule l s loc with rp? l
+r33-rule l s loc | no ¬rp = 8
+r33-rule l s loc | yes rp with is-just (●-dist {l = l} {s = s} {loc = loc} (KnownM? l) rp)
+r33-rule l s loc | yes rp | true = 0
+r33-rule l s loc | yes rp | false with is-just (●-goM-★ {s = s} {loc = loc} l)
+r33-rule l s loc | yes rp | false | true = 1
+r33-rule l s loc | yes rp | false | false with KnownM? s
+r33-rule l s loc | yes rp | false | false | nothing = 7
+r33-rule l s loc | yes rp | false | false | just ks
+      with is-just (●-min-★-go {s = s} {loc = loc} l ks)
+r33-rule l s loc | yes rp | false | false | just ks | true = 2
+r33-rule l s loc | yes rp | false | false | just ks | false
+      with is-just (●-min-★seq-go {s = s} {loc = loc} l ks)
+r33-rule l s loc | yes rp | false | false | just ks | false | true = 3
+r33-rule l s loc | yes rp | false | false | just ks | false | false
+      with is-just (●-min-★tail-go {s = s} {loc = loc} l ks)
+r33-rule l s loc | yes rp | false | false | just ks | false | false | true = 4
+r33-rule l s loc | yes rp | false | false | just ks | false | false | false
+      with is-just (●-min-★spine-go {s = s} {loc = loc} l ks)
+r33-rule l s loc | yes rp | false | false | just ks | false | false | false | true = 5
+r33-rule l s loc | yes rp | false | false | just ks | false | false | false | false
+      with is-just (●-min-pair-go {s = s} {loc = loc} l (KnownM? l) ks)
+r33-rule l s loc | yes rp | false | false | just ks | false | false | false | false | true = 6
+r33-rule l s loc | yes rp | false | false | just ks | false | false | false | false | false = 7
+
+-- the bridge, and the union of the seven
+r33-rn? : ( l s : RE ) ( loc : ℕ ) → Bool
+r33-rn? l s loc = is-just (●-min-★rn-go {s = s} {loc = loc} l (KnownM? s))
+
+r33-fired : ℕ → Bool
+r33-fired n with n ≟ 7
+... | yes _ = false
+... | no ¬p with n ≟ 8
+...   | yes _ = false
+...   | no ¬q = true
+
+r33-any? : ( l s : RE ) ( loc : ℕ ) → Bool
+r33-any? l s loc = r33-fired (r33-rule l s loc)
+
+r33-bit : Bool → ℕ
+r33-bit true = suc zero
+r33-bit false = zero
+
+-- 1 where the oracle DECLINES at the node
+r33-dec? : ( r : RE ) → Bool
+r33-dec? r = Bool.not (is-just (KnownM? r))
+
+r33-mask : ℕ
+r33-mask = r33-bit (r33-dec? r33-N01) * 1
+  + r33-bit (r33-dec? r33-N02) * 2 + r33-bit (r33-dec? r33-N03) * 4 + r33-bit (r33-dec? r33-N04) * 8 + r33-bit (r33-dec? r33-N05) * 16 + r33-bit (r33-dec? r33-N06) * 32 + r33-bit (r33-dec? r33-N07) * 64 + r33-bit (r33-dec? r33-N08) * 128 + r33-bit (r33-dec? r33-N09) * 256 + r33-bit (r33-dec? r33-N10) * 512 + r33-bit (r33-dec? r33-N11) * 1024 + r33-bit (r33-dec? r33-N12) * 2048 + r33-bit (r33-dec? r33-N13) * 4096 + r33-bit (r33-dec? r33-N14) * 8192
+
+r33-cover : ℕ
+r33-cover = r33-bit (r33-any? r33-L1 r33-S1 1940) * 1
+  + r33-bit (r33-any? r33-L1 r33-S2 1941) * 2
+  + r33-bit (r33-any? r33-L1 r33-S3 1942) * 4
+  + r33-bit (r33-any? r33-L1 r33-S4 1943) * 8
+  + r33-bit (r33-any? r33-L2 r33-S1 1944) * 16
+  + r33-bit (r33-any? r33-L2 r33-S2 1945) * 32
+  + r33-bit (r33-any? r33-L3 r33-S1 1946) * 64
+  + r33-bit (r33-any? r33-L3 r33-S3 1947) * 128
+  + r33-bit (r33-any? r33-L4 r33-S1 1948) * 256
+  + r33-bit (r33-any? r33-L4 r33-S2 1949) * 512
+  + r33-bit (r33-any? r33-L5 r33-S1 1950) * 1024
+  + r33-bit (r33-any? r33-L5 r33-S3 1951) * 2048
+  + r33-bit (r33-any? r33-L6 r33-S1 1952) * 4096
+  + r33-bit (r33-any? r33-L6 r33-S2 1953) * 8192
+
+r33-rn : ℕ
+r33-rn = r33-bit (r33-rn? r33-L1 r33-S1 1940) * 1
+  + r33-bit (r33-rn? r33-L1 r33-S2 1941) * 2
+  + r33-bit (r33-rn? r33-L1 r33-S3 1942) * 4
+  + r33-bit (r33-rn? r33-L1 r33-S4 1943) * 8
+  + r33-bit (r33-rn? r33-L2 r33-S1 1944) * 16
+  + r33-bit (r33-rn? r33-L2 r33-S2 1945) * 32
+  + r33-bit (r33-rn? r33-L3 r33-S1 1946) * 64
+  + r33-bit (r33-rn? r33-L3 r33-S3 1947) * 128
+  + r33-bit (r33-rn? r33-L4 r33-S1 1948) * 256
+  + r33-bit (r33-rn? r33-L4 r33-S2 1949) * 512
+  + r33-bit (r33-rn? r33-L5 r33-S1 1950) * 1024
+  + r33-bit (r33-rn? r33-L5 r33-S3 1951) * 2048
+  + r33-bit (r33-rn? r33-L6 r33-S1 1952) * 4096
+  + r33-bit (r33-rn? r33-L6 r33-S2 1953) * 8192
+
+r33-digits : ℕ
+r33-digits = r33-rule r33-L1 r33-S1 1940 * 1
+  + r33-rule r33-L1 r33-S2 1941 * 10
+  + r33-rule r33-L1 r33-S3 1942 * 100
+  + r33-rule r33-L1 r33-S4 1943 * 1000
+  + r33-rule r33-L2 r33-S1 1944 * 10000
+  + r33-rule r33-L2 r33-S2 1945 * 100000
+  + r33-rule r33-L3 r33-S1 1946 * 1000000
+  + r33-rule r33-L3 r33-S3 1947 * 10000000
+  + r33-rule r33-L4 r33-S1 1948 * 100000000
+  + r33-rule r33-L4 r33-S2 1949 * 1000000000
+  + r33-rule r33-L5 r33-S1 1950 * 10000000000
+  + r33-rule r33-L5 r33-S3 1951 * 100000000000
+  + r33-rule r33-L6 r33-S1 1952 * 1000000000000
+  + r33-rule r33-L6 r33-S2 1953 * 10000000000000
+
+r33-mask-is : r33-mask ≡ 0
+r33-mask-is = refl
+
+r33-cover-is : r33-cover ≡ 16383
+r33-cover-is = refl
+
+r33-rn-is : r33-rn ≡ 16383
+r33-rn-is = refl
+
+-- node 1 first: `●-goM-★` at 1,2,3,5,6,13,14; `●-dist` at 4,7,8,9,10,
+--   11,12; no other rule is ever reached, and no node falls through.
+r33-digits-is : r33-digits ≡ 11000000110111
+r33-digits-is = refl
+
+-- THE BRIDGE AS A GATE, INSTANCED: `●-row★-rn` (SumDriver §6.5) needs
+--   only the two published child records and the bridge's own
+--   publication — no scan rule, and no `●-Row★`.
+r33-rn₁ : is-just (●-min-★rn-go {r33-S1} {1940} r33-L1 (KnownM? r33-S1)) ≡ true
+r33-rn₁ = refl
+
+r33-Trn : ( e : KnownM? r33-N01 ≡ nothing ) → ⊥
+r33-Trn e = ●-row★-rn just≢nothing just≢nothing r33-rn₁ e
 ```
 

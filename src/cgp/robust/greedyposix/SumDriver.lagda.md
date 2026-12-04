@@ -184,7 +184,14 @@ per word, so its four nodes are the derivation-free clause `●-go`, not an
 instance of the row — and at EVERY one of the fourteen real instances one
 of the three record-level rules fires (`●-dist`, `●-goM-★`, the §6.3
 pair-set scan: `r32-cover-is` says their union is EXACTLY those
-fourteen).
+fourteen). A FOURTH piece is a theorem too: `●-row★-rn` — wherever the
+re-association/distribution bridge `●-min-★rn-go` publishes, the node
+publishes, whatever the scans did. §7 (33) then hunts the residual shape
+(a `+` spine with a star in it, which no scan rule's shape matches) and
+finds it nowhere: at its fourteen nodes the bridge publishes at EVERY one
+(`r33-rn-is`), so that whole family is covered by a proof, and the row's
+hypothesis now means: an instance where NO record-level rule AND NOT the
+bridge fires.
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1211,7 +1218,7 @@ a theorem. The book-keeping:
   bridge reaches it anyway: `●-min-★rn-go` answers at that node and the
   verdict comes back through `mgp-ldist`. So the row stands as the sole
   open proof target, unrefuted.
- * THE ROW CUT INTO PIECES, AND PROBED (this increment, §7 (32)): the
+ * THE ROW CUT INTO PIECES, AND PROBED (§7 (32)): the
    three shapes the `●` clause reads off its TWO RECORDS before any scan
    rule — a ZERO minimum on the LEFT, a ZERO minimum on the RIGHT, and a
    single-valued, pair-free right — are THEOREMS with no row at all:
@@ -1241,6 +1248,25 @@ a theorem. The book-keeping:
    the only ones they miss. So at every node this battery turns into an
    instance of the row, a record-level rule of the engine fires: the open
    part of the row is the shape where NONE of them does.
+ * THE BRIDGE IS A GATE, AND THE RESIDUAL SHAPE IS HUNTED (this
+   increment, §7 (33)): `●-row★-rn` — the row's hypothesis is discharged
+   at any node where `●-min-★rn-go` publishes, with no scan rule and no
+   `●-Row★` (the proof mirrors `KnownM?`'s `●` clause: at that branch the
+   node's value IS the bridge's, so a bridge publication is absurd
+   against the decline). §7 (33) builds the shape the row has left: six
+   lefts that are star-CONTAINING but match NONE of the four star-scan
+   shapes — `+` spines with a star in a branch, a star under `●` inside a
+   `+`, a trailing star inside a `+` — against four star-containing,
+   POSITIVE-minimum, multi-valued rights. All six lefts are related
+   (`r33-rp₁`…`r33-rp₆`), `sf?` declines at the nodes, and the oracle
+   publishes at all fourteen (`r33-mask-is ≡ 0`). The attribution
+   `r33-digits-is` says which rule answers FIRST: `●-goM-★` at seven of
+   them, `●-dist` at the other seven, and NO node reaches the star scans,
+   the pair-set scan, or the end of the list. And `r33-rn-is ≡ 16383`:
+   the BRIDGE publishes at every one of the fourteen — so `●-row★-rn`
+   covers that entire family as a THEOREM (`r33-Trn` instances it),
+   independently of which scan happens to win. Two batteries, no
+   instance of the residual shape.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -2289,6 +2315,9 @@ zm? nothing  = false
 --   against the row hypothesis, and the PINNED POLARITY of the shape is
 --   what closes the arm the shape excludes — that is why the shape
 --   hypotheses are written as Boolean equations.
+--   A FOURTH PIECE IS `●-row★-rn` below: the row is discharged wherever
+--   the re-association bridge `●-min-★rn-go` publishes, whatever the
+--   record-level rules did.
 --   WHAT STAYS OPEN is everything else: both records publish a POSITIVE
 --   minimum and the right is multi-valued or pair-carrying. There the
 --   answer can only come from the exact-distance rule `●-dist`, the five
@@ -2404,6 +2433,37 @@ zm? nothing  = false
       | no ¬rsW | nothing          = ¬f≡t fv
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
       | no ¬rsW | just ( n , fv₁ ) = just≢nothing e
+-- THE ROW WHERE THE RE-ASSOCIATION BRIDGE PUBLISHES. `KnownM?`'s `●`
+--   clause runs `●-min-★rn-go` after `●-goM` declines, so a publication
+--   of the BRIDGE settles the node whatever the record-level rules did —
+--   and the bridge is the rule that reaches the shapes the scans cannot
+--   (§6.2-quinquies: it re-associates a left-nested `●` spine and
+--   distributes the right factor into a `+` left). This is the fourth
+--   piece of the row, and §7 (33) measures how wide it is: at the
+--   fourteen star-in-a-`+`-left nodes the probe builds, the bridge
+--   publishes at EVERY one (`r33-rn-is`), including the seven whose
+--   record-level answer is the star-spectrum lift and the seven answered
+--   by the exact-distance rule.
+-- Used by: §7 (33) of `SumTests` (`r33-Trn`); §8 (the shape the open
+--   row still has).
+●-row★-rn : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( rn : is-just (●-min-★rn-go {s} {loc} l (KnownM? s)) ≡ true )
+  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-rn {l} {s} {loc} hl hs rn e with rp? l | KnownM? l | KnownM? s
+●-row★-rn {l} {s} {loc} hl hs rn e | no ¬rl | _ | nothing = hs refl
+●-row★-rn {l} {s} {loc} hl hs rn e | no ¬rl | _ | just (inj₁ _) = just≢nothing e
+●-row★-rn {l} {s} {loc} hl hs rn e | no ¬rl | _ | just (inj₂ _) = just≢nothing e
+●-row★-rn {l} {s} {loc} hl hs rn e | yes rp | nothing | _ = hl refl
+●-row★-rn {l} {s} {loc} hl hs rn e | yes rp | kl | ks
+      with ●-goM {l} {s} {loc} kl ks rp in g
+●-row★-rn {l} {s} {loc} hl hs rn e | yes rp | kl | ks | just m = just≢nothing e
+●-row★-rn {l} {s} {loc} hl hs rn e | yes rp | kl | ks | nothing
+      with ●-min-★rn-go {s} {loc} l ks in h
+●-row★-rn {l} {s} {loc} hl hs rn e | yes rp | kl | ks | nothing | just m = just≢nothing e
+●-row★-rn {l} {s} {loc} hl hs rn e | yes rp | kl | ks | nothing | nothing = ¬f≡t rn
+
 -- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
 
 -- The chain at a RELATED left ENDS in the exact star-free search:
@@ -2564,10 +2624,12 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   object one can quantify over, and this is verbatim that binder's
 --   type. `KnownM-known` (§6, below) still carries the older,
 --   un-star-restricted form of the same shape as its `●-row` binder.
---   THREE INSTANCES OF THIS TYPE ARE THEOREMS and need no argument —
+--   FOUR INSTANCES OF THIS TYPE ARE THEOREMS and need no argument:
 --   `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat` above, one per shape the
 --   `●` clause reads off `kl`/`ks` and the tests `flatVal?`/`rp?`
---   before any scan rule; §7 (32) measures what is left.
+--   before any scan rule, and `●-row★-rn` for the re-association
+--   bridge. §7 (32) and §7 (33) measure what is left: an instance where
+--   no record-level rule and not the bridge fires.
 -- Used by: dec-Short?-known, dec-Iso?-known.
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
@@ -3149,8 +3211,13 @@ Closed here:
   records published, NONE of them a don't-know; SIX of the seven lefts
   are related, so FOURTEEN nodes are instances of the row, and
   `r32-cover-is` traces each of those fourteen to `●-dist`, `●-goM-★` or
-  the §6.3 pair-set scan. The shape the row still asks about is the
-  instance where NO such rule fires.
+  the §6.3 pair-set scan. A fourth piece is proved outright:
+  `●-row★-rn` — a node whose re-association bridge `●-min-★rn-go`
+  publishes is settled, whatever the scans did — and §7 (33) measures its
+  width: at fourteen nodes whose left is a `+` spine with a star in it
+  (a shape no scan rule reads) the bridge publishes at EVERY one, and the
+  oracle publishes at all of them. The shape the row still asks about is
+  the instance where NO record-level rule AND NOT the bridge fires.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent
@@ -3647,7 +3714,11 @@ Open:
   fourteen nodes where the row's premises hold (`r32-cover-is`; the other
   four have an UNRELATED left and belong to the `●-go` clause). So the
   open part of the row is one specific shape — an instance at which NONE
-  of those rules fires — not a region where the machine declines. THE LONG LEG IS
+  of those rules AND NOT the re-association bridge fires (`●-row★-rn` is
+  the fourth proved piece, and §7 (33) shows the bridge publishing at
+  every one of fourteen nodes whose left is a `+` spine with a star in
+  it, a shape no scan rule reads) — not a region where the machine
+  declines: two batteries, no instance of the residual shape. THE LONG LEG IS
   NOT A GATE: `dec-Long?-total`
   refutes `dec-Long? r ≡ nothing` for EVERY regex, with no row and no
   star-free proof. An earlier version of this file named a SECOND row

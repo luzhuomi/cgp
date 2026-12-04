@@ -83,7 +83,7 @@ open MinGap
         ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●?; residLP-fit?)
+        ; resid-●?; residLP-●?; residLP-●?-ok; residLP-fit?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -161,11 +161,11 @@ decision procedure with an explicit don't-know:
 
 STATUS, stated in §6.5's BRIDGE subsection: these three are TOTAL AT
 EVERY STAR-FREE REGEX with NO hypothesis (`dec-Short?-sf`,
-`dec-Long?-sf`, `dec-Iso?-sf`), and in general their don't-knows are
-covered by exactly TWO named hypotheses, `●-Row★` (the M-oracle's
-related-left `●` clause at a star-containing node) and `LP-Row` (the
-exact dual test at a star-containing left) — `dec-Iso?-known` is the
-bridge. Nothing else about them is open.
+`dec-Long?-total`, `dec-Iso?-sf`); `dec-Long?` is TOTAL AT EVERY
+REGEX, with no hypothesis at all; and the short leg's don't-knows are
+covered by exactly ONE named hypothesis, `●-Row★` (the M-oracle's
+related-left `●` clause at a star-containing node) — `dec-Iso?-known`
+is the bridge. Nothing else about them is open.
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -219,13 +219,19 @@ record builds no witness and says nothing about the other pairs of the
 left factor. THAT case is decided a second time from the FIT record —
 the minimal pair among the pairs that DO carry the residual's shape —
 whenever `sf? l` says the left's pair list is enumerable (MinGap
-`residLP-fit?`, SumCompose `lp-●-go`), so what remains is the same
-shape at a STAR-CONTAINING left, where the pair list cannot be
-enumerated; `dec-Long?` reaches that case through its own `yes`-leg
-(the `minDnp?` fuel) rather than through the residual, and the
-refutation side of the test carries no proviso either way (MinGap
-`residLP-no`); at `★` when the body's status or fuel is unknown; and
-at any node whose sub-search stalls.
+`residLP-fit?`, SumCompose `lp-●-go`). AT A STAR-CONTAINING LEFT the
+pair list cannot be enumerated, and the clause DOES decline there —
+§7 (31) forces six such lefts — but the decline is not a gap: a LONGER
+minimal pair IS a `LongPair` of the left (MinGap `residLP-●?-ok`), and
+`dec-Long?` reads the residual only in the branch where the left has
+answered `no`, which is exactly the hypothesis that rules the shape
+out. So the LONG LEG HAS NO DON'T-KNOW: `dec-Long?-total` refutes
+`dec-Long? r ≡ nothing` for EVERY regex, with no row and no star-free
+proof; at `★` the body's status or fuel is likewise never needed
+(`KnownD-known`, `minDnp?-rec`), and the refutation side of the test
+carries no proviso either way (MinGap `residLP-no`). The remaining
+don't-knows of the headline are all on the SHORT side, where the
+left's `MGP` status is what is missing (§8, TOTALITY-M).
 
 The `yes` side of `dec-Iso?` is the constructive half of the
 normal-form equivalence: `ᵍ→ᵖ` runs a greedy derivation through the
@@ -2466,73 +2472,50 @@ dec-Short?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
       (KnownM?-sf l sf-l) e
 dec-Short?-sf ( m * nε ` loc ) ()
 
--- ===== THE LONG LEG, AND THE SECOND GATE =====
+-- ===== THE LONG LEG: IT HAS NO GATE ==================================
 
--- The OTHER gate of the headline, NAMED. The long leg reads the DGP
---   record, which the D-oracle publishes for EVERY regex
---   (`KnownD-known`), but the record then feeds `residLP-●?`, an EXACT
---   scan that can stall when the minimal pair lacks the residual's
---   shape; the fallback is the FIT record, which exists only at a
---   STAR-FREE left (`residLP-fit?`, MinGap §6). So the one thing the
---   long leg needs is: at a star-containing left whose minimal record
---   stalled, the node is decided anyway. `LP-Row` is that statement.
--- Used by: dec-Long?-known.
-LP-Row : Set
-LP-Row = ∀ { l s : RE } → ( ¬sf : ¬ StarFree l ) → ( dgp : DGP l )
+-- A CORRECTION THE MACHINE MADE. The first version of this subsection
+--   NAMED A SECOND HYPOTHESIS here — `LP-Row`, "at a star-containing
+--   left the LP clause never declines" — and stated the headline as
+--   total under it. THAT HYPOTHESIS IS FALSE: §7 (31) forces
+--   `lp-●-resid?` to answer the DON'T-KNOW at six star-containing
+--   lefts. What had the direction backwards is the stall itself. The
+--   exact dual test declines exactly when the record's minimal pair is
+--   LONGER (|v₁| < |u₁|) — and a DNP pair of that shape IS a
+--   `LongPair` of the left factor: MinGap `residLP-●?-ok` shows the
+--   decline can happen ONLY at a left that HAS such a pair (its proof
+--   builds `u₁ , v₁ , ¬d , gt` in the branch the decline forces). The
+--   driver consults the clause
+--   only in the branch where the LEFT FACTOR HAS ALREADY ANSWERED `no`
+--   for `LongPair`, and that answer excludes the shape. So the long leg
+--   is TOTAL, with no hypothesis and no star-free proviso. (The FIT
+--   record `residLP-fit?` is what the ENGINE runs at a star-free left;
+--   the totality argument does not need it, and `residLP-●?`'s own
+--   stall is unchanged.)
+-- Used by: lp-●-go-¬LP, lp-●-resid?-¬LP, dec-Long?●-total.
+lp-●-go-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l ) → ( dgp : DGP l )
   → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
+lp-●-go-¬LP {l} {s} ¬l dgp e with residLP-●? {l} {s} dgp (bounds s) in rl
+... | just d  = just≢nothing e
+... | nothing = residLP-●?-ok dgp ¬l (bounds s) rl
 
--- the fallback branch of the LP clause at a STAR-FREE left: the FIT
---   record decides, so the clause cannot decline.
--- Used by: lp-●-resid?-sf, lp-●-go-row.
-lp-●-go-sf : ∀ { l s : RE } → ( dgp : DGP l ) → ( sf : StarFree l )
-  → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
-lp-●-go-sf {l} {s} dgp sf e with residLP-●? {l} {s} dgp (bounds s)
-... | just d    = just≢nothing e
-... | nothing with sf? l
-...   | yes sf′  = just≢nothing e
-...   | no ¬sf′  = ¬sf′ sf
-
--- the LP clause at the level of `lp-●-go`: a star-free left is decided
---   by the FIT record (`lp-●-go-sf`), a star-containing one by the row
---   hypothesis.
--- Used by: lp-●-resid?-ok.
-lp-●-go-row : ( lp-row : LP-Row ) → ∀ { l s : RE } → ( dgp : DGP l )
-  → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
-lp-●-go-row lp-row {l} {s} dgp e with sf? l
-... | yes sf = lp-●-go-sf {l} {s} dgp sf e
-... | no ¬sf = lp-row {l} {s} ¬sf dgp e
-
--- the LP clause, at a star-free left: the D-record is total
---   (`KnownD-known`) and the stall branch is closed by the FIT record.
--- Used by: dec-Long?●-sf (so, through it, `dec-Long?-sf`).
-lp-●-resid?-sf : ∀ { l s : RE } → ( sf : StarFree l )
+-- Used by: dec-Long?●-total.
+lp-●-resid?-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l )
   → ( e : lp-●-resid? {l} {s} ≡ nothing ) → ⊥
-lp-●-resid?-sf {l} {s} sf e with KnownD? l in kdeq
+lp-●-resid?-¬LP {l} {s} ¬l e with KnownD? l in kdeq
 ... | just (inj₂ ¬dnp) = just≢nothing e
 ... | nothing          = KnownD-known l kdeq
 ... | just (inj₁ dgp) with lp-●-go {l} {s} dgp in go
 ...   | just d  = just≢nothing e
-...   | nothing = lp-●-go-sf {l} {s} dgp sf go
-
--- the LP clause under the `LP-Row` hypothesis: the SAME reading, with
---   the star-containing stall discharged by the hypothesis instead of
---   by the FIT record.
--- Used by: dec-Long?●-known.
-lp-●-resid?-ok : ( lp-row : LP-Row ) → ∀ { l s : RE }
-  → ( e : lp-●-resid? {l} {s} ≡ nothing ) → ⊥
-lp-●-resid?-ok lp-row {l} {s} e with KnownD? l in kdeq
-... | just (inj₂ ¬dnp) = just≢nothing e
-... | nothing          = KnownD-known l kdeq
-... | just (inj₁ dgp) with lp-●-go {l} {s} dgp in go
-...   | just d  = just≢nothing e
-...   | nothing = lp-●-go-row lp-row {l} {s} dgp go
+...   | nothing = lp-●-go-¬LP ¬l dgp go
 
 -- the clauses of the LONG LEG, as lemmas: the `+` clause's third input
 --   is again `crossShort?`, and the `●` clause's is `lp-●-resid?`,
---   settled by `KnownD-known` plus either the exact scan, the FIT
---   record, or `LP-Row`. The `★` clause reads `minDnp?`, which cannot
---   decline while the D-record is a `just (inj₁ …)`.
--- Used by: dec-Long?-known, dec-Long?-sf.
+--   closed by the left child's OWN `no` witness (`¬ LongPair l`, read
+--   off the clause's pattern) through `lp-●-resid?-¬LP`. The `★` clause
+--   reads `minDnp?`, which cannot decline while the D-record is a
+--   `just (inj₁ …)`.
+-- Used by: dec-Long?-total.
 dec-Long?+-ok : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( dec-Long? l ≡ nothing ) → ⊥ )
   → ( hs : ( dec-Long? s ≡ nothing ) → ⊥ )
@@ -2547,12 +2530,14 @@ dec-Long?+-ok {l} {s} {loc} hl hs e with dec-Long? l
 ...     | yes cx = just≢nothing e
 ...     | no ¬cx = just≢nothing e
 
-dec-Long?●-sf : ∀ { l s : RE } { loc : ℕ }
+-- The `●` clause. The left's refutation is not an additional input: it
+--   is the `just (no ¬l)` PATTERN of the clause itself, which is what
+--   the driver has in hand when it reaches the residual.
+dec-Long?●-total : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( dec-Long? l ≡ nothing ) → ⊥ )
   → ( hs : ( dec-Long? s ≡ nothing ) → ⊥ )
-  → ( sf : StarFree l )
   → ( e : dec-Long? ( l ● s ` loc ) ≡ nothing ) → ⊥
-dec-Long?●-sf {l} {s} {loc} hl hs sf e with dec-Long? l
+dec-Long?●-total {l} {s} {loc} hl hs e with dec-Long? l
 ... | just (yes w) = just≢nothing e
 ... | nothing      = hl refl
 ... | just (no ¬l) with dec-Long? s
@@ -2561,23 +2546,7 @@ dec-Long?●-sf {l} {s} {loc} hl hs sf e with dec-Long? l
 ...   | just (no ¬s) with lp-●-resid? {l} {s} in lr
 ...     | just (yes tl) = just≢nothing e
 ...     | just (no ¬tl) = just≢nothing e
-...     | nothing = lp-●-resid?-sf {l} {s} sf lr
-
-dec-Long?●-known : ∀ { l s : RE } { loc : ℕ }
-  → ( lp-row : LP-Row )
-  → ( hl : ( dec-Long? l ≡ nothing ) → ⊥ )
-  → ( hs : ( dec-Long? s ≡ nothing ) → ⊥ )
-  → ( e : dec-Long? ( l ● s ` loc ) ≡ nothing ) → ⊥
-dec-Long?●-known {l} {s} {loc} lp-row hl hs e with dec-Long? l
-... | just (yes w) = just≢nothing e
-... | nothing      = hl refl
-... | just (no ¬l) with dec-Long? s
-...   | nothing      = hs refl
-...   | just (yes w) = just≢nothing e
-...   | just (no ¬s) with lp-●-resid? {l} {s} in lr
-...     | just (yes tl) = just≢nothing e
-...     | just (no ¬tl) = just≢nothing e
-...     | nothing = lp-●-resid?-ok lp-row {l} {s} lr
+...     | nothing = lp-●-resid?-¬LP {l} {s} ¬l lr
 
 -- the fuel probe, at a left whose D-record IS known: `minDnp?` serves
 --   `proj₁` of that record, so it cannot decline; the other two answers
@@ -2605,57 +2574,45 @@ dec-Long?★-ok {m} {nε} {loc} hm e with dec-Long? m
 ...     | just dn = just≢nothing e
 ...     | nothing = minDnp?-rec {m} dgp kdeq mneq
 
--- THE BRIDGE FOR THE LONG LEG: under `LP-Row` alone — NOT under
---   `●-Row★`: the long leg never reads the M-oracle. `KnownD-known`
---   does the rest.
--- Used by: dec-Iso?-known.
-dec-Long?-known : ( lp-row : LP-Row )
-  → ( r : RE ) → ( e : dec-Long? r ≡ nothing ) → ⊥
-dec-Long?-known lp-row ε ()
-dec-Long?-known lp-row ( $ c ` loc ) ()
-dec-Long?-known lp-row ( l + s ` loc ) e
-  = dec-Long?+-ok (dec-Long?-known lp-row l) (dec-Long?-known lp-row s) e
-dec-Long?-known lp-row ( l ● s ` loc ) e
-  = dec-Long?●-known lp-row (dec-Long?-known lp-row l)
-      (dec-Long?-known lp-row s) e
-dec-Long?-known lp-row ( m * nε ` loc ) e
-  = dec-Long?★-ok (dec-Long?-known lp-row m) e
+-- THE LONG LEG, TOTAL: for EVERY regex, with NO hypothesis — neither a
+--   row nor a star-free proof. The induction is the recursion of
+--   `dec-Long?` itself; the `+` and `★` clauses are the lemmas above,
+--   and the `●` clause is closed by the left child's OWN refutation
+--   (`dec-Long?●-total`), which is the fact the residual test needs.
+-- The reading this replaces: `lp-●-resid?` is NOT total on its own — it
+--   declines at star-containing lefts, six of them in §7 (31) — and the
+--   reason the leg is total anyway is that every such left CARRIES the
+--   `LongPair` the decline builds.
+-- Used by: dec-Iso?-known, dec-Iso?-sf; §7 (30), §7 (31); §8.
+dec-Long?-total : ( r : RE ) → ( e : dec-Long? r ≡ nothing ) → ⊥
+dec-Long?-total ε ()
+dec-Long?-total ( $ c ` loc ) ()
+dec-Long?-total ( l + s ` loc ) e
+  = dec-Long?+-ok (dec-Long?-total l) (dec-Long?-total s) e
+dec-Long?-total ( l ● s ` loc ) e
+  = dec-Long?●-total (dec-Long?-total l) (dec-Long?-total s) e
+dec-Long?-total ( m * nε ` loc ) e = dec-Long?★-ok (dec-Long?-total m) e
 
--- The LONG LEG AT A STAR-FREE REGEX: no hypothesis; at a star-free
---   left the stall branch of the LP clause is the FIT record.
--- Used by: dec-Iso?-sf; §7 (30).
-dec-Long?-sf : ( r : RE ) → ( sf : StarFree r )
-  → ( e : dec-Long? r ≡ nothing ) → ⊥
-dec-Long?-sf ε sf ()
-dec-Long?-sf ( $ c ` loc ) sf ()
-dec-Long?-sf ( l + s ` loc ) (sf-+ sf-l sf-s) e
-  = dec-Long?+-ok (dec-Long?-sf l sf-l) (dec-Long?-sf s sf-s) e
-dec-Long?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
-  = dec-Long?●-sf (dec-Long?-sf l sf-l) (dec-Long?-sf s sf-s) sf-l e
-dec-Long?-sf ( m * nε ` loc ) ()
-
--- THE HEADLINE, BRIDGED. Under the TWO named rows the headline is
---   TOTAL: `●-Row★` closes the short leg (the only gate that reads the
---   M-oracle) and `LP-Row` closes the long leg (the only gate that
---   reads a stalling exact scan). This is the exact form of the open
---   item: NOT one gap but these two.
+-- THE HEADLINE, BRIDGED: ONE hypothesis, the M-row. The long leg needs
+--   NOTHING (it is total, `dec-Long?-total`), so the whole of the
+--   headline's remaining gap is `●-Row★` — the related-left `●` clause
+--   of the M-oracle at a star-containing node — and nothing else.
 -- Used by: §8.
-dec-Iso?-known : ( ●-row★ : ●-Row★ ) → ( lp-row : LP-Row )
+dec-Iso?-known : ( ●-row★ : ●-Row★ )
   → ( r : RE ) → ( e : dec-Iso? r ≡ nothing ) → ⊥
-dec-Iso?-known ●-row★ lp-row r e with dec-Short? r in ds | dec-Long? r in dl
+dec-Iso?-known ●-row★ r e with dec-Short? r in ds | dec-Long? r in dl
 ...   | just (no ¬sp) | just (no ¬lp) = just≢nothing e
 ...   | just (yes w) | _ = just≢nothing e
 ...   | just (no ¬sp) | just (yes w) = just≢nothing e
 ...   | nothing | _ = dec-Short?-known ●-row★ r ds
-...   | just (no ¬sp) | nothing = dec-Long?-known lp-row r dl
+...   | just (no ¬sp) | nothing = dec-Long?-total r dl
 
 -- THE HEADLINE AT A STAR-FREE REGEX: a DECISION, with NO hypothesis —
---   `dec-Iso?` never declines there. Assembled from `KnownM?-sf` (the
---   M-record publishes), `KnownD-known` (the D-record publishes),
---   `resid-●?` (a total `Dec`) and `residLP-fit?` (the total FIT record
---   at a star-free left). This is the first theorem making the headline
---   a decision procedure on a whole class, not a test that happens to
---   answer on the instances tried.
+--   `dec-Iso?` never declines there. The short leg falls through to the
+--   star-free enumeration (`KnownM?-sf`); the long leg needs no help at
+--   all (`dec-Long?-total`). This is the first theorem making the
+--   headline a decision procedure on a whole class, not a test that
+--   happens to answer on the instances tried.
 -- Used by: §7 (30); §8.
 dec-Iso?-sf : ( r : RE ) → ( sf : StarFree r )
   → ( e : dec-Iso? r ≡ nothing ) → ⊥
@@ -2664,7 +2621,7 @@ dec-Iso?-sf r sf e with dec-Short? r in ds | dec-Long? r in dl
 ...   | just (yes w) | _ = just≢nothing e
 ...   | just (no ¬sp) | just (yes w) = just≢nothing e
 ...   | nothing | _ = dec-Short?-sf r sf ds
-...   | just (no ¬sp) | nothing = dec-Long?-sf r sf dl
+...   | just (no ¬sp) | nothing = dec-Long?-total r dl
 
 -- Purpose: the M-side totality REDUCED to two rows: given that the
 --   `+` clause and the RELATED-left `●` clause never decline at
@@ -2977,8 +2934,10 @@ Closed here:
   the D criterion never declines to answer; `KnownM?` stays PARTIAL
   as a STATEMENT — its `+` row is now CLOSED OUTRIGHT (the blanket
   `+-row`, §6 TOTALITY-M); what remains open is the RELATED-left
-  `●` row (§6.5, where it is named `●-Row★`; the headline's OTHER row,
-  `LP-Row`, is a statement about `residLP-●?`, not about the oracle).
+  `●` row (§6.5, where it is named `●-Row★`; the headline has no
+  OTHER row — its long leg is total for every regex, and the
+  `residLP-●?` stall that was supposed to need one is refuted as a gap
+  by MinGap `residLP-●?-ok` and §7 (31)).
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent
@@ -3412,10 +3371,16 @@ Open:
   §7 (22)).)
 * the headline `Dec (Iso r)` — CLOSED AS A PARTIAL DECISION (§6.5:
   `dec-Short?`/`dec-Long?`/`dec-Iso?`), TOTAL AT EVERY STAR-FREE REGEX
-  WITH NO HYPOTHESIS (`dec-Short?-sf`, `dec-Long?-sf`, `dec-Iso?-sf`,
-  §6.5; read back at the star-free (29) node as §7 (30), where it
-  publishes WITH a `yes` certificate), and total everywhere under the
-  two named rows `●-Row★` and `LP-Row` (`dec-Iso?-known`), assembled
+  WITH NO HYPOTHESIS (`dec-Short?-sf`, `dec-Long?-total`,
+  `dec-Iso?-sf`, §6.5; read back at the star-free (29) node as §7 (30),
+  where it publishes WITH a `yes` certificate), total everywhere under
+  the ONE named row `●-Row★` (`dec-Iso?-known`), and TOTAL ON ITS LONG
+  LEG AT EVERY REGEX WITH NO HYPOTHESIS AT ALL (`dec-Long?-total`, §6.5;
+  §7 (31) reads the mechanism back: at six star-containing lefts the
+  exact dual test DOES decline, and at every one of them the left factor
+  itself answers YES for `LongPair` — the shape the decline needs IS
+  that pair, so the clause is never REACHED at such a left),
+  assembled
   from the IFF
   decompositions (Descend §2/§4), the exact residual test `resid-●?`
   at a KNOWN left minimum, the projected refutations `ts→nrp`/
@@ -3447,18 +3412,24 @@ Open:
   `residLP-abl-stL`, `residLP-abl-lF`): at those two shapes that
   record still answers `nothing`, so the verdicts come from the fit
   search and not from the record. A
-  TOTAL `dec-Iso` stays blocked on TWO NAMED ROWS, and on nothing
-  else: §6.5 states them as types (`●-Row★` — the RELATED-left `●`
+  TOTAL `dec-Iso` stays blocked on ONE NAMED ROW, and on nothing
+  else: §6.5 states it as a type (`●-Row★` — the RELATED-left `●`
   clause of the M-oracle at a node `sf?` MARKS STAR-CONTAINING, no
-  star-free node being asked about since `KnownM?-sf` settles those;
-  `LP-Row` — the `LP` residual test at a STAR-CONTAINING LEFT whose
-  minimal record lacks the shape, the only gate that reads a stalling
-  exact scan) and BRIDGES them: `dec-Short?-known` (the short leg,
-  whose only oracle gate is `sp-●-resid?`), `dec-Long?-known` (the long
-  leg, which never reads the M-oracle at all: `KnownD-known` carries
-  it, `LP-Row` covers its one stall) and `dec-Iso?-known` (the
-  headline under exactly those two). AT A STAR-FREE REGEX NO ROW IS
-  ASKED: `dec-Short?-sf`, `dec-Long?-sf` and `dec-Iso?-sf` decide
+  star-free node being asked about since `KnownM?-sf` settles those)
+  and BRIDGES it: `dec-Short?-known` (the short leg, whose only oracle
+  gate is `sp-●-resid?`) and `dec-Iso?-known` (the headline under
+  exactly that one). THE LONG LEG IS NOT A GATE: `dec-Long?-total`
+  refutes `dec-Long? r ≡ nothing` for EVERY regex, with no row and no
+  star-free proof. An earlier version of this file named a SECOND row
+  for it (`LP-Row`: "the dual test never declines at a star-containing
+  left") — §7 (31) REFUTES that row: six lefts where the test really
+  does answer the DON'T-KNOW. What the probe found instead is that the
+  decline is a WITNESS — the test declines exactly when the min-diff
+  pair is the LONGER side, and a DNP pair of that shape IS a `LongPair`
+  of the left (MinGap `residLP-●?-ok`), while the driver reads the
+  residual only after the left has answered `no` for `LongPair`.
+  AT A STAR-FREE REGEX NO ROW IS
+  ASKED: `dec-Short?-sf`, `dec-Long?-total` and `dec-Iso?-sf` decide
   `Iso` there outright (§7 (30) reads that back at the (29) node, where
   the headline publishes WITH a YES certificate — `Iso` PROVED).
   The M-oracle gap itself is reduced (§6 TOTALITY-M, `KnownM-known-sf`)
@@ -3491,7 +3462,11 @@ Open:
   through to the exact enumeration, §7 `KnownM-sum₄?`,
   `KnownM-chain`, `dgap-chain-+`, `dgap-chain`), and the same in-test
   stall at a STAR-CONTAINING left — there the pair list is not
-  enumerable, so there is no fit record to search. The list is not
+  enumerable, so there is no fit record to search — that stall is real,
+  §7 (31) forces it six times, but it does not make the headline
+  decline: a stall is only possible at a left that HAS a `LongPair`
+  (MinGap `residLP-●?-ok`), and the driver reaches the residual only
+  after the left has answered `no`. The list is not
   closed under stars, though: two D rules carry a STAR-CONTAINING left
   to a verdict — one needs NOTHING of the left (its right factor's
   minimum sits at long-gap 0), the other needs only the left's published

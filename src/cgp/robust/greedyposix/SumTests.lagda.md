@@ -2165,16 +2165,16 @@ sf29★-N = ( sf29-L ● sf29★-R2 ` 1516 )
 sf29★-notsf : is-yes? (sf? sf29★-N) ≡ false
 sf29★-notsf = refl
 
--- (30) THE HEADLINE, BRIDGED. §6.5 now carries the TWO rows as NAMED
---   types — `●-Row★` (the related-left `●` clause of the M-oracle) and
---   `LP-Row` (the `LP` residual test at a star-containing left, the one
---   gate that reads a STALLING exact scan) — and the bridge theorems
---   `dec-Short?-known`, `dec-Long?-known`, `dec-Iso?-known`: the
---   headline `dec-Iso?` is total under exactly those two, no more and
---   no less. `dec-Iso?-sf` asks for NEITHER at a star-free regex:
+-- (30) THE HEADLINE, BRIDGED — ONE ROW. §6.5 carries `●-Row★` (the
+--   related-left `●` clause of the M-oracle at a star-containing node)
+--   as a NAMED type, and the bridge theorems `dec-Short?-known` and
+--   `dec-Iso?-known`: the headline is total under exactly that one
+--   hypothesis, no more. The LONG LEG NEEDS NOTHING: `dec-Long?-total`
+--   refutes a don't-know at EVERY regex (see (31) for what that buys).
+--   `dec-Iso?-sf` asks for even less at a star-free regex:
 --   `KnownM?-sf` supplies the M-record, `KnownD-known` the D-record,
---   `resid-●?` is a total `Dec`, and `residLP-fit?` is the total FIT
---   record at a star-free left. Read back at the (29) node — the (28)
+--   `resid-●?` is a total `Dec`, and the LP residual is closed by the
+--   left factor's own verdict. Read back at the (29) node — the (28)
 --   shape with its star replaced by letters and its union branches in
 --   the other order (see (29)) — the two legs publish, the headline
 --   publishes, and it publishes with a YES certificate, so `Iso` is
@@ -2207,29 +2207,232 @@ sf30-N-iso : iso-side? (dec-Iso? sf29-N) ≡ true
 sf30-N-iso = refl
 
 --   THE THEOREMS AT THE NODE: each leg, and the headline, cannot
---     decline. No `●-row★`, no `LP-Row`.
+--     decline. No `●-row★`, no row of any kind.
 sf30-noDN-SP : ( e : dec-Short? sf29-N ≡ nothing ) → ⊥
 sf30-noDN-SP = dec-Short?-sf sf29-N sf29-sf
 
 sf30-noDN-LP : ( e : dec-Long? sf29-N ≡ nothing ) → ⊥
-sf30-noDN-LP = dec-Long?-sf sf29-N sf29-sf
+sf30-noDN-LP = dec-Long?-total sf29-N
 
 sf30-noDN : ( e : dec-Iso? sf29-N ≡ nothing ) → ⊥
 sf30-noDN = dec-Iso?-sf sf29-N sf29-sf
 
 --   WHERE THE BRIDGE STILL NEEDS A HYPOTHESIS: the starred (28) shape
 --     above is not star-free (`sf29★-notsf`), so `dec-Iso?-sf` does not
---     reach it and `dec-Iso?-known` would ask for `●-Row★` AND `LP-Row`
---     there. What is known about that node is the ORACLE half of the
---     first row: §7 (28) (`SumRow`) forces `KnownM?` at it by
+--     reach it and `dec-Iso?-known` would ask for `●-Row★` there — the
+--     short leg only; the long leg is answered by `dec-Long?-total`
+--     with no hypothesis. What is known about that node is the ORACLE
+--     half of the row: §7 (28) (`SumRow`) forces `KnownM?` at it by
 --     evaluation and it publishes; neither leg of the headline has been
---     forced there, and the second row (`LP-Row`) has no probe at all.
+--     forced there.
 
 -- (28) is NOT here: it is the probe of the related-left `●` row, and
 --   forcing those nodes costs minutes against the seconds every claim
 --   here costs. It is `cgp.robust.greedyposix.SumRow` - the shape is
 --   COVERED (the re-association/distribution bridge answers it), the
 --   row is not refuted.
+
+-- ===== (31) THE `LP` ROW IS REFUTED, AND THE LONG LEG IS TOTAL ======
+
+-- An earlier §6.5 named a SECOND hypothesis, `LP-Row`: "at a
+--   star-containing left the LP residual test never declines". THIS
+--   BATTERY REFUTES IT. Six pairs below make `lp-●-resid?` answer the
+--   DON'T-KNOW — and that is exactly the case the row said cannot
+--   happen. What the same battery then shows is why nothing is lost:
+--   at every one of those lefts `dec-Long?` answers YES, i.e. the left
+--   factor CARRIES a `LongPair`, and the driver reads the residual only
+--   in the branch where the left has answered NO. MinGap
+--   `residLP-●?-ok` is the statement of that mechanism: with
+--   `¬ LongPair l` in hand the residual CANNOT decline, because a
+--   decline means the record's min-diff pair is the LONGER side
+--   (|v₁| < |u₁|) and a DNP pair of that shape is such a `LongPair`.
+--   So `dec-Long?` is total for every regex (`dec-Long?-total`) while
+--   `lp-●-resid?` on its own is NOT — and `residLP-fit?` remains what
+--   the engine runs at a star-free left.
+
+-- the letters (fresh ones: every other letter of this battery is bound
+--   to a location elsewhere)
+lp31-b : RE
+lp31-b = $ 'b' ` 1600
+
+lp31-d : RE
+lp31-d = $ 'd' ` 1601
+
+lp31-e : RE
+lp31-e = $ 'e' ` 1602
+
+lp31-f : RE
+lp31-f = $ 'f' ` 1603
+
+lp31-b2b : RE
+lp31-b2b = ( lp31-b ● lp31-b ` 1604 )
+
+lp31-d2 : RE
+lp31-d2 = ( lp31-d ● lp31-d ` 1605 )
+
+lp31-e3 : RE
+lp31-e3 = ( ( lp31-e ● lp31-e ` 1606 ) ● lp31-e ` 1607 )
+
+nε-lp31-b2b : ε∉ lp31-b2b
+nε-lp31-b2b = RE.ε∉snd RE.ε∉$
+
+nε-lp31-d2 : ε∉ lp31-d2
+nε-lp31-d2 = RE.ε∉snd RE.ε∉$
+
+-- the LEFT FACTORS: all six star-containing
+lp31-L₁ : RE
+lp31-L₁ = ( lp31-b2b * nε-lp31-b2b ` 1610 )
+
+lp31-L₂ : RE
+lp31-L₂ = ( lp31-d2 * nε-lp31-d2 ` 1611 )
+
+lp31-L₃ : RE
+lp31-L₃ = ( lp31-L₂ + lp31-e3 ` 1612 )
+
+lp31-L₄ : RE
+lp31-L₄ = ( lp31-L₂ ● lp31-f ` 1613 )
+
+lp31-L₅ : RE
+lp31-L₅ = ( ( lp31-d2 * nε-lp31-d2 ` 1611 )
+             ● ( lp31-d2 * nε-lp31-d2 ` 1612 ) ` 1614 )
+
+lp31-L₆ : RE
+lp31-L₆ = ( ( ( lp31-b2b * nε-lp31-b2b ` 1610 ) ● lp31-f ` 1615 )
+             + lp31-e3 ` 1616 )
+
+-- the RIGHT FACTORS: span 0, span 1, a `+` with a length gap (span 1),
+--   and unbounded — the only branch with no span condition
+lp31-S₀ : RE
+lp31-S₀ = lp31-f
+
+lp31-S₁ : RE
+lp31-S₁ = ( lp31-f ● lp31-f ` 1617 )
+
+lp31-S₂ : RE
+lp31-S₂ = ( lp31-f + lp31-S₁ ` 1618 )
+
+lp31-S★ : RE
+lp31-S★ = ( lp31-f * RE.ε∉$ ` 1619 )
+
+-- none of the six is star-free, and the D-record publishes at all of
+--   them (`KnownD-known`): the row's premise is met, its conclusion is
+--   not
+lp31-notsf₁ : is-yes? (sf? lp31-L₁) ≡ false
+lp31-notsf₁ = refl
+
+lp31-notsf₂ : is-yes? (sf? lp31-L₂) ≡ false
+lp31-notsf₂ = refl
+
+lp31-notsf₃ : is-yes? (sf? lp31-L₃) ≡ false
+lp31-notsf₃ = refl
+
+lp31-notsf₄ : is-yes? (sf? lp31-L₄) ≡ false
+lp31-notsf₄ = refl
+
+lp31-notsf₅ : is-yes? (sf? lp31-L₅) ≡ false
+lp31-notsf₅ = refl
+
+lp31-notsf₆ : is-yes? (sf? lp31-L₆) ≡ false
+lp31-notsf₆ = refl
+
+lp31-D₁ : ( e : KnownD? lp31-L₁ ≡ nothing ) → ⊥
+lp31-D₁ = KnownD-known lp31-L₁
+
+lp31-D₃ : ( e : KnownD? lp31-L₃ ≡ nothing ) → ⊥
+lp31-D₃ = KnownD-known lp31-L₃
+
+lp31-D₅ : ( e : KnownD? lp31-L₅ ≡ nothing ) → ⊥
+lp31-D₅ = KnownD-known lp31-L₅
+
+lp31-D₆ : ( e : KnownD? lp31-L₆ ≡ nothing ) → ⊥
+lp31-D₆ = KnownD-known lp31-L₆
+
+-- THE SIX DECLINES: `lp-●-resid?` answers the DON'T-KNOW. The row
+--   `LP-Row` claimed no such instance exists at a star-containing left.
+lp31-dn₃₂ : lp-●-resid? { lp31-L₃ } { lp31-S₂ } ≡ nothing
+lp31-dn₃₂ = refl
+
+lp31-dn₃★ : lp-●-resid? { lp31-L₃ } { lp31-S★ } ≡ nothing
+lp31-dn₃★ = refl
+
+lp31-dn₅₂ : lp-●-resid? { lp31-L₅ } { lp31-S₂ } ≡ nothing
+lp31-dn₅₂ = refl
+
+lp31-dn₅★ : lp-●-resid? { lp31-L₅ } { lp31-S★ } ≡ nothing
+lp31-dn₅★ = refl
+
+lp31-dn₆₂ : lp-●-resid? { lp31-L₆ } { lp31-S₂ } ≡ nothing
+lp31-dn₆₂ = refl
+
+lp31-dn₆★ : lp-●-resid? { lp31-L₆ } { lp31-S★ } ≡ nothing
+lp31-dn₆★ = refl
+
+-- the two instances at L₄ (a star under `●`, no `+`) PUBLISH, and so do
+--   the ones at the bare-star lefts L₁, L₂: the row is refuted only by
+--   the `+`-of-a-star and `●`-of-two-star shapes above
+lp31-ok₄₂ : is-just (lp-●-resid? { lp31-L₄ } { lp31-S₂ }) ≡ true
+lp31-ok₄₂ = refl
+
+lp31-ok₄★ : is-just (lp-●-resid? { lp31-L₄ } { lp31-S★ }) ≡ true
+lp31-ok₄★ = refl
+
+lp31-ok₁₀ : is-just (lp-●-resid? { lp31-L₁ } { lp31-S₀ }) ≡ true
+lp31-ok₁₀ = refl
+
+lp31-ok₁★ : is-just (lp-●-resid? { lp31-L₁ } { lp31-S★ }) ≡ true
+lp31-ok₁★ = refl
+
+lp31-ok₂★ : is-just (lp-●-resid? { lp31-L₂ } { lp31-S★ }) ≡ true
+lp31-ok₂★ = refl
+
+-- THE MECHANISM, PINNED: the three lefts that make the test decline
+--   all carry a `LongPair` — `dec-Long?` answers YES for them, so the
+--   `●` clause of the leg is never REACHED at them, and the shape the
+--   decline needs (a LONGER min-diff DNP pair) is the pair they publish
+lp31-yes₃ : iso-side? (dec-Long? lp31-L₃) ≡ true
+lp31-yes₃ = refl
+
+lp31-yes₅ : iso-side? (dec-Long? lp31-L₅) ≡ true
+lp31-yes₅ = refl
+
+lp31-yes₆ : iso-side? (dec-Long? lp31-L₆) ≡ true
+lp31-yes₆ = refl
+
+-- THE LONG LEG AT THE NODES WHERE THE CLAUSE DECLINES: the leg
+--   publishes, and the theorem says it cannot decline — at a node whose
+--   LEFT FACTOR CARRIES A STAR
+lp31-L₃S₂ : RE
+lp31-L₃S₂ = ( lp31-L₃ ● lp31-S₂ ` 1630 )
+
+lp31-L₅S★ : RE
+lp31-L₅S★ = ( lp31-L₅ ● lp31-S★ ` 1631 )
+
+lp31-L₆S₂ : RE
+lp31-L₆S₂ = ( lp31-L₆ ● lp31-S₂ ` 1632 )
+
+lp31-leg₃ : is-just (dec-Long? lp31-L₃S₂) ≡ true
+lp31-leg₃ = refl
+
+lp31-leg₅ : is-just (dec-Long? lp31-L₅S★) ≡ true
+lp31-leg₅ = refl
+
+lp31-leg₆ : is-just (dec-Long? lp31-L₆S₂) ≡ true
+lp31-leg₆ = refl
+
+lp31-noDN₃ : ( e : dec-Long? lp31-L₃S₂ ≡ nothing ) → ⊥
+lp31-noDN₃ = dec-Long?-total lp31-L₃S₂
+
+lp31-noDN₅ : ( e : dec-Long? lp31-L₅S★ ≡ nothing ) → ⊥
+lp31-noDN₅ = dec-Long?-total lp31-L₅S★
+
+lp31-noDN₆ : ( e : dec-Long? lp31-L₆S₂ ≡ nothing ) → ⊥
+lp31-noDN₆ = dec-Long?-total lp31-L₆S₂
+
+-- A NODE OF THE REFUTED SHAPE THAT THE HEADLINE STILL DECIDES: the
+--   left is star-containing, its residual test PUBLISHES, and the
+--   headline publishes too (its certificate side is not examined here)
+lp31-iso₄ : is-just (dec-Iso? ( lp31-L₄ ● lp31-S₂ ` 1633 )) ≡ true
+lp31-iso₄ = refl
 
 ```
 

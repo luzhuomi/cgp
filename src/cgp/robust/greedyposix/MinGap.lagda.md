@@ -2356,6 +2356,69 @@ residLP-●? {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
               (λ u v ¬e₂ ¬d₂ _ → best ( u , ( v , ( ¬e₂ , ¬d₂ ) ) ))
               mj mi (<⇒≤ gt) p)))
 
+-- ===== THE STALL, READ: it needs a `LongPair` of the left ===========
+
+-- helper: the head of a `just` refutes an equation with `nothing`.
+-- Used by: residLP-●?-ok.
+just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
+just≢nothing ()
+
+-- THE DECLINE, READ. Every `nothing` out of the exact dual test runs
+--   through `LP-fit? l u₁ v₁`, which answers `nothing` exactly when the
+--   record's pair is LONGER (|v₁| < |u₁|). The record already carries
+--   the pair's two negative facts, so a DNP pair of THAT shape is a
+--   `LongPair` of the left factor — the proof below literally builds
+--   `u₁ , v₁ , ¬d , gt` in its `gt` arms, and hands it to `¬l`. So the
+--   decline is possible ONLY at a left that HAS a `LongPair`: it is the
+--   residual's own FIRST disjunct (`descendLP-●`) showing up in the
+--   min-gap record, not a hole in it. At the `●` clause of the headline
+--   the driver reaches the residual only in the branch where the LEFT
+--   HAS ALREADY ANSWERED `no` for `LongPair`, and that answer excludes
+--   the shape — which is why the long leg needs no hypothesis and no
+--   star-free proviso. (The star-free FIT record below is what the
+--   ENGINE runs; it is not what the totality argument needs.)
+-- Used by: SumDriver §6.5 (lp-●-go-¬LP, the totality of the long leg);
+--   §7 (31) of `SumTests`, which forces the decline and pins the left's
+--   OWN `yes` verdict — the `LongPair` the decline needs.
+residLP-●?-ok : ∀ { l s : RE } → ( dgp : DGP l )
+  → ( ¬l : ¬ LongPair l )
+  → ( bs : Unbounded s
+         ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+               ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → ( e : residLP-●? {l} {s} dgp bs ≡ nothing ) → ⊥
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e with bs
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₁ uS with tri (length (proj₁ (flat {l} u₁))) (length (proj₁ (flat {l} v₁)))
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₁ uS | inj₁ lt        = just≢nothing e
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₁ uS | inj₂ (inj₁ eq) = just≢nothing e
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₁ uS | inj₂ (inj₂ gt) = ¬l ( u₁ , ( v₁ , ( ¬d , gt ) ) )
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₂ ( j , ( vbig , ( mj , ev ) ) ) with minTree s
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
+      with tri (dgapP l ( u₁ , v₁ )) (j Nat.∸ i)
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
+    | inj₂ (inj₁ eq) = just≢nothing e
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
+    | inj₂ (inj₂ gt) = just≢nothing e
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
+    | inj₁ dl with tri (length (proj₁ (flat {l} u₁))) (length (proj₁ (flat {l} v₁)))
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
+    | inj₁ dl | inj₁ lt        = just≢nothing e
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
+    | inj₁ dl | inj₂ (inj₁ eq) = just≢nothing e
+residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+    | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
+    | inj₁ dl | inj₂ (inj₂ gt) = ¬l ( u₁ , ( v₁ , ( ¬d , gt ) ) )
+
 -- ===== THE RESIDUAL WITHOUT THE PROVISO: the FIT record ============
 
 -- Purpose: a DNP pair that CARRIES the LongPair residual's length

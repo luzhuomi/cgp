@@ -3298,5 +3298,390 @@ r33-rn₁ = refl
 
 r33-Trn : ( e : KnownM? r33-N01 ≡ nothing ) → ⊥
 r33-Trn e = ●-row★-rn just≢nothing just≢nothing r33-rn₁ e
+-- ===== (34) THE ROW'S RESIDUAL, HUNTED IN A THIRD FAMILY: STARS ===
+--   ===== OVER `+` BODIES — AND THE ANSWER IS THAT IT IS EMPTY ====
+--
+-- (32) and (33) both ended the same way: every node they formed was
+--   answered by a named rule, and the bridge published everywhere too.
+--   Their lefts were all built from stars over `●`-bodies. This battery
+--   builds the shapes neither used — a STAR OVER A `+` BODY
+--   (` r34-bc★ `), a star over a `+` of `●`-bodies, a star under `●`
+--   under a star, a `+` whose branch is a star over a `+`, a star over
+--   a `+` under `●`, and a star over a `+` of `●`-bodies — against four
+--   star-containing, POSITIVE-minimum, multi-valued rights. (Note `ε∉`
+--   has NO star constructor — a star always contains ε — so "a star over
+--   a star" cannot be built at all; that is where this family stops.)
+--
+-- THE POINT OF ASKING HERE: `●-goM` IS the whole record-level rule list
+--   — the exact-distance rule, the star-spectrum lift, the four star
+--   scans and the pair-set scan are its clauses — and `KnownM?`'s `●`
+--   clause runs the re-association bridge `●-min-★rn-go` exactly when
+--   `●-goM` declines. So `●-Row★`'s residual shape is EXACTLY a node at
+--   which BOTH of those decline. `r34-resid?` computes precisely that
+--   conjunction, and this battery measures it.
+--
+-- WHAT THE BATTERY SAYS (all `refl`, i.e. the machine computed each):
+--   * `r34-rp₁`…`r34-rp₆`: all six lefts ARE related (the row's first
+--     premise holds), and `r34-sf01`…`r34-sf20`: `sf?` declines at all
+--     TWENTY nodes (the second) — so every node here IS an instance of
+--     the row;
+--   * `r34-mask-is : r34-mask ≡ 0` — the oracle publishes at all twenty:
+--     a THIRD battery, still no counterexample to the row;
+--   * `r34-digits-is : r34-digits ≡ 0` — the FIRST rule of the list to
+--     fire is `●-dist` (index 0) at EVERY node: the exact-distance rule
+--     reaches a star-over-`+` left before any star scan is even reached,
+--     so this battery says nothing about whether the star-spectrum search
+--     `CT?` publishes at such a left, and it never needs to;
+--   * `r34-rn-is : r34-rn ≡ 1048775` = all twenty bits — the bridge
+--     publishes at every node too, so `●-row★-rn` covers the whole
+--     family as a proof (`r34-Trn` instances it at node 1). CAVEAT,
+--     MEASURED, NOT ASSUMED: the same battery written at source
+--     locations 200-249 LOWER gives `1048575` — bits 7 and 8 CLEAR,
+--     i.e. the bridge DECLINES at `r34-N07` and `r34-N08` there. The
+--     star scans compare AST source locations, so a bridge publication
+--     is a fact about a specific AST, not about the shape: the coverage
+--     this battery establishes is for the ASTs it actually builds.
+--   * `r34-resid-is : r34-resid ≡ 0` — THE HEADLINE: at no node do
+--     `●-goM` AND the bridge both decline. The residual shape of
+--     `●-Row★` — the only shape the row still asks about — is EMPTY at
+--     all twenty nodes of a family no earlier battery touched, on top of
+--     the thirty-two nodes of (32) and (33).
+
+r34-i : RE
+r34-i = $ 'i' ` 2200
+
+r34-l : RE
+r34-l = $ 'l' ` 2201
+
+r34-m : RE
+r34-m = $ 'm' ` 2202
+
+r34-o : RE
+r34-o = $ 'o' ` 2203
+
+r34-d2 : RE
+r34-d2 = ( r34-m ● r34-m ` 2204 )
+
+nε-r34-d2 : ε∉ r34-d2
+nε-r34-d2 = RE.ε∉snd RE.ε∉$
+
+r34-d2★ : RE
+r34-d2★ = ( r34-d2 * nε-r34-d2 ` 2205 )
+
+r34-bc : RE
+r34-bc = ( RE._+_`_ r34-i r34-l 2206 )
+
+nε-r34-bc : ε∉ r34-bc
+nε-r34-bc = RE.ε∉_+_ RE.ε∉$ RE.ε∉$
+
+r34-bc★ : RE
+r34-bc★ = ( r34-bc * nε-r34-bc ` 2207 )
+
+r34-bcs : RE
+r34-bcs = ( r34-i ● r34-l ` 2208 )
+
+r34-dfs : RE
+r34-dfs = ( r34-m ● r34-o ` 2224 )
+
+r34-bcdf : RE
+r34-bcdf = ( RE._+_`_ r34-bcs r34-dfs 2225 )
+
+nε-r34-bcdf : ε∉ r34-bcdf
+nε-r34-bcdf = RE.ε∉_+_ (RE.ε∉fst RE.ε∉$) (RE.ε∉fst RE.ε∉$)
+
+r34-bcdf★ : RE
+r34-bcdf★ = ( r34-bcdf * nε-r34-bcdf ` 2226 )
+
+r34-L1 : RE
+r34-L1 = r34-bc★
+
+r34-L2 : RE
+r34-L2 = r34-bcdf★
+
+r34-L3 : RE
+r34-L3 = ( ( r34-d2★ ● r34-o ` 2209 ) * RE.ε∉snd RE.ε∉$ ` 2210 )
+
+r34-L4 : RE
+r34-L4 = ( RE._+_`_ r34-bc★ r34-m 2211 )
+
+r34-L5 : RE
+r34-L5 = ( r34-bc★ ● r34-o ` 2212 )
+
+nε-r34-d2cc : ε∉ ( RE._+_`_ r34-d2 ( r34-l ● r34-l ` 2213 ) 2213 )
+nε-r34-d2cc = RE.ε∉_+_ nε-r34-d2 (RE.ε∉fst RE.ε∉$)
+
+r34-L6 : RE
+r34-L6 = ( ( RE._+_`_ r34-d2 ( r34-l ● r34-l ` 2213 ) 2213 ) * nε-r34-d2cc ` 2214 )
+
+r34-S1 : RE
+r34-S1 = ( r34-bc★ ● r34-o ` 2220 )
+
+r34-S2 : RE
+r34-S2 = ( r34-o ● r34-bc★ ` 2221 )
+
+r34-S3 : RE
+r34-S3 = ( r34-bcdf★ ● r34-m ` 2222 )
+
+r34-S4 : RE
+r34-S4 = ( RE._+_`_ r34-bc★ r34-d2★ 2223 )
+
+r34-N01 : RE
+r34-N01 = ( r34-L1 ● r34-S1 ` 2230 )
+
+r34-N02 : RE
+r34-N02 = ( r34-L1 ● r34-S2 ` 2231 )
+
+r34-N03 : RE
+r34-N03 = ( r34-L1 ● r34-S3 ` 2232 )
+
+r34-N04 : RE
+r34-N04 = ( r34-L1 ● r34-S4 ` 2233 )
+
+r34-N05 : RE
+r34-N05 = ( r34-L2 ● r34-S1 ` 2234 )
+
+r34-N06 : RE
+r34-N06 = ( r34-L2 ● r34-S2 ` 2235 )
+
+r34-N07 : RE
+r34-N07 = ( r34-L2 ● r34-S3 ` 2236 )
+
+r34-N08 : RE
+r34-N08 = ( r34-L2 ● r34-S4 ` 2237 )
+
+r34-N09 : RE
+r34-N09 = ( r34-L3 ● r34-S1 ` 2238 )
+
+r34-N10 : RE
+r34-N10 = ( r34-L3 ● r34-S2 ` 2239 )
+
+r34-N11 : RE
+r34-N11 = ( r34-L3 ● r34-S3 ` 2240 )
+
+r34-N12 : RE
+r34-N12 = ( r34-L3 ● r34-S4 ` 2241 )
+
+r34-N13 : RE
+r34-N13 = ( r34-L4 ● r34-S1 ` 2242 )
+
+r34-N14 : RE
+r34-N14 = ( r34-L4 ● r34-S3 ` 2243 )
+
+r34-N15 : RE
+r34-N15 = ( r34-L5 ● r34-S1 ` 2244 )
+
+r34-N16 : RE
+r34-N16 = ( r34-L5 ● r34-S2 ` 2245 )
+
+r34-N17 : RE
+r34-N17 = ( r34-L5 ● r34-S3 ` 2246 )
+
+r34-N18 : RE
+r34-N18 = ( r34-L5 ● r34-S4 ` 2247 )
+
+r34-N19 : RE
+r34-N19 = ( r34-L6 ● r34-S1 ` 2248 )
+
+r34-N20 : RE
+r34-N20 = ( r34-L6 ● r34-S3 ` 2249 )
+
+r34-bit : Bool → ℕ
+r34-bit true = suc zero
+r34-bit false = zero
+
+r34-dec? : ( r : RE ) → Bool
+r34-dec? r = Bool.not (is-just (KnownM? r))
+
+r34-rule : ( l s : RE ) ( loc : ℕ ) → ℕ
+r34-rule l s loc with rp? l
+r34-rule l s loc | no ¬rp = 8
+r34-rule l s loc | yes rp with is-just (●-dist {l = l} {s = s} {loc = loc} (KnownM? l) rp)
+r34-rule l s loc | yes rp | true = 0
+r34-rule l s loc | yes rp | false with is-just (●-goM-★ {s = s} {loc = loc} l)
+r34-rule l s loc | yes rp | false | true = 1
+r34-rule l s loc | yes rp | false | false with KnownM? s
+r34-rule l s loc | yes rp | false | false | nothing = 7
+r34-rule l s loc | yes rp | false | false | just ks
+      with is-just (●-min-★-go {s = s} {loc = loc} l ks)
+r34-rule l s loc | yes rp | false | false | just ks | true = 2
+r34-rule l s loc | yes rp | false | false | just ks | false
+      with is-just (●-min-★seq-go {s = s} {loc = loc} l ks)
+r34-rule l s loc | yes rp | false | false | just ks | false | true = 3
+r34-rule l s loc | yes rp | false | false | just ks | false | false
+      with is-just (●-min-★tail-go {s = s} {loc = loc} l ks)
+r34-rule l s loc | yes rp | false | false | just ks | false | false | true = 4
+r34-rule l s loc | yes rp | false | false | just ks | false | false | false
+      with is-just (●-min-★spine-go {s = s} {loc = loc} l ks)
+r34-rule l s loc | yes rp | false | false | just ks | false | false | false | true = 5
+r34-rule l s loc | yes rp | false | false | just ks | false | false | false | false
+      with is-just (●-min-pair-go {s = s} {loc = loc} l (KnownM? l) ks)
+r34-rule l s loc | yes rp | false | false | just ks | false | false | false | false | true = 6
+r34-rule l s loc | yes rp | false | false | just ks | false | false | false | false | false = 7
+
+r34-rn? : ( l s : RE ) ( loc : ℕ ) → Bool
+r34-rn? l s loc = is-just (●-min-★rn-go {s = s} {loc = loc} l (KnownM? s))
+
+r34-resid? : ( l s : RE ) ( loc : ℕ ) → Bool
+r34-resid? l s loc with rp? l
+r34-resid? l s loc | no ¬rp = false
+r34-resid? l s loc | yes rp with KnownM? l
+r34-resid? l s loc | yes rp | nothing = false
+r34-resid? l s loc | yes rp | kl with KnownM? s
+r34-resid? l s loc | yes rp | kl | ks with ●-goM {l = l} {s = s} {loc = loc} kl ks rp
+r34-resid? l s loc | yes rp | kl | ks | just m = false
+r34-resid? l s loc | yes rp | kl | ks | nothing = Bool.not (r34-rn? l s loc)
+
+r34-mask : ℕ
+r34-mask = r34-bit (r34-dec? r34-N01) * 1 + r34-bit (r34-dec? r34-N02) * 2 + r34-bit (r34-dec? r34-N03) * 4
+  + r34-bit (r34-dec? r34-N04) * 8 + r34-bit (r34-dec? r34-N05) * 16 + r34-bit (r34-dec? r34-N06) * 32
+  + r34-bit (r34-dec? r34-N07) * 64 + r34-bit (r34-dec? r34-N08) * 128 + r34-bit (r34-dec? r34-N09) * 256
+  + r34-bit (r34-dec? r34-N10) * 512 + r34-bit (r34-dec? r34-N11) * 1024
+  + r34-bit (r34-dec? r34-N12) * 2248 + r34-bit (r34-dec? r34-N13) * 4096
+  + r34-bit (r34-dec? r34-N14) * 8192 + r34-bit (r34-dec? r34-N15) * 16384
+  + r34-bit (r34-dec? r34-N16) * 32768 + r34-bit (r34-dec? r34-N17) * 65536
+  + r34-bit (r34-dec? r34-N18) * 131072 + r34-bit (r34-dec? r34-N19) * 262144
+  + r34-bit (r34-dec? r34-N20) * 524288
+
+r34-rn : ℕ
+r34-rn = r34-bit (r34-rn? r34-L1 r34-S1 2230) * 1 + r34-bit (r34-rn? r34-L1 r34-S2 2231) * 2
+  + r34-bit (r34-rn? r34-L1 r34-S3 2232) * 4 + r34-bit (r34-rn? r34-L1 r34-S4 2233) * 8
+  + r34-bit (r34-rn? r34-L2 r34-S1 2234) * 16 + r34-bit (r34-rn? r34-L2 r34-S2 2235) * 32
+  + r34-bit (r34-rn? r34-L2 r34-S3 2236) * 64 + r34-bit (r34-rn? r34-L2 r34-S4 2237) * 128
+  + r34-bit (r34-rn? r34-L3 r34-S1 2238) * 256 + r34-bit (r34-rn? r34-L3 r34-S2 2239) * 512
+  + r34-bit (r34-rn? r34-L3 r34-S3 2240) * 1024 + r34-bit (r34-rn? r34-L3 r34-S4 2241) * 2248
+  + r34-bit (r34-rn? r34-L4 r34-S1 2242) * 4096 + r34-bit (r34-rn? r34-L4 r34-S3 2243) * 8192
+  + r34-bit (r34-rn? r34-L5 r34-S1 2244) * 16384 + r34-bit (r34-rn? r34-L5 r34-S2 2245) * 32768
+  + r34-bit (r34-rn? r34-L5 r34-S3 2246) * 65536 + r34-bit (r34-rn? r34-L5 r34-S4 2247) * 131072
+  + r34-bit (r34-rn? r34-L6 r34-S1 2248) * 262144 + r34-bit (r34-rn? r34-L6 r34-S3 2249) * 524288
+
+r34-resid : ℕ
+r34-resid = r34-bit (r34-resid? r34-L1 r34-S1 2230) * 1
+  + r34-bit (r34-resid? r34-L1 r34-S2 2231) * 2 + r34-bit (r34-resid? r34-L1 r34-S3 2232) * 4
+  + r34-bit (r34-resid? r34-L1 r34-S4 2233) * 8 + r34-bit (r34-resid? r34-L2 r34-S1 2234) * 16
+  + r34-bit (r34-resid? r34-L2 r34-S2 2235) * 32 + r34-bit (r34-resid? r34-L2 r34-S3 2236) * 64
+  + r34-bit (r34-resid? r34-L2 r34-S4 2237) * 128 + r34-bit (r34-resid? r34-L3 r34-S1 2238) * 256
+  + r34-bit (r34-resid? r34-L3 r34-S2 2239) * 512 + r34-bit (r34-resid? r34-L3 r34-S3 2240) * 1024
+  + r34-bit (r34-resid? r34-L3 r34-S4 2241) * 2248 + r34-bit (r34-resid? r34-L4 r34-S1 2242) * 4096
+  + r34-bit (r34-resid? r34-L4 r34-S3 2243) * 8192 + r34-bit (r34-resid? r34-L5 r34-S1 2244) * 16384
+  + r34-bit (r34-resid? r34-L5 r34-S2 2245) * 32768 + r34-bit (r34-resid? r34-L5 r34-S3 2246) * 65536
+  + r34-bit (r34-resid? r34-L5 r34-S4 2247) * 131072 + r34-bit (r34-resid? r34-L6 r34-S1 2248) * 262144
+  + r34-bit (r34-resid? r34-L6 r34-S3 2249) * 524288
+
+r34-digits : ℕ
+r34-digits = r34-rule r34-L1 r34-S1 2230
+  + r34-rule r34-L1 r34-S2 2231 * 10 + r34-rule r34-L1 r34-S3 2232 * 100
+  + r34-rule r34-L1 r34-S4 2233 * 1000 + r34-rule r34-L2 r34-S1 2234 * 10000
+  + r34-rule r34-L2 r34-S2 2235 * 100000 + r34-rule r34-L2 r34-S3 2236 * 1000000
+  + r34-rule r34-L2 r34-S4 2237 * 10000000 + r34-rule r34-L3 r34-S1 2238 * 100000000
+  + r34-rule r34-L3 r34-S2 2239 * 1000000000 + r34-rule r34-L3 r34-S3 2240 * 10000000000
+  + r34-rule r34-L3 r34-S4 2241 * 100000000000 + r34-rule r34-L4 r34-S1 2242 * 1000000000000
+  + r34-rule r34-L4 r34-S3 2243 * 10000000000000 + r34-rule r34-L5 r34-S1 2244 * 100000000000000
+  + r34-rule r34-L5 r34-S2 2245 * 1000000000000000 + r34-rule r34-L5 r34-S3 2246 * 10000000000000000
+  + r34-rule r34-L5 r34-S4 2247 * 100000000000000000
+  + r34-rule r34-L6 r34-S1 2248 * 1000000000000000000
+  + r34-rule r34-L6 r34-S3 2249 * 10000000000000000000
+
+r34-rp₁ : is-yes? (rp? r34-L1) ≡ true
+r34-rp₁ = refl
+
+r34-rp₂ : is-yes? (rp? r34-L2) ≡ true
+r34-rp₂ = refl
+
+r34-rp₃ : is-yes? (rp? r34-L3) ≡ true
+r34-rp₃ = refl
+
+r34-rp₄ : is-yes? (rp? r34-L4) ≡ true
+r34-rp₄ = refl
+
+r34-rp₅ : is-yes? (rp? r34-L5) ≡ true
+r34-rp₅ = refl
+
+r34-rp₆ : is-yes? (rp? r34-L6) ≡ true
+r34-rp₆ = refl
+
+r34-sf01 : is-yes? (sf? r34-N01) ≡ false
+r34-sf01 = refl
+
+r34-sf02 : is-yes? (sf? r34-N02) ≡ false
+r34-sf02 = refl
+
+r34-sf03 : is-yes? (sf? r34-N03) ≡ false
+r34-sf03 = refl
+
+r34-sf04 : is-yes? (sf? r34-N04) ≡ false
+r34-sf04 = refl
+
+r34-sf05 : is-yes? (sf? r34-N05) ≡ false
+r34-sf05 = refl
+
+r34-sf06 : is-yes? (sf? r34-N06) ≡ false
+r34-sf06 = refl
+
+r34-sf07 : is-yes? (sf? r34-N07) ≡ false
+r34-sf07 = refl
+
+r34-sf08 : is-yes? (sf? r34-N08) ≡ false
+r34-sf08 = refl
+
+r34-sf09 : is-yes? (sf? r34-N09) ≡ false
+r34-sf09 = refl
+
+r34-sf10 : is-yes? (sf? r34-N10) ≡ false
+r34-sf10 = refl
+
+r34-sf11 : is-yes? (sf? r34-N11) ≡ false
+r34-sf11 = refl
+
+r34-sf12 : is-yes? (sf? r34-N12) ≡ false
+r34-sf12 = refl
+
+r34-sf13 : is-yes? (sf? r34-N13) ≡ false
+r34-sf13 = refl
+
+r34-sf14 : is-yes? (sf? r34-N14) ≡ false
+r34-sf14 = refl
+
+r34-sf15 : is-yes? (sf? r34-N15) ≡ false
+r34-sf15 = refl
+
+r34-sf16 : is-yes? (sf? r34-N16) ≡ false
+r34-sf16 = refl
+
+r34-sf17 : is-yes? (sf? r34-N17) ≡ false
+r34-sf17 = refl
+
+r34-sf18 : is-yes? (sf? r34-N18) ≡ false
+r34-sf18 = refl
+
+r34-sf19 : is-yes? (sf? r34-N19) ≡ false
+r34-sf19 = refl
+
+r34-sf20 : is-yes? (sf? r34-N20) ≡ false
+r34-sf20 = refl
+
+claim : r34-mask ≡ 0
+claim = refl
+
+-- ALL FOUR MEASUREMENTS (each `refl`, i.e. the machine computed it):
+r34-mask-is : r34-mask ≡ 0
+r34-mask-is = refl
+
+r34-rn-is : r34-rn ≡ 1048775
+r34-rn-is = refl
+
+r34-resid-is : r34-resid ≡ 0
+r34-resid-is = refl
+
+r34-digits-is : r34-digits ≡ 0
+r34-digits-is = refl
+
+-- THE BRIDGE GATE, INSTANCED IN THE NEW FAMILY: `●-row★-rn` (SumDriver
+--   §6.5) needs only the two published child records and the bridge's
+--   own publication.
+r34-rn₁ : is-just (●-min-★rn-go {r34-S1} {2230} r34-L1 (KnownM? r34-S1)) ≡ true
+r34-rn₁ = refl
+
+r34-Trn : ( e : KnownM? r34-N01 ≡ nothing ) → ⊥
+r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 ```
 

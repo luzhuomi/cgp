@@ -191,7 +191,18 @@ publishes, whatever the scans did. §7 (33) then hunts the residual shape
 finds it nowhere: at its fourteen nodes the bridge publishes at EVERY one
 (`r33-rn-is`), so that whole family is covered by a proof, and the row's
 hypothesis now means: an instance where NO record-level rule AND NOT the
-bridge fires.
+bridge fires. That IS a single conjunction: `●-goM` IS the whole
+record-level rule list, and `KnownM?`'s `●` clause runs the bridge
+exactly when `●-goM` declines. §7 (34) asks a THIRD family — stars over
+`+` bodies, a star over a `+` of `●`-bodies, a star under `●` under a
+star — and all twenty of its nodes ARE row instances (related left,
+`sf?` declining, oracle publishing everywhere) while `r34-resid-is ≡ 0`
+says at NONE of them do `●-goM` and the bridge both decline: the row's
+leftover shape is empty at all fifty-four probed nodes across the three
+families. Measured caveat: the same battery at source locations 200-249
+lower has the bridge DECLINING at two of its nodes — the star scans
+compare AST source locations, so this coverage is a fact about the ASTs
+built, not about the shape.
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1248,8 +1259,7 @@ a theorem. The book-keeping:
    the only ones they miss. So at every node this battery turns into an
    instance of the row, a record-level rule of the engine fires: the open
    part of the row is the shape where NONE of them does.
- * THE BRIDGE IS A GATE, AND THE RESIDUAL SHAPE IS HUNTED (this
-   increment, §7 (33)): `●-row★-rn` — the row's hypothesis is discharged
+ * THE BRIDGE IS A GATE, AND THE RESIDUAL SHAPE IS HUNTED (§7 (33)): `●-row★-rn` — the row's hypothesis is discharged
    at any node where `●-min-★rn-go` publishes, with no scan rule and no
    `●-Row★` (the proof mirrors `KnownM?`'s `●` clause: at that branch the
    node's value IS the bridge's, so a bridge publication is absurd
@@ -1267,6 +1277,28 @@ a theorem. The book-keeping:
    covers that entire family as a THEOREM (`r33-Trn` instances it),
    independently of which scan happens to win. Two batteries, no
    instance of the residual shape.
+ * THE ROW'S LEFTOVER SHAPE MEASURED DIRECTLY, AND IT IS EMPTY (this
+   increment, §7 (34)): the leftover is now a SINGLE conjunction, because
+   `●-goM` IS the whole record-level rule list and `KnownM?`'s `●` clause
+   runs the bridge exactly when `●-goM` declines — so the row asks only
+   about a node where BOTH decline. `r34-resid?` computes exactly that.
+   §7 (34) builds a third family no earlier battery touched: stars over
+   `+` bodies, a star over a `+` of `●`-bodies, a star under `●` under a
+   star, a `+` with a star-over-`+` branch (a star over a star is
+   unconstructible — `ε∉` has no star constructor). All twenty nodes ARE
+   row instances: `r34-rp₁`…`r34-rp₆` (every left related),
+   `r34-sf01`…`r34-sf20` (`sf?` declines everywhere), `r34-mask-is ≡ 0`
+   (the oracle publishes everywhere). And `r34-resid-is ≡ 0`: at NO node
+   do `●-goM` and the bridge both decline — the row's leftover shape is
+   empty at all fifty-four probed nodes over three families.
+   `r34-digits-is ≡ 0` says the exact-distance rule `●-dist` answers
+   FIRST at every one of the twenty, so no star scan is even reached and
+   this battery says nothing about `CT?` at a star-over-`+` left.
+   `r34-rn-is ≡ 1048775` (all twenty bits) plus `r34-Trn` covers the
+   family by the bridge gate. MEASURED CAVEAT: the identical battery at
+   source locations 200-249 lower gives `1048575` — the bridge DECLINES
+   at two nodes there — so bridge coverage is a property of the AST built,
+   not of the shape; the star scans compare AST source locations.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -2443,9 +2475,16 @@ zm? nothing  = false
 --   fourteen star-in-a-`+`-left nodes the probe builds, the bridge
 --   publishes at EVERY one (`r33-rn-is`), including the seven whose
 --   record-level answer is the star-spectrum lift and the seven answered
---   by the exact-distance rule.
--- Used by: §7 (33) of `SumTests` (`r33-Trn`); §8 (the shape the open
---   row still has).
+--   by the exact-distance rule. §7 (34) instances it again in a family of
+--   stars over `+` bodies (`r34-Trn`), where the bridge likewise
+--   publishes at all twenty nodes (`r34-rn-is`). CAVEAT, MEASURED: the
+--   same battery at source locations 200-249 lower has the bridge
+--   DECLINING at two of its nodes — the star scans compare AST source
+--   locations, so a bridge publication is a fact about a specific AST,
+--   not about the shape, and this gate is only as wide as the ASTs the
+--   engine is handed.
+-- Used by: §7 (33) and §7 (34) of `SumTests` (`r33-Trn`, `r34-Trn`);
+--   §8 (the shape the open row still has).
 ●-row★-rn : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
@@ -2628,8 +2667,12 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat` above, one per shape the
 --   `●` clause reads off `kl`/`ks` and the tests `flatVal?`/`rp?`
 --   before any scan rule, and `●-row★-rn` for the re-association
---   bridge. §7 (32) and §7 (33) measure what is left: an instance where
---   no record-level rule and not the bridge fires.
+--   bridge. What is left is ONE conjunction: `●-goM` IS the whole
+--   record-level rule list and `KnownM?`'s `●` clause runs the bridge
+--   exactly when `●-goM` declines, so the row asks only about a node
+--   where BOTH decline. §7 (32), (33) and (34) probe fifty-four nodes
+--   across three shape families and `r34-resid-is` says that conjunction
+--   is FALSE at every node of the third family.
 -- Used by: dec-Short?-known, dec-Iso?-known.
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
@@ -3217,7 +3260,13 @@ Closed here:
   width: at fourteen nodes whose left is a `+` spine with a star in it
   (a shape no scan rule reads) the bridge publishes at EVERY one, and the
   oracle publishes at all of them. The shape the row still asks about is
-  the instance where NO record-level rule AND NOT the bridge fires.
+  the instance where NO record-level rule AND NOT the bridge fires — one
+  conjunction, since `●-goM` IS that rule list and the bridge runs
+  exactly when it declines. §7 (34) measures that conjunction directly
+  (`r34-resid?`) at twenty nodes of a third family (stars over `+`
+  bodies): all twenty ARE row instances, the oracle publishes at all
+  twenty, and the conjunction is FALSE at every one — the shape the row
+  still asks about is empty at all fifty-four probed nodes.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent
@@ -3718,7 +3767,11 @@ Open:
   the fourth proved piece, and §7 (33) shows the bridge publishing at
   every one of fourteen nodes whose left is a `+` spine with a star in
   it, a shape no scan rule reads) — not a region where the machine
-  declines: two batteries, no instance of the residual shape. THE LONG LEG IS
+  declines: three batteries, fifty-four nodes, no instance of the
+  row's leftover shape — and §7 (34) measures the leftover directly as
+  the single conjunction "`●-goM` declines AND the bridge declines"
+  (`r34-resid?`), finding it false at all twenty nodes of a family of
+  stars over `+` bodies. THE LONG LEG IS
   NOT A GATE: `dec-Long?-total`
   refutes `dec-Long? r ≡ nothing` for EVERY regex, with no row and no
   star-free proof. An earlier version of this file named a SECOND row

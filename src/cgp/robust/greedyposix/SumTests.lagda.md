@@ -2983,15 +2983,18 @@ r32-bothZ-is = refl
 -- THE LAST STEP OF THE REDUCTION, MEASURED: past the two zero arms and
 --   `●-goM-d`, `●-goM-r0` runs FIVE more rules — the four star scans and
 --   the §6.3 pair-set scan. `r32-tail?` says one of those five publishes.
---   Read with the mask above: `r32-bothZ-is ≡ 2051` (nodes 1, 2, 6, 11
---   are the nodes where both minima are POSITIVE and `●-goM-d` declines)
---   and `r32-tail-is ≡ 2051` — the SAME four nodes, i.e. the tail fires
---   at exactly the nodes the first three rules miss. The two masks
---   agreeing is the machine's statement that `●-goM` never declines here:
---   `r32-tail-is ≡ 2111` covers those four nodes and more (the extra
---   nodes are ones an earlier rule already answered). In (33) and (34)
---   `bothZ` is 0 outright — every node there has a ZERO minimum on one
---   side or is answered by `●-goM-d`.
+--   Read with the mask above — weights 1, 2, 4, …, 131072 over the
+--   EIGHTEEN listed nodes: `r32-bothZ-is ≡ 2051` is bits {1, 2, 12}, so
+--   THREE nodes (`r32-N01`, `r32-N02`, `r32-N12`) are where both minima
+--   are POSITIVE and `●-goM-d` declines; `r32-tail-is ≡ 2111` is bits
+--   {1, 2, 3, 4, 5, 6, 12} — a SUPERSET: the tail fires at those three
+--   plus four nodes an earlier rule (a zero arm) already answered. That
+--   containment is the machine's statement that `●-goM` never declines
+--   here. CORRECTION: an earlier draft of this note said "nodes 1, 2, 6,
+--   11" and "`r32-tail-is ≡ 2051` — the SAME four nodes"; 2051 has
+--   THREE bits and the tail's value is 2111. In (33) and (34) `bothZ` is
+--   0 outright — every node there has a ZERO minimum on one side or is
+--   answered by `●-goM-d`.
 r32-tail? : ( l s : RE ) ( loc : ℕ ) → Bool
 r32-tail? l s loc with KnownM? l | KnownM? s
 r32-tail? l s loc | nothing | _ = false
@@ -4103,11 +4106,14 @@ r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 -- ===== (35) THE CHAIN'S FIRST LINKS, INSTANCED: `●-goM` PUBLISHES =====
 --   ===== AT THE ENGINE LEVEL — NO SCAN RULE, NO BRIDGE =====
 --
--- `●-goM-0ˡ`, `●-goM-0ʳ` and `●-goM-block` (SumDriver §6.5) are the first
---   links of the dispatch chain that (32)-(34) measured — the block
---   covering the third link WHOLE (`●-dist`, `●-goM-★` and the star-free
---   search in one case split). At a RELATED left,
---   `●-goM`'s very first action is the zero test on the LEFT record
+-- `●-goM-0ˡ`, `●-goM-0ʳ`, `●-goM-block` and `●-goM-r0-publish` (SumDriver
+--   §6.5) are links of the dispatch chain that (32)-(34) measured — the
+--   block covering the third link WHOLE (`●-dist`, `●-goM-★` and the
+--   star-free search in one case split), and `●-goM-r0-publish` covering
+--   ALL EIGHT rules at once, since the list's output is one subterm of
+--   the goal, so the SOUNDNESS half of the chain is complete. Concretely:
+--   at a RELATED left, `●-goM`'s very first action is the zero test on
+--   the LEFT record
 --   (publishing through `mgp-●-0`, seq₁); past it — past the left's
 --   declined arm and past the single-valued-right lift `●-goM-flat` —
 --   `●-goM-r0`'s first action is the zero test on the RIGHT record
@@ -4222,6 +4228,22 @@ r35-b₃₃ = refl
 r35-T-block₃₃ : ( e : ●-goM {r33-L1} {r33-S1} {1940} (KnownM? r33-L1)
                          (KnownM? r33-S1) r35-rp₄ ≡ nothing ) → ⊥
 r35-T-block₃₃ e = ●-goM-block just≢nothing just≢nothing r35-rp₄ e r35-b₃₃
+
+-- and the WHOLE RULE LIST, at a node where the first block DECLINES:
+--   `r32-N01 = ( r32-L1 ● r32-S1 ` 1760 )` is one of the THREE nodes
+--   (`r32-bothZ-is ≡ 2051`, bits {1, 2, 12}) where both minima are
+--   positive and `●-goM-d` declines — so what publishes there is the
+--   five-rule TAIL, and `r35-r0₁` pins its output. `r32-tail-is ≡ 2111`
+--   (bits {1..6, 12}) is a superset of those three: the tail fires at
+--   every node the first three rules miss.
+r35-r0₁ : is-just
+  ( ●-goM-r0 {r32-L1} {r32-S1} {1760} (KnownM? r32-L1) (KnownM? r32-S1)
+              r35-rp₂ ) ≡ true
+r35-r0₁ = refl
+
+r35-T-r0 : ( e : ●-goM {r32-L1} {r32-S1} {1760} (KnownM? r32-L1)
+                        (KnownM? r32-S1) r35-rp₂ ≡ nothing ) → ⊥
+r35-T-r0 e = ●-goM-r0-publish just≢nothing just≢nothing r35-rp₂ e r35-r0₁
 
 ```
 

@@ -212,24 +212,30 @@ would follow from a theorem about `●-goM` alone. Peeling `●-goM`:
 `r32-bothZ?` isolates the nodes where NEITHER zero arm fires
 (`mgp-●-0`/`mgp-●-0ʳ`) AND the first dispatch block `●-goM-d`
 (`●-dist` + the star-spectrum lift + the star-free search) declines —
-FOUR nodes in (32) (`r32-bothZ-is ≡ 2051`), none in (33) or (34); and
-`r32-tail?` says the five-rule tail of `●-goM-r0` (the four star scans
-and the §6.3 pair-set scan) fires at `2111` — a superset of those four.
+THREE nodes in (32) (`r32-bothZ-is ≡ 2051` — bits {1, 2, 12} of the
+eighteen listed nodes, i.e. `r32-N01`, `r32-N02`, `r32-N12`), none in
+(33) or (34); and `r32-tail?` says the five-rule tail of `●-goM-r0` (the
+four star scans and the §6.3 pair-set scan) fires at `2111` — bits
+{1,2,3,4,5,6,12}, a SUPERSET of those three (the four extra nodes are
+ones a zero arm already answered).
 So the row's content at every probed instance is: one of the eight rules
 of `●-goM` fires. Measured caveat: the same battery at source locations 200-249
 lower has the bridge DECLINING at two of its nodes — the star scans
 compare AST source locations, so this coverage is a fact about the ASTs
 built, not about the shape. The chain is now being converted into
-theorems link by link, and its first THREE are: `●-goM-0ˡ` — a related
-left with a ZERO-minimum record makes `●-goM` publish outright, no
-hypothesis about the right needed — `●-goM-0ʳ`, the right's zero minimum
-past the left arm and past the single-valued-right lift, and
-`●-goM-dist`, the exact-distance rule `●-dist`, and `●-goM-block`, the
-first dispatch block `●-goM-d` taken WHOLE (`●-dist`, `●-goM-★` and the
-star-free search in one case split — the unit the batteries measure, and
-publishing at all thirty-four nodes of (33) and (34)). §7 (35) instances
-them; the note after the second records the only hypothesis shape that
-works.
+theorems link by link, and the SOUNDNESS half is COMPLETE: `●-goM-0ˡ` —
+a related left with a ZERO-minimum record makes `●-goM` publish outright,
+no hypothesis about the right needed — `●-goM-0ʳ`, the right's zero
+minimum past the left arm and past the single-valued-right lift,
+`●-goM-dist`, the exact-distance rule, `●-goM-block`, the first dispatch
+block `●-goM-d` taken WHOLE (`●-dist`, `●-goM-★` and the star-free search
+in one case split — the unit the batteries measure, publishing at all
+thirty-four nodes of (33) and (34)), and `●-goM-r0-publish`, ALL EIGHT
+rules at once, because the list's output is one subterm of the goal.
+§7 (35) instances them — the last at `r32-N01`, one of the three nodes
+where the block DECLINES, so the tail is what publishes there. The note
+after the second records the only hypothesis shape that works; what
+remains is the CONVERSE.
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1351,8 +1357,8 @@ a theorem. The book-keeping:
    rule list publishes at every one. Peeling it: `r32-bothZ?` isolates
    the nodes where neither zero arm (`mgp-●-0`/`mgp-●-0ʳ`) fires AND the
    first dispatch block `●-goM-d` (`●-dist`, the star-spectrum lift, the
-   star-free search) declines: FOUR nodes in (32) (`r32-bothZ-is ≡
-   2051`), NONE in (33) or (34) — in those two families every node has a
+   star-free search) declines: THREE nodes in (32) (`r32-bothZ-is ≡
+   2051`, bits {1, 2, 12}), NONE in (33) or (34) — in those two families every node has a
    zero minimum on one side or is answered by `●-goM-d`. `r32-tail?`
    then says the five-rule tail of `●-goM-r0` (four star scans + the
    §6.3 pair-set scan) fires at `2111`, a superset of those four. Net:
@@ -1404,7 +1410,20 @@ a theorem. The book-keeping:
     `r33-rule`'s digits are never 7 ("none of them"), so at all fourteen
     nodes of (33) and all twenty of (34) — THIRTY-FOUR nodes — the block
     publishes, and §7 (35) instances it at `r33-N01`, where the first
-    rule to fire is `●-goM-★`.
+    rule to fire is `●-goM-★`. The chain is then CLOSED on the soundness
+    side by `●-goM-r0-publish`: ALL EIGHT rules under one hypothesis,
+    because `●-goM-r0`'s output is one subterm of the goal — its clauses
+    case on each rule's OUTPUT in turn (the folded head is NOT a subterm:
+    Agda has already unfolded it, which is the one shape that fails).
+    §7 (35) instances it at `r32-N01`, one of the THREE nodes where the
+    block declines, so the TAIL is what publishes there. CORRECTION, made
+    while picking that instance: the (32) prose said "FOUR nodes (1, 2,
+    6, 11)" for `r32-bothZ ≡ 2051` — 2051 has THREE bits {1, 2, 12}
+    (`r32-N01`, `r32-N02`, `r32-N12`), and `r32-tail ≡ 2111` is bits
+    {1,…,6, 12}: a superset of those three, not "the same four". WHAT
+    REMAINS is the converse — "all eight decline ⇒ ⊥" — a statement about
+    the searches' COMPLETENESS, and the only thing between here and a
+    total `Dec (Iso r)`.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -2839,6 +2858,95 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
       | yes rpS | _ | nothing | nothing = ¬f≡t j
 
+-- helper: the RULE LIST itself, once the earlier arms are excluded. The
+--   clauses case on each rule's OUTPUT in turn: the goal's normal form is
+--   the dispatch's with-tree, so each rule's output IS a subterm of it
+--   (the folded head `●-goM-r0 kl (just ks) p` is NOT — Agda has already
+--   unfolded it, which is why the obvious one-case-split version fails).
+--   The hypothesis `j`, about the whole list, refines through the chain
+--   and ends as `false ≡ true` where every rule has declined.
+-- Used by: ●-goM-r0-publish.
+goM-r0-list : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ks : KGap s ) → ( p : RP l )
+  → ( e : ●-goM-r0 {l} {s} {loc} kl (just ks) p ≡ nothing )
+  → ( j : is-just (●-goM-r0 {l} {s} {loc} kl (just ks) p) ≡ true ) → ⊥
+goM-r0-list {l} {s} {loc} kl ks p e j
+    with zeroMin? ks
+goM-r0-list {l} {s} {loc} kl ks p e j | just q₀ = just≢nothing e
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing
+      with ●-goM-d {l} {s} {loc} kl p
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | just k
+      = just≢nothing e
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing
+      with ●-min-★-go {s = s} {loc = loc} l ks
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | just m
+      = just≢nothing e
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing
+      with ●-min-★seq-go {s = s} {loc = loc} l ks
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | just m
+      = just≢nothing e
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
+      with ●-min-★tail-go {s = s} {loc = loc} l ks
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
+      | just m = just≢nothing e
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
+      | nothing
+      with ●-min-★spine-go {s = s} {loc = loc} l ks
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
+      | nothing | just m = just≢nothing e
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
+      | nothing | nothing
+      with ●-min-pair-go {s = s} {loc = loc} l kl ks
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
+      | nothing | nothing | just m = just≢nothing e
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
+      | nothing | nothing | nothing = ¬f≡t j
+
+-- THE WHOLE RULE LIST AS ONE LINK: `●-goM-r0`'s OUTPUT. The two zero
+--   arms, the single-valued-right lift and the first block are all
+--   reached BEFORE `●-goM-r0` runs, and the helper above shows the list
+--   publishes whatever it answers — so all EIGHT rules are covered by
+--   one hypothesis: the block (`●-dist`, `●-goM-★`, `sfM-go`) plus the
+--   five-rule tail (`●-min-★-go`, `★seq-go`, `★tail-go`, `★spine-go`,
+--   `●-min-pair-go`). This is the SOUNDNESS half of the dispatch chain,
+--   complete: wherever the rule list publishes, the engine publishes.
+--
+--   What it does NOT say is the half the row needs: that the list
+--   publishes EVERYWHERE the row applies — the converse, "all eight
+--   decline ⇒ ⊥". That is the only remaining piece, and it is a
+--   statement about the searches' completeness, not about this dispatch.
+-- Used by: §7 (35) of `SumTests`; §8 (the chain, soundness complete).
+●-goM-r0-publish : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( rp : RP l )
+  → ( e : ●-goM {l} {s} {loc} (KnownM? l) (KnownM? s) rp ≡ nothing )
+  → ( j : is-just (●-goM-r0 {l} {s} {loc} (KnownM? l) (KnownM? s) rp)
+          ≡ true ) → ⊥
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j
+    with KnownM? l | KnownM? s
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | nothing | _ = hl refl
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | nothing = hs refl
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′
+      with zeroMin? kl
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | just qL₀
+      = just≢nothing e
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      with rp? s | flatVal? s
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) with kl
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) | inj₁ q = just≢nothing e
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) | inj₂ ¬ns = just≢nothing e
+-- NOTE: the right's zero test is NOT cased here — it lives INSIDE
+--   `●-goM-r0`, and casing it would refine `e`'s type past what the
+--   helper expects. The helper takes over from here, whole.
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | nothing = goM-r0-list (just kl) ks′ rp e j
+●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | yes rpS | _ = goM-r0-list (just kl) ks′ rp e j
+
 -- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
 
 -- The chain at a RELATED left ENDS in the exact star-free search:
@@ -3609,15 +3717,18 @@ Closed here:
   the three batteries form, forty-eight are row instances and none is a
   counterexample (`r32-cex-is`, `r33-cex-is`, `r34-resid-is`).
    The chain is now converted into theorems link by link, at the ENGINE
-   level rather than the oracle's, and its first THREE are proved:
+   level rather than the oracle's, and its SOUNDNESS half is complete:
    `●-goM-0ˡ` (a related left with a ZERO-minimum record makes `●-goM`
    publish, no hypothesis about the right), `●-goM-0ʳ` (the right's zero
    minimum, past the left arm and past the single-valued-right lift),
    `●-goM-dist` (the exact-distance rule `●-dist`, the DOMINANT rule of
-   the batteries: `r34-digits-is ≡ 0`) and `●-goM-block` (the whole first
+   the batteries: `r34-digits-is ≡ 0`), `●-goM-block` (the whole first
    dispatch block `●-goM-d` — `●-dist`, `●-goM-★`, the star-free search —
    in one case split, publishing at all thirty-four nodes of (33) and
-   (34)). §7 (35) instances them. A probe of the hypothesis, over every
+   (34)) and `●-goM-r0-publish` (ALL EIGHT rules in one hypothesis: the
+   list's output is one subterm of the goal). §7 (35) instances them,
+   the last at `r32-N01` — a node where the block DECLINES, so the
+   five-rule tail is what publishes. What remains is the CONVERSE. A probe of the hypothesis, over every
    factor of the three batteries, finds it at: LEFTS — (32) 0 of 7,
    (33) 3 of 6, (34) 6 of 6; RIGHTS — (32) 2 of 8, (33) 1 of 4,
    (34) 4 of 4. A bare star does NOT supply a zero minimum (`zm?` reads

@@ -220,11 +220,12 @@ of `●-goM` fires. Measured caveat: the same battery at source locations 200-24
 lower has the bridge DECLINING at two of its nodes — the star scans
 compare AST source locations, so this coverage is a fact about the ASTs
 built, not about the shape. The chain is now being converted into
-theorems link by link: the FIRST link is one, `●-goM-0ˡ` — a related
+theorems link by link, and its first TWO are: `●-goM-0ˡ` — a related
 left with a ZERO-minimum record makes `●-goM` publish outright, no
-hypothesis about the right needed (§7 (35) instances it); the second
-link, the right's zero minimum inside `●-goM-r0`, resisted and the note
-after that lemma records why.
+hypothesis about the right needed — and `●-goM-0ʳ`, the right's zero
+minimum past the left arm and past the single-valued-right lift
+(§7 (35) instances both; the note after the second one records the only
+hypothesis shape that works).
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1354,23 +1355,34 @@ a theorem. The book-keeping:
    at every probed instance one of the eight rules of `●-goM` fires, and
    the target of a structural proof is the disjunction of those eight,
    NOT the bridge.
-  * THE FIRST LINK OF THAT CHAIN IS NOW A THEOREM (this increment):
-   `●-goM-0ˡ` — at a RELATED left whose record publishes a ZERO minimum,
-   `●-goM` publishes, with NO hypothesis about the right: the zero test
-   on the LEFT record is the engine's very first action, and a positive
-   answer publishes through `mgp-●-0` (seq₁) before any short-circuit,
-   scan rule or bridge is read. It is the engine-level strengthening of
-   `●-row★-0ˡ` (which concludes about the oracle). §7 (35) instances it
-   at `r34-N01` and at the (32) zero-witness node `r32-ND`. A probe of
-   the hypothesis (module since removed) masks the batteries: (32) 3 of
-   7 lefts, (33) 6 of 6, (34) 6 of 6 carry a related pair AND a
-   zero-minimum record — the stars OVER a `+` do, a bare star does not
-   (`zm?` reads the minimum PAIR's key, not the shortest word). The
-   SECOND link, the zero minimum of the RIGHT inside `●-goM-r0`, was
-   tried and is NOT yet a theorem; the note at §6.5 records exactly why
-   (every `with` that exposes the witness freezes the expression the
-   clause reads), and what would close it — a specification of
-   `●-goM-r0` as a disjunction, i.e. the soundness half of the chain.
+  * THE FIRST TWO LINKS OF THAT CHAIN ARE NOW THEOREMS (this
+    increment): `●-goM-0ˡ` — at a RELATED left whose record publishes a
+    ZERO minimum, `●-goM` publishes, with NO hypothesis about the right:
+    the zero test on the LEFT record is the engine's very first action,
+    publishing through `mgp-●-0` (seq₁) before any short-circuit, scan
+    rule or bridge is read. And `●-goM-0ʳ` — the SECOND link: past the
+    left's zero arm and past the single-valued-right lift, `●-goM-r0`'s
+    first action is the zero test on the RIGHT record, publishing through
+    `mgp-●-0ʳ` (seq₂). Both are engine-level strengthenings of
+    `●-row★-0ˡ`/`●-row★-0ʳ` (which conclude about the ORACLE). WHAT MADE
+    THE SECOND ONE HARD — and the note at §6.5 records it — is the shape
+    of the hypothesis: it must pin `zeroMin? ks` DIRECTLY (`goM-r0-0ʳ`),
+    because the goal's normal form is stuck exactly at the
+    `with (zeroMin? ks)` of `●-goM-r0`, so only that subterm can be
+    abstracted; a polarity pinned through `zm?` at the `Maybe` level
+    hides the scrutinee inside another definition and no abstraction
+    ever fires. §7 (35) instances both links: the LEFT at `r34-N01` and
+    at the (32) zero witness `r32-ND`, the RIGHT at `r32-N04`, whose
+    left has no zero minimum — so there the second link does the work. A
+    probe of the hypothesis (module since removed) masked EVERY factor of
+    the three batteries: LEFTS — (32) 0 of 7, (33) 3 of 6, (34) 6 of 6;
+    RIGHTS — (32) 2 of 8 (S5, S7), (33) 1 of 4 (S2), (34) 4 of 4. The
+    stars OVER a `+` do supply a zero minimum (their two branches give a
+    gap-0 pair); a bare star does not — `zm?` reads the minimum PAIR's
+    key, not the shortest word. WITHDRAWN: an earlier draft of this
+    bullet reported "(32) 3 of 7 lefts, (33) 6 of 6, (34) 6 of 6" and
+    called the second link unproved; the first two figures came from a
+    mis-aligned mask loop.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -2620,27 +2632,77 @@ zm? nothing  = false
       = ¬f≡t z
 
 
--- THE SECOND LINK — TRIED, NOT YET A THEOREM, AND WHY. The next link of
---   the chain is the ZERO MINIMUM OF THE RIGHT FACTOR: `●-goM-r` reaches
---   `mgp-●-0ʳ` (seq₂) past its `rp? s`/`flatVal?` short-circuit, and
---   its complement is exactly what `r32-bothZ?` measures (empty at every
---   node of (33) and (34)). It is NOT proved here, and
---   the reason is worth recording, because it is the same obstacle the
+-- THE SECOND LINK — THE ZERO MINIMUM OF THE RIGHT FACTOR. `●-goM-r`
+--   reaches `mgp-●-0ʳ` (seq₂) past the left's zero arm and past the
+--   single-valued-right lift, and its complement is exactly what
+--   `r32-bothZ?` measures (empty at every node of (33) and (34)). It is
+--   a THEOREM below — but only in ONE shape of hypothesis, and the
+--   difference is worth recording, because it is the same obstacle the
 --   row itself will run into:
 --
 --   the arm lives INSIDE `●-goM-r0`, whose first action is
---   `with (zeroMin? ks)`. To use that arm the proof has to make that
---   test reduce — but every `with` that exposes the witness
---   (`with (zeroMin? ks)`, `with (keyN (proj₁ qR) ≤? zero)`, `with qR`)
---   ABSTRACTS the very expression the goal then needs, so the clause of
---   `●-goM-r0` stops reducing and stays stuck. `●-row★-0ʳ` escapes this
---   because it concludes about the ORACLE, whose own clause re-runs the
---   test on the concrete record; a lemma that concludes about `●-goM`
---   applied to an ABSTRACT record cannot re-run it. What would close it:
---   a specification of `●-goM-r0` as a disjunction ("it publishes iff one
---   of its rules has a witness"), i.e. exactly the soundness half of the
---   chain — the same statement the row needs.
+--   `with (zeroMin? ks)`. For the `with` in the PROOF to refine the
+--   goal, the scrutinee `zeroMin? ks` must occur in the goal's normal
+--   form — and it does, since `●-goM-r0` applied to a record is stuck
+--   exactly there. So a hypothesis pinning `is-just (zeroMin? ks)`
+--   DIRECTLY works, while one pinned through `zm?` at the `Maybe` level
+--   does NOT (the scrutinee is then hidden inside another definition and
+--   no abstraction fires). The helper below is the arm, isolated;
+--   `●-goM-0ʳ` mirrors the dispatch down to it.
 
+-- helper: the zero arm of `●-goM-r0`, isolated. The hypothesis is an
+--   equation about `zeroMin? ks` itself — see the note above for why
+--   that shape, and no other, is what makes the arm reduce.
+-- Used by: ●-goM-0ʳ.
+goM-r0-0ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ks : KGap s ) → ( p : RP l )
+  → ( e : ●-goM-r0 {l} {s} {loc} kl (just ks) p ≡ nothing )
+  → ( z : is-just (zeroMin? ks) ≡ true ) → ⊥
+goM-r0-0ʳ {l} {s} {loc} kl ks p e z with zeroMin? ks
+goM-r0-0ʳ {l} {s} {loc} kl ks p e z | just q₀ = just≢nothing e
+goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
+
+-- THE SECOND LINK IS ALSO A THEOREM: a zero minimum of the RIGHT factor
+--   makes `●-goM` publish — past the left's zero arm, past the
+--   single-valued-right lift `●-goM-flat`, into `●-goM-r0`, whose FIRST
+--   action is the zero test. This is the engine-level strengthening of
+--   `●-row★-0ʳ` (which concludes about the oracle).
+--
+--   The shape that makes it go through — and the whole difficulty — is
+--   WHERE the hypothesis is pinned: an equation about `zeroMin?` applied
+--   DIRECTLY to the record (`goM-r0-0ʳ`) lets the `with` refine both the
+--   hypothesis and the goal, because the goal's normal form is stuck
+--   exactly at the `with (zeroMin? ks)` of `●-goM-r0`, so that subterm
+--   is present to be abstracted. Pinning it through `zm?` at the `Maybe`
+--   level does NOT: there the scrutinee is hidden inside another
+--   definition and the abstraction never fires.
+-- Used by: §7 (35) of `SumTests`; §8 (the chain, its second link).
+●-goM-0ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( rp : RP l )
+  → ( e : ●-goM {l} {s} {loc} (KnownM? l) (KnownM? s) rp ≡ nothing )
+  → ( z : zm? (KnownM? s) ≡ true ) → ⊥
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z
+    with KnownM? l | KnownM? s
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | nothing | _ = hl refl
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | nothing = hs refl
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′
+      with zeroMin? kl
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | just qL₀
+      = just≢nothing e
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
+      with rp? s | flatVal? s
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) with kl
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) | inj₁ q = just≢nothing e
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) | inj₂ ¬ns = just≢nothing e
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
+      | no ¬rs | nothing = goM-r0-0ʳ (just kl) ks′ rp e z
+●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
+      | yes rpS | _ = goM-r0-0ʳ (just kl) ks′ rp e z
 -- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
 
 -- The chain at a RELATED left ENDS in the exact star-free search:
@@ -3411,15 +3473,17 @@ Closed here:
   the three batteries form, forty-eight are row instances and none is a
   counterexample (`r32-cex-is`, `r33-cex-is`, `r34-resid-is`).
    The chain is now converted into theorems link by link, at the ENGINE
-   level rather than the oracle's: the first link is proved — `●-goM-0ˡ`,
-   a related left with a ZERO-minimum record makes `●-goM` publish with
-   no hypothesis about the right — and §7 (35) instances it (a probe
-   finds that hypothesis at 3/7 of (32)'s lefts and at ALL of (33)'s and
-   (34)'s; a bare star does NOT supply a zero minimum, `zm?` reads the
-   minimum pair's key). The second link, the right's zero minimum inside
-   `●-goM-r0`, resisted: the note after that lemma records the exact
-   obstacle (a `with` that exposes the witness freezes the expression the
-   clause reads) and the shape that would close it.
+   level rather than the oracle's, and its first TWO links are proved:
+   `●-goM-0ˡ` (a related left with a ZERO-minimum record makes `●-goM`
+   publish, no hypothesis about the right) and `●-goM-0ʳ` (the right's
+   zero minimum, past the left arm and past the single-valued-right
+   lift). §7 (35) instances both. A probe of the hypothesis, over every
+   factor of the three batteries, finds it at: LEFTS — (32) 0 of 7,
+   (33) 3 of 6, (34) 6 of 6; RIGHTS — (32) 2 of 8, (33) 1 of 4,
+   (34) 4 of 4. A bare star does NOT supply a zero minimum (`zm?` reads
+   the minimum pair's key, not the shortest word); a star OVER a `+`
+   does. WITHDRAWN: an earlier draft of this bullet reported different
+   mask figures and called the second link unproved.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

@@ -4100,33 +4100,37 @@ r34-Trn : ( e : KnownM? r34-N01 ≡ nothing ) → ⊥
 r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 
 
--- ===== (35) THE FIRST LINK OF THE CHAIN, INSTANCED: A ZERO MINIMUM ===
---   ===== ON THE LEFT MAKES `●-goM` PUBLISH — NO SCAN, NO BRIDGE ====
+-- ===== (35) THE CHAIN'S ZERO ARMS, INSTANCED: `●-goM` PUBLISHES AT =====
+--   ===== THE ENGINE LEVEL — NO SCAN RULE, NO BRIDGE =====
 --
--- `●-goM-0ˡ` (SumDriver §6.5) is the first link of the dispatch chain
---   that (32)-(34) measured: at a RELATED left `●-goM`'s very first
---   action is the zero test on the LEFT record, and a positive answer
---   publishes through `mgp-●-0` (seq₁) before any short-circuit, scan
---   rule or bridge is consulted. `r32-bothZ?` measures the complement.
+-- `●-goM-0ˡ` and `●-goM-0ʳ` (SumDriver §6.5) are the first TWO links of
+--   the dispatch chain that (32)-(34) measured. At a RELATED left,
+--   `●-goM`'s very first action is the zero test on the LEFT record
+--   (publishing through `mgp-●-0`, seq₁); past it — past the left's
+--   declined arm and past the single-valued-right lift `●-goM-flat` —
+--   `●-goM-r0`'s first action is the zero test on the RIGHT record
+--   (publishing through `mgp-●-0ʳ`, seq₂). `r32-bothZ?` measures the
+--   complement of the two together.
 --
 -- WHAT "ZERO MINIMUM" MEANS HERE, MEASURED BEFORE CLAIMING IT: `zm?`
 --   reads the KEY of the minimum RELATED PAIR (`|u| ∸ |v|`), not the
---   shortest word. A bare star does NOT supply one — `zm?` declines at
---   ` r33-L1 = ( d2★ + b ) `, which the earlier prose would have
---   predicted otherwise. A scratch probe (since removed) masked every
---   battery left with `is-yes? (rp? r) ∧ zm? (KnownM? r)`:
---   (32) 3 of 7 (L3, L4, L5), (33) 6 of 6, (34) 6 of 6 — the stars
---   OVER a `+` do supply one, the two branches of that `+` give a
---   gap-0 pair — and both zero witnesses `r32-Z2`/`r32-S5` supply one
---   too. `r32-Z2 = ( b ● b + c ● c ) ` is RELATED as well: `rp?` at a
---   `+` is yes by construction (`choice-lr`), so the earlier note that
---   it "is not related" was wrong, and its node gets the STRONGER
---   instance below — the engine, not just the oracle.
+--   shortest word — so a bare star does NOT supply one (`zm?` declines
+--   at ` r33-L1 = ( d2★ + b ) `, which the earlier prose predicted
+--   otherwise). A scratch probe (since removed) masked EVERY FACTOR of
+--   the three batteries with `is-just (KnownM? r) ∧ zm? (KnownM? r)`:
+--   LEFTS — (32) 0 of 7, (33) 3 of 6 (L3, L4, L5), (34) 6 of 6;
+--   RIGHTS — (32) 2 of 8 (S5, S7), (33) 1 of 4 (S2), (34) 4 of 4. The
+--   stars OVER a `+` do supply one (the two branches of that `+` give a
+--   gap-0 pair); a star under `●` need not. CORRECTION: an earlier draft
+--   of this prose reported "(32) 3 of 7 lefts, (33) 6 of 6" — those
+--   numbers came from a mis-aligned mask loop and are withdrawn; the
+--   figures above are the ones Agda reports for each mask separately.
 --
--- THE INSTANCES: `r34-L1` is related (`r35-rp✓`) with a ZERO-minimum
---   record (`r35-z₁`), so `r35-T0ˡ` settles `r34-N01` by the left's
---   zero minimum alone; `r32-ND` gets the same treatment through
---   `r32-z-zl` (the polarity (32) already pinned).
+-- THE INSTANCES: the LEFT link at `r34-N01` (left `r34-L1`: related,
+--   zero minimum) and at the (32) zero witness `r32-ND`; the RIGHT link
+--   at `r32-N04`, whose left `r32-L1` has NO zero minimum — the mask
+--   says none of (32)'s lefts does — so there the SECOND link is the one
+--   doing the work.
 
 r35-rp✓ : is-yes? (rp? r34-L1) ≡ true
 r35-rp✓ = refl
@@ -4134,27 +4138,50 @@ r35-rp✓ = refl
 r35-z₁ : zm? (KnownM? r34-L1) ≡ true
 r35-z₁ = refl
 
--- The `RP` witness is PASSED IN, not built here: reading a witness out
---   of `rp? r` needs a case split on the decision, and a `with (rp? r)`
---   ABSTRACTS that expression, so the pinned equation `r35-rp✓` stops
---   matching it in the `no` arm (measured: `true != false`). The
---   polarity itself is still machine-checked below; only the record is
---   an hypothesis of the instance, exactly as in `●-goM-0ˡ`.
+-- helper: read the RP witness out of a decision. The equation is pinned
+--   about the ARGUMENT `d` — not about `rp? r` — so in the `no` arm it
+--   reduces to `false ≡ true` on its own: no `with` is involved and
+--   nothing freezes. (A `with (rp? r)` DOES freeze such an equation; see
+--   the note in SumDriver §6.5.)
+-- Used by: r35-rp₁, r35-rp₂, r35-rp₃.
+rp-of : ( r : RE ) → ( d : Dec ( RP r ) ) → is-yes? d ≡ true → RP r
+rp-of r ( yes rp ) _ = rp
+rp-of r ( no ¬rp ) q = ⊥-elim (¬f≡t q)
 
-r35-T0ˡ : ( rp : RP r34-L1 )
-  → ( e : ●-goM {r34-L1} {r34-S1} {2230} (KnownM? r34-L1)
-                              (KnownM? r34-S1) rp
-              ≡ nothing ) → ⊥
-r35-T0ˡ rp e = ●-goM-0ˡ just≢nothing r35-z₁ rp e
+r35-rp₁ : RP r34-L1
+r35-rp₁ = rp-of r34-L1 (rp? r34-L1) r35-rp✓
 
--- the (32) zero witness: `r32-Z2` is related (`rp?` at a `+` is yes by
---   construction) and its record's minimum is ZERO (`r32-z-zl`, pinned
---   in (32)) — so `r32-ND` is settled by the engine's FIRST arm.
-r35-T0ˡ-nd : ( rp : RP r32-Z2 )
-  → ( e : ●-goM {r32-Z2} {r32-S1} {1811} (KnownM? r32-Z2)
-                              (KnownM? r32-S1) rp
-              ≡ nothing ) → ⊥
-r35-T0ˡ-nd rp e = ●-goM-0ˡ just≢nothing r32-z-zl rp e
+r35-T0ˡ : ( e : ●-goM {r34-L1} {r34-S1} {2230} (KnownM? r34-L1)
+                        (KnownM? r34-S1) r35-rp₁ ≡ nothing ) → ⊥
+r35-T0ˡ e = ●-goM-0ˡ just≢nothing r35-z₁ r35-rp₁ e
+
+-- the (32) zero witness: `r32-Z2 = ( b ● b + c ● c ) ` is RELATED
+--   (`rp?` at a `+` is yes by construction) and its record's minimum is
+--   ZERO (`r32-z-zl`, pinned in (32)) — so `r32-ND` is settled by the
+--   engine's FIRST arm.
+r35-rp-zl : is-yes? (rp? r32-Z2) ≡ true
+r35-rp-zl = refl
+
+r35-rp₃ : RP r32-Z2
+r35-rp₃ = rp-of r32-Z2 (rp? r32-Z2) r35-rp-zl
+
+r35-T0ˡ-nd : ( e : ●-goM {r32-Z2} {r32-S1} {1811} (KnownM? r32-Z2)
+                        (KnownM? r32-S1) r35-rp₃ ≡ nothing ) → ⊥
+r35-T0ˡ-nd e = ●-goM-0ˡ just≢nothing r32-z-zl r35-rp₃ e
+
+-- the RIGHT link: `r32-S5 = ( f ● mb★ )` publishes a ZERO-minimum
+--   record, while `r32-L1` does NOT (0 of 7 in (32)), so at `r32-N04`
+--   the left arm declines and the right's zero minimum is what makes
+--   `●-goM` publish — the second link, doing real work.
+r35-rp₂ : RP r32-L1
+r35-rp₂ = rp-of r32-L1 (rp? r32-L1) r32-rp₁
+
+r35-zr₁ : zm? (KnownM? r32-S5) ≡ true
+r35-zr₁ = refl
+
+r35-T0ʳ : ( e : ●-goM {r32-L1} {r32-S5} {1763} (KnownM? r32-L1)
+                        (KnownM? r32-S5) r35-rp₂ ≡ nothing ) → ⊥
+r35-T0ʳ e = ●-goM-0ʳ just≢nothing just≢nothing r35-rp₂ e r35-zr₁
 
 ```
 

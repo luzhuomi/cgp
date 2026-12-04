@@ -220,12 +220,13 @@ of `●-goM` fires. Measured caveat: the same battery at source locations 200-24
 lower has the bridge DECLINING at two of its nodes — the star scans
 compare AST source locations, so this coverage is a fact about the ASTs
 built, not about the shape. The chain is now being converted into
-theorems link by link, and its first TWO are: `●-goM-0ˡ` — a related
+theorems link by link, and its first THREE are: `●-goM-0ˡ` — a related
 left with a ZERO-minimum record makes `●-goM` publish outright, no
-hypothesis about the right needed — and `●-goM-0ʳ`, the right's zero
-minimum past the left arm and past the single-valued-right lift
-(§7 (35) instances both; the note after the second one records the only
-hypothesis shape that works).
+hypothesis about the right needed — `●-goM-0ʳ`, the right's zero minimum
+past the left arm and past the single-valued-right lift, and
+`●-goM-dist`, the exact-distance rule `●-dist` (the dominant rule of the
+batteries: `r34-digits-is ≡ 0`). §7 (35) instances all three; the note
+after the second records the only hypothesis shape that works.
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1355,7 +1356,7 @@ a theorem. The book-keeping:
    at every probed instance one of the eight rules of `●-goM` fires, and
    the target of a structural proof is the disjunction of those eight,
    NOT the bridge.
-  * THE FIRST TWO LINKS OF THAT CHAIN ARE NOW THEOREMS (this
+  * THE FIRST THREE LINKS OF THAT CHAIN ARE NOW THEOREMS (this
     increment): `●-goM-0ˡ` — at a RELATED left whose record publishes a
     ZERO minimum, `●-goM` publishes, with NO hypothesis about the right:
     the zero test on the LEFT record is the engine's very first action,
@@ -1371,7 +1372,7 @@ a theorem. The book-keeping:
     `with (zeroMin? ks)` of `●-goM-r0`, so only that subterm can be
     abstracted; a polarity pinned through `zm?` at the `Maybe` level
     hides the scrutinee inside another definition and no abstraction
-    ever fires. §7 (35) instances both links: the LEFT at `r34-N01` and
+    ever fires. §7 (35) instances both ZERO links: the LEFT at `r34-N01` and
     at the (32) zero witness `r32-ND`, the RIGHT at `r32-N04`, whose
     left has no zero minimum — so there the second link does the work. A
     probe of the hypothesis (module since removed) masked EVERY factor of
@@ -1382,7 +1383,16 @@ a theorem. The book-keeping:
     key, not the shortest word. WITHDRAWN: an earlier draft of this
     bullet reported "(32) 3 of 7 lefts, (33) 6 of 6, (34) 6 of 6" and
     called the second link unproved; the first two figures came from a
-    mis-aligned mask loop.
+    mis-aligned mask loop. The THIRD link is `●-goM-dist` — the
+    exact-distance rule `●-dist` (the balance of a related LEFT pair
+    across the right factor, run at both the published minimum and the
+    structural `rp?` witness): where it publishes, `●-goM` publishes.
+    Same shape of hypothesis as the zero arms — a Boolean equation about
+    the rule's OWN output, which is exactly the subterm the goal is stuck
+    on inside `●-goM-d`. It is the DOMINANT rule of the batteries:
+    `r34-digits-is ≡ 0` (it answers FIRST at all twenty nodes of (34))
+    and `r33-digits-is` (seven of (33)'s fourteen). §7 (35) instances it
+    at `r34-N01`.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -2703,6 +2713,63 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
       | no ¬rs | nothing = goM-r0-0ʳ (just kl) ks′ rp e z
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
       | yes rpS | _ = goM-r0-0ʳ (just kl) ks′ rp e z
+
+-- THE THIRD LINK: the exact-distance rule `●-dist`. `●-goM-r0`'s second
+--   action is the block `●-goM-d`, whose FIRST action is `●-dist` — the
+--   balance of a related LEFT pair across the right factor, run at both
+--   the published minimum and the structural `rp?` witness. `r34-digits-is
+--   ≡ 0` says this is the rule that answers FIRST at all twenty nodes of
+--   (34), and `r33-digits-is` says it answers first at seven of (33)'s —
+--   so it is the dominant rule of the three batteries, and here its
+--   publication becomes a theorem in the same shape as the two zero arms:
+--   a Boolean equation about the rule's OWN output, pinned at the call
+--   site, is exactly the subterm the goal is stuck on.
+-- Used by: §7 (35) of `SumTests`; §8 (the chain, its third link).
+●-goM-dist : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( rp : RP l )
+  → ( e : ●-goM {l} {s} {loc} (KnownM? l) (KnownM? s) rp ≡ nothing )
+  → ( d : is-just (●-dist {l} {s} {loc} (KnownM? l) rp) ≡ true ) → ⊥
+●-goM-dist {l} {s} {loc} hl hs rp e d
+    with KnownM? l | KnownM? s
+●-goM-dist {l} {s} {loc} hl hs rp e d | nothing | _ = hl refl
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | nothing = hs refl
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′
+      with zeroMin? kl
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | just qL₀
+      = just≢nothing e
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      with rp? s | flatVal? s
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) with kl
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) | inj₁ q = just≢nothing e
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) | inj₂ ¬ns = just≢nothing e
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | no ¬rs | nothing with zeroMin? ks′
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | no ¬rs | nothing | just qR₀ = just≢nothing e
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | no ¬rs | nothing | nothing
+      with ●-dist {l} {s} {loc} (just kl) rp
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | no ¬rs | nothing | nothing | just m = just≢nothing e
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | no ¬rs | nothing | nothing | nothing = ¬f≡t d
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | yes rpS | _ with zeroMin? ks′
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | yes rpS | _ | just qR₀ = just≢nothing e
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | yes rpS | _ | nothing
+      with ●-dist {l} {s} {loc} (just kl) rp
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | yes rpS | _ | nothing | just m = just≢nothing e
+●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
+      | yes rpS | _ | nothing | nothing = ¬f≡t d
+
 -- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
 
 -- The chain at a RELATED left ENDS in the exact star-free search:
@@ -3473,11 +3540,12 @@ Closed here:
   the three batteries form, forty-eight are row instances and none is a
   counterexample (`r32-cex-is`, `r33-cex-is`, `r34-resid-is`).
    The chain is now converted into theorems link by link, at the ENGINE
-   level rather than the oracle's, and its first TWO links are proved:
+   level rather than the oracle's, and its first THREE are proved:
    `●-goM-0ˡ` (a related left with a ZERO-minimum record makes `●-goM`
-   publish, no hypothesis about the right) and `●-goM-0ʳ` (the right's
-   zero minimum, past the left arm and past the single-valued-right
-   lift). §7 (35) instances both. A probe of the hypothesis, over every
+   publish, no hypothesis about the right), `●-goM-0ʳ` (the right's zero
+   minimum, past the left arm and past the single-valued-right lift),
+   and `●-goM-dist` (the exact-distance rule `●-dist`, the DOMINANT rule
+   of the batteries: `r34-digits-is ≡ 0`). §7 (35) instances all three. A probe of the hypothesis, over every
    factor of the three batteries, finds it at: LEFTS — (32) 0 of 7,
    (33) 3 of 6, (34) 6 of 6; RIGHTS — (32) 2 of 8, (33) 1 of 4,
    (34) 4 of 4. A bare star does NOT supply a zero minimum (`zm?` reads

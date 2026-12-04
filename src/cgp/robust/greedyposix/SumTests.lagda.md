@@ -4100,11 +4100,11 @@ r34-Trn : ( e : KnownM? r34-N01 ≡ nothing ) → ⊥
 r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 
 
--- ===== (35) THE CHAIN'S ZERO ARMS, INSTANCED: `●-goM` PUBLISHES AT =====
---   ===== THE ENGINE LEVEL — NO SCAN RULE, NO BRIDGE =====
+-- ===== (35) THE CHAIN'S FIRST THREE LINKS, INSTANCED: `●-goM` =====
+--   ===== PUBLISHES AT THE ENGINE LEVEL — NO SCAN, NO BRIDGE =====
 --
--- `●-goM-0ˡ` and `●-goM-0ʳ` (SumDriver §6.5) are the first TWO links of
---   the dispatch chain that (32)-(34) measured. At a RELATED left,
+-- `●-goM-0ˡ`, `●-goM-0ʳ` and `●-goM-dist` (SumDriver §6.5) are the first
+--   THREE links of the dispatch chain that (32)-(34) measured. At a RELATED left,
 --   `●-goM`'s very first action is the zero test on the LEFT record
 --   (publishing through `mgp-●-0`, seq₁); past it — past the left's
 --   declined arm and past the single-valued-right lift `●-goM-flat` —
@@ -4130,7 +4130,9 @@ r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 --   zero minimum) and at the (32) zero witness `r32-ND`; the RIGHT link
 --   at `r32-N04`, whose left `r32-L1` has NO zero minimum — the mask
 --   says none of (32)'s lefts does — so there the SECOND link is the one
---   doing the work.
+--   doing the work; and the THIRD link (`●-dist`, the exact-distance
+--   rule) at `r34-N01`, where `r34-digits-is ≡ 0` says it answers FIRST
+--   at all twenty nodes of (34).
 
 r35-rp✓ : is-yes? (rp? r34-L1) ≡ true
 r35-rp✓ = refl
@@ -4182,6 +4184,21 @@ r35-zr₁ = refl
 r35-T0ʳ : ( e : ●-goM {r32-L1} {r32-S5} {1763} (KnownM? r32-L1)
                         (KnownM? r32-S5) r35-rp₂ ≡ nothing ) → ⊥
 r35-T0ʳ e = ●-goM-0ʳ just≢nothing just≢nothing r35-rp₂ e r35-zr₁
+
+-- the THIRD link: the exact-distance rule. At `r34-N01` the rule
+--   `●-dist` publishes (`r35-d₁` — a closed computation on the two
+--   factors and the left's witness), so `●-goM` publishes. `r34-digits-is
+--   ≡ 0` says this is the rule that answers FIRST at ALL TWENTY nodes of
+--   (34), and `r33-digits-is` at seven of (33)'s fourteen: it is the
+--   dominant rule of the three batteries, and it is now a theorem rather
+--   than a measurement.
+r35-d₁ : is-just
+  ( ●-dist {r34-L1} {r34-S1} {2230} (KnownM? r34-L1) r35-rp₁ ) ≡ true
+r35-d₁ = refl
+
+r35-T-dist : ( e : ●-goM {r34-L1} {r34-S1} {2230} (KnownM? r34-L1)
+                        (KnownM? r34-S1) r35-rp₁ ≡ nothing ) → ⊥
+r35-T-dist e = ●-goM-dist just≢nothing just≢nothing r35-rp₁ e r35-d₁
 
 ```
 

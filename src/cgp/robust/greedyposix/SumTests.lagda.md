@@ -2165,6 +2165,66 @@ sf29★-N = ( sf29-L ● sf29★-R2 ` 1516 )
 sf29★-notsf : is-yes? (sf? sf29★-N) ≡ false
 sf29★-notsf = refl
 
+-- (30) THE HEADLINE, BRIDGED. §6.5 now carries the TWO rows as NAMED
+--   types — `●-Row★` (the related-left `●` clause of the M-oracle) and
+--   `LP-Row` (the `LP` residual test at a star-containing left, the one
+--   gate that reads a STALLING exact scan) — and the bridge theorems
+--   `dec-Short?-known`, `dec-Long?-known`, `dec-Iso?-known`: the
+--   headline `dec-Iso?` is total under exactly those two, no more and
+--   no less. `dec-Iso?-sf` asks for NEITHER at a star-free regex:
+--   `KnownM?-sf` supplies the M-record, `KnownD-known` the D-record,
+--   `resid-●?` is a total `Dec`, and `residLP-fit?` is the total FIT
+--   record at a star-free left. Read back at the (29) node — the (28)
+--   shape with its star replaced by letters and its union branches in
+--   the other order (see (29)) — the two legs publish, the headline
+--   publishes, and it publishes with a YES certificate, so `Iso` is
+--   PROVED for that regex; `sf30-noDN` is a term of the theorem's
+--   conclusion type at the node, with no row and no window. The node
+--   costs the same as the rest of this battery; the §7 (28) node with
+--   the star in it is the one that needs minutes and gigabytes
+--   (`SumRow`) — the star is what makes it a row question rather than
+--   a decidable one.
+
+-- which SIDE the headline answers with; its certificate is a record, so
+--   only the constructor is pinned.
+iso-side? : {A : Set} → Maybe (Dec A) → Bool
+iso-side? (just (yes _)) = true
+iso-side? _              = false
+
+sf30-L-SP : is-just (dec-Short? sf29-L) ≡ true
+sf30-L-SP = refl
+
+sf30-R2-LP : is-just (dec-Long? sf29-R2) ≡ true
+sf30-R2-LP = refl
+
+sf30-N-SP : is-just (dec-Short? sf29-N) ≡ true
+sf30-N-SP = refl
+
+sf30-N-LP : is-just (dec-Long? sf29-N) ≡ true
+sf30-N-LP = refl
+
+sf30-N-iso : iso-side? (dec-Iso? sf29-N) ≡ true
+sf30-N-iso = refl
+
+--   THE THEOREMS AT THE NODE: each leg, and the headline, cannot
+--     decline. No `●-row★`, no `LP-Row`.
+sf30-noDN-SP : ( e : dec-Short? sf29-N ≡ nothing ) → ⊥
+sf30-noDN-SP = dec-Short?-sf sf29-N sf29-sf
+
+sf30-noDN-LP : ( e : dec-Long? sf29-N ≡ nothing ) → ⊥
+sf30-noDN-LP = dec-Long?-sf sf29-N sf29-sf
+
+sf30-noDN : ( e : dec-Iso? sf29-N ≡ nothing ) → ⊥
+sf30-noDN = dec-Iso?-sf sf29-N sf29-sf
+
+--   WHERE THE BRIDGE STILL NEEDS A HYPOTHESIS: the starred (28) shape
+--     above is not star-free (`sf29★-notsf`), so `dec-Iso?-sf` does not
+--     reach it and `dec-Iso?-known` would ask for `●-Row★` AND `LP-Row`
+--     there. What is known about that node is the ORACLE half of the
+--     first row: §7 (28) (`SumRow`) forces `KnownM?` at it by
+--     evaluation and it publishes; neither leg of the headline has been
+--     forced there, and the second row (`LP-Row`) has no probe at all.
+
 -- (28) is NOT here: it is the probe of the related-left `●` row, and
 --   forcing those nodes costs minutes against the seconds every claim
 --   here costs. It is `cgp.robust.greedyposix.SumRow` - the shape is

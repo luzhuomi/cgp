@@ -159,6 +159,14 @@ decision procedure with an explicit don't-know:
     dec-Long?  : (r) → Maybe (Dec (LongPair r))
     dec-Iso?   : (r) → Maybe (Dec (Iso r))
 
+STATUS, stated in §6.5's BRIDGE subsection: these three are TOTAL AT
+EVERY STAR-FREE REGEX with NO hypothesis (`dec-Short?-sf`,
+`dec-Long?-sf`, `dec-Iso?-sf`), and in general their don't-knows are
+covered by exactly TWO named hypotheses, `●-Row★` (the M-oracle's
+related-left `●` clause at a star-containing node) and `LP-Row` (the
+exact dual test at a star-containing left) — `dec-Iso?-known` is the
+bridge. Nothing else about them is open.
+
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
 decided by `crossShort?` — so a `+` node is DECIDED whenever both
@@ -2320,7 +2328,9 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   only where `sf? ( l ● s ` loc ) ≡ no ¬sf`. Read against the
 --   star-position analysis of §8: a don't-know is a `●` node with a
 --   RELATED left and A STAR SOMEWHERE IN IT, and nothing else.
--- Used by: §8 (the reduced open item).
+-- Used by: `dec-Short?-known` (§6.5, THE BRIDGE below — the row's one
+--   live use in this file); §8 (the reduced open item); §7 (29) of
+--   `SumTests` names the shape its row hypothesis has to cover.
 KnownM-known-sf :
     ( ●-row★ : ∀ { l s : RE } { loc : ℕ }
       → ( ¬sf : ¬ StarFree ( l ● s ` loc ) )
@@ -2339,6 +2349,322 @@ KnownM-known-sf ●-row★ ( l ● s ` loc ) e with sf? ( l ● s ` loc )
 ... | no ¬sf = ●-row★ ¬sf (rp? l) (KnownM? l) (KnownM? s)
                  (KnownM-known-sf ●-row★ l) (KnownM-known-sf ●-row★ s) e
 KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
+
+-- ===== THE BRIDGE: ORACLE TOTALITY ⟶ THE HEADLINE =====
+
+-- The row, NAMED. Until now the hypothesis existed only as the inline
+--   binder of `KnownM-known-sf`; writing it as a type makes it an
+--   object one can quantify over, and this is verbatim that binder's
+--   type. `KnownM-known` (§6, below) still carries the older,
+--   un-star-restricted form of the same shape as its `●-row` binder.
+-- Used by: dec-Short?-known, dec-Iso?-known.
+●-Row★ : Set
+●-Row★ = ∀ { l s : RE } { loc : ℕ }
+  → ( ¬sf : ¬ StarFree ( l ● s ` loc ) )
+  → ( rl : Dec ( RP l ) ) → ( kl : Maybe ( KGap l ) )
+  → ( ks : Maybe ( KGap s ) )
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+
+-- The SHORT leg's ONLY gate on the M-oracle. The test it runs after
+--   the record is TOTAL — `resid-●?` returns a `Dec`, not a `Maybe`
+--   (MinGap §5: an unbounded right gives the witness, a bounded one the
+--   complete scan) — so a `nothing` out of the leg says exactly one
+--   thing: the left factor's status is unknown.
+-- Used by: dec-Short?●-ok (so indirectly by the `●` clause of
+--   `dec-Short?-known`).
+sp-●-resid?-known : ∀ { l s : RE }
+  → ( km : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( e : sp-●-resid? {l} {s} ≡ nothing ) → ⊥
+sp-●-resid?-known {l} {s} km e with KnownM? l
+... | just (inj₁ mgp)  = just≢nothing e
+... | just (inj₂ ¬nrp) = just≢nothing e
+... | nothing          = km refl
+
+-- The three clauses of the SHORT LEG, as lemmas: each says what a
+--   `nothing` out of that clause means. The `+` clause's third input is
+--   `crossShort?` — a `Dec`, never a `nothing` (`Descend` §3) — and the
+--   `●` clause's is `sp-●-resid?`, whose only decline is an unknown
+--   left status (`sp-●-resid?-known`); the `★` clause additionally
+--   reads `nrp? m`, and where that declines the record itself already
+--   settled the node.
+-- Used by: dec-Short?-known, dec-Short?-sf.
+dec-Short?+-ok : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( dec-Short? l ≡ nothing ) → ⊥ )
+  → ( hs : ( dec-Short? s ≡ nothing ) → ⊥ )
+  → ( e : dec-Short? ( l + s ` loc ) ≡ nothing ) → ⊥
+dec-Short?+-ok {l} {s} {loc} hl hs e with dec-Short? l
+... | just (yes w) = just≢nothing e
+... | nothing      = hl refl
+... | just (no ¬l) with dec-Short? s
+...   | nothing      = hs refl
+...   | just (yes w) = just≢nothing e
+...   | just (no ¬s) with crossShort? {l} {s}
+...     | yes cx = just≢nothing e
+...     | no ¬cx = just≢nothing e
+
+dec-Short?●-ok : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( dec-Short? l ≡ nothing ) → ⊥ )
+  → ( hs : ( dec-Short? s ≡ nothing ) → ⊥ )
+  → ( km : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( e : dec-Short? ( l ● s ` loc ) ≡ nothing ) → ⊥
+dec-Short?●-ok {l} {s} {loc} hl hs km e with dec-Short? l
+... | just (yes w) = just≢nothing e
+... | nothing      = hl refl
+... | just (no ¬l) with dec-Short? s
+...   | nothing      = hs refl
+...   | just (yes w) = just≢nothing e
+...   | just (no ¬s) with sp-●-resid? {l} {s} in sr
+...     | just (yes ts) = just≢nothing e
+...     | just (no ¬ts) = just≢nothing e
+...     | nothing = sp-●-resid?-known {l} {s} km sr
+
+dec-Short?★-ok : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( hm : ( dec-Short? m ≡ nothing ) → ⊥ )
+  → ( km : ( KnownM? m ≡ nothing ) → ⊥ )
+  → ( e : dec-Short? ( m * nε ` loc ) ≡ nothing ) → ⊥
+dec-Short?★-ok {m} {nε} {loc} hm km e
+    with dec-Short? m | KnownM? m | nrp? m
+...   | just (yes w) | _ | _ = just≢nothing e
+...   | nothing | _ | _ = hm refl
+...   | just (no ¬m) | just (inj₁ mgp) | _ = just≢nothing e
+...   | just (no ¬m) | just (inj₂ ¬nrp) | just n = just≢nothing e
+...   | just (no ¬m) | just (inj₂ ¬nrp) | nothing = just≢nothing e
+...   | just (no ¬m) | nothing | just n = just≢nothing e
+...   | just (no ¬m) | nothing | nothing = km refl
+
+-- THE BRIDGE FOR THE SHORT LEG: if the ORACLE never declines, neither
+--   does `dec-Short?`. Nothing else is needed: the leg's other inputs —
+--   `crossShort?` (a `Dec`), `bounds` (a value), `resid-●?` (a `Dec`,
+--   MinGap §5) — never decline.
+-- Used by: dec-Iso?-known; §8 (the headline gap, now stated exactly).
+dec-Short?-known : ( ●-row★ : ●-Row★ )
+  → ( r : RE ) → ( e : dec-Short? r ≡ nothing ) → ⊥
+dec-Short?-known ●-row★ ε ()
+dec-Short?-known ●-row★ ( $ c ` loc ) ()
+dec-Short?-known ●-row★ ( l + s ` loc ) e
+  = dec-Short?+-ok (dec-Short?-known ●-row★ l) (dec-Short?-known ●-row★ s) e
+dec-Short?-known ●-row★ ( l ● s ` loc ) e
+  = dec-Short?●-ok (dec-Short?-known ●-row★ l) (dec-Short?-known ●-row★ s)
+      (KnownM-known-sf ●-row★ l) e
+dec-Short?-known ●-row★ ( m * nε ` loc ) e
+  = dec-Short?★-ok (dec-Short?-known ●-row★ m) (KnownM-known-sf ●-row★ m) e
+
+-- The SHORT LEG AT A STAR-FREE REGEX: NO hypothesis at all. Every
+--   factor of a star-free regex is star-free, so `KnownM?-sf` supplies
+--   the record the `●` clause needs, and the star clause is absurd.
+-- Used by: dec-Iso?-sf; §7 (30).
+dec-Short?-sf : ( r : RE ) → ( sf : StarFree r )
+  → ( e : dec-Short? r ≡ nothing ) → ⊥
+dec-Short?-sf ε sf ()
+dec-Short?-sf ( $ c ` loc ) sf ()
+dec-Short?-sf ( l + s ` loc ) (sf-+ sf-l sf-s) e
+  = dec-Short?+-ok (dec-Short?-sf l sf-l) (dec-Short?-sf s sf-s) e
+dec-Short?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
+  = dec-Short?●-ok (dec-Short?-sf l sf-l) (dec-Short?-sf s sf-s)
+      (KnownM?-sf l sf-l) e
+dec-Short?-sf ( m * nε ` loc ) ()
+
+-- ===== THE LONG LEG, AND THE SECOND GATE =====
+
+-- The OTHER gate of the headline, NAMED. The long leg reads the DGP
+--   record, which the D-oracle publishes for EVERY regex
+--   (`KnownD-known`), but the record then feeds `residLP-●?`, an EXACT
+--   scan that can stall when the minimal pair lacks the residual's
+--   shape; the fallback is the FIT record, which exists only at a
+--   STAR-FREE left (`residLP-fit?`, MinGap §6). So the one thing the
+--   long leg needs is: at a star-containing left whose minimal record
+--   stalled, the node is decided anyway. `LP-Row` is that statement.
+-- Used by: dec-Long?-known.
+LP-Row : Set
+LP-Row = ∀ { l s : RE } → ( ¬sf : ¬ StarFree l ) → ( dgp : DGP l )
+  → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
+
+-- the fallback branch of the LP clause at a STAR-FREE left: the FIT
+--   record decides, so the clause cannot decline.
+-- Used by: lp-●-resid?-sf, lp-●-go-row.
+lp-●-go-sf : ∀ { l s : RE } → ( dgp : DGP l ) → ( sf : StarFree l )
+  → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
+lp-●-go-sf {l} {s} dgp sf e with residLP-●? {l} {s} dgp (bounds s)
+... | just d    = just≢nothing e
+... | nothing with sf? l
+...   | yes sf′  = just≢nothing e
+...   | no ¬sf′  = ¬sf′ sf
+
+-- the LP clause at the level of `lp-●-go`: a star-free left is decided
+--   by the FIT record (`lp-●-go-sf`), a star-containing one by the row
+--   hypothesis.
+-- Used by: lp-●-resid?-ok.
+lp-●-go-row : ( lp-row : LP-Row ) → ∀ { l s : RE } → ( dgp : DGP l )
+  → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
+lp-●-go-row lp-row {l} {s} dgp e with sf? l
+... | yes sf = lp-●-go-sf {l} {s} dgp sf e
+... | no ¬sf = lp-row {l} {s} ¬sf dgp e
+
+-- the LP clause, at a star-free left: the D-record is total
+--   (`KnownD-known`) and the stall branch is closed by the FIT record.
+-- Used by: dec-Long?●-sf (so, through it, `dec-Long?-sf`).
+lp-●-resid?-sf : ∀ { l s : RE } → ( sf : StarFree l )
+  → ( e : lp-●-resid? {l} {s} ≡ nothing ) → ⊥
+lp-●-resid?-sf {l} {s} sf e with KnownD? l in kdeq
+... | just (inj₂ ¬dnp) = just≢nothing e
+... | nothing          = KnownD-known l kdeq
+... | just (inj₁ dgp) with lp-●-go {l} {s} dgp in go
+...   | just d  = just≢nothing e
+...   | nothing = lp-●-go-sf {l} {s} dgp sf go
+
+-- the LP clause under the `LP-Row` hypothesis: the SAME reading, with
+--   the star-containing stall discharged by the hypothesis instead of
+--   by the FIT record.
+-- Used by: dec-Long?●-known.
+lp-●-resid?-ok : ( lp-row : LP-Row ) → ∀ { l s : RE }
+  → ( e : lp-●-resid? {l} {s} ≡ nothing ) → ⊥
+lp-●-resid?-ok lp-row {l} {s} e with KnownD? l in kdeq
+... | just (inj₂ ¬dnp) = just≢nothing e
+... | nothing          = KnownD-known l kdeq
+... | just (inj₁ dgp) with lp-●-go {l} {s} dgp in go
+...   | just d  = just≢nothing e
+...   | nothing = lp-●-go-row lp-row {l} {s} dgp go
+
+-- the clauses of the LONG LEG, as lemmas: the `+` clause's third input
+--   is again `crossShort?`, and the `●` clause's is `lp-●-resid?`,
+--   settled by `KnownD-known` plus either the exact scan, the FIT
+--   record, or `LP-Row`. The `★` clause reads `minDnp?`, which cannot
+--   decline while the D-record is a `just (inj₁ …)`.
+-- Used by: dec-Long?-known, dec-Long?-sf.
+dec-Long?+-ok : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( dec-Long? l ≡ nothing ) → ⊥ )
+  → ( hs : ( dec-Long? s ≡ nothing ) → ⊥ )
+  → ( e : dec-Long? ( l + s ` loc ) ≡ nothing ) → ⊥
+dec-Long?+-ok {l} {s} {loc} hl hs e with dec-Long? l
+... | just (yes w) = just≢nothing e
+... | nothing      = hl refl
+... | just (no ¬l) with dec-Long? s
+...   | nothing      = hs refl
+...   | just (yes w) = just≢nothing e
+...   | just (no ¬s) with crossShort? {l} {s}
+...     | yes cx = just≢nothing e
+...     | no ¬cx = just≢nothing e
+
+dec-Long?●-sf : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( dec-Long? l ≡ nothing ) → ⊥ )
+  → ( hs : ( dec-Long? s ≡ nothing ) → ⊥ )
+  → ( sf : StarFree l )
+  → ( e : dec-Long? ( l ● s ` loc ) ≡ nothing ) → ⊥
+dec-Long?●-sf {l} {s} {loc} hl hs sf e with dec-Long? l
+... | just (yes w) = just≢nothing e
+... | nothing      = hl refl
+... | just (no ¬l) with dec-Long? s
+...   | nothing      = hs refl
+...   | just (yes w) = just≢nothing e
+...   | just (no ¬s) with lp-●-resid? {l} {s} in lr
+...     | just (yes tl) = just≢nothing e
+...     | just (no ¬tl) = just≢nothing e
+...     | nothing = lp-●-resid?-sf {l} {s} sf lr
+
+dec-Long?●-known : ∀ { l s : RE } { loc : ℕ }
+  → ( lp-row : LP-Row )
+  → ( hl : ( dec-Long? l ≡ nothing ) → ⊥ )
+  → ( hs : ( dec-Long? s ≡ nothing ) → ⊥ )
+  → ( e : dec-Long? ( l ● s ` loc ) ≡ nothing ) → ⊥
+dec-Long?●-known {l} {s} {loc} lp-row hl hs e with dec-Long? l
+... | just (yes w) = just≢nothing e
+... | nothing      = hl refl
+... | just (no ¬l) with dec-Long? s
+...   | nothing      = hs refl
+...   | just (yes w) = just≢nothing e
+...   | just (no ¬s) with lp-●-resid? {l} {s} in lr
+...     | just (yes tl) = just≢nothing e
+...     | just (no ¬tl) = just≢nothing e
+...     | nothing = lp-●-resid?-ok lp-row {l} {s} lr
+
+-- the fuel probe, at a left whose D-record IS known: `minDnp?` serves
+--   `proj₁` of that record, so it cannot decline; the other two answers
+--   of `KnownD?` are refuted by the record's own identity.
+-- Used by: dec-Long?★-ok.
+minDnp?-rec : ∀ { m : RE } → ( dgp : DGP m )
+  → ( eq : KnownD? m ≡ just (inj₁ dgp) )
+  → ( e : minDnp? m ≡ nothing ) → ⊥
+minDnp?-rec {m} dgp eq e with KnownD? m
+... | just (inj₁ mgp) = just≢nothing e
+... | nothing         = ⊥-elim (just≢nothing (sym eq))
+... | just (inj₂ ¬dnp) with eq
+...   | ()
+
+dec-Long?★-ok : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( hm : ( dec-Long? m ≡ nothing ) → ⊥ )
+  → ( e : dec-Long? ( m * nε ` loc ) ≡ nothing ) → ⊥
+dec-Long?★-ok {m} {nε} {loc} hm e with dec-Long? m
+... | just (yes w) = just≢nothing e
+... | nothing      = hm refl
+... | just (no ¬m) with KnownD? m in kdeq
+...   | just (inj₂ ¬dnp) = just≢nothing e
+...   | nothing          = KnownD-known m kdeq
+...   | just (inj₁ dgp) with minDnp? m in mneq
+...     | just dn = just≢nothing e
+...     | nothing = minDnp?-rec {m} dgp kdeq mneq
+
+-- THE BRIDGE FOR THE LONG LEG: under `LP-Row` alone — NOT under
+--   `●-Row★`: the long leg never reads the M-oracle. `KnownD-known`
+--   does the rest.
+-- Used by: dec-Iso?-known.
+dec-Long?-known : ( lp-row : LP-Row )
+  → ( r : RE ) → ( e : dec-Long? r ≡ nothing ) → ⊥
+dec-Long?-known lp-row ε ()
+dec-Long?-known lp-row ( $ c ` loc ) ()
+dec-Long?-known lp-row ( l + s ` loc ) e
+  = dec-Long?+-ok (dec-Long?-known lp-row l) (dec-Long?-known lp-row s) e
+dec-Long?-known lp-row ( l ● s ` loc ) e
+  = dec-Long?●-known lp-row (dec-Long?-known lp-row l)
+      (dec-Long?-known lp-row s) e
+dec-Long?-known lp-row ( m * nε ` loc ) e
+  = dec-Long?★-ok (dec-Long?-known lp-row m) e
+
+-- The LONG LEG AT A STAR-FREE REGEX: no hypothesis; at a star-free
+--   left the stall branch of the LP clause is the FIT record.
+-- Used by: dec-Iso?-sf; §7 (30).
+dec-Long?-sf : ( r : RE ) → ( sf : StarFree r )
+  → ( e : dec-Long? r ≡ nothing ) → ⊥
+dec-Long?-sf ε sf ()
+dec-Long?-sf ( $ c ` loc ) sf ()
+dec-Long?-sf ( l + s ` loc ) (sf-+ sf-l sf-s) e
+  = dec-Long?+-ok (dec-Long?-sf l sf-l) (dec-Long?-sf s sf-s) e
+dec-Long?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
+  = dec-Long?●-sf (dec-Long?-sf l sf-l) (dec-Long?-sf s sf-s) sf-l e
+dec-Long?-sf ( m * nε ` loc ) ()
+
+-- THE HEADLINE, BRIDGED. Under the TWO named rows the headline is
+--   TOTAL: `●-Row★` closes the short leg (the only gate that reads the
+--   M-oracle) and `LP-Row` closes the long leg (the only gate that
+--   reads a stalling exact scan). This is the exact form of the open
+--   item: NOT one gap but these two.
+-- Used by: §8.
+dec-Iso?-known : ( ●-row★ : ●-Row★ ) → ( lp-row : LP-Row )
+  → ( r : RE ) → ( e : dec-Iso? r ≡ nothing ) → ⊥
+dec-Iso?-known ●-row★ lp-row r e with dec-Short? r in ds | dec-Long? r in dl
+...   | just (no ¬sp) | just (no ¬lp) = just≢nothing e
+...   | just (yes w) | _ = just≢nothing e
+...   | just (no ¬sp) | just (yes w) = just≢nothing e
+...   | nothing | _ = dec-Short?-known ●-row★ r ds
+...   | just (no ¬sp) | nothing = dec-Long?-known lp-row r dl
+
+-- THE HEADLINE AT A STAR-FREE REGEX: a DECISION, with NO hypothesis —
+--   `dec-Iso?` never declines there. Assembled from `KnownM?-sf` (the
+--   M-record publishes), `KnownD-known` (the D-record publishes),
+--   `resid-●?` (a total `Dec`) and `residLP-fit?` (the total FIT record
+--   at a star-free left). This is the first theorem making the headline
+--   a decision procedure on a whole class, not a test that happens to
+--   answer on the instances tried.
+-- Used by: §7 (30); §8.
+dec-Iso?-sf : ( r : RE ) → ( sf : StarFree r )
+  → ( e : dec-Iso? r ≡ nothing ) → ⊥
+dec-Iso?-sf r sf e with dec-Short? r in ds | dec-Long? r in dl
+...   | just (no ¬sp) | just (no ¬lp) = just≢nothing e
+...   | just (yes w) | _ = just≢nothing e
+...   | just (no ¬sp) | just (yes w) = just≢nothing e
+...   | nothing | _ = dec-Short?-sf r sf ds
+...   | just (no ¬sp) | nothing = dec-Long?-sf r sf dl
 
 -- Purpose: the M-side totality REDUCED to two rows: given that the
 --   `+` clause and the RELATED-left `●` clause never decline at
@@ -2651,7 +2977,9 @@ Closed here:
   the D criterion never declines to answer; `KnownM?` stays PARTIAL
   as a STATEMENT — its `+` row is now CLOSED OUTRIGHT (the blanket
   `+-row`, §6 TOTALITY-M); what remains open is the RELATED-left
-  `●` row. The don't-know §7 (25)
+  `●` row (§6.5, where it is named `●-Row★`; the headline's OTHER row,
+  `LP-Row`, is a statement about `residLP-●?`, not about the oracle).
+  The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent
   data (`desc-cls`/`win-cc`, Semilinear §8) and §7 (25) answers `0`
@@ -3083,7 +3411,12 @@ Open:
   `KnownM-2star-pairright`, `KnownM-3star-spine`, `KnownM-2star-dist`,
   §7 (22)).)
 * the headline `Dec (Iso r)` — CLOSED AS A PARTIAL DECISION (§6.5:
-  `dec-Short?`/`dec-Long?`/`dec-Iso?`), assembled from the IFF
+  `dec-Short?`/`dec-Long?`/`dec-Iso?`), TOTAL AT EVERY STAR-FREE REGEX
+  WITH NO HYPOTHESIS (`dec-Short?-sf`, `dec-Long?-sf`, `dec-Iso?-sf`,
+  §6.5; read back at the star-free (29) node as §7 (30), where it
+  publishes WITH a `yes` certificate), and total everywhere under the
+  two named rows `●-Row★` and `LP-Row` (`dec-Iso?-known`), assembled
+  from the IFF
   decompositions (Descend §2/§4), the exact residual test `resid-●?`
   at a KNOWN left minimum, the projected refutations `ts→nrp`/
   `tl→dnp`, the star normal forms with their fuel projections
@@ -3114,10 +3447,24 @@ Open:
   `residLP-abl-stL`, `residLP-abl-lF`): at those two shapes that
   record still answers `nothing`, so the verdicts come from the fit
   search and not from the record. A
-  TOTAL `dec-Iso` stays blocked on: the TOTALITY of
-  `KnownM?` — reduced (§6 TOTALITY-M, `KnownM-known-sf`) to ONE PROOF
-  gap, the RELATED-left `●` row at known children AT A NODE `sf?`
-  MARKS STAR-CONTAINING (no star-free regex can decline: `KnownM?-sf`): the blanket
+  TOTAL `dec-Iso` stays blocked on TWO NAMED ROWS, and on nothing
+  else: §6.5 states them as types (`●-Row★` — the RELATED-left `●`
+  clause of the M-oracle at a node `sf?` MARKS STAR-CONTAINING, no
+  star-free node being asked about since `KnownM?-sf` settles those;
+  `LP-Row` — the `LP` residual test at a STAR-CONTAINING LEFT whose
+  minimal record lacks the shape, the only gate that reads a stalling
+  exact scan) and BRIDGES them: `dec-Short?-known` (the short leg,
+  whose only oracle gate is `sp-●-resid?`), `dec-Long?-known` (the long
+  leg, which never reads the M-oracle at all: `KnownD-known` carries
+  it, `LP-Row` covers its one stall) and `dec-Iso?-known` (the
+  headline under exactly those two). AT A STAR-FREE REGEX NO ROW IS
+  ASKED: `dec-Short?-sf`, `dec-Long?-sf` and `dec-Iso?-sf` decide
+  `Iso` there outright (§7 (30) reads that back at the (29) node, where
+  the headline publishes WITH a YES certificate — `Iso` PROVED).
+  The M-oracle gap itself is reduced (§6 TOTALITY-M, `KnownM-known-sf`)
+  to the first of those rows: the RELATED-left `●` row at known children
+  at a star-containing node (no star-free regex can decline:
+  `KnownM?-sf`); the blanket
   `+` row is now a THEOREM (`+-row` — the `+-ub` window leaf total at
   every pair of published sides, and a declined-side child pre-empted
   on the zero arms by the no-side theorem — no constructed shape

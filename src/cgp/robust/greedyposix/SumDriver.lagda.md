@@ -51,7 +51,7 @@ open StarBound
         ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ
+open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ ; is-yes?
         ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair
         ; sf-ε; sf-$; sf-+; sf-● )
 
@@ -166,6 +166,25 @@ REGEX, with no hypothesis at all; and the short leg's don't-knows are
 covered by exactly ONE named hypothesis, `●-Row★` (the M-oracle's
 related-left `●` clause at a star-containing node) — `dec-Iso?-known`
 is the bridge. Nothing else about them is open.
+
+The row is a THEOREM on the three shapes that `●` inspects BEFORE any
+scan rule, i.e. everything its dispatch reads off its two child records
+and the two engine tests `flatVal?`/`rp?`: a ZERO minimum published by
+either side (`●-row★-0ˡ`, `●-row★-0ʳ`) and a single-valued, pair-free
+right (`●-row★-flat`). What stays open is the shape those tests all
+decline: both records publishing a POSITIVE minimum, the right
+multi-valued or pair-carrying. §7 (32) probes that region — seven lefts
+(concatenation, `+`, star, star under `●`) against eight
+star-containing rights, `sf?` declining at every node and both records
+published, the hard-half premises pinned in full at one instance (both
+minima POSITIVE, the right not single-valued). The oracle publishes at
+ALL EIGHTEEN nodes, and the reading is sharper than that: SIX of the
+seven lefts carry a related pair — the seventh is star-free with one tree
+per word, so its four nodes are the derivation-free clause `●-go`, not an
+instance of the row — and at EVERY one of the fourteen real instances one
+of the three record-level rules fires (`●-dist`, `●-goM-★`, the §6.3
+pair-set scan: `r32-cover-is` says their union is EXACTLY those
+fourteen).
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1192,6 +1211,36 @@ a theorem. The book-keeping:
   bridge reaches it anyway: `●-min-★rn-go` answers at that node and the
   verdict comes back through `mgp-ldist`. So the row stands as the sole
   open proof target, unrefuted.
+ * THE ROW CUT INTO PIECES, AND PROBED (this increment, §7 (32)): the
+   three shapes the `●` clause reads off its TWO RECORDS before any scan
+   rule — a ZERO minimum on the LEFT, a ZERO minimum on the RIGHT, and a
+   single-valued, pair-free right — are THEOREMS with no row at all:
+   `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat`, each a with-tree mirroring
+   `KnownM?`'s `●` clause level by level (as `●-norowM` and the `+-row`
+   tree do), the shape's PINNED POLARITY (a Boolean equation on `zm?`,
+   `flatVal?`, `rp?`) closing the arm the shape excludes. §7 (32)
+   instantiates all three: a `+` of two equal-length pair branches as the
+   ZERO LEFT, a star over a pair-carrying body as the ZERO RIGHT, and
+   ` ( f ● f ) ` as a single-valued pair-free right under a
+   star-containing left — a real member of the open region, whose verdict
+   needs NO scan rule.
+   The rest of the row is MEASURED, not assumed: EIGHTEEN nodes, seven
+   lefts by eight star-containing rights, `sf?` declining at every node
+   (`r32-sfN01`…`r32-sfN18`) and both records published — the row does
+   NOT fail at one of them (`r32-mask-is : r32-mask ≡ 0`). And the
+   premises are CHECKED, not assumed: `r32-rp₁`…`r32-rp₇` show SIX lefts
+   related and ONE (` ( ( d ● d ) ● f ) `, star-free, one tree per word)
+   NOT — so only FOURTEEN of the nodes are instances of `●-Row★`; the
+   four `r32-L2` ones are the derivation-free clause `●-go`, which
+   `●-norowM` covers. Attributing the verdicts: `●-dist` publishes at TEN
+   (`r32-dm-is : r32-dm ≡ 128540`), the star-spectrum lift `●-goM-★` at
+   SIX, all among those ten (`r32-sm-is ≡ 124416`), the §6.3 pair-set
+   scan `●-min-pair-go` at EIGHT (`r32-pm-is ≡ 2111`) — and
+   `r32-cover-is : r32-cover ≡ 130623` says the union of the three is
+   EXACTLY those fourteen instances, the four unrelated-left nodes being
+   the only ones they miss. So at every node this battery turns into an
+   instance of the row, a record-level rule of the engine fires: the open
+   part of the row is the shape where NONE of them does.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -2203,6 +2252,158 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 ... | no ¬rl′ | kl | just (inj₁ _) = just≢nothing e
 ... | no ¬rl′ | kl | just (inj₂ _) = just≢nothing e
 
+-- ===== THE ROW ON THE SHAPES ITS OWN DISPATCH READS OFF THE RECORDS ==
+
+-- helper: the zero-minimum test AT THE `Maybe` LEVEL — the polarity of
+--   the record the oracle ACTUALLY publishes for a regex, which is what
+--   the `●` dispatch inspects.
+-- Used by: ●-row★-0ˡ, ●-row★-0ʳ.
+zm? : {r : RE} → Maybe ( KGap r ) → Bool
+zm? (just k) = is-just (zeroMin? k)
+zm? nothing  = false
+
+-- helpers: two constructors of `Bool` are not equal — what discharges
+--   the arm a pinned polarity excludes.
+-- Used by: the three row lemmas below.
+¬f≡t : ( e : false ≡ true ) → ⊥
+¬f≡t ()
+
+¬t≡f : ( e : true ≡ false ) → ⊥
+¬t≡f ()
+
+-- THREE SHAPES ON WHICH THE ROW IS A THEOREM. `●-Row★` is a hypothesis;
+--   on these three it needs none, and they are exactly the shapes the
+--   `●` clause of `KnownM?` reads off its TWO records plus the engine
+--   tests `flatVal?`/`rp?`:
+--   * the LEFT publishes a ZERO minimum — `mgp-●-0` propagates it
+--     through seq₁, the first arm of `●-goM`;
+--   * the RIGHT publishes a ZERO minimum — `mgp-●-0ʳ` propagates it
+--     through seq₂, the first arm of `●-goM-r0` (a clause reached only
+--     past the `rp? s`/`flatVal?` short-circuit of `●-goM-r`, which the
+--     proof mirrors);
+--   * the RIGHT is SINGLE-VALUED (`flatVal?` publishes) and carries NO
+--     related pair — `mgp-●-flat` lifts the left's verdict, either
+--     polarity.
+--   Each proof runs the dispatch one with-level at a time, as `●-norowM`
+--   and the `+-row` tree do: a publication at any level is absurd
+--   against the row hypothesis, and the PINNED POLARITY of the shape is
+--   what closes the arm the shape excludes — that is why the shape
+--   hypotheses are written as Boolean equations.
+--   WHAT STAYS OPEN is everything else: both records publish a POSITIVE
+--   minimum and the right is multi-valued or pair-carrying. There the
+--   answer can only come from the exact-distance rule `●-dist`, the five
+--   §6.2 record scans, or the re-association bridge — and §7 (32)
+--   measures exactly that region: at the eighteen star-containing nodes
+--   it tries the row HOLDS, and at the fourteen that are genuine
+--   instances of it (the other four have an UNRELATED left, so the
+--   engine takes its derivation-free `●-go` branch there) one of
+--   `●-dist`, `●-goM-★` or the §6.3 pair-set scan fires — the union of
+--   the three is exactly those fourteen (`r32-cover-is`).
+-- Used by: §8 (the shape the open row still has); §7 (32) of `SumTests`.
+
+-- THE ROW AT A LEFT PUBLISHING A ZERO MINIMUM.
+●-row★-0ˡ : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( z : zm? (KnownM? l) ≡ true )
+  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-0ˡ {l} {s} {loc} hl hs z e with rp? l | KnownM? l | KnownM? s
+●-row★-0ˡ {l} {s} {loc} hl hs z e | no ¬rl | _ | nothing = hs refl
+●-row★-0ˡ {l} {s} {loc} hl hs z e | no ¬rl | _ | just (inj₁ _) = just≢nothing e
+●-row★-0ˡ {l} {s} {loc} hl hs z e | no ¬rl | _ | just (inj₂ _) = just≢nothing e
+●-row★-0ˡ {l} {s} {loc} hl hs z e | yes rp | nothing | _ = hl refl
+●-row★-0ˡ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | _
+      with zeroMin? (inj₁ qL)
+●-row★-0ˡ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | _
+      | just q  = just≢nothing e
+●-row★-0ˡ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | _
+      | nothing = ¬f≡t z
+●-row★-0ˡ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | _ = ¬f≡t z
+
+-- THE ROW AT A RIGHT PUBLISHING A ZERO MINIMUM.
+●-row★-0ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( z : zm? (KnownM? s) ≡ true )
+  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-0ʳ {l} {s} {loc} hl hs z e with rp? l | KnownM? l | KnownM? s
+●-row★-0ʳ {l} {s} {loc} hl hs z e | no ¬rl | _ | nothing = hs refl
+●-row★-0ʳ {l} {s} {loc} hl hs z e | no ¬rl | _ | just (inj₁ _) = just≢nothing e
+●-row★-0ʳ {l} {s} {loc} hl hs z e | no ¬rl | _ | just (inj₂ _) = just≢nothing e
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | nothing | _ = hl refl
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | _ | just (inj₂ ¬nR) = ¬f≡t z
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      with zeroMin? (inj₁ qL)
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      | just qL₀ = just≢nothing e
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      | nothing with rp? s | flatVal? s
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      | nothing | no ¬rs | just ( n , fv ) = just≢nothing e
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      | nothing | no ¬rs | nothing with zeroMin? (inj₁ qR)
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      | nothing | no ¬rs | nothing | just q  = just≢nothing e
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      | nothing | no ¬rs | nothing | nothing = ¬f≡t z
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      | nothing | yes rpW | _ with zeroMin? (inj₁ qR)
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      | nothing | yes rpW | _ | just q  = just≢nothing e
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
+      | nothing | yes rpW | _ | nothing = ¬f≡t z
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
+      with rp? s | flatVal? s
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
+      | no ¬rs | just ( n , fv ) = just≢nothing e
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
+      | no ¬rs | nothing with zeroMin? (inj₁ qR)
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
+      | no ¬rs | nothing | just q  = just≢nothing e
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
+      | no ¬rs | nothing | nothing = ¬f≡t z
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
+      | yes rpW | _ with zeroMin? (inj₁ qR)
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
+      | yes rpW | _ | just q  = just≢nothing e
+●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
+      | yes rpW | _ | nothing = ¬f≡t z
+
+-- THE ROW AT A SINGLE-VALUED, PAIR-FREE RIGHT.
+●-row★-flat : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( fv : is-just (flatVal? s) ≡ true )
+  → ( ¬rs : is-yes? (rp? s) ≡ false )
+  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e
+    with rp? l | KnownM? l | KnownM? s
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | no ¬rl | _ | nothing = hs refl
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | no ¬rl | _ | just (inj₁ _) = just≢nothing e
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | no ¬rl | _ | just (inj₂ _) = just≢nothing e
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | nothing | _ = hl refl
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | nothing = hs refl
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | nothing = hs refl
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      with zeroMin? (inj₁ qL)
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | just q  = just≢nothing e
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | nothing with rp? s | flatVal? s
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | nothing | yes rpW | _              = ¬t≡f ¬rs
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | nothing | no ¬rsW | nothing        = ¬f≡t fv
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | nothing | no ¬rsW | just ( n , fv₁ ) = just≢nothing e
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
+      with rp? s | flatVal? s
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
+      | yes rpW | _                = ¬t≡f ¬rs
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
+      | no ¬rsW | nothing          = ¬f≡t fv
+●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
+      | no ¬rsW | just ( n , fv₁ ) = just≢nothing e
 -- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
 
 -- The chain at a RELATED left ENDS in the exact star-free search:
@@ -2363,6 +2564,10 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   object one can quantify over, and this is verbatim that binder's
 --   type. `KnownM-known` (§6, below) still carries the older,
 --   un-star-restricted form of the same shape as its `●-row` binder.
+--   THREE INSTANCES OF THIS TYPE ARE THEOREMS and need no argument —
+--   `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat` above, one per shape the
+--   `●` clause reads off `kl`/`ks` and the tests `flatVal?`/`rp?`
+--   before any scan rule; §7 (32) measures what is left.
 -- Used by: dec-Short?-known, dec-Iso?-known.
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
@@ -2937,7 +3142,15 @@ Closed here:
   `●` row (§6.5, where it is named `●-Row★`; the headline has no
   OTHER row — its long leg is total for every regex, and the
   `residLP-●?` stall that was supposed to need one is refuted as a gap
-  by MinGap `residLP-●?-ok` and §7 (31)).
+  by MinGap `residLP-●?-ok` and §7 (31)). Its `●` row now has THREE
+  PROVED PIECES — a zero minimum on either side, and a single-valued
+  pair-free right (`●-row★-0ˡ`/`●-row★-0ʳ`/`●-row★-flat`, §6.5) — and
+  §7 (32) probes what is left: EIGHTEEN star-containing nodes with both
+  records published, NONE of them a don't-know; SIX of the seven lefts
+  are related, so FOURTEEN nodes are instances of the row, and
+  `r32-cover-is` traces each of those fourteen to `●-dist`, `●-goM-★` or
+  the §6.3 pair-set scan. The shape the row still asks about is the
+  instance where NO such rule fires.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent
@@ -3418,7 +3631,24 @@ Open:
   star-free node being asked about since `KnownM?-sf` settles those)
   and BRIDGES it: `dec-Short?-known` (the short leg, whose only oracle
   gate is `sp-●-resid?`) and `dec-Iso?-known` (the headline under
-  exactly that one). THE LONG LEG IS NOT A GATE: `dec-Long?-total`
+  exactly that one). THE ROW ITSELF IS NOW PART THEOREM: its three
+  record-level shapes — a ZERO minimum published by the LEFT, by the
+  RIGHT, and a single-valued, pair-free right, i.e. everything the `●`
+  clause tests before any scan rule — carry no hypothesis
+  (`●-row★-0ˡ`/`●-row★-0ʳ`/`●-row★-flat`, each a with-tree over the
+  same dispatch, with the shape's polarity pinned as a Boolean equation),
+  and §7 (32) instances all three. What is left of the row is the shape
+  NONE of those tests sees: both records publishing a POSITIVE minimum,
+  the right multi-valued or pair-carrying. §7 (32) probes it at
+  EIGHTEEN nodes (seven related lefts × eight star-containing rights,
+  both records published) and the row does NOT fail once; the verdicts
+  come from `●-dist` at ten nodes, from `●-goM-★` at six of those, and
+  from the §6.3 pair-set scan at eight — and their union is EXACTLY the
+  fourteen nodes where the row's premises hold (`r32-cover-is`; the other
+  four have an UNRELATED left and belong to the `●-go` clause). So the
+  open part of the row is one specific shape — an instance at which NONE
+  of those rules fires — not a region where the machine declines. THE LONG LEG IS
+  NOT A GATE: `dec-Long?-total`
   refutes `dec-Long? r ≡ nothing` for EVERY regex, with no row and no
   star-free proof. An earlier version of this file named a SECOND row
   for it (`LP-Row`: "the dual test never declines at a star-containing

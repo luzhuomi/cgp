@@ -106,7 +106,7 @@ import Data.Maybe as Maybe
 open Maybe using (Maybe; just; nothing; is-just)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_; _≟_; _⊔_)
+open Nat using (ℕ; _≤_; _<_; _+_; _*_; suc; zero; z≤n; s≤s; _∸_; _≟_; _⊔_)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties
@@ -2434,5 +2434,583 @@ lp31-noDN₆ = dec-Long?-total lp31-L₆S₂
 lp31-iso₄ : is-just (dec-Iso? ( lp31-L₄ ● lp31-S₂ ` 1633 )) ≡ true
 lp31-iso₄ = refl
 
+
+-- ===== (32) THE `●` ROW AT A STAR-CONTAINING NODE: PROBED, AND =======
+--   ===== PROVED ON THE THREE SHAPES ITS DISPATCH READS ============
+--
+-- `●-Row★` (§8) is the ONE hypothesis left between the driver and a
+--   total `Dec (Iso _)`: at a `●` node that `sf?` marks
+--   STAR-CONTAINING, with a RELATED left and both child statuses
+--   published, the node publishes. Everything else about that clause is
+--   already a theorem: the pair-free left is `●-norowM`, the star-free
+--   node is `KnownM?-sf`, the star root is `★-knownM`, the `+` row is
+--   `+-row`. What is left is a shape no rule of the engine was written
+--   for, so this battery asks the machine what it does there.
+--
+-- SEVEN LEFTS × EIGHT RIGHTS, EIGHTEEN NODES. The lefts are a `+`, a
+--   plain concatenation, a concatenation ending in a star, a `+` under
+--   `●`, a star under `●`, and a star one level deeper; the rights are
+--   stars over PAIR-FREE bodies (` ( d ● d ` 1707 )★ `, whose record is
+--   MinGap `lift-min` with key = the body's minimum length, POSITIVE)
+--   and, as the CONTROL, a star over a PAIR-CARRYING body
+--   (` ( b + b ● b ` 1711 )★ `, record `lift-swap`, key 0 — the zero arm
+--   fires there). THE ROW'S PREMISES ARE THEN CHECKED, NOT ASSUMED:
+--   `r32-rp₁`…`r32-rp₇` decide `rp?` at every left, `r32-sfN01`…
+--   `r32-sfN18` decide `sf?` at every node, and `r32-A-*` pins the HARD
+--   HALF in full at one node: both records published, BOTH minima
+--   POSITIVE (`zm?` false, so the zero arms `mgp-●-0`/`mgp-●-0ʳ` are
+--   pre-empted) and the right NOT single-valued (`flatVal?` declines) —
+--   the shape no record-level test of the dispatch reaches.
+--
+-- WHAT THE BATTERY SAYS (all of it `refl`, i.e. machine-checked):
+--   * `r32-rp₁`…`r32-rp₇`: SIX of the seven lefts carry a related pair;
+--     the seventh, `r32-L2 = ( ( d ● d ) ● f ) `, carries NONE - a
+--     star-free regex with one tree per word. So FOURTEEN of the
+--     EIGHTEEN nodes are instances of the row (its premise `rl` holds),
+--     and four (nodes 7, 8, 9, 18, all of them `r32-L2` on the left)
+--     are NOT: at those the `●` clause runs the derivation-free branch
+--     `●-go`, the one `●-norowM` speaks about.
+--   * `r32-sfN01`…`r32-sfN18`: `sf?` declines at every node - the
+--     row's other premise, the node being star-containing.
+--   * `r32-mask-is`: `r32-mask ≡ 0` - the oracle PUBLISHES at all
+--     EIGHTEEN nodes. NO COUNTEREXAMPLE to the row anywhere here.
+--   * `r32-dm-is`: `r32-dm ≡ 128540` = bits 3,4,5,10,11,13,14,15,16,17
+--     - the exact-distance rule `●-dist` publishes at TEN nodes: three
+--     of the six `r32-L1` nodes and SEVEN of the eleven nodes built on
+--     the other lefts;
+--   * `r32-sm-is`: `r32-sm ≡ 124416` = bits 10,11,14,15,16,17 - the
+--     star-spectrum lift `●-goM-★` publishes at SIX, all of them among
+--     those ten, so `●-dist` reaches strictly more;
+--   * `r32-pm-is`: `r32-pm ≡ 2111` = bits 1-6 and 12 - the §6.3
+--     pair-set scan `●-min-pair-go` publishes at EIGHT, and FOUR of
+--     them (1, 2, 6, 12) are nodes `●-dist` misses;
+--   * `r32-cover-is`: `r32-cover ≡ 130623` = bits 1-6 and 10-17 - THE
+--     EXACT COMPLEMENT of the four `r32-L2` nodes. Read together with
+--     `r32-rp₂`: at EVERY node where this battery forms an instance of
+--     `●-Row★`, one of the three record-level rules FIRES, and the only
+--     nodes they miss are the ones that are not instances at all.
+--   So the row does not survive here as "the machine happens to answer":
+--   its instances are exactly the nodes the scan rules already cover.
+--   What `●-Row★` still asks about is a node of that shape where NONE of
+--   them fires - a shape this battery could not build.
+--
+-- THE PART THAT IS A THEOREM ANYWAY (the three shapes `●` inspects
+--   BEFORE any scan): a record with a ZERO minimum on either side
+--   (`mgp-●-0` / `mgp-●-0ʳ`) and a single-valued, pair-free right
+--   (`mgp-●-flat`). `●-row★-0ˡ`, `●-row★-0ʳ` and `●-row★-flat`
+--   (SumDriver §6) turn each into a HYPOTHESIS-FREE refutation of a
+--   don't-know, and `r32-T0ˡ`, `r32-T0ʳ`, `r32-Tflat` instantiate them:
+--   `r32-Z2`, a `+` of two PAIR branches of the SAME length (its
+--   min-diff key is 0), as the ZERO LEFT; `r32-S5` - the star
+--   ` ( b + b ● b )★ ` under one more `●` - as the ZERO RIGHT;
+--   `r32-FL = ( f ● f ` 1842 ) ` as the SINGLE-VALUED, PAIR-FREE RIGHT.
+--   The node of `r32-Tflat` is a member of the hard region (the star
+--   sits in its LEFT, `r32-Nflat-sf` makes `sf?` decline there) and its
+--   verdict needs NO scan rule at all.
+
+-- the letters
+r32-b : RE
+r32-b = $ 'b' ` 1700
+
+r32-c : RE
+r32-c = $ 'c' ` 1701
+
+r32-d : RE
+r32-d = $ 'd' ` 1702
+
+r32-f : RE
+r32-f = $ 'f' ` 1704
+
+r32-b2 : RE
+r32-b2 = ( r32-b ● r32-b ` 1705 )
+
+r32-c2 : RE
+r32-c2 = ( r32-c ● r32-c ` 1706 )
+
+r32-d2 : RE
+r32-d2 = ( r32-d ● r32-d ` 1707 )
+
+nε-r32-b2 : ε∉ r32-b2
+nε-r32-b2 = RE.ε∉snd RE.ε∉$
+
+nε-r32-c2 : ε∉ r32-c2
+nε-r32-c2 = RE.ε∉snd RE.ε∉$
+
+nε-r32-d2 : ε∉ r32-d2
+nε-r32-d2 = RE.ε∉snd RE.ε∉$
+
+-- a star over a PAIR-FREE body: record `lift-min`, POSITIVE key
+r32-d2★ : RE
+r32-d2★ = ( r32-d2 * nε-r32-d2 ` 1710 )
+
+-- a star over a body that HAS a related pair: record `lift-swap`, key 0
+r32-mb★ : RE
+r32-mb★ = ( ( r32-b + r32-b2 ` 1711 )
+            * RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$) ` 1712 )
+
+-- the lefts: all related, all with a POSITIVE minimum
+r32-L1 : RE
+r32-L1 = ( r32-b2 + r32-b ` 1720 )
+
+r32-L2 : RE
+r32-L2 = ( r32-d2 ● r32-f ` 1721 )
+
+r32-L3 : RE
+r32-L3 = ( r32-d2 ● r32-d2★ ` 1722 )
+
+r32-L4 : RE
+r32-L4 = ( ( r32-b + r32-b2 ` 1723 ) ● r32-c2 ` 1724 )
+
+r32-L5 : RE
+r32-L5 = ( ( r32-c2 * nε-r32-c2 ` 1725 ) ● r32-f ` 1726 )
+
+r32-L6 : RE
+r32-L6 = ( ( r32-d2 * nε-r32-d2 ` 1727 ) ● ( r32-b + r32-b2 ` 1728 ) ` 1729 )
+
+r32-L7 : RE
+r32-L7 = ( ( r32-b2 ● r32-d2★ ` 1730 ) ● r32-f ` 1731 )
+
+-- the rights: all star-containing
+r32-S1 : RE
+r32-S1 = ( r32-d2★ ● r32-f ` 1740 )
+
+r32-S2 : RE
+r32-S2 = ( r32-d2★ + r32-f ` 1741 )
+
+r32-S3 : RE
+r32-S3 = ( r32-f ● r32-d2★ ` 1742 )
+
+r32-S4 : RE
+r32-S4 = ( r32-f + r32-d2★ ` 1743 )
+
+r32-S5 : RE
+r32-S5 = ( r32-f ● r32-mb★ ` 1744 )
+
+r32-S6 : RE
+r32-S6 = ( r32-f * RE.ε∉$ ` 1745 )
+
+r32-S7 : RE
+r32-S7 = ( r32-d2★ ● r32-d2★ ` 1746 )
+
+r32-S8 : RE
+r32-S8 = ( ( r32-d2★ + r32-f ` 1747 ) ● r32-f ` 1748 )
+
+-- the nodes: 18 of them, the star in either position
+r32-N01 : RE
+r32-N01 = ( r32-L1 ● r32-S1 ` 1760 )
+
+r32-N02 : RE
+r32-N02 = ( r32-L1 ● r32-S3 ` 1761 )
+
+r32-N03 : RE
+r32-N03 = ( r32-L1 ● r32-S4 ` 1762 )
+
+r32-N04 : RE
+r32-N04 = ( r32-L1 ● r32-S5 ` 1763 )
+
+r32-N05 : RE
+r32-N05 = ( r32-L1 ● r32-S6 ` 1764 )
+
+r32-N06 : RE
+r32-N06 = ( r32-L1 ● r32-S7 ` 1765 )
+
+r32-N07 : RE
+r32-N07 = ( r32-L2 ● r32-S2 ` 1766 )
+
+r32-N08 : RE
+r32-N08 = ( r32-L2 ● r32-S6 ` 1767 )
+
+r32-N09 : RE
+r32-N09 = ( r32-L2 ● r32-S7 ` 1768 )
+
+r32-N10 : RE
+r32-N10 = ( r32-L3 ● r32-S1 ` 1769 )
+
+r32-N11 : RE
+r32-N11 = ( r32-L3 ● r32-S7 ` 1770 )
+
+r32-N12 : RE
+r32-N12 = ( r32-L4 ● r32-S1 ` 1771 )
+
+r32-N13 : RE
+r32-N13 = ( r32-L4 ● r32-S8 ` 1772 )
+
+r32-N14 : RE
+r32-N14 = ( r32-L5 ● r32-S1 ` 1773 )
+
+r32-N15 : RE
+r32-N15 = ( r32-L5 ● r32-S4 ` 1774 )
+
+r32-N16 : RE
+r32-N16 = ( r32-L6 ● r32-S2 ` 1775 )
+
+r32-N17 : RE
+r32-N17 = ( r32-L7 ● r32-S1 ` 1776 )
+
+r32-N18 : RE
+r32-N18 = ( r32-L2 ● r32-S8 ` 1777 )
+
+-- 1 for a DECLINE, 0 for a publication: one numeral reads the battery.
+r32-bit : Bool → ℕ
+r32-bit true = suc zero
+r32-bit false = zero
+
+r32-d01 : Bool
+r32-d01 = Bool.not (is-just (KnownM? r32-N01))
+
+r32-d02 : Bool
+r32-d02 = Bool.not (is-just (KnownM? r32-N02))
+
+r32-d03 : Bool
+r32-d03 = Bool.not (is-just (KnownM? r32-N03))
+
+r32-d04 : Bool
+r32-d04 = Bool.not (is-just (KnownM? r32-N04))
+
+r32-d05 : Bool
+r32-d05 = Bool.not (is-just (KnownM? r32-N05))
+
+r32-d06 : Bool
+r32-d06 = Bool.not (is-just (KnownM? r32-N06))
+
+r32-d07 : Bool
+r32-d07 = Bool.not (is-just (KnownM? r32-N07))
+
+r32-d08 : Bool
+r32-d08 = Bool.not (is-just (KnownM? r32-N08))
+
+r32-d09 : Bool
+r32-d09 = Bool.not (is-just (KnownM? r32-N09))
+
+r32-d10 : Bool
+r32-d10 = Bool.not (is-just (KnownM? r32-N10))
+
+r32-d11 : Bool
+r32-d11 = Bool.not (is-just (KnownM? r32-N11))
+
+r32-d12 : Bool
+r32-d12 = Bool.not (is-just (KnownM? r32-N12))
+
+r32-d13 : Bool
+r32-d13 = Bool.not (is-just (KnownM? r32-N13))
+
+r32-d14 : Bool
+r32-d14 = Bool.not (is-just (KnownM? r32-N14))
+
+r32-d15 : Bool
+r32-d15 = Bool.not (is-just (KnownM? r32-N15))
+
+r32-d16 : Bool
+r32-d16 = Bool.not (is-just (KnownM? r32-N16))
+
+r32-d17 : Bool
+r32-d17 = Bool.not (is-just (KnownM? r32-N17))
+
+r32-d18 : Bool
+r32-d18 = Bool.not (is-just (KnownM? r32-N18))
+
+-- the row's own verdict, node by node
+r32-mask : ℕ
+r32-mask = r32-bit r32-d01 * 1
+  + r32-bit r32-d02 * 2
+  + r32-bit r32-d03 * 4
+  + r32-bit r32-d04 * 8
+  + r32-bit r32-d05 * 16
+  + r32-bit r32-d06 * 32
+  + r32-bit r32-d07 * 64
+  + r32-bit r32-d08 * 128
+  + r32-bit r32-d09 * 256
+  + r32-bit r32-d10 * 512
+  + r32-bit r32-d11 * 1024
+  + r32-bit r32-d12 * 2048
+  + r32-bit r32-d13 * 4096
+  + r32-bit r32-d14 * 8192
+  + r32-bit r32-d15 * 16384
+  + r32-bit r32-d16 * 32768
+  + r32-bit r32-d17 * 65536
+  + r32-bit r32-d18 * 131072
+
+-- which rule publishes: `●-dist`, the exact-distance rule of §6.2, run
+--   at the node with the two records the oracle already has.
+r32-dist? : ( l s : RE ) ( loc : ℕ ) → Bool
+r32-dist? l s loc with rp? l
+... | yes rp = is-just (●-dist {l = l} {s = s} {loc = loc} (KnownM? l) rp)
+... | no ¬rp = false
+
+-- `●-goM-★`: the star-record spectrum lift of §6.2-quinquies
+r32-★? : ( l s : RE ) ( loc : ℕ ) → Bool
+r32-★? l s loc = is-just (●-goM-★ {s = s} {loc = loc} l)
+
+-- `●-min-pair-go`: the §6.3 pair-set scan
+r32-pair? : ( l s : RE ) ( loc : ℕ ) → Bool
+r32-pair? l s loc with KnownM? s
+... | just ks = is-just (●-min-pair-go {s = s} {loc = loc} l (KnownM? l) ks)
+... | nothing = false
+
+r32-dm : ℕ
+r32-dm = r32-bit (r32-dist? r32-L1 r32-S1 1760) * 1
+  + r32-bit (r32-dist? r32-L1 r32-S3 1761) * 2
+  + r32-bit (r32-dist? r32-L1 r32-S4 1762) * 4
+  + r32-bit (r32-dist? r32-L1 r32-S5 1763) * 8
+  + r32-bit (r32-dist? r32-L1 r32-S6 1764) * 16
+  + r32-bit (r32-dist? r32-L1 r32-S7 1765) * 32
+  + r32-bit (r32-dist? r32-L2 r32-S2 1766) * 64
+  + r32-bit (r32-dist? r32-L2 r32-S6 1767) * 128
+  + r32-bit (r32-dist? r32-L2 r32-S7 1768) * 256
+  + r32-bit (r32-dist? r32-L3 r32-S1 1769) * 512
+  + r32-bit (r32-dist? r32-L3 r32-S7 1770) * 1024
+  + r32-bit (r32-dist? r32-L4 r32-S1 1771) * 2048
+  + r32-bit (r32-dist? r32-L4 r32-S8 1772) * 4096
+  + r32-bit (r32-dist? r32-L5 r32-S1 1773) * 8192
+  + r32-bit (r32-dist? r32-L5 r32-S4 1774) * 16384
+  + r32-bit (r32-dist? r32-L6 r32-S2 1775) * 32768
+  + r32-bit (r32-dist? r32-L7 r32-S1 1776) * 65536
+  + r32-bit (r32-dist? r32-L2 r32-S8 1777) * 131072
+
+r32-sm : ℕ
+r32-sm = r32-bit (r32-★? r32-L1 r32-S1 1760) * 1
+  + r32-bit (r32-★? r32-L1 r32-S3 1761) * 2
+  + r32-bit (r32-★? r32-L1 r32-S4 1762) * 4
+  + r32-bit (r32-★? r32-L1 r32-S5 1763) * 8
+  + r32-bit (r32-★? r32-L1 r32-S6 1764) * 16
+  + r32-bit (r32-★? r32-L1 r32-S7 1765) * 32
+  + r32-bit (r32-★? r32-L2 r32-S2 1766) * 64
+  + r32-bit (r32-★? r32-L2 r32-S6 1767) * 128
+  + r32-bit (r32-★? r32-L2 r32-S7 1768) * 256
+  + r32-bit (r32-★? r32-L3 r32-S1 1769) * 512
+  + r32-bit (r32-★? r32-L3 r32-S7 1770) * 1024
+  + r32-bit (r32-★? r32-L4 r32-S1 1771) * 2048
+  + r32-bit (r32-★? r32-L4 r32-S8 1772) * 4096
+  + r32-bit (r32-★? r32-L5 r32-S1 1773) * 8192
+  + r32-bit (r32-★? r32-L5 r32-S4 1774) * 16384
+  + r32-bit (r32-★? r32-L6 r32-S2 1775) * 32768
+  + r32-bit (r32-★? r32-L7 r32-S1 1776) * 65536
+  + r32-bit (r32-★? r32-L2 r32-S8 1777) * 131072
+
+r32-pm : ℕ
+r32-pm = r32-bit (r32-pair? r32-L1 r32-S1 1760) * 1
+  + r32-bit (r32-pair? r32-L1 r32-S3 1761) * 2
+  + r32-bit (r32-pair? r32-L1 r32-S4 1762) * 4
+  + r32-bit (r32-pair? r32-L1 r32-S5 1763) * 8
+  + r32-bit (r32-pair? r32-L1 r32-S6 1764) * 16
+  + r32-bit (r32-pair? r32-L1 r32-S7 1765) * 32
+  + r32-bit (r32-pair? r32-L2 r32-S2 1766) * 64
+  + r32-bit (r32-pair? r32-L2 r32-S6 1767) * 128
+  + r32-bit (r32-pair? r32-L2 r32-S7 1768) * 256
+  + r32-bit (r32-pair? r32-L3 r32-S1 1769) * 512
+  + r32-bit (r32-pair? r32-L3 r32-S7 1770) * 1024
+  + r32-bit (r32-pair? r32-L4 r32-S1 1771) * 2048
+  + r32-bit (r32-pair? r32-L4 r32-S8 1772) * 4096
+  + r32-bit (r32-pair? r32-L5 r32-S1 1773) * 8192
+  + r32-bit (r32-pair? r32-L5 r32-S4 1774) * 16384
+  + r32-bit (r32-pair? r32-L6 r32-S2 1775) * 32768
+  + r32-bit (r32-pair? r32-L7 r32-S1 1776) * 65536
+  + r32-bit (r32-pair? r32-L2 r32-S8 1777) * 131072
+
+-- the union of the three: at which nodes does SOME record-level rule fire?
+r32-cover? : ( l s : RE ) ( loc : ℕ ) → Bool
+r32-cover? l s loc = Bool._∨_ (r32-dist? l s loc)
+    (Bool._∨_ (r32-★? l s loc) (r32-pair? l s loc))
+
+r32-cover : ℕ
+r32-cover = r32-bit (r32-cover? r32-L1 r32-S1 1760) * 1
+  + r32-bit (r32-cover? r32-L1 r32-S3 1761) * 2
+  + r32-bit (r32-cover? r32-L1 r32-S4 1762) * 4
+  + r32-bit (r32-cover? r32-L1 r32-S5 1763) * 8
+  + r32-bit (r32-cover? r32-L1 r32-S6 1764) * 16
+  + r32-bit (r32-cover? r32-L1 r32-S7 1765) * 32
+  + r32-bit (r32-cover? r32-L2 r32-S2 1766) * 64
+  + r32-bit (r32-cover? r32-L2 r32-S6 1767) * 128
+  + r32-bit (r32-cover? r32-L2 r32-S7 1768) * 256
+  + r32-bit (r32-cover? r32-L3 r32-S1 1769) * 512
+  + r32-bit (r32-cover? r32-L3 r32-S7 1770) * 1024
+  + r32-bit (r32-cover? r32-L4 r32-S1 1771) * 2048
+  + r32-bit (r32-cover? r32-L4 r32-S8 1772) * 4096
+  + r32-bit (r32-cover? r32-L5 r32-S1 1773) * 8192
+  + r32-bit (r32-cover? r32-L5 r32-S4 1774) * 16384
+  + r32-bit (r32-cover? r32-L6 r32-S2 1775) * 32768
+  + r32-bit (r32-cover? r32-L7 r32-S1 1776) * 65536
+  + r32-bit (r32-cover? r32-L2 r32-S8 1777) * 131072
+
+-- EXACTLY the fourteen nodes whose left IS related (bits 1-6, 10-17):
+--   the three rules cover every instance of the row this battery forms,
+--   and nothing else. The four L2 nodes (bits 7,8,9,18 = 131520) are the
+--   `●-go` clause, not the row.
+r32-cover-is : r32-cover ≡ 130623
+r32-cover-is = refl
+
+r32-mask-is : r32-mask ≡ 0
+r32-mask-is = refl
+
+r32-dm-is : r32-dm ≡ 128540
+r32-dm-is = refl
+
+r32-sm-is : r32-sm ≡ 124416
+r32-sm-is = refl
+
+r32-pm-is : r32-pm ≡ 2111
+r32-pm-is = refl
+
+-- THE ROW'S PREMISE AT EVERY LEFT: `rp?` answers YES.
+r32-rp₁ : is-yes? (rp? r32-L1) ≡ true
+r32-rp₁ = refl
+
+-- …EXCEPT `r32-L2 = ( ( d ● d ) ● f ) `: star-free with a UNIQUE tree,
+--   it carries no related pair, and its four nodes (7, 8, 9, 18) are NOT
+--   instances of the row - they are the derivation-free-left clause
+--   `●-go`, the branch `●-norowM` speaks about.
+r32-rp₂ : is-yes? (rp? r32-L2) ≡ false
+r32-rp₂ = refl
+
+r32-rp₃ : is-yes? (rp? r32-L3) ≡ true
+r32-rp₃ = refl
+
+r32-rp₄ : is-yes? (rp? r32-L4) ≡ true
+r32-rp₄ = refl
+
+r32-rp₅ : is-yes? (rp? r32-L5) ≡ true
+r32-rp₅ = refl
+
+r32-rp₆ : is-yes? (rp? r32-L6) ≡ true
+r32-rp₆ = refl
+
+r32-rp₇ : is-yes? (rp? r32-L7) ≡ true
+r32-rp₇ = refl
+
+-- FOUR OF THE NODES, star-containing (`sf?` declines): the star in the
+--   right under a `●` (N01), the right a BARE STAR (N05, `f ★`), the
+--   left a `+` under a `●` with the star in the right (N12), and a node
+--   with a star on BOTH SIDES (N16).
+r32-sfN01 : is-yes? (sf? r32-N01) ≡ false
+r32-sfN01 = refl
+
+r32-sfN02 : is-yes? (sf? r32-N02) ≡ false
+r32-sfN02 = refl
+
+r32-sfN03 : is-yes? (sf? r32-N03) ≡ false
+r32-sfN03 = refl
+
+r32-sfN04 : is-yes? (sf? r32-N04) ≡ false
+r32-sfN04 = refl
+
+r32-sfN05 : is-yes? (sf? r32-N05) ≡ false
+r32-sfN05 = refl
+
+r32-sfN06 : is-yes? (sf? r32-N06) ≡ false
+r32-sfN06 = refl
+
+r32-sfN07 : is-yes? (sf? r32-N07) ≡ false
+r32-sfN07 = refl
+
+r32-sfN08 : is-yes? (sf? r32-N08) ≡ false
+r32-sfN08 = refl
+
+r32-sfN09 : is-yes? (sf? r32-N09) ≡ false
+r32-sfN09 = refl
+
+r32-sfN10 : is-yes? (sf? r32-N10) ≡ false
+r32-sfN10 = refl
+
+r32-sfN11 : is-yes? (sf? r32-N11) ≡ false
+r32-sfN11 = refl
+
+r32-sfN12 : is-yes? (sf? r32-N12) ≡ false
+r32-sfN12 = refl
+
+r32-sfN13 : is-yes? (sf? r32-N13) ≡ false
+r32-sfN13 = refl
+
+r32-sfN14 : is-yes? (sf? r32-N14) ≡ false
+r32-sfN14 = refl
+
+r32-sfN15 : is-yes? (sf? r32-N15) ≡ false
+r32-sfN15 = refl
+
+r32-sfN16 : is-yes? (sf? r32-N16) ≡ false
+r32-sfN16 = refl
+
+r32-sfN17 : is-yes? (sf? r32-N17) ≡ false
+r32-sfN17 = refl
+
+r32-sfN18 : is-yes? (sf? r32-N18) ≡ false
+r32-sfN18 = refl
+
+-- THE HARD HALF, PINNED IN FULL at `r32-N01`: a POSITIVE-minimum left
+--   against a POSITIVE-minimum star right, both records published, the
+--   right NOT single-valued - the shape the zero rules cannot reach and
+--   the flat rule cannot reach either.
+r32-A-rp : is-yes? (rp? r32-L1) ≡ true
+r32-A-rp = refl
+
+r32-A-sf : is-yes? (sf? r32-N01) ≡ false
+r32-A-sf = refl
+
+r32-A-kl : is-just (KnownM? r32-L1) ≡ true
+r32-A-kl = refl
+
+r32-A-ks : is-just (KnownM? r32-S1) ≡ true
+r32-A-ks = refl
+
+r32-A-zl : zm? (KnownM? r32-L1) ≡ false
+r32-A-zl = refl
+
+r32-A-zs : zm? (KnownM? r32-S1) ≡ false
+r32-A-zs = refl
+
+r32-A-flat : is-just (flatVal? r32-S1) ≡ false
+r32-A-flat = refl
+
+-- ===== THE THREE SHAPES THAT ARE THEOREMS ===========================
+--   `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat` (SumDriver §6): no
+--   `●-Row★` anywhere. The records of both factors are published by
+--   evaluation (`just≢nothing` is the proof that they are).
+-- (0ˡ) the LEFT publishes a ZERO minimum: a `+` of two pair branches of
+--   the SAME length, whose min-diff key is 0.
+r32-Z2 : RE
+r32-Z2 = ( r32-b2 + r32-c2 ` 1810 )
+
+r32-ND : RE
+r32-ND = ( r32-Z2 ● r32-S1 ` 1811 )
+
+r32-z-zl : zm? (KnownM? r32-Z2) ≡ true
+r32-z-zl = refl
+
+r32-T0ˡ : ( e : KnownM? r32-ND ≡ nothing ) → ⊥
+r32-T0ˡ e = ●-row★-0ˡ just≢nothing just≢nothing r32-z-zl e
+
+-- (0ʳ) the RIGHT publishes a ZERO minimum: the star over a
+--   pair-CARRYING body, under one more `●`.
+r32-N0ʳ : RE
+r32-N0ʳ = ( r32-L1 ● r32-S5 ` 1832 )
+
+r32-z-zs : zm? (KnownM? r32-S5) ≡ true
+r32-z-zs = refl
+
+r32-T0ʳ : ( e : KnownM? r32-N0ʳ ≡ nothing ) → ⊥
+r32-T0ʳ e = ●-row★-0ʳ just≢nothing just≢nothing r32-z-zs e
+
+-- (flat) the RIGHT is SINGLE-VALUED and carries NO related pair, at a
+--   node whose star is in the LEFT: the same node the row's hard half
+--   lives in.
+r32-L★ : RE
+r32-L★ = ( ( r32-c2 * nε-r32-c2 ` 1840 ) ● r32-f ` 1841 )
+
+r32-FL : RE
+r32-FL = ( r32-f ● r32-f ` 1842 )
+
+r32-Nflat : RE
+r32-Nflat = ( r32-L★ ● r32-FL ` 1843 )
+
+r32-f-flat : is-just (flatVal? r32-FL) ≡ true
+r32-f-flat = refl
+
+r32-f-rp : is-yes? (rp? r32-FL) ≡ false
+r32-f-rp = refl
+
+r32-Nflat-sf : is-yes? (sf? r32-Nflat) ≡ false
+r32-Nflat-sf = refl
+
+r32-Tflat : ( e : KnownM? r32-Nflat ≡ nothing ) → ⊥
+r32-Tflat e = ●-row★-flat just≢nothing just≢nothing r32-f-flat r32-f-rp e
 ```
 

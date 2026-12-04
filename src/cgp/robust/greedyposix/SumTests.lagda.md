@@ -2897,6 +2897,149 @@ r32-cex-is : r32-cex ≡ 0
 r32-cex-is = refl
 
 
+-- THE OTHER BRANCH, ALSO MEASURED: where does the record-level rule
+--   list `●-goM` itself DECLINE (records published, left related)? If it
+--   is total on this class the row is just `●-goM`; the bridge is then
+--   the mop-up. `r32-goM✗?` is that predicate; its mask is compared with
+--   the bridge masks (`r33-rn`, `r34-rn`) node by node.
+r32-goM✗? : ( l s : RE ) ( loc : ℕ ) → Bool
+r32-goM✗? l s loc with rp? l
+r32-goM✗? l s loc | no ¬rp = false
+r32-goM✗? l s loc | yes rp with KnownM? l | KnownM? s
+r32-goM✗? l s loc | yes rp | kl | ks with ●-goM {l = l} {s = s} {loc = loc} kl ks rp
+r32-goM✗? l s loc | yes rp | kl | ks | just m = false
+r32-goM✗? l s loc | yes rp | kl | ks | nothing = true
+
+r32-goM✗ : ℕ
+r32-goM✗ = r32-bit (r32-goM✗? r32-L1 r32-S1 1760) * 1
+  + r32-bit (r32-goM✗? r32-L1 r32-S3 1761) * 2
+  + r32-bit (r32-goM✗? r32-L1 r32-S4 1762) * 4
+  + r32-bit (r32-goM✗? r32-L1 r32-S5 1763) * 8
+  + r32-bit (r32-goM✗? r32-L1 r32-S6 1764) * 16
+  + r32-bit (r32-goM✗? r32-L1 r32-S7 1765) * 32
+  + r32-bit (r32-goM✗? r32-L2 r32-S2 1766) * 64
+  + r32-bit (r32-goM✗? r32-L2 r32-S6 1767) * 128
+  + r32-bit (r32-goM✗? r32-L2 r32-S7 1768) * 256
+  + r32-bit (r32-goM✗? r32-L3 r32-S1 1769) * 512
+  + r32-bit (r32-goM✗? r32-L3 r32-S7 1770) * 1024
+  + r32-bit (r32-goM✗? r32-L4 r32-S1 1771) * 2048
+  + r32-bit (r32-goM✗? r32-L4 r32-S8 1772) * 4096
+  + r32-bit (r32-goM✗? r32-L5 r32-S1 1773) * 8192
+  + r32-bit (r32-goM✗? r32-L5 r32-S4 1774) * 16384
+  + r32-bit (r32-goM✗? r32-L6 r32-S2 1775) * 32768
+  + r32-bit (r32-goM✗? r32-L7 r32-S1 1776) * 65536
+  + r32-bit (r32-goM✗? r32-L2 r32-S8 1777) * 131072
+r32-goM✗-is : r32-goM✗ ≡ 0
+r32-goM✗-is = refl
+
+
+-- THE NEXT REDUCTION, MEASURED: `●-goM` peels the two ZERO arms first
+--   (`mgp-●-0`, `mgp-●-0ʳ`) and then runs `●-goM-d` — the exact-distance
+--   rule, the star-spectrum lift and the star-free search. So the row
+--   would FOLLOW from: at a related left with both records published and
+--   NEITHER side carrying a zero minimum, `●-goM-d` publishes.
+--   `r32-bothZ?` computes the negation of that (records published, both
+--   minima POSITIVE, `●-goM-d` declining).
+r32-bothZ? : ( l s : RE ) ( loc : ℕ ) → Bool
+r32-bothZ? l s loc with rp? l
+r32-bothZ? l s loc | no ¬rp = false
+r32-bothZ? l s loc | yes rp with KnownM? l | KnownM? s
+r32-bothZ? l s loc | yes rp | nothing | _ = false
+r32-bothZ? l s loc | yes rp | just kl | nothing = false
+r32-bothZ? l s loc | yes rp | just kl | just ks with zeroMin? kl
+r32-bothZ? l s loc | yes rp | just kl | just ks | just q = false
+r32-bothZ? l s loc | yes rp | just kl | just ks | nothing with zeroMin? ks
+r32-bothZ? l s loc | yes rp | just kl | just ks | nothing | just q = false
+r32-bothZ? l s loc | yes rp | just kl | just ks | nothing | nothing
+      with ●-goM-d {l = l} {s = s} {loc = loc} (just kl) rp
+r32-bothZ? l s loc | yes rp | just kl | just ks | nothing | nothing
+      | just m = false
+r32-bothZ? l s loc | yes rp | just kl | just ks | nothing | nothing
+      | nothing = true
+
+r32-bothZ : ℕ
+r32-bothZ = r32-bit (r32-bothZ? r32-L1 r32-S1 1760) * 1
+  + r32-bit (r32-bothZ? r32-L1 r32-S3 1761) * 2
+  + r32-bit (r32-bothZ? r32-L1 r32-S4 1762) * 4
+  + r32-bit (r32-bothZ? r32-L1 r32-S5 1763) * 8
+  + r32-bit (r32-bothZ? r32-L1 r32-S6 1764) * 16
+  + r32-bit (r32-bothZ? r32-L1 r32-S7 1765) * 32
+  + r32-bit (r32-bothZ? r32-L2 r32-S2 1766) * 64
+  + r32-bit (r32-bothZ? r32-L2 r32-S6 1767) * 128
+  + r32-bit (r32-bothZ? r32-L2 r32-S7 1768) * 256
+  + r32-bit (r32-bothZ? r32-L3 r32-S1 1769) * 512
+  + r32-bit (r32-bothZ? r32-L3 r32-S7 1770) * 1024
+  + r32-bit (r32-bothZ? r32-L4 r32-S1 1771) * 2048
+  + r32-bit (r32-bothZ? r32-L4 r32-S8 1772) * 4096
+  + r32-bit (r32-bothZ? r32-L5 r32-S1 1773) * 8192
+  + r32-bit (r32-bothZ? r32-L5 r32-S4 1774) * 16384
+  + r32-bit (r32-bothZ? r32-L6 r32-S2 1775) * 32768
+  + r32-bit (r32-bothZ? r32-L7 r32-S1 1776) * 65536
+  + r32-bit (r32-bothZ? r32-L2 r32-S8 1777) * 131072
+r32-bothZ-is : r32-bothZ ≡ 2051
+r32-bothZ-is = refl
+
+
+-- THE LAST STEP OF THE REDUCTION, MEASURED: past the two zero arms and
+--   `●-goM-d`, `●-goM-r0` runs FIVE more rules — the four star scans and
+--   the §6.3 pair-set scan. `r32-tail?` says one of those five publishes.
+--   Read with the mask above: `r32-bothZ-is ≡ 2051` (nodes 1, 2, 6, 11
+--   are the nodes where both minima are POSITIVE and `●-goM-d` declines)
+--   and `r32-tail-is ≡ 2051` — the SAME four nodes, i.e. the tail fires
+--   at exactly the nodes the first three rules miss. The two masks
+--   agreeing is the machine's statement that `●-goM` never declines here:
+--   `r32-tail-is ≡ 2111` covers those four nodes and more (the extra
+--   nodes are ones an earlier rule already answered). In (33) and (34)
+--   `bothZ` is 0 outright — every node there has a ZERO minimum on one
+--   side or is answered by `●-goM-d`.
+r32-tail? : ( l s : RE ) ( loc : ℕ ) → Bool
+r32-tail? l s loc with KnownM? l | KnownM? s
+r32-tail? l s loc | nothing | _ = false
+r32-tail? l s loc | just kl | nothing = false
+r32-tail? l s loc | just kl | just ks with ●-min-★-go {s = s} {loc = loc} l ks
+r32-tail? l s loc | just kl | just ks | just m = true
+r32-tail? l s loc | just kl | just ks | nothing
+      with ●-min-★seq-go {s = s} {loc = loc} l ks
+r32-tail? l s loc | just kl | just ks | nothing | just m = true
+r32-tail? l s loc | just kl | just ks | nothing | nothing
+      with ●-min-★tail-go {s = s} {loc = loc} l ks
+r32-tail? l s loc | just kl | just ks | nothing | nothing | just m = true
+r32-tail? l s loc | just kl | just ks | nothing | nothing | nothing
+      with ●-min-★spine-go {s = s} {loc = loc} l ks
+r32-tail? l s loc | just kl | just ks | nothing | nothing | nothing | just m = true
+r32-tail? l s loc | just kl | just ks | nothing | nothing | nothing | nothing
+      with ●-min-pair-go {s = s} {loc = loc} l (just kl) ks
+r32-tail? l s loc | just kl | just ks | nothing | nothing | nothing | nothing
+      | just m = true
+r32-tail? l s loc | just kl | just ks | nothing | nothing | nothing | nothing
+      | nothing = false
+
+r32-tail : ℕ
+r32-tail = r32-bit (r32-tail? r32-L1 r32-S1 1760) * 1
+  + r32-bit (r32-tail? r32-L1 r32-S3 1761) * 2
+  + r32-bit (r32-tail? r32-L1 r32-S4 1762) * 4
+  + r32-bit (r32-tail? r32-L1 r32-S5 1763) * 8
+  + r32-bit (r32-tail? r32-L1 r32-S6 1764) * 16
+  + r32-bit (r32-tail? r32-L1 r32-S7 1765) * 32
+  + r32-bit (r32-tail? r32-L2 r32-S2 1766) * 64
+  + r32-bit (r32-tail? r32-L2 r32-S6 1767) * 128
+  + r32-bit (r32-tail? r32-L2 r32-S7 1768) * 256
+  + r32-bit (r32-tail? r32-L3 r32-S1 1769) * 512
+  + r32-bit (r32-tail? r32-L3 r32-S7 1770) * 1024
+  + r32-bit (r32-tail? r32-L4 r32-S1 1771) * 2048
+  + r32-bit (r32-tail? r32-L4 r32-S8 1772) * 4096
+  + r32-bit (r32-tail? r32-L5 r32-S1 1773) * 8192
+  + r32-bit (r32-tail? r32-L5 r32-S4 1774) * 16384
+  + r32-bit (r32-tail? r32-L6 r32-S2 1775) * 32768
+  + r32-bit (r32-tail? r32-L7 r32-S1 1776) * 65536
+  + r32-bit (r32-tail? r32-L2 r32-S8 1777) * 131072
+r32-tail-is : r32-tail ≡ 2111
+r32-tail-is = refl
+
+
+
+
+
 -- THE OTHER HALF OF THE STORY, ALSO MEASURED: how many of these nodes
 --   ARE row instances (`rp? l = yes` AND `sf?` declines) — so the
 --   counterexample masks above are not vacuous.
@@ -3403,6 +3546,63 @@ r33-cex = r32-bit (r32-row✗? r33-L1 r33-S1 1940) * 1
 r33-cex-is : r33-cex ≡ 0
 r33-cex-is = refl
 
+r33-goM✗ : ℕ
+r33-goM✗ = r32-bit (r32-goM✗? r33-L1 r33-S1 1940) * 1
+  + r32-bit (r32-goM✗? r33-L1 r33-S2 1941) * 2
+  + r32-bit (r32-goM✗? r33-L1 r33-S3 1942) * 4
+  + r32-bit (r32-goM✗? r33-L1 r33-S4 1943) * 8
+  + r32-bit (r32-goM✗? r33-L2 r33-S1 1944) * 16
+  + r32-bit (r32-goM✗? r33-L2 r33-S2 1945) * 32
+  + r32-bit (r32-goM✗? r33-L3 r33-S1 1946) * 64
+  + r32-bit (r32-goM✗? r33-L3 r33-S3 1947) * 128
+  + r32-bit (r32-goM✗? r33-L4 r33-S1 1948) * 256
+  + r32-bit (r32-goM✗? r33-L4 r33-S2 1949) * 512
+  + r32-bit (r32-goM✗? r33-L5 r33-S1 1950) * 1024
+  + r32-bit (r32-goM✗? r33-L5 r33-S3 1951) * 2048
+  + r32-bit (r32-goM✗? r33-L6 r33-S1 1952) * 4096
+  + r32-bit (r32-goM✗? r33-L6 r33-S2 1953) * 8192
+r33-goM✗-is : r33-goM✗ ≡ 0
+r33-goM✗-is = refl
+
+r33-bothZ : ℕ
+r33-bothZ = r32-bit (r32-bothZ? r33-L1 r33-S1 1940) * 1
+  + r32-bit (r32-bothZ? r33-L1 r33-S2 1941) * 2
+  + r32-bit (r32-bothZ? r33-L1 r33-S3 1942) * 4
+  + r32-bit (r32-bothZ? r33-L1 r33-S4 1943) * 8
+  + r32-bit (r32-bothZ? r33-L2 r33-S1 1944) * 16
+  + r32-bit (r32-bothZ? r33-L2 r33-S2 1945) * 32
+  + r32-bit (r32-bothZ? r33-L3 r33-S1 1946) * 64
+  + r32-bit (r32-bothZ? r33-L3 r33-S3 1947) * 128
+  + r32-bit (r32-bothZ? r33-L4 r33-S1 1948) * 256
+  + r32-bit (r32-bothZ? r33-L4 r33-S2 1949) * 512
+  + r32-bit (r32-bothZ? r33-L5 r33-S1 1950) * 1024
+  + r32-bit (r32-bothZ? r33-L5 r33-S3 1951) * 2048
+  + r32-bit (r32-bothZ? r33-L6 r33-S1 1952) * 4096
+  + r32-bit (r32-bothZ? r33-L6 r33-S2 1953) * 8192
+r33-bothZ-is : r33-bothZ ≡ 0
+r33-bothZ-is = refl
+
+r33-tail : ℕ
+r33-tail = r32-bit (r32-tail? r33-L1 r33-S1 1940) * 1
+  + r32-bit (r32-tail? r33-L1 r33-S2 1941) * 2
+  + r32-bit (r32-tail? r33-L1 r33-S3 1942) * 4
+  + r32-bit (r32-tail? r33-L1 r33-S4 1943) * 8
+  + r32-bit (r32-tail? r33-L2 r33-S1 1944) * 16
+  + r32-bit (r32-tail? r33-L2 r33-S2 1945) * 32
+  + r32-bit (r32-tail? r33-L3 r33-S1 1946) * 64
+  + r32-bit (r32-tail? r33-L3 r33-S3 1947) * 128
+  + r32-bit (r32-tail? r33-L4 r33-S1 1948) * 256
+  + r32-bit (r32-tail? r33-L4 r33-S2 1949) * 512
+  + r32-bit (r32-tail? r33-L5 r33-S1 1950) * 1024
+  + r32-bit (r32-tail? r33-L5 r33-S3 1951) * 2048
+  + r32-bit (r32-tail? r33-L6 r33-S1 1952) * 4096
+  + r32-bit (r32-tail? r33-L6 r33-S2 1953) * 8192
+r33-tail-is : r33-tail ≡ 0
+r33-tail-is = refl
+
+
+
+
 r33-inst : ℕ
 r33-inst = r32-bit (r32-inst? r33-L1 r33-S1 1940) * 1
   + r32-bit (r32-inst? r33-L1 r33-S2 1941) * 2
@@ -3811,6 +4011,81 @@ r34-rn-is = refl
 
 r34-resid-is : r34-resid ≡ 0
 r34-resid-is = refl
+
+r34-goM✗ : ℕ
+r34-goM✗ = r32-bit (r32-goM✗? r34-L1 r34-S1 2230) * 1
+  + r32-bit (r32-goM✗? r34-L1 r34-S2 2231) * 2
+  + r32-bit (r32-goM✗? r34-L1 r34-S3 2232) * 4
+  + r32-bit (r32-goM✗? r34-L1 r34-S4 2233) * 8
+  + r32-bit (r32-goM✗? r34-L2 r34-S1 2234) * 16
+  + r32-bit (r32-goM✗? r34-L2 r34-S2 2235) * 32
+  + r32-bit (r32-goM✗? r34-L2 r34-S3 2236) * 64
+  + r32-bit (r32-goM✗? r34-L2 r34-S4 2237) * 128
+  + r32-bit (r32-goM✗? r34-L3 r34-S1 2238) * 256
+  + r32-bit (r32-goM✗? r34-L3 r34-S2 2239) * 512
+  + r32-bit (r32-goM✗? r34-L3 r34-S3 2240) * 1024
+  + r32-bit (r32-goM✗? r34-L3 r34-S4 2241) * 2048
+  + r32-bit (r32-goM✗? r34-L4 r34-S1 2242) * 4096
+  + r32-bit (r32-goM✗? r34-L4 r34-S3 2243) * 8192
+  + r32-bit (r32-goM✗? r34-L5 r34-S1 2244) * 16384
+  + r32-bit (r32-goM✗? r34-L5 r34-S2 2245) * 32768
+  + r32-bit (r32-goM✗? r34-L5 r34-S3 2246) * 65536
+  + r32-bit (r32-goM✗? r34-L5 r34-S4 2247) * 131072
+  + r32-bit (r32-goM✗? r34-L6 r34-S1 2248) * 262144
+  + r32-bit (r32-goM✗? r34-L6 r34-S3 2249) * 524288
+r34-goM✗-is : r34-goM✗ ≡ 0
+r34-goM✗-is = refl
+
+r34-bothZ : ℕ
+r34-bothZ = r32-bit (r32-bothZ? r34-L1 r34-S1 2230) * 1
+  + r32-bit (r32-bothZ? r34-L1 r34-S2 2231) * 2
+  + r32-bit (r32-bothZ? r34-L1 r34-S3 2232) * 4
+  + r32-bit (r32-bothZ? r34-L1 r34-S4 2233) * 8
+  + r32-bit (r32-bothZ? r34-L2 r34-S1 2234) * 16
+  + r32-bit (r32-bothZ? r34-L2 r34-S2 2235) * 32
+  + r32-bit (r32-bothZ? r34-L2 r34-S3 2236) * 64
+  + r32-bit (r32-bothZ? r34-L2 r34-S4 2237) * 128
+  + r32-bit (r32-bothZ? r34-L3 r34-S1 2238) * 256
+  + r32-bit (r32-bothZ? r34-L3 r34-S2 2239) * 512
+  + r32-bit (r32-bothZ? r34-L3 r34-S3 2240) * 1024
+  + r32-bit (r32-bothZ? r34-L3 r34-S4 2241) * 2048
+  + r32-bit (r32-bothZ? r34-L4 r34-S1 2242) * 4096
+  + r32-bit (r32-bothZ? r34-L4 r34-S3 2243) * 8192
+  + r32-bit (r32-bothZ? r34-L5 r34-S1 2244) * 16384
+  + r32-bit (r32-bothZ? r34-L5 r34-S2 2245) * 32768
+  + r32-bit (r32-bothZ? r34-L5 r34-S3 2246) * 65536
+  + r32-bit (r32-bothZ? r34-L5 r34-S4 2247) * 131072
+  + r32-bit (r32-bothZ? r34-L6 r34-S1 2248) * 262144
+  + r32-bit (r32-bothZ? r34-L6 r34-S3 2249) * 524288
+r34-bothZ-is : r34-bothZ ≡ 0
+r34-bothZ-is = refl
+
+r34-tail : ℕ
+r34-tail = r32-bit (r32-tail? r34-L1 r34-S1 2230) * 1
+  + r32-bit (r32-tail? r34-L1 r34-S2 2231) * 2
+  + r32-bit (r32-tail? r34-L1 r34-S3 2232) * 4
+  + r32-bit (r32-tail? r34-L1 r34-S4 2233) * 8
+  + r32-bit (r32-tail? r34-L2 r34-S1 2234) * 16
+  + r32-bit (r32-tail? r34-L2 r34-S2 2235) * 32
+  + r32-bit (r32-tail? r34-L2 r34-S3 2236) * 64
+  + r32-bit (r32-tail? r34-L2 r34-S4 2237) * 128
+  + r32-bit (r32-tail? r34-L3 r34-S1 2238) * 256
+  + r32-bit (r32-tail? r34-L3 r34-S2 2239) * 512
+  + r32-bit (r32-tail? r34-L3 r34-S3 2240) * 1024
+  + r32-bit (r32-tail? r34-L3 r34-S4 2241) * 2048
+  + r32-bit (r32-tail? r34-L4 r34-S1 2242) * 4096
+  + r32-bit (r32-tail? r34-L4 r34-S3 2243) * 8192
+  + r32-bit (r32-tail? r34-L5 r34-S1 2244) * 16384
+  + r32-bit (r32-tail? r34-L5 r34-S2 2245) * 32768
+  + r32-bit (r32-tail? r34-L5 r34-S3 2246) * 65536
+  + r32-bit (r32-tail? r34-L5 r34-S4 2247) * 131072
+  + r32-bit (r32-tail? r34-L6 r34-S1 2248) * 262144
+  + r32-bit (r32-tail? r34-L6 r34-S3 2249) * 524288
+r34-tail-is : r34-tail ≡ 0
+r34-tail-is = refl
+
+
+
 
 r34-digits-is : r34-digits ≡ 0
 r34-digits-is = refl

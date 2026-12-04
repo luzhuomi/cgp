@@ -203,7 +203,20 @@ computes "row instance AND both branches decline" — a counterexample to
 the row, as a bit — and over the three batteries `r32-inst-is ≡ 130623`
 / `r32-cex-is ≡ 0`, `r33-inst-is ≡ 16383` / `r33-cex-is ≡ 0`, and (34)'s own
 `r34-resid-is ≡ 0` over its twenty instances: of FIFTY-TWO probed
-nodes, FORTY-EIGHT are row instances and NONE is a counterexample. Measured caveat: the same battery at source locations 200-249
+nodes, FORTY-EIGHT are row instances and NONE is a counterexample.
+The dispatch chain is measured PIECE BY PIECE now, and that is where the
+row's content actually sits: `r32-goM✗?` (the record-level list `●-goM`
+DECLINING) is ZERO at all fifty-two nodes — `●-goM` publishes at every
+one, so the bridge is never even REACHED in these batteries, and the row
+would follow from a theorem about `●-goM` alone. Peeling `●-goM`:
+`r32-bothZ?` isolates the nodes where NEITHER zero arm fires
+(`mgp-●-0`/`mgp-●-0ʳ`) AND the first dispatch block `●-goM-d`
+(`●-dist` + the star-spectrum lift + the star-free search) declines —
+FOUR nodes in (32) (`r32-bothZ-is ≡ 2051`), none in (33) or (34); and
+`r32-tail?` says the five-rule tail of `●-goM-r0` (the four star scans
+and the §6.3 pair-set scan) fires at `2111` — a superset of those four.
+So the row's content at every probed instance is: one of the eight rules
+of `●-goM` fires. Measured caveat: the same battery at source locations 200-249
 lower has the bridge DECLINING at two of its nodes — the star scans
 compare AST source locations, so this coverage is a fact about the ASTs
 built, not about the shape.
@@ -1321,6 +1334,21 @@ a theorem. The book-keeping:
    counterexample masks `r32-cex-is`, `r33-cex-is`, `r34-resid-is` are
    all `≡ 0`. Forty-eight row instances, no counterexample. This is the
    exact statement the structural proof must generalise.
+ * THE DISPATCH CHAIN MEASURED PIECE BY PIECE (this increment): the row
+   is about `●-goM` FIRST, and the bridge is a fallback that these
+   batteries never reach. `r32-goM✗?` (records published, left related,
+   `●-goM ≡ nothing`) is ZERO at all fifty-two nodes — the record-level
+   rule list publishes at every one. Peeling it: `r32-bothZ?` isolates
+   the nodes where neither zero arm (`mgp-●-0`/`mgp-●-0ʳ`) fires AND the
+   first dispatch block `●-goM-d` (`●-dist`, the star-spectrum lift, the
+   star-free search) declines: FOUR nodes in (32) (`r32-bothZ-is ≡
+   2051`), NONE in (33) or (34) — in those two families every node has a
+   zero minimum on one side or is answered by `●-goM-d`. `r32-tail?`
+   then says the five-rule tail of `●-goM-r0` (four star scans + the
+   §6.3 pair-set scan) fires at `2111`, a superset of those four. Net:
+   at every probed instance one of the eight rules of `●-goM` fires, and
+   the target of a structural proof is the disjunction of those eight,
+   NOT the bridge.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -3285,7 +3313,9 @@ Closed here:
   oracle publishes at all of them. The shape the row still asks about is
   the instance where NO record-level rule AND NOT the bridge fires — one
   conjunction, since `●-goM` IS that rule list and the bridge runs
-  exactly when it declines. §7 (34) measures that conjunction directly
+  exactly when it declines; measured, `●-goM` in fact declines at NONE of
+  the fifty-two probed nodes (`r32-goM✗`/`r33-goM✗`/`r34-goM✗` all `≡
+  0`), so the bridge is a fallback these batteries never reach. §7 (34) measures that conjunction directly
   (`r34-resid?`) at twenty nodes of a third family (stars over `+`
   bodies): all twenty ARE row instances, the oracle publishes at all
   twenty, and the conjunction is FALSE at every one — the shape the row

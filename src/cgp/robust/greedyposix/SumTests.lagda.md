@@ -2447,6 +2447,15 @@ lp31-iso₄ = refl
 --   `+-row`. What is left is a shape no rule of the engine was written
 --   for, so this battery asks the machine what it does there.
 --
+-- THE CONJECTURE ITSELF, AS A MASK (see `r32-row✗?` below, shared by
+--   (32), (33), (34)): a 1-bit is a node that IS a row instance —
+--   related left, star-containing node, both records published — AND at
+--   which BOTH branches of `KnownM?`'s `●` clause decline. That is
+--   exactly a counterexample to `●-Row★`. Here `r32-inst-is ≡ 130623`
+--   (FOURTEEN of the eighteen nodes are instances — the same fourteen
+--   `r32-cover-is` attributes to the three record-level rules) and
+--   `r32-cex-is ≡ 0` (NONE of them is a counterexample).
+--
 -- SEVEN LEFTS × EIGHT RIGHTS, EIGHTEEN NODES. The lefts are a `+`, a
 --   plain concatenation, a concatenation ending in a star, a `+` under
 --   `●`, a star under `●`, and a star one level deeper; the rights are
@@ -2842,6 +2851,86 @@ r32-cover-is = refl
 r32-mask-is : r32-mask ≡ 0
 r32-mask-is = refl
 
+-- THE CONJECTURE, AS A COMPUTABLE PREDICATE (shared by (32), (33),
+--   (34)). `●-Row★` says: at a `●` node whose LEFT IS RELATED and whose
+--   NODE IS STAR-CONTAINING, with both child records published, the node
+--   publishes. `KnownM?`'s `●` clause has exactly two branches past that
+--   point — `●-goM` (the whole record-level rule list) and the
+--   re-association bridge `●-min-★rn-go` — so the row FAILS exactly at a
+--   node where BOTH decline. `r32-row✗?` computes the conjunction
+--   "row instance AND both branches decline": a 1-bit is a counterexample
+--   to the row, and the three batteries below measure it over every node
+--   they form.
+r32-row✗? : ( l s : RE ) ( loc : ℕ ) → Bool
+r32-row✗? l s loc with rp? l
+r32-row✗? l s loc | no ¬rp = false
+r32-row✗? l s loc | yes rp with sf? ( l ● s ` loc )
+r32-row✗? l s loc | yes rp | yes ¬sf = false
+r32-row✗? l s loc | yes rp | no ¬sf with KnownM? l | KnownM? s
+r32-row✗? l s loc | yes rp | no ¬sf | kl | ks
+      with ●-goM {l = l} {s = s} {loc = loc} kl ks rp
+r32-row✗? l s loc | yes rp | no ¬sf | kl | ks | just m = false
+r32-row✗? l s loc | yes rp | no ¬sf | kl | ks | nothing
+      = is-just (●-min-★rn-go {s = s} {loc = loc} l ks)
+
+r32-cex : ℕ
+r32-cex = r32-bit (r32-row✗? r32-L1 r32-S1 1760) * 1
+  + r32-bit (r32-row✗? r32-L1 r32-S3 1761) * 2
+  + r32-bit (r32-row✗? r32-L1 r32-S4 1762) * 4
+  + r32-bit (r32-row✗? r32-L1 r32-S5 1763) * 8
+  + r32-bit (r32-row✗? r32-L1 r32-S6 1764) * 16
+  + r32-bit (r32-row✗? r32-L1 r32-S7 1765) * 32
+  + r32-bit (r32-row✗? r32-L2 r32-S2 1766) * 64
+  + r32-bit (r32-row✗? r32-L2 r32-S6 1767) * 128
+  + r32-bit (r32-row✗? r32-L2 r32-S7 1768) * 256
+  + r32-bit (r32-row✗? r32-L3 r32-S1 1769) * 512
+  + r32-bit (r32-row✗? r32-L3 r32-S7 1770) * 1024
+  + r32-bit (r32-row✗? r32-L4 r32-S1 1771) * 2048
+  + r32-bit (r32-row✗? r32-L4 r32-S8 1772) * 4096
+  + r32-bit (r32-row✗? r32-L5 r32-S1 1773) * 8192
+  + r32-bit (r32-row✗? r32-L5 r32-S4 1774) * 16384
+  + r32-bit (r32-row✗? r32-L6 r32-S2 1775) * 32768
+  + r32-bit (r32-row✗? r32-L7 r32-S1 1776) * 65536
+  + r32-bit (r32-row✗? r32-L2 r32-S8 1777) * 131072
+
+r32-cex-is : r32-cex ≡ 0
+r32-cex-is = refl
+
+
+-- THE OTHER HALF OF THE STORY, ALSO MEASURED: how many of these nodes
+--   ARE row instances (`rp? l = yes` AND `sf?` declines) — so the
+--   counterexample masks above are not vacuous.
+r32-inst? : ( l s : RE ) ( loc : ℕ ) → Bool
+r32-inst? l s loc with rp? l
+r32-inst? l s loc | no ¬rp = false
+r32-inst? l s loc | yes rp with sf? ( l ● s ` loc )
+r32-inst? l s loc | yes rp | no ¬sf = true
+r32-inst? l s loc | yes rp | yes ¬sf = false
+
+r32-inst : ℕ
+r32-inst = r32-bit (r32-inst? r32-L1 r32-S1 1760) * 1
+  + r32-bit (r32-inst? r32-L1 r32-S3 1761) * 2
+  + r32-bit (r32-inst? r32-L1 r32-S4 1762) * 4
+  + r32-bit (r32-inst? r32-L1 r32-S5 1763) * 8
+  + r32-bit (r32-inst? r32-L1 r32-S6 1764) * 16
+  + r32-bit (r32-inst? r32-L1 r32-S7 1765) * 32
+  + r32-bit (r32-inst? r32-L2 r32-S2 1766) * 64
+  + r32-bit (r32-inst? r32-L2 r32-S6 1767) * 128
+  + r32-bit (r32-inst? r32-L2 r32-S7 1768) * 256
+  + r32-bit (r32-inst? r32-L3 r32-S1 1769) * 512
+  + r32-bit (r32-inst? r32-L3 r32-S7 1770) * 1024
+  + r32-bit (r32-inst? r32-L4 r32-S1 1771) * 2048
+  + r32-bit (r32-inst? r32-L4 r32-S8 1772) * 4096
+  + r32-bit (r32-inst? r32-L5 r32-S1 1773) * 8192
+  + r32-bit (r32-inst? r32-L5 r32-S4 1774) * 16384
+  + r32-bit (r32-inst? r32-L6 r32-S2 1775) * 32768
+  + r32-bit (r32-inst? r32-L7 r32-S1 1776) * 65536
+  + r32-bit (r32-inst? r32-L2 r32-S8 1777) * 131072
+r32-inst-is : r32-inst ≡ 130623
+r32-inst-is = refl
+
+
+
 r32-dm-is : r32-dm ≡ 128540
 r32-dm-is = refl
 
@@ -3052,7 +3141,11 @@ r32-Tflat e = ●-row★-flat just≢nothing just≢nothing r32-f-flat r32-f-rp 
 --     at EVERY node;
 --   * `r33-rn-is : r33-rn ≡ 16383` — and so does the re-association /
 --     distribution BRIDGE `●-min-★rn-go`, at every node, independently of
---     which scan wins.
+--     which scan wins;
+--   * `r33-inst-is : r33-inst ≡ 16383` (all fourteen ARE row instances:
+--     related left, `sf?` declining — now checked at every node, not just
+--     four) and `r33-cex-is ≡ 0` (none of them is a counterexample to
+--     `●-Row★`).
 --
 -- THE THEOREM THAT MAKES THE BRIDGE A GATE: `●-row★-rn` (SumDriver §6.5)
 --   — the row's hypothesis is discharged at any node where the bridge
@@ -3162,6 +3255,12 @@ r33-rp6 = refl
 
 r33-sf01 : is-yes? (sf? r33-N01) ≡ false
 r33-sf01 = refl
+
+r33-sf05 : is-yes? (sf? r33-N05) ≡ false
+r33-sf05 = refl
+
+r33-sf06 : is-yes? (sf? r33-N06) ≡ false
+r33-sf06 = refl
 
 r33-sf07 : is-yes? (sf? r33-N07) ≡ false
 r33-sf07 = refl
@@ -3285,6 +3384,45 @@ r33-cover-is = refl
 r33-rn-is : r33-rn ≡ 16383
 r33-rn-is = refl
 
+r33-cex : ℕ
+r33-cex = r32-bit (r32-row✗? r33-L1 r33-S1 1940) * 1
+  + r32-bit (r32-row✗? r33-L1 r33-S2 1941) * 2
+  + r32-bit (r32-row✗? r33-L1 r33-S3 1942) * 4
+  + r32-bit (r32-row✗? r33-L1 r33-S4 1943) * 8
+  + r32-bit (r32-row✗? r33-L2 r33-S1 1944) * 16
+  + r32-bit (r32-row✗? r33-L2 r33-S2 1945) * 32
+  + r32-bit (r32-row✗? r33-L3 r33-S1 1946) * 64
+  + r32-bit (r32-row✗? r33-L3 r33-S3 1947) * 128
+  + r32-bit (r32-row✗? r33-L4 r33-S1 1948) * 256
+  + r32-bit (r32-row✗? r33-L4 r33-S2 1949) * 512
+  + r32-bit (r32-row✗? r33-L5 r33-S1 1950) * 1024
+  + r32-bit (r32-row✗? r33-L5 r33-S3 1951) * 2048
+  + r32-bit (r32-row✗? r33-L6 r33-S1 1952) * 4096
+  + r32-bit (r32-row✗? r33-L6 r33-S2 1953) * 8192
+
+r33-cex-is : r33-cex ≡ 0
+r33-cex-is = refl
+
+r33-inst : ℕ
+r33-inst = r32-bit (r32-inst? r33-L1 r33-S1 1940) * 1
+  + r32-bit (r32-inst? r33-L1 r33-S2 1941) * 2
+  + r32-bit (r32-inst? r33-L1 r33-S3 1942) * 4
+  + r32-bit (r32-inst? r33-L1 r33-S4 1943) * 8
+  + r32-bit (r32-inst? r33-L2 r33-S1 1944) * 16
+  + r32-bit (r32-inst? r33-L2 r33-S2 1945) * 32
+  + r32-bit (r32-inst? r33-L3 r33-S1 1946) * 64
+  + r32-bit (r32-inst? r33-L3 r33-S3 1947) * 128
+  + r32-bit (r32-inst? r33-L4 r33-S1 1948) * 256
+  + r32-bit (r32-inst? r33-L4 r33-S2 1949) * 512
+  + r32-bit (r32-inst? r33-L5 r33-S1 1950) * 1024
+  + r32-bit (r32-inst? r33-L5 r33-S3 1951) * 2048
+  + r32-bit (r32-inst? r33-L6 r33-S1 1952) * 4096
+  + r32-bit (r32-inst? r33-L6 r33-S2 1953) * 8192
+r33-inst-is : r33-inst ≡ 16383
+r33-inst-is = refl
+
+
+
 -- node 1 first: `●-goM-★` at 1,2,3,5,6,13,14; `●-dist` at 4,7,8,9,10,
 --   11,12; no other rule is ever reached, and no node falls through.
 r33-digits-is : r33-digits ≡ 11000000110111
@@ -3341,7 +3479,9 @@ r33-Trn e = ●-row★-rn just≢nothing just≢nothing r33-rn₁ e
 --     star scans compare AST source locations, so a bridge publication
 --     is a fact about a specific AST, not about the shape: the coverage
 --     this battery establishes is for the ASTs it actually builds.
---   * `r34-resid-is : r34-resid ≡ 0` — THE HEADLINE: at no node do
+--   * `r34-resid-is : r34-resid ≡ 0` — THE HEADLINE (`r34-resid?` is
+--     the same predicate as `r32-row✗?` in (32)/(33): instance ∧ both
+--     branches decline): at no node do
 --     `●-goM` AND the bridge both decline. The residual shape of
 --     `●-Row★` — the only shape the row still asks about — is EMPTY at
 --     all twenty nodes of a family no earlier battery touched, on top of

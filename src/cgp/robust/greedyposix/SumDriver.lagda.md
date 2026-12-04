@@ -197,9 +197,13 @@ exactly when `●-goM` declines. §7 (34) asks a THIRD family — stars over
 `+` bodies, a star over a `+` of `●`-bodies, a star under `●` under a
 star — and all twenty of its nodes ARE row instances (related left,
 `sf?` declining, oracle publishing everywhere) while `r34-resid-is ≡ 0`
-says at NONE of them do `●-goM` and the bridge both decline: the row's
-leftover shape is empty at all fifty-four probed nodes across the three
-families. Measured caveat: the same battery at source locations 200-249
+says at NONE of them do `●-goM` and the bridge both decline. The
+conjecture is then measured UNIFORMLY: `r32-row✗?` (SumTests (32))
+computes "row instance AND both branches decline" — a counterexample to
+the row, as a bit — and over the three batteries `r32-inst-is ≡ 130623`
+/ `r32-cex-is ≡ 0`, `r33-inst-is ≡ 16383` / `r33-cex-is ≡ 0`, and (34)'s own
+`r34-resid-is ≡ 0` over its twenty instances: of FIFTY-TWO probed
+nodes, FORTY-EIGHT are row instances and NONE is a counterexample. Measured caveat: the same battery at source locations 200-249
 lower has the bridge DECLINING at two of its nodes — the star scans
 compare AST source locations, so this coverage is a fact about the ASTs
 built, not about the shape.
@@ -1290,7 +1294,12 @@ a theorem. The book-keeping:
    `r34-sf01`…`r34-sf20` (`sf?` declines everywhere), `r34-mask-is ≡ 0`
    (the oracle publishes everywhere). And `r34-resid-is ≡ 0`: at NO node
    do `●-goM` and the bridge both decline — the row's leftover shape is
-   empty at all fifty-four probed nodes over three families.
+   empty at all twenty nodes — and the same predicate, computed by
+   `r32-row✗?` in (32) and (33), is empty there too: of the FIFTY-TWO
+   nodes the three batteries form, FORTY-EIGHT are row instances
+   (`r32-inst-is ≡ 130623`, `r33-inst-is ≡ 16383`, all twenty of (34))
+   and NONE is a counterexample (`r32-cex-is`, `r33-cex-is`,
+   `r34-resid-is`, all `≡ 0`).
    `r34-digits-is ≡ 0` says the exact-distance rule `●-dist` answers
    FIRST at every one of the twenty, so no star scan is even reached and
    this battery says nothing about `CT?` at a star-over-`+` left.
@@ -1299,6 +1308,19 @@ a theorem. The book-keeping:
    source locations 200-249 lower gives `1048575` — the bridge DECLINES
    at two nodes there — so bridge coverage is a property of the AST built,
    not of the shape; the star scans compare AST source locations.
+ * THE CONJECTURE AS A MASK, AND IT IS ZERO EVERYWHERE (this increment):
+   `r32-row✗?` (SumTests (32), shared by (33)) computes the row's
+   COUNTEREXAMPLE predicate directly — related left, `sf?` declining at
+   the node, both records published, and BOTH branches of `KnownM?`'s
+   `●` clause (`●-goM` and the bridge) declining. Its complement on the
+   instance side is `r32-inst?`. Measured: `r32-inst-is ≡ 130623` (the
+   same fourteen nodes `r32-cover-is` attributes to record-level rules —
+   the two masks agree on the instance set, computed independently),
+   `r33-inst-is ≡ 16383` (all fourteen, now checked at EVERY node rather
+   than four — the earlier four-node sampling was sound), and the
+   counterexample masks `r32-cex-is`, `r33-cex-is`, `r34-resid-is` are
+   all `≡ 0`. Forty-eight row instances, no counterexample. This is the
+   exact statement the structural proof must generalise.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -2670,9 +2692,10 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   bridge. What is left is ONE conjunction: `●-goM` IS the whole
 --   record-level rule list and `KnownM?`'s `●` clause runs the bridge
 --   exactly when `●-goM` declines, so the row asks only about a node
---   where BOTH decline. §7 (32), (33) and (34) probe fifty-four nodes
---   across three shape families and `r34-resid-is` says that conjunction
---   is FALSE at every node of the third family.
+--   where BOTH decline. §7 (32), (33) and (34) probe fifty-two nodes
+--   across three shape families; forty-eight of them are row instances
+--   and the counterexample predicate (`r32-row✗?`, `r32-cex`,
+--   `r33-cex`, `r34-resid`) is ZERO at all of them.
 -- Used by: dec-Short?-known, dec-Iso?-known.
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
@@ -3266,7 +3289,9 @@ Closed here:
   (`r34-resid?`) at twenty nodes of a third family (stars over `+`
   bodies): all twenty ARE row instances, the oracle publishes at all
   twenty, and the conjunction is FALSE at every one — the shape the row
-  still asks about is empty at all fifty-four probed nodes.
+  still asks about is empty at every probed node: of the fifty-two nodes
+  the three batteries form, forty-eight are row instances and none is a
+  counterexample (`r32-cex-is`, `r33-cex-is`, `r34-resid-is`).
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent
@@ -3767,7 +3792,7 @@ Open:
   the fourth proved piece, and §7 (33) shows the bridge publishing at
   every one of fourteen nodes whose left is a `+` spine with a star in
   it, a shape no scan rule reads) — not a region where the machine
-  declines: three batteries, fifty-four nodes, no instance of the
+  declines: three batteries, fifty-two nodes, no counterexample of the
   row's leftover shape — and §7 (34) measures the leftover directly as
   the single conjunction "`●-goM` declines AND the bridge declines"
   (`r34-resid?`), finding it false at all twenty nodes of a family of

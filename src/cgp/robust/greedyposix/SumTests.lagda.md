@@ -4100,11 +4100,13 @@ r34-Trn : ( e : KnownM? r34-N01 ≡ nothing ) → ⊥
 r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 
 
--- ===== (35) THE CHAIN'S FIRST THREE LINKS, INSTANCED: `●-goM` =====
---   ===== PUBLISHES AT THE ENGINE LEVEL — NO SCAN, NO BRIDGE =====
+-- ===== (35) THE CHAIN'S FIRST LINKS, INSTANCED: `●-goM` PUBLISHES =====
+--   ===== AT THE ENGINE LEVEL — NO SCAN RULE, NO BRIDGE =====
 --
--- `●-goM-0ˡ`, `●-goM-0ʳ` and `●-goM-dist` (SumDriver §6.5) are the first
---   THREE links of the dispatch chain that (32)-(34) measured. At a RELATED left,
+-- `●-goM-0ˡ`, `●-goM-0ʳ` and `●-goM-block` (SumDriver §6.5) are the first
+--   links of the dispatch chain that (32)-(34) measured — the block
+--   covering the third link WHOLE (`●-dist`, `●-goM-★` and the star-free
+--   search in one case split). At a RELATED left,
 --   `●-goM`'s very first action is the zero test on the LEFT record
 --   (publishing through `mgp-●-0`, seq₁); past it — past the left's
 --   declined arm and past the single-valued-right lift `●-goM-flat` —
@@ -4130,9 +4132,11 @@ r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 --   zero minimum) and at the (32) zero witness `r32-ND`; the RIGHT link
 --   at `r32-N04`, whose left `r32-L1` has NO zero minimum — the mask
 --   says none of (32)'s lefts does — so there the SECOND link is the one
---   doing the work; and the THIRD link (`●-dist`, the exact-distance
---   rule) at `r34-N01`, where `r34-digits-is ≡ 0` says it answers FIRST
---   at all twenty nodes of (34).
+--   doing the work; the THIRD link at `r34-N01`, twice: by the
+--   exact-distance rule alone (`r35-T-dist`, the rule that `r34-digits-is
+--   ≡ 0` says answers FIRST at all twenty nodes of (34)) and by the whole
+--   block; and the BLOCK at `r33-N01`, where `r33-digits-is` records
+--   `●-goM-★` — a rule the exact-distance instance does not reach.
 
 r35-rp✓ : is-yes? (rp? r34-L1) ≡ true
 r35-rp✓ = refl
@@ -4199,6 +4203,25 @@ r35-d₁ = refl
 r35-T-dist : ( e : ●-goM {r34-L1} {r34-S1} {2230} (KnownM? r34-L1)
                         (KnownM? r34-S1) r35-rp₁ ≡ nothing ) → ⊥
 r35-T-dist e = ●-goM-dist just≢nothing just≢nothing r35-rp₁ e r35-d₁
+
+-- and the BLOCK, at a (33) node — `r33-N01 = ( r33-L1 ● r33-S1 ` 1940 )`,
+--   where `r33-digits-is` records `●-goM-★` as the first rule to fire, so
+--   this instance exercises a rule `r35-T-dist` does not. The block's
+--   output is one subterm of the goal, so `r35-b₃₃` is a closed
+--   computation and one case split covers `●-dist`, `●-goM-★` and the
+--   star-free search together. At the twenty nodes of (34) the block
+--   hypothesis holds as well (`r34-digits-is ≡ 0`); an instance there
+--   would duplicate `r35-T-dist`, so it is not written.
+r35-rp₄ : RP r33-L1
+r35-rp₄ = rp-of r33-L1 (rp? r33-L1) r33-rp1
+
+r35-b₃₃ : is-just
+  ( ●-goM-d {r33-L1} {r33-S1} {1940} (KnownM? r33-L1) r35-rp₄ ) ≡ true
+r35-b₃₃ = refl
+
+r35-T-block₃₃ : ( e : ●-goM {r33-L1} {r33-S1} {1940} (KnownM? r33-L1)
+                         (KnownM? r33-S1) r35-rp₄ ≡ nothing ) → ⊥
+r35-T-block₃₃ e = ●-goM-block just≢nothing just≢nothing r35-rp₄ e r35-b₃₃
 
 ```
 

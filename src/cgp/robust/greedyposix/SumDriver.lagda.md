@@ -224,9 +224,12 @@ theorems link by link, and its first THREE are: `●-goM-0ˡ` — a related
 left with a ZERO-minimum record makes `●-goM` publish outright, no
 hypothesis about the right needed — `●-goM-0ʳ`, the right's zero minimum
 past the left arm and past the single-valued-right lift, and
-`●-goM-dist`, the exact-distance rule `●-dist` (the dominant rule of the
-batteries: `r34-digits-is ≡ 0`). §7 (35) instances all three; the note
-after the second records the only hypothesis shape that works.
+`●-goM-dist`, the exact-distance rule `●-dist`, and `●-goM-block`, the
+first dispatch block `●-goM-d` taken WHOLE (`●-dist`, `●-goM-★` and the
+star-free search in one case split — the unit the batteries measure, and
+publishing at all thirty-four nodes of (33) and (34)). §7 (35) instances
+them; the note after the second records the only hypothesis shape that
+works.
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1392,7 +1395,16 @@ a theorem. The book-keeping:
     on inside `●-goM-d`. It is the DOMINANT rule of the batteries:
     `r34-digits-is ≡ 0` (it answers FIRST at all twenty nodes of (34))
     and `r33-digits-is` (seven of (33)'s fourteen). §7 (35) instances it
-    at `r34-N01`.
+    at `r34-N01`. The third link is then taken WHOLE as `●-goM-block`:
+    the block `●-goM-d` — `●-dist`, `●-goM-★` and the star-free search
+    `sfM-go` — has a SINGLE output subterm in the goal (the dispatch is
+    stuck exactly there once the left's zero arm, the right's zero arm
+    and the single-valued-right lift are excluded), so one case split
+    covers all three rules. That is the unit the batteries measure:
+    `r33-rule`'s digits are never 7 ("none of them"), so at all fourteen
+    nodes of (33) and all twenty of (34) — THIRTY-FOUR nodes — the block
+    publishes, and §7 (35) instances it at `r33-N01`, where the first
+    rule to fire is `●-goM-★`.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -2770,6 +2782,63 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
       | yes rpS | _ | nothing | nothing = ¬f≡t d
 
+-- THE FIRST BLOCK AS ONE LINK: `●-goM-d`. Rather than a lemma per rule,
+--   one lemma for the whole block — `●-dist` (the exact-distance
+--   balance), `●-goM-★` (the star-spectrum lift) and the star-free search
+--   `sfM-go` — because the block's OUTPUT is a single subterm of the
+--   goal: the dispatch is stuck exactly there once the left's zero arm,
+--   the right's zero arm and the single-valued-right lift have all been
+--   excluded. One case split on that output covers all three rules at
+--   once, and it is the unit the batteries actually measure: `r33-rule`
+--   records the FIRST rule to fire per node and its digits are never 7
+--   ("none of them"), so at all fourteen nodes of (33) and all twenty of
+--   (34) the block publishes — thirty-four nodes, one theorem.
+-- Used by: §7 (35) of `SumTests`; §8 (the chain, its third link, whole).
+●-goM-block : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( rp : RP l )
+  → ( e : ●-goM {l} {s} {loc} (KnownM? l) (KnownM? s) rp ≡ nothing )
+  → ( j : is-just (●-goM-d {l} {s} {loc} (KnownM? l) rp) ≡ true ) → ⊥
+●-goM-block {l} {s} {loc} hl hs rp e j
+    with KnownM? l | KnownM? s
+●-goM-block {l} {s} {loc} hl hs rp e j | nothing | _ = hl refl
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | nothing = hs refl
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′
+      with zeroMin? kl
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | just qL₀
+      = just≢nothing e
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      with rp? s | flatVal? s
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) with kl
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) | inj₁ q = just≢nothing e
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | just ( n , fv ) | inj₂ ¬ns = just≢nothing e
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | nothing with zeroMin? ks′
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | nothing | just qR₀ = just≢nothing e
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | nothing | nothing
+      with ●-goM-d {l} {s} {loc} (just kl) rp
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | nothing | nothing | just k = just≢nothing e
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | no ¬rs | nothing | nothing | nothing = ¬f≡t j
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | yes rpS | _ with zeroMin? ks′
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | yes rpS | _ | just qR₀ = just≢nothing e
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | yes rpS | _ | nothing
+      with ●-goM-d {l} {s} {loc} (just kl) rp
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | yes rpS | _ | nothing | just k = just≢nothing e
+●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
+      | yes rpS | _ | nothing | nothing = ¬f≡t j
+
 -- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
 
 -- The chain at a RELATED left ENDS in the exact star-free search:
@@ -3544,8 +3613,11 @@ Closed here:
    `●-goM-0ˡ` (a related left with a ZERO-minimum record makes `●-goM`
    publish, no hypothesis about the right), `●-goM-0ʳ` (the right's zero
    minimum, past the left arm and past the single-valued-right lift),
-   and `●-goM-dist` (the exact-distance rule `●-dist`, the DOMINANT rule
-   of the batteries: `r34-digits-is ≡ 0`). §7 (35) instances all three. A probe of the hypothesis, over every
+   `●-goM-dist` (the exact-distance rule `●-dist`, the DOMINANT rule of
+   the batteries: `r34-digits-is ≡ 0`) and `●-goM-block` (the whole first
+   dispatch block `●-goM-d` — `●-dist`, `●-goM-★`, the star-free search —
+   in one case split, publishing at all thirty-four nodes of (33) and
+   (34)). §7 (35) instances them. A probe of the hypothesis, over every
    factor of the three batteries, finds it at: LEFTS — (32) 0 of 7,
    (33) 3 of 6, (34) 6 of 6; RIGHTS — (32) 2 of 8, (33) 1 of 4,
    (34) 4 of 4. A bare star does NOT supply a zero minimum (`zm?` reads

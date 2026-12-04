@@ -2870,8 +2870,17 @@ r32-row✗? l s loc | yes rp | no ¬sf with KnownM? l | KnownM? s
 r32-row✗? l s loc | yes rp | no ¬sf | kl | ks
       with ●-goM {l = l} {s = s} {loc = loc} kl ks rp
 r32-row✗? l s loc | yes rp | no ¬sf | kl | ks | just m = false
+-- FIXED: this clause used to return `is-just (bridge)` — TRUE when the
+--   bridge PUBLISHES, the opposite of the documented predicate ("row
+--   instance AND both branches decline") and of (34)'s own `r34-resid?`,
+--   which negates with `Bool.not`. The error was LATENT: the clause is
+--   only reached where `●-goM` declines, and `r32-goM✗-is ≡ 0` says that
+--   happens at NONE of the fifty-two probed nodes — so the mask read 0
+--   either way, and the "no counterexample" evidence for (32)/(33) in
+--   fact rests on `r32-goM✗-is ≡ 0` (the engine never declines) together
+--   with the oracle mask, not on this bit.
 r32-row✗? l s loc | yes rp | no ¬sf | kl | ks | nothing
-      = is-just (●-min-★rn-go {s = s} {loc = loc} l ks)
+      = Bool.not ( is-just (●-min-★rn-go {s = s} {loc = loc} l ks) )
 
 r32-cex : ℕ
 r32-cex = r32-bit (r32-row✗? r32-L1 r32-S1 1760) * 1
@@ -4245,5 +4254,158 @@ r35-T-r0 : ( e : ●-goM {r32-L1} {r32-S1} {1760} (KnownM? r32-L1)
                         (KnownM? r32-S1) r35-rp₂ ≡ nothing ) → ⊥
 r35-T-r0 e = ●-goM-r0-publish just≢nothing just≢nothing r35-rp₂ e r35-r0₁
 
+-- ===== (36) SHAPES NO EARLIER BATTERY TOUCHED: A BARE STAR OVER A `●` =====
+--   ===== BODY — AND WHAT THE SEARCH BOUNDARY NOW IS =====
+--
+-- (32) stars a `+` and a pair-free `●`; (33) is `+` spines with a star in
+-- them; (34) stars a `+` (of `●` bodies). NONE stars a `●` BODY as the
+-- whole left — which `ε∉fst`/`ε∉snd` make constructible all along. This
+-- battery probes that gap, plus a star over a `●` of `●` and a `+` with a
+-- star branch, against seven rights: FOURTEEN nodes.
+--
+-- Every one of the fourteen IS a row instance (`r36-inst-is ≡ 16383`:
+-- related left AND star-containing node — the two premises that make the
+-- measurement about the row rather than about `sfM-go`), NONE is a
+-- counterexample (`r36-cex-is ≡ 0`, under the CORRECTED `r32-row✗?`), and
+-- the oracle publishes at all fourteen (`r36-stall-is ≡ 0`).
+--
+-- With (32)-(34) that is SIXTY-SIX probed nodes and no counterexample.
+-- A star over a STAR remains unconstructible (`ε∉` has no star
+-- constructor), so this is the boundary of the CONSTRUCTIBLE space at
+-- this depth — a measured boundary, not a guess about the unconstructible
+-- one. Locations 2300-2343 are fresh.
+
+r36-a : RE
+r36-a = $ 'a' ` 2300
+
+r36-b : RE
+r36-b = $ 'b' ` 2301
+
+r36-c : RE
+r36-c = $ 'c' ` 2302
+
+r36-d : RE
+r36-d = $ 'd' ` 2303
+
+-- a `●` body — PAIR-CARRYING — as the body of a bare star
+r36-bb : RE
+r36-bb = ( r36-a ● r36-b ` 2310 )
+
+nε-r36-bb : ε∉ r36-bb
+nε-r36-bb = RE.ε∉fst RE.ε∉$
+
+r36-L1 : RE
+r36-L1 = ( r36-bb * nε-r36-bb ` 2311 )
+
+-- a `+` of two `●` bodies, starred
+r36-cc : RE
+r36-cc = ( r36-c ● r36-d ` 2312 )
+
+nε-r36-cc : ε∉ r36-cc
+nε-r36-cc = RE.ε∉snd RE.ε∉$
+
+r36-bc : RE
+r36-bc = ( r36-bb + r36-cc ` 2313 )
+
+nε-r36-bc : ε∉ r36-bc
+nε-r36-bc = RE.ε∉_+_ nε-r36-bb nε-r36-cc
+
+r36-L2 : RE
+r36-L2 = ( r36-bc * nε-r36-bc ` 2314 )
+
+-- a `●` of two `●` bodies, starred
+r36-bcc : RE
+r36-bcc = ( r36-bb ● r36-cc ` 2315 )
+
+nε-r36-bcc : ε∉ r36-bcc
+nε-r36-bcc = RE.ε∉fst nε-r36-bb
+
+r36-L3 : RE
+r36-L3 = ( r36-bcc * nε-r36-bcc ` 2316 )
+
+-- a `+` with a star branch
+r36-L4 : RE
+r36-L4 = ( r36-a + r36-L1 ` 2317 )
+
+-- the rights: all star-containing, none paired with these lefts before
+r36-S1 : RE
+r36-S1 = ( r36-a ● r36-L1 ` 2320 )
+
+r36-S2 : RE
+r36-S2 = ( r36-L1 ● r36-a ` 2321 )
+
+r36-S3 : RE
+r36-S3 = ( r36-L2 + r36-a ` 2322 )
+
+r36-S4 : RE
+r36-S4 = ( r36-a * RE.ε∉$ ` 2323 )
+
+r36-S5 : RE
+r36-S5 = ( r36-bb * RE.ε∉fst RE.ε∉$ ` 2324 )
+
+r36-S6 : RE
+r36-S6 = ( r36-L1 + r36-L2 ` 2325 )
+
+r36-S7 : RE
+r36-S7 = ( ( r36-a + r36-L1 ` 2327 ) ● r36-bb ` 2326 )
+
+-- the fourteen nodes, as the row's own predicates read them
+r36-inst : ℕ
+r36-inst = r32-bit (r32-inst? r36-L1 r36-S1 2330) * 1
+  + r32-bit (r32-inst? r36-L1 r36-S2 2331) * 2
+  + r32-bit (r32-inst? r36-L1 r36-S3 2332) * 4
+  + r32-bit (r32-inst? r36-L1 r36-S4 2333) * 8
+  + r32-bit (r32-inst? r36-L1 r36-S5 2334) * 16
+  + r32-bit (r32-inst? r36-L2 r36-S1 2335) * 32
+  + r32-bit (r32-inst? r36-L2 r36-S2 2336) * 64
+  + r32-bit (r32-inst? r36-L2 r36-S3 2337) * 128
+  + r32-bit (r32-inst? r36-L2 r36-S4 2338) * 256
+  + r32-bit (r32-inst? r36-L2 r36-S5 2339) * 512
+  + r32-bit (r32-inst? r36-L3 r36-S6 2340) * 1024
+  + r32-bit (r32-inst? r36-L3 r36-S7 2341) * 2048
+  + r32-bit (r32-inst? r36-L4 r36-S6 2342) * 4096
+  + r32-bit (r32-inst? r36-L4 r36-S7 2343) * 8192
+
+r36-cex : ℕ
+r36-cex = r32-bit (r32-row✗? r36-L1 r36-S1 2330) * 1
+  + r32-bit (r32-row✗? r36-L1 r36-S2 2331) * 2
+  + r32-bit (r32-row✗? r36-L1 r36-S3 2332) * 4
+  + r32-bit (r32-row✗? r36-L1 r36-S4 2333) * 8
+  + r32-bit (r32-row✗? r36-L1 r36-S5 2334) * 16
+  + r32-bit (r32-row✗? r36-L2 r36-S1 2335) * 32
+  + r32-bit (r32-row✗? r36-L2 r36-S2 2336) * 64
+  + r32-bit (r32-row✗? r36-L2 r36-S3 2337) * 128
+  + r32-bit (r32-row✗? r36-L2 r36-S4 2338) * 256
+  + r32-bit (r32-row✗? r36-L2 r36-S5 2339) * 512
+  + r32-bit (r32-row✗? r36-L3 r36-S6 2340) * 1024
+  + r32-bit (r32-row✗? r36-L3 r36-S7 2341) * 2048
+  + r32-bit (r32-row✗? r36-L4 r36-S6 2342) * 4096
+  + r32-bit (r32-row✗? r36-L4 r36-S7 2343) * 8192
+
+-- 1 = the oracle STALLS at the node (the row fails outright)
+r36-stall : ℕ
+r36-stall = r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S1 ` 2330 )))) * 1
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S2 ` 2331 )))) * 2
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S3 ` 2332 )))) * 4
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S4 ` 2333 )))) * 8
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S5 ` 2334 )))) * 16
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S1 ` 2335 )))) * 32
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S2 ` 2336 )))) * 64
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S3 ` 2337 )))) * 128
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S4 ` 2338 )))) * 256
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S5 ` 2339 )))) * 512
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L3 ● r36-S6 ` 2340 )))) * 1024
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L3 ● r36-S7 ` 2341 )))) * 2048
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L4 ● r36-S6 ` 2342 )))) * 4096
+  + r32-bit (Bool.not (is-just (KnownM? ( r36-L4 ● r36-S7 ` 2343 )))) * 8192
+
+r36-inst-is : r36-inst ≡ 16383
+r36-inst-is = refl
+
+r36-cex-is : r36-cex ≡ 0
+r36-cex-is = refl
+
+r36-stall-is : r36-stall ≡ 0
+r36-stall-is = refl
 ```
 

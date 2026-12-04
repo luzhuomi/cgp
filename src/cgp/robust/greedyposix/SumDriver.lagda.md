@@ -204,6 +204,24 @@ the row, as a bit — and over the three batteries `r32-inst-is ≡ 130623`
 / `r32-cex-is ≡ 0`, `r33-inst-is ≡ 16383` / `r33-cex-is ≡ 0`, and (34)'s own
 `r34-resid-is ≡ 0` over its twenty instances: of FIFTY-TWO probed
 nodes, FORTY-EIGHT are row instances and NONE is a counterexample.
+MEASURED CAVEAT ON THAT BIT, FOUND LATER AND FIXED: `r32-row✗?`'s last
+clause returned `is-just (bridge)` — true when the bridge PUBLISHES, the
+opposite of the documented predicate and of (34)'s `r34-resid?`, which
+negates correctly. It was LATENT: that clause is reached only where
+`●-goM` declines, and `r32-goM✗-is ≡ 0` says that happens at NONE of the
+nodes, so the mask read 0 either way. The evidence for "no
+counterexample" in (32)/(33) therefore rests on `r32-goM✗-is ≡ 0` (the
+engine never declines) together with the oracle mask, not on that bit;
+the bit is now fixed to the documented predicate and both cex claims
+still pass. §7 (36) then probes a FOURTH family — shapes no earlier
+battery touched: a bare star over a `●` BODY (which `ε∉fst`/`ε∉snd` make
+constructible all along), a star over a `●` of `●`, a `+` with a star
+branch, against seven rights — FOURTEEN nodes, every one a row instance
+(`r36-inst-is ≡ 16383`), NONE a counterexample (`r36-cex-is ≡ 0`), the
+oracle publishing at all fourteen (`r36-stall-is ≡ 0`). Total:
+SIXTY-SIX probed nodes, no counterexample. A star over a STAR stays
+unconstructible (`ε∉` has no star constructor), so this is the boundary
+of the CONSTRUCTIBLE space at this depth, not a guess about the other.
 The dispatch chain is measured PIECE BY PIECE now, and that is where the
 row's content actually sits: `r32-goM✗?` (the record-level list `●-goM`
 DECLINING) is ZERO at all fifty-two nodes — `●-goM` publishes at every
@@ -1423,6 +1441,35 @@ a theorem. The book-keeping:
     {1,…,6, 12}: a superset of those three, not "the same four". WHAT
     REMAINS is the converse — "all eight decline ⇒ ⊥" — a statement about
     the searches' COMPLETENESS, and the only thing between here and a
+    total `Dec (Iso r)`.
+  * A DEFECT IN THE COUNTEREXAMPLE BIT, FOUND WHILE PROVING THE CONVERSE,
+    AND A FOURTH FAMILY (this increment). Starting from the converse, the
+    question "where COULD the row fail?" was answered by probing shapes no
+    battery touched — and that turned up two things.
+    (1) `r32-row✗?`, the predicate the (32)/(33) batteries call "row
+    instance AND both branches decline", actually returned
+    `is-just (●-min-★rn-go …)` in its last clause: TRUE when the bridge
+    PUBLISHES. (34)'s own `r34-resid?` negates correctly
+    (`Bool.not`), so the two disagreed. The error was LATENT — that
+    clause is reached only where `●-goM` declines, and `r32-goM✗-is ≡ 0`
+    says that happens at NONE of the probed nodes, so the mask read 0
+    either way — which means the (32)/(33) "no counterexample" evidence
+    rests on `r32-goM✗-is ≡ 0` (the engine never declines) together with
+    the oracle mask, NOT on that bit. Fixed to the documented predicate;
+    `r32-cex-is` and `r33-cex-is` still pass.
+    (2) SumTests §7 (36): a bare star over a `●` BODY — constructible via
+    `ε∉fst`/`ε∉snd` all along, and probed by NO earlier battery ((32)
+    stars a `+` and a pair-free `●`; (33) is `+` spines; (34) stars a `+`
+    of `●` bodies) — plus a star over a `●` of `●` and a `+` with a star
+    branch, against seven rights: fourteen nodes. All fourteen ARE row
+    instances (`r36-inst-is ≡ 16383`: related left, star-containing node,
+    so `sfM-go` is not answering for free), NONE is a counterexample
+    (`r36-cex-is ≡ 0`), and the oracle publishes at all fourteen
+    (`r36-stall-is ≡ 0`). Sixty-six nodes probed in total, no
+    counterexample. A star over a STAR is unconstructible (`ε∉` has no
+    star constructor), so this is the boundary of the CONSTRUCTIBLE space
+    at this depth. The converse itself is still open: the searches'
+    completeness, not this dispatch, is what stands between here and a
     total `Dec (Iso r)`.
 
 ```agda
@@ -3715,7 +3762,19 @@ Closed here:
   twenty, and the conjunction is FALSE at every one — the shape the row
   still asks about is empty at every probed node: of the fifty-two nodes
   the three batteries form, forty-eight are row instances and none is a
-  counterexample (`r32-cex-is`, `r33-cex-is`, `r34-resid-is`).
+  counterexample (`r32-cex-is`, `r33-cex-is`, `r34-resid-is`). §7 (36)
+  adds a FOURTH family — a bare star over a `●` BODY (constructible via
+  `ε∉fst`/`ε∉snd`, and touched by no earlier battery), a star over a `●`
+  of `●`, a `+` with a star branch — fourteen nodes, all row instances
+  (`r36-inst-is ≡ 16383`), none a counterexample (`r36-cex-is ≡ 0`), the
+  oracle publishing at all fourteen (`r36-stall-is ≡ 0`): SIXTY-SIX nodes
+  in total. CAVEAT FOUND AND FIXED while probing that family:
+  `r32-row✗?`'s last clause returned `is-just (bridge)` — true when the
+  bridge PUBLISHES, the opposite of its documented predicate and of
+  (34)'s `r34-resid?`, which negates correctly. LATENT: the clause is
+  reached only where `●-goM` declines, which `r32-goM✗-is ≡ 0` excludes
+  everywhere, so the bit read 0 either way — the (32)/(33) evidence
+  rests on `r32-goM✗-is ≡ 0` plus the oracle mask, not on that bit.
    The chain is now converted into theorems link by link, at the ENGINE
    level rather than the oracle's, and its SOUNDNESS half is complete:
    `●-goM-0ˡ` (a related left with a ZERO-minimum record makes `●-goM`
@@ -4235,7 +4294,7 @@ Open:
   the fourth proved piece, and §7 (33) shows the bridge publishing at
   every one of fourteen nodes whose left is a `+` spine with a star in
   it, a shape no scan rule reads) — not a region where the machine
-  declines: three batteries, fifty-two nodes, no counterexample of the
+  declines: four batteries, sixty-six nodes, no counterexample of the
   row's leftover shape — and §7 (34) measures the leftover directly as
   the single conjunction "`●-goM` declines AND the bridge declines"
   (`r34-resid?`), finding it false at all twenty nodes of a family of

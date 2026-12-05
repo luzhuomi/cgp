@@ -48,7 +48,7 @@ import cgp.robust.greedyposix.SumDriver as SumDriver
 open SumDriver
 
 import Data.Bool as Bool
-open Bool using (true; false)
+open Bool using (true)
 
 import Data.Maybe as Maybe
 open Maybe using (just; nothing; is-just)

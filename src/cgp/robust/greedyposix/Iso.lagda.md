@@ -5,10 +5,10 @@ module cgp.robust.greedyposix.Iso where
 
 
 import cgp.RE as RE
-open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∈; ε∈_+_; ε∈_<+_; ε∈_+>_; ε∈_●_; ε∈*; ε∈ε; ε∉r→¬ε∈r; ¬ε∈r→ε∉r; ε∉fst; ε∉snd; ε∉$; ε∉_+_; ε∉?; ε∈?; first; ε∉r→¬first-r≡[])
+open RE using (RE)
 
 import cgp.ParseTree as ParseTree
-open ParseTree using (U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat; unflat; unflat∘proj₂∘flat; flat∘unflat; inv-flat-pair-fst; inv-flat-pair-snd; inv-flat-star; inv-leftU; inv-rightU; inv-pairU; inv-listU; unListU; listU∘unListU; LeftU≢RightU; RightU≢LeftU; proj₁∘LeftU≢proj₁∘RightU; r-∃u)
+open ParseTree using (U)
 
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_; >→¬≡ to >ᵍ→¬≡; u>v→¬v>u to u>ᵍv→¬v>ᵍu)
@@ -17,12 +17,9 @@ import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_; >→¬≡ to >ᵖ→¬≡)
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_)
-open Product.Σ using (proj₁; proj₂)
+open Product using ( _×_)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong₂; cong-app; subst; _≢_)
-open Eq.≡-Reasoning using (begin_; step-≡; step-≡-∣; step-≡-⟩; _∎)
 
 ```
 

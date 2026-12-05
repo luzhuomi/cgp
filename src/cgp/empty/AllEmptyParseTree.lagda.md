@@ -2,50 +2,49 @@
 module cgp.empty.AllEmptyParseTree where
 
 import cgp.RE as RE
-open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈ ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∈? ; ¬ε∈r→ε∉r)
+open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∈ ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉$ ; ε∈? ; ¬ε∈r→ε∉r)
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* ; []∈⟦r⟧→¬ε∉r)
+open Word using ( []∈⟦r⟧→¬ε∉r)
 
 
 import cgp.ParseTree as ParseTree
-open ParseTree using ( U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ; flat ; unflat  )
+open ParseTree using ( U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ; flat )
 
 import cgp.Utils as Utils
 open Utils using (any-left-concat; any-right-concat ; inv-map-[] ; inv-concatMap-map-f-[] ; all-concat )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; concatMap )
+open List using (List ; _∷_ ; [] ; _++_ ; [_]; concatMap )
 
 
 import Data.List.Properties
-open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++-cancelˡ ; ++-conicalˡ ; ++-conicalʳ ;  ++-assoc )
+open Data.List.Properties using ( ++-conicalˡ ; ++-conicalʳ )
 
 import Data.Char as Char
-open Char using (Char)
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero )
+open Nat using ( ℕ )
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong-app; subst)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl)
+open Eq.≡-Reasoning using (begin_;  step-≡-⟩; _∎)
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map)
-open import Data.List.Relation.Unary.Any using (Any; here; there ; map)
+open All using (All ; _∷_ ; [] )
+open import Data.List.Relation.Unary.Any using (Any; here; there )
 import Data.List.Membership.Propositional
 open Data.List.Membership.Propositional using (_∈_)
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
+open Product using ( _,_; ∃-syntax ; Σ)
 open Σ using (proj₁ ; proj₂)
 
 
 import Data.Sum as Sum
-open Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
+open Sum using ( inj₁; inj₂) renaming ([_,_] to case-⊎)
 
 
 import Relation.Nullary as Nullary 
@@ -58,7 +57,6 @@ open Decidable using
   ( Dec; yes; no )
 
 
-open import Function using (_∘_)
 ```
 
 ### Definition 13 : mkAllEmptyU 

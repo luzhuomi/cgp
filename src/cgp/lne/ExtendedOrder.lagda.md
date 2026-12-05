@@ -4,63 +4,50 @@ module cgp.lne.ExtendedOrder where
 
 import cgp.RE as RE
 open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ;
-  ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ; ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? ;
-  first ; ε∉r→¬first-r≡[] )
+  ε∉ ; ε∈  ; ε∈? )
 
 
 import cgp.Utils as Utils
-open Utils using (foldr++ys-map-λ_→[]-xs≡ys ; all-concat ; ∷-inj ; ¬∷≡[] ; inv-map-[] ; inv-concatMap-map-f-[] ; ¬≡[]→length>0 ) 
+open Utils using ( ¬∷≡[] ; ¬≡[]→length>0 ) 
 
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* )
+open Word using ( _∈⟦_⟧ )
 
 import cgp.ParseTree as ParseTree
 open ParseTree using (
   U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ;
-  flat ; unflat ; unflat∘proj₂∘flat ; flat∘unflat ;
-  flat-Uε≡[] ;
-  inv-flat-pair-fst ; inv-flat-pair-snd ; inv-flat-star ; unListU ; listU∘unListU ;
-  u-of-r*-islist ; pair-≡ ; left-≡ ; right-≡ ; inv-leftU ; inv-rightU ; inv-pairU ; inv-listU ; LeftU≢RightU ; RightU≢LeftU ; proj₁∘LeftU≢proj₁∘RightU ; ¬|list-u∷us|≡[] )
+  flat ; unflat ;
+  flat-Uε≡[] ; inv-pairU ; ¬|list-u∷us|≡[] )
 
 import cgp.empty.AllEmptyParseTree as AllEmptyParseTree
-open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-[] ; mkAllEmptyU≢[] ; all-flat-[]-left ; all-flat-[]-right ; proj₁flat-v≡[]→ε∈r)
+open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-[] ; mkAllEmptyU≢[] )
 
 import cgp.PDInstance as PDI
-open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* ; 
+open PDI using ( PDInstance ; pdinstance ; 
   pdinstance-left ; pdinstance-right ;
-  pdinstance-star ; mkinjList ; mkinjListSoundEv ;
-  pdinstance-fst ; mkinjFst   ;
+  pdinstance-star ;
+  pdinstance-fst ;
   pdinstance-snd ; mk-snd-pdi ; mkinjSnd ; 
-  concatmap-pdinstance-snd ; zip-es-flat-[]-es  ;
-  pdinstance-assoc; inv-assoc ;
-  compose-pdi-with ; compose-pdi-with-soundEv
-  ) 
+  concatmap-pdinstance-snd ; zip-es-flat-[]-es  ) 
 
 
 import cgp.Recons as Recons
 open Recons using ( Recons ; recons ;
-  Recons* ; recons* ;
-  inv-recons-left ;   inv-recons-right ; inv-recons-fst ; inv-recons-snd ; inv-recons-star ; inv-recons-assoc ; 
-  inv-recons*-compose-pdi-with ; 
+  inv-recons-left ;   inv-recons-right ; inv-recons-fst ; inv-recons-snd ; inv-recons-star ; 
   ¬recons-right-from-pdinstance-left ; ¬recons-left-from-pdinstance-right ; ¬recons-[]-from-pdinstance-star 
   )
 
 
 import cgp.lne.PartialDerivative as PartialDerivative
 open PartialDerivative using (
-  pdU[_,_] ; 
-  pdUMany[_,_]; pdUMany-aux;
-  advance-pdi*-with-c ; 
-  parseAll[_,_] ; buildU ;
-  pdi*-∃  ;
+  pdU[_,_] ;
   recons-v→¬proj₁flat-v≡[] ) 
 
 
 import cgp.lne.Order as LNEOrder
-open LNEOrder using ( _⊢_>_ ; seq₁ ; seq₂ ;
-  be ; bne ; lne ; choice-ll ; choice-lr ; choice-rr  ; star-head ; star-cons-nil ;
-  >-sorted ; >-nil ; >-cons ; concat-sorted ; 
+open LNEOrder using ( _⊢_>_ ; seq₁ ; seq₂ ; bne ; lne ; choice-ll ; choice-lr ; choice-rr  ; star-head ;
+  >-sorted ; >-nil ; >-cons ; 
   mkAllEmptyU-sorted ;
   >-trans ;
   >-maybe ; >-just ; >-nothing   )   
@@ -70,46 +57,41 @@ import Data.Char as Char
 open Char using (Char )
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero )
+open Nat using ( ℕ )
 
 import Data.Maybe as Maybe
 open Maybe using (Maybe ; just ; nothing )
 
 import Data.Unit as Unit
-open Unit using (⊤ ; tt)
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; head; concatMap ; _∷ʳ_  ; length ; inits )
+open List using (List ; _∷_ ; [] ; _++_ ; [_]; head; concatMap )
 
 import Data.List.Properties
-open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++-cancelˡ ; ++-conicalˡ ; ++-conicalʳ ;  ++-assoc )
+open Data.List.Properties using (  ++-identityʳ )
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong-app; subst)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl; trans; sym; cong)
+open Eq.≡-Reasoning using (begin_;  step-≡-∣;  step-≡-⟩; _∎)
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
+open Product using ( _,_; ∃-syntax; _×_ ; Σ)
 open Σ using (proj₁ ; proj₂)
 
 import Data.Sum as Sum
-open Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
 
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map ; tabulate )
+open All using (All ; _∷_ ; [] )
 
-open import Data.List.Relation.Unary.Any using (Any; here; there ; map)
 
 import Data.List.Relation.Unary.Any.Properties
-open Data.List.Relation.Unary.Any.Properties using ( ¬Any[] )
 
 
 
 import Data.List.Membership.Propositional
-open Data.List.Membership.Propositional using (_∈_)
 
 
 import Relation.Nullary as Nullary 
@@ -120,7 +102,7 @@ import Relation.Nullary.Decidable as Decidable
 open Decidable using
   ( Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?)
 
-open import Function using (_∘_ ; flip)
+open import Function using (_∘_ )
 ```
 
 

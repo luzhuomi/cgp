@@ -43,7 +43,7 @@ import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using ( srch)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; _∸_; suc; zero; s≤s)
+open Nat using (ℕ; _≤_; _∸_; suc; zero; s≤s)
 
 import Data.Nat.Properties as NP
 open NP
@@ -68,7 +68,7 @@ import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
 
 import Data.Empty as Empty
-open Empty using (⊥; ⊥-elim)
+open Empty using (⊥)
 
 import Data.Unit as Unit
 open Unit using (tt)

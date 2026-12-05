@@ -79,7 +79,6 @@ import Data.Bool as Bool
 open Bool using (Bool; true; false)
 
 import Data.Char as Char
-open Char using (Char)
 
 import Data.List as List
 open List using (List; _∷_; []; _++_; map; concatMap; length)
@@ -88,7 +87,7 @@ import Data.Maybe as Maybe
 open Maybe using (Maybe; just; nothing; is-just)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_; _≟_)
+open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; _∸_; _≟_)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties
@@ -104,7 +103,7 @@ import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
 
 import Data.Product as Product
-open Product using (Σ; _×_; _,_; proj₁; proj₂; Σ-syntax)
+open Product using ( _×_; _,_; proj₁; proj₂; Σ-syntax)
 
 import Relation.Nullary as Nullary
 open Nullary using (¬_; Dec; yes; no)

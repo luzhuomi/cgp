@@ -57,7 +57,7 @@ open NP
         ; ∸-mono; m≤m⊔n; m≤n⊔m; *-comm; +-comm )
 
 import Data.Product as Product
-open Product using ( _×_; _,_; proj₁; proj₂; Σ-syntax )
+open Product using ( _,_; proj₁; Σ-syntax )
 
 import Relation.Binary.PropositionalEquality as Eq
 open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst)
@@ -69,7 +69,6 @@ import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
 
 import Data.Bool as Bool
-open Bool using (Bool; true; false)
 
 import Data.Unit as Unit
 open Unit using (⊤; tt)

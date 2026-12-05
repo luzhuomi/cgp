@@ -50,13 +50,13 @@ across a concatenation boundary.
 module cgp.robust.greedyposix.RobustCheck where
 
 import cgp.RE as RE
-open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_)
+open RE using (RE; $_`_; _●_`_; _+_`_)
 
 import cgp.Word as Word
 open Word using (_∈⟦_⟧)
 
 import cgp.ParseTree as ParseTree
-open ParseTree using (U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat; unflat; _⊢_≟_)
+open ParseTree using (U; LetterU; LeftU; RightU; PairU; flat; _⊢_≟_)
 
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_; >→¬≡ to >ᵍ→¬≡; u>v→¬v>u to u>ᵍv→¬v>ᵍu)
@@ -65,7 +65,6 @@ import cgp.greedy.PartialDerivative as GreedyPD
 open GreedyPD renaming (parseAll[_,_] to parseAllᵍ[_,_])
 
 import cgp.greedy.ExtendedOrder as GreedyExt
-open GreedyExt using (parseAll-is-greedy)
 
 import cgp.greedy.MaxWord as GreedyMax
 open GreedyMax renaming (≥-Max to ≥-Maxᵍ; ≥-max to ≥-maxᵍ)
@@ -104,10 +103,10 @@ import Data.List.Relation.Unary.Any as AnyMod
 open AnyMod using (Any; here; there)
 
 import Data.Nat as Nat
-open Nat using (ℕ; suc; zero)
+open Nat using ( suc; zero)
 
 import Data.Product as Product
-open Product using (_×_; _,_; Σ-syntax; ∃; ∃-syntax)
+open Product using (_×_; _,_; Σ-syntax; ∃-syntax)
 open Product.Σ using (proj₁; proj₂)
 
 import Data.Sum as Sum
@@ -117,7 +116,7 @@ import Data.Empty as Empty
 open Empty using (⊥-elim; ⊥)
 
 import Relation.Nullary as Nullary
-open Nullary using (Dec; yes; no)
+open Nullary using ( yes; no)
 
 import Relation.Nullary.Negation as Negation
 open Negation using (¬_)

@@ -3,45 +3,25 @@
 module cgp.relatedwork.RelatedWorkOkuiSuzuki where
 
 import cgp.RE as RE
-open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ;  ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? )
+open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∉$ )
 
 
 import cgp.Utils as Utils
-open Utils using (foldr++ys-map-λ_→[]-xs≡ys ; all-concat ; ∷-inj  ;
-  w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ ;
-  w₁++w₂≡w₃++w₄len-w₁<len-w₂→∃w₅≢[]w₁w₅≡w₃×w₂≡w₅w₄ ;
-  ¬m>n→n≡m⊎n>m ;
-  len-w₁++w₃>len-w₂++w₃→len-w₁>len-w₂ ; concatmap-λx→[]-xs≡[] ;
-  length≡0→[] ; ¬≡[]→¬length≡0)
 
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* ; []∈⟦r⟧→¬ε∉r )
+open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* )
 
 
 import cgp.ParseTree as ParseTree
 open ParseTree using ( U; EmptyU ; LetterU ;
-  LeftU ; RightU ; PairU ; ListU ; flat ; unflat ; unListU ; listU∘unListU ; 
-  unflat∘proj₂∘flat ; flat∘unflat ;
-  inv-listU ; inv-listU1 ; inv-pairU ; inv-leftU ; inv-rightU ;
+  LeftU ; RightU ; PairU ; ListU ; flat ; unListU ; listU∘unListU ;
   _⊢_≟_  ; ¬|list-u∷us|≡[] ) 
 
 import cgp.empty.AllEmptyParseTree as AllEmptyParseTree
-open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-[] ;
-  proj₁flat-v≡[]→ε∈r ; flat-[]→flat-[]-left ; flat-[]→flat-[]-right ; mkAllEmptyU≢[]  )
 
 
 import cgp.PDInstance as PDI
-open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* ;
-  pdinstance-left ; pdinstance-right ;
-  pdinstance-star ; mkinjList ;
-  pdinstance-fst ; mkinjFst ;
-  pdinstance-snd ; mkinjSnd ; mk-snd-pdi ;
-  concatmap-pdinstance-snd ; zip-es-flat-[]-es ;
-  pdinstance-assoc ; mkinjAssoc ; inv-assoc-sound ;
-  compose-pdi-with ;
-  concatmap-pdinstance-snd-[]≡[] 
-  ) 
 
 
 
@@ -54,33 +34,27 @@ open PartialDerivative using ( pdU[_,_] ; -- pdUConcat ;
 
 
 import cgp.posix.Order as PosixOrder
-open PosixOrder using ( _⊢_>_ ; len-≡ ; len-> ;
-  _⊢_>ⁱ_ ; seq₁ ; seq₂ ;
-  choice-ll ; choice-rr ;
-  choice-lr ;
-  star-head ; star-cons-nil ; star-tail ;
-  >→¬≡
-  )
+open PosixOrder using ( _⊢_>_ )
 
 import cgp.relatedwork.RelatedWorkCUrban as RelatedWorkCUrban
-open RelatedWorkCUrban  using ( _,_⇒_ ; p₁ ; pc ; p+l ; p+r ; ps ; p[] ; p* ; ∈⟦→⇒ ; ∈⟦→⇒*-go ; ∈⟦→⇒●-go ; *-fb ; ∈⟦-+-elim ; ∈⟦-●-elim ; ∈⟦-ε-elim ; ∈⟦-decides ; elim-star ; list≡-decides ; ∈⟦-*-empty-r* ; find-longest-split ; NoShorter ; ∈⟦→⇒-ε ; ∈⟦→⇒-$ ; plus-right-member ; plus-right-∈⟦→⇒ ; ⇒-member ; ⇒→>-max ; >-anti-sym ; >-max→⇒ ; intersect-memberʳ ; >→¬< )
+open RelatedWorkCUrban  using ( _,_⇒_ ; p₁ ; pc ; p+l ; p+r ; ps ; p[] ; p* ; ∈⟦→⇒ ; ∈⟦-+-elim ; ∈⟦-ε-elim ; ∈⟦-decides ; list≡-decides ; ∈⟦-*-empty-r* ; ⇒→>-max ; >-anti-sym )
 
 import Data.Char as Char
 open Char using (Char )
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero ; _>_ ; _≥_ ; _≤_  ; _+_  )
+open Nat using ( ℕ ; suc ; zero ; _>_ ; _≤_  ; _+_  )
 
 import Data.Nat.Properties as NatProperties
-open import Data.Nat using (_<_ ; _≤_ ; zero ; suc ; _+_ ; _∸_ ; s<s ; z<s ; z≤n ; s≤s)
+open import Data.Nat using (_<_ ; _∸_ ; s<s ; z<s ; z≤n ; s≤s)
 open import Data.Empty using (⊥ ; ⊥-elim)
-open NatProperties using ( ≤-reflexive ;  <⇒≤ ; ≤-trans ; <-trans ; +-monoʳ-≤ ; ≤-refl ; <-irrefl ; suc-injective ; +-cancelˡ-< ; <⇒≯ ; <⇒≱ ; <-cmp ; +-suc ; +-identityʳ )
+open NatProperties using ( <-trans ; <-irrefl ; suc-injective ; <-cmp ; +-suc ; +-identityʳ )
 
 import Data.Maybe as Maybe
 open Maybe using (Maybe ; just ; nothing )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; head; tail; concatMap ; _∷ʳ_ ; length )
+open List using (List ; _∷_ ; [] ; _++_ ; length )
 
 import Data.List.Properties
 open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++-cancelˡ ; ++-cancelʳ ; ++-conicalʳ ; ++-conicalˡ ;
@@ -88,17 +62,17 @@ open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++
   -- ; length-++-sucʳ -- this is only available after v2.3
   )
 
-open import Data.List.Membership.Propositional using (_∈_; _∉_)
+open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Relation.Unary.Any using (here ; there)
 open import Data.List.Membership.Propositional.Properties using (∈-++⁻ ; ∈-++⁺ˡ ; ∈-++⁺ʳ)
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong₂; cong-app; subst; inspect; _≢_)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl; trans; sym; cong; cong₂; subst; _≢_)
+open Eq.≡-Reasoning using (begin_;  step-≡-⟩; _∎)
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
+open Product using (Σ; _,_; ∃; ∃-syntax; _×_ )
 open Σ using (proj₁ ; proj₂)
 
 -- List left cancellation (works with with-abstracted params)
@@ -159,7 +133,7 @@ open Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
 
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map)
+open All using ( _∷_ ; All)
 
 import Relation.Nullary as Nullary 
 import Relation.Nullary.Negation using (contradiction; contraposition)
@@ -198,13 +172,13 @@ compare-lengths (suc m) (suc n) | inj₂ (inj₂ n<m) = inj₂ (inj₂ (s<s n<m)
     ... | inj₁ lt = inj₁ (s<s lt)
     ... | inj₂ eq = inj₂ (cong suc eq)
 
-open import Relation.Binary.Definitions using (Tri ; tri< ; tri≈ ; tri>)
+open import Relation.Binary.Definitions using ( tri< ; tri≈ ; tri>)
 
 import Relation.Nullary.Decidable as Decidable
 open Decidable using
   ( Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?)
 
-open import Function using (_∘_ ; flip)
+open import Function using (_∘_ )
 
 ```
 

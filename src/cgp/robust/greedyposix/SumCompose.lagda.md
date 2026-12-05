@@ -91,7 +91,7 @@ module cgp.robust.greedyposix.SumCompose where
 
 ```agda
 import cgp.RE as RE
-open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉)
+open RE using ( RE; $_`_; _●_`_; _+_`_; _*_`_; ε∉)
 
 import cgp.ParseTree as ParseTree
 open ParseTree
@@ -109,7 +109,6 @@ import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.Iso as IsoMod
-open IsoMod using (Iso; iso)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
@@ -121,7 +120,6 @@ open StarBound
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ
-        ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair
         ; sf-ε; sf-$; sf-+; sf-● )
 
 import cgp.robust.greedyposix.Descend as Descend
@@ -177,13 +175,13 @@ import Data.Bool as Bool
 open Bool using (Bool; true; false)
 
 import Data.List as List
-open List using (List; length; []; _∷_)
+open List using (List; length)
 
 import Data.Maybe as Maybe
-open Maybe using (Maybe; just; nothing; is-just)
+open Maybe using (Maybe; just; nothing)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_; _≟_; _⊔_)
+open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_; _≟_)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties
@@ -203,13 +201,13 @@ import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
 
 import Data.Product as Product
-open Product using (Σ; _×_; _,_; proj₁; proj₂; Σ-syntax)
+open Product using ( _×_; _,_; proj₁; proj₂; Σ-syntax)
 
 import Relation.Nullary as Nullary
 open Nullary using (¬_; Dec; yes; no)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst; subst₂; inspect)
+open Eq using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst; subst₂)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)

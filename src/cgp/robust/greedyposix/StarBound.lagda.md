@@ -73,7 +73,7 @@ import Data.List.Properties as ListProperties
 open ListProperties using (length-++)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _⊔_; _⊓_; suc; zero; z≤n; s≤s)
+open Nat using (ℕ; _<_; _+_; suc; zero; z≤n; s≤s)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties

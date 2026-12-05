@@ -5,7 +5,7 @@
 module cgp.robust.greedyposix.IsoCheck where
 
 import cgp.RE as RE
-open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∉$)
+open RE using (RE; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∉$)
 
 import cgp.ParseTree as ParseTree
 open ParseTree using (U; LetterU; LeftU; RightU; PairU; ListU; flat; unListU)
@@ -29,7 +29,7 @@ import Data.List.Properties as ListProperties
 open ListProperties using (length-++)
 
 import Data.Nat as Nat
-open Nat using (ℕ; suc; zero; _≤_; _<_; _>_; s≤s; z≤n)
+open Nat using (ℕ; suc; zero; _<_; _>_; s≤s; z≤n)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties using (<-asym; <-irrefl; <⇒≢; +-suc; +-identityʳ)

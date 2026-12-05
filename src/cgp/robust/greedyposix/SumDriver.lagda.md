@@ -51,7 +51,7 @@ open StarBound
         ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ ; is-yes?
+open StarFreeDecide using ( StarFree; sf? ; is-yes?
         ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair
         ; sf-ε; sf-$; sf-+; sf-● )
 
@@ -91,7 +91,7 @@ open WindowDecide
         ; minDiff⊎-lb?; minDiff⊎-rb?)
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
-open LenSearch using (lenU; at-dec; ≤-sep)
+open LenSearch using ( at-dec)
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
@@ -114,7 +114,7 @@ import Data.Maybe as Maybe
 open Maybe using (Maybe; just; nothing; is-just)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s; _∸_; _≟_; _⊔_)
+open Nat using (ℕ; _<_; _+_; suc; zero; z≤n; s≤s; _∸_)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties
@@ -134,19 +134,18 @@ import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
 
 import Data.Product as Product
-open Product using (Σ; _×_; _,_; proj₁; proj₂; Σ-syntax)
+open Product using ( _×_; _,_; proj₁; proj₂; Σ-syntax)
 
 import Relation.Nullary as Nullary
 open Nullary using (¬_; Dec; yes; no)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂; inspect)
+open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
 
 import Data.Unit as Unit
-open Unit using (⊤; tt)
 ```
 
 ## 6.5 The headline: a partial decision procedure (assembly)

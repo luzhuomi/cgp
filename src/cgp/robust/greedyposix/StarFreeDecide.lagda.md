@@ -30,7 +30,7 @@ proved this checker does not extend past star-free syntax.
 module cgp.robust.greedyposix.StarFreeDecide where
 
 import cgp.RE as RE
-open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∉$)
+open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉$)
 
 import cgp.ParseTree as ParseTree
 open ParseTree using (U; EmptyU; LetterU; LeftU; RightU; PairU; flat; inv-leftU; inv-rightU; inv-pairU)
@@ -60,7 +60,7 @@ import Data.Nat as Nat
 open Nat using (ℕ; _<_; _>_)
 
 import Data.Nat.Properties as NatProperties
-open NatProperties using (<-asym; <⇒≢)
+open NatProperties using ( <⇒≢)
 
 import Data.Sum as Sum
 open Sum using (inj₁; inj₂)
@@ -72,7 +72,7 @@ import Relation.Nullary as Nullary
 open Nullary using (Dec; yes; no; ¬_)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; sym; cong; cong₂; subst)
+open Eq using (_≡_; refl; cong; cong₂; subst)
 
 import Data.Empty as Empty
 open Empty using (⊥-elim)

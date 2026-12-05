@@ -132,7 +132,7 @@ open Nat using (ℕ; _≤_; _<_; _+_; _∸_; _*_; suc; zero; z≤n; s≤s; _⊔_
 
 import Data.Nat.Properties as NP
 open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-pred; ≤-<-trans
-              ; <-≤-trans; <⇒≤; n<1+n; n≤1+n
+              ; <-≤-trans; <⇒≤; n≤1+n
               ; m≤m⊔n; m≤n⊔m; ⊔-mono-≤
               ; m≤m+n; m≤n+m; m+n∸m≡n; m+n∸n≡m; m+[n∸m]≡n; m∸n≤m; m<m+n
               ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
@@ -148,7 +148,7 @@ import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
 
 import Data.Product as Product
-open Product using (Σ; _×_; _,_; proj₁; proj₂; Σ-syntax)
+open Product using ( _×_; _,_; proj₁; proj₂; Σ-syntax)
 
 import Relation.Nullary as Nullary
 open Nullary using (¬_; Dec; yes; no)

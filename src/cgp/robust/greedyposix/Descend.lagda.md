@@ -69,7 +69,7 @@ import Data.Bool as Bool
 open Bool using (Bool; true; false)
 
 import Data.List as List
-open List using (List; _∷_; []; length)
+open List using ( _∷_; []; length ; List)
 
 import Data.Nat as Nat
 open Nat using (ℕ; _≤_; _<_; _+_; suc; zero; z≤n; s≤s)

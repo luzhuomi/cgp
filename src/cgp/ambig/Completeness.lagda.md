@@ -105,54 +105,48 @@ goal to a single recursion (§6), make the recursion's stop test computable
 module cgp.ambig.Completeness where
 
 import cgp.RE as RE
-open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉ ; ε∈ ; ε∉$ ; ε∉fst ; ε∉snd ; ε∉_+_)
+open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉ ; ε∈ )
 
 import cgp.ParseTree as ParseTree
-open ParseTree using ( U ; EmptyU ; LetterU ; LeftU ; RightU ; PairU ; ListU ; flat ; unflat ; unListU
-                     ; flat-Uε≡[] ; inv-leftU ; inv-rightU ; inv-pairU
-                     ; LeftU≢RightU ; RightU≢LeftU )
+open ParseTree using ( U ; flat ; unflat )
 
 import cgp.Word as Word
-open Word using (_∈⟦_⟧ ; _+L_ ; $_)
+open Word using (_∈⟦_⟧ )
 
 import cgp.PDInstance as PDI
 open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance*
-               ; mkinjList ; mkinjFst ; mkinjSnd ; compose-pdi-with
+               ; compose-pdi-with
                ; pdinstance-left ; pdinstance-right ; pdinstance-fst ; pdinstance-star ; mk-snd-pdi )
 
 import cgp.empty.AllEmptyParseTree as AllEmpty
 open AllEmpty using ( flat-[] ; mkAllEmptyU ; mkAllEmptyU-complete )
 
 import cgp.posix.PartialDerivative as PosixPD
-open PosixPD using ( mkfuseInj ; fuse ; pdinstance-oplus ; injId ; injId-sound ; pdU-complete ; pdUMany-complete )
+open PosixPD using ( fuse ; pdinstance-oplus ; injId ; injId-sound )
 
 import cgp.Utils as Utils
 open Utils using ( ∷-inj ; ∈-map⁻ ; ∈-concatMap⁻ )
 
 import cgp.ambig.AmbigCheck as AmbigCheck
-open AmbigCheck using ( Ambig ; crit ; crit-A3-test )
+open AmbigCheck using ( crit ; crit-A3-test )
 
 import cgp.Recons as Recons
 open Recons using ( Recons ; recons )
 
 open import Data.Char using (Char)
 import Data.Char as Char
-open import Data.Nat using (ℕ; _≟_ ; suc ; zero ; _≤_ ; _+_ ; s≤s ; z≤n)
+open import Data.Nat using (ℕ; suc ; zero ; _≤_ ; s≤s ; z≤n)
 import Data.Nat.Properties as NatProperties
-open NatProperties using ( ≤-refl ; ≤-reflexive ; ≤-trans ; m≤m+n ; m≤n+m ; n≤1+n )
 open import Data.List using (List; _∷_; _∷ʳ_; []; _++_; map; concat; concatMap; [_]; length)
-open import Data.List.Properties using (++-cancelˡ ; ++-identityʳ ; ++-assoc ; length-map ; length-++ ; map-id )
+open import Data.List.Properties using ( ++-identityʳ ; ++-assoc ; map-id )
 {-# REWRITE ++-identityʳ #-}
 open import Data.List.Relation.Unary.Any using (Any; here; there)
 open import Data.List.Membership.Propositional using (_∈_)
-open import Data.Empty using (⊥ ; ⊥-elim)
+open import Data.Empty using ( ⊥-elim)
 open import Data.Sum using (_⊎_ ; inj₁ ; inj₂)
-open import Data.Product using (_×_; _,_; Σ ; proj₁ ; proj₂; Σ-syntax; ∃-syntax)
+open import Data.Product using (_×_; _,_; proj₁ ; proj₂; Σ-syntax; ∃-syntax)
 open import Relation.Binary.PropositionalEquality as Eq using (_≡_; refl; sym; trans; cong; cong₂ ; subst)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
-open import Function using (_∘_)
-open import Relation.Nullary using (¬_; Dec ; yes ; no)
-open import Data.Bool using (true)
+open import Relation.Nullary using (¬_; yes ; no)
 ```
 
 ## 1. The goal: the completeness direction, stated

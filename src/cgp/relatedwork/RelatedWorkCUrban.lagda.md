@@ -3,16 +3,14 @@
 module cgp.relatedwork.RelatedWorkCUrban where
 
 import cgp.RE as RE
-open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ;  ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? )
+open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ )
 
 import cgp.Utils as Utils
-open Utils using (¬∷≡[] ;
-  foldr++ys-map-λ_→[]-xs≡ys ; all-concat ; ∷-inj  ;
+open Utils using (
   w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ ;
   w₁++w₂≡w₃++w₄len-w₁<len-w₂→∃w₅≢[]w₁w₅≡w₃×w₂≡w₅w₄ ;
   ¬m>n→n≡m⊎n>m ;
-  len-w₁++w₃>len-w₂++w₃→len-w₁>len-w₂ ; concatmap-λx→[]-xs≡[] ;
-  length≡0→[] ; ¬≡[]→¬length≡0 )
+  len-w₁++w₃>len-w₂++w₃→len-w₁>len-w₂ )
 
 import cgp.Word as Word
 open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* ; []∈⟦r⟧→¬ε∉r )
@@ -22,27 +20,23 @@ open ParseTree using ( U; EmptyU ; LetterU ; LeftU ; RightU ; PairU ; ListU ; fl
 
 open import Data.Char using (Char; _≟_)
 open import Data.List.Base as ListBase hiding ([_])
-open ListBase using (List; []; _∷_; _++_; _∷ʳ_)
 [_] : Char → List Char
 [_] x = x ∷ []
-open import Data.List.Properties using (∷ʳ-++ ; ++-cancelˡ ; ++-identityʳ ; ++-identityˡ ; ∷-injective ; ++-assoc ;   length-++ )
-open import Relation.Nullary using (¬_ ; contradiction)
-open import Function using (_$_)
+open import Data.List.Properties using ( ++-identityʳ ; ++-identityˡ ; ∷-injective ; ++-assoc ;   length-++ )
+open import Relation.Nullary using (¬_ )
 open import Relation.Binary.PropositionalEquality as Eq hiding ([_])
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong₂; cong-app; subst; inspect; _≢_)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq.≡-Reasoning using (begin_;  step-≡-⟩; _∎)
 
 
-open import Data.Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ ; proj₁ ; proj₂)
+open import Data.Product using (Σ; _,_; ∃-syntax; _×_ ; proj₁ ; proj₂)
 open import Data.Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
 open import Data.Empty using (⊥ ; ⊥-elim)
-open import Data.Nat using (  ℕ ; suc ; zero ; _>_ ; _≥_ ; _≤_  ; _+_ ; _<?_ ) 
+open import Data.Nat using (  ℕ ; _>_ ; _+_ ; _<?_ ) 
 open import Relation.Nullary.Decidable using (Dec; yes; no)
 import Data.Nat.Properties as NatProperties
-open import Data.Nat using (_<_ ; _≤_ ; zero ; suc ; _+_ ; _∸_ ; s<s ; z<s ; z≤n ; s≤s)
-open import Data.Empty using (⊥ ; ⊥-elim)
-open NatProperties using ( ≤-reflexive ;  <⇒≤ ; ≤-trans ; <-trans ; +-monoʳ-≤ ; ≤-refl ; <-irrefl ; suc-injective ; +-cancelˡ-< ; <⇒≯ ; <⇒≱ ; <-cmp ; +-suc ; +-identityʳ )
+open import Data.Nat using ( z≤n ; s≤s)
+open NatProperties using ( <-irrefl ; +-cancelˡ-< ; <⇒≯ )
 
 
 import cgp.posix.Order as PosixOrder
@@ -50,13 +44,12 @@ open PosixOrder using ( _⊢_>_ ; len-≡ ; len-> ;
   _⊢_>ⁱ_ ; seq₁ ; seq₂ ;
   choice-ll ; choice-rr ;
   choice-lr ;
-  star-head ; star-cons-nil ; star-tail ;
+  star-head ; star-tail ;
   >→¬≡
   )
 
 import Relation.Nullary as Nullary 
 import Relation.Nullary.Negation using (contradiction; contraposition)
-open Nullary using (¬_)
 
 
 

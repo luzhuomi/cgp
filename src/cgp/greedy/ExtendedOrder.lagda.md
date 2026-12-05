@@ -4,24 +4,20 @@ module cgp.greedy.ExtendedOrder where
 
 import cgp.RE as RE
 open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ;
-  ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ; ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? ;
-  first ; ε∉r→¬first-r≡[] )
+  ε∉ ; ε∈  ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∈? )
 
 
 import cgp.Utils as Utils
-open Utils using (foldr++ys-map-λ_→[]-xs≡ys ; all-concat ; ∷-inj ; ¬∷≡[] ; inv-map-[] ; inv-concatMap-map-f-[] ) 
 
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* )
 
 
 import cgp.ParseTree as ParseTree
 open ParseTree using (
-  U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ;
-  flat ; unflat ; unflat∘proj₂∘flat ; flat∘unflat ; flat-Uε≡[];
-  inv-flat-pair-fst ; inv-flat-pair-snd ; inv-flat-star ; unListU ; listU∘unListU ;
-  u-of-r*-islist ; pair-≡ ; left-≡ ; right-≡ ; inv-leftU ; inv-rightU ; inv-pairU ; inv-listU ; LeftU≢RightU ; RightU≢LeftU ; proj₁∘LeftU≢proj₁∘RightU)
+  U; LetterU ;  LeftU ; RightU ; PairU ; ListU ;
+  flat ; unflat ; unflat∘proj₂∘flat ; flat-Uε≡[];
+  u-of-r*-islist ; pair-≡ ; left-≡ ; right-≡ ; inv-pairU )
 
 import cgp.empty.AllEmptyParseTree as AllEmptyParseTree
 open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-[] ; mkAllEmptyU≢[] )
@@ -29,8 +25,8 @@ open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-
 import cgp.PDInstance as PDI
 open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* ;
   pdinstance-left ; pdinstance-right ;
-  pdinstance-star ; mkinjList ;
-  pdinstance-fst ; mkinjFst ;
+  pdinstance-star ;
+  pdinstance-fst ;
   pdinstance-snd ; mk-snd-pdi ; mkinjSnd ;
   concatmap-pdinstance-snd ; zip-es-flat-[]-es ;
   compose-pdi-with ; 
@@ -49,11 +45,9 @@ open Recons using ( Recons ; recons ;
 import cgp.greedy.PartialDerivative as PartialDerivative
 open PartialDerivative using (
   pdU[_,_] ; pdUConcat ;
-  pdinstance-dist ; inv-dist ; dist ; dist-inv-dist-u≡u ; inv-dist-dist-u≡u ; mkinjDist ;
+  pdinstance-dist ; inv-dist ;
   pdUMany[_,_]; pdUMany-aux;
   advance-pdi*-with-c ;
-  injId ;
-  pdUMany-aux-cs-[]≡[];
   parseAll[_,_] ; buildU;
   inv-recons-dist-right ; inv-recons-dist-left ;
 
@@ -63,7 +57,7 @@ open PartialDerivative using (
 
 
 import cgp.greedy.Order as GreedyOrder
-open GreedyOrder using ( _⊢_>_ ; sub ;   _⊢_>ⁱ_ ; seq₁ ; seq₂ ; choice-ll ; choice-rr ; choice-lr ; star-head ; star-cons-nil ;
+open GreedyOrder using ( _⊢_>_ ; sub ; seq₁ ; seq₂ ; choice-ll ; choice-rr ; choice-lr ; star-head ; star-cons-nil ;
   >-sorted ; >-nil ; >-cons ; concat-sorted ; 
   mkAllEmptyU-sorted ;
   >-maybe ; >-nothing ; >-just ;
@@ -76,54 +70,49 @@ import Data.Char as Char
 open Char using (Char )
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero )
+open Nat using ( ℕ )
 
 import Data.Maybe as Maybe
 open Maybe using (Maybe ; just ; nothing )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; head; concatMap ; _∷ʳ_  )
+open List using (List ; _∷_ ; [] ; _++_ ; [_]; head; concatMap ; _∷ʳ_  )
 
 import Data.List.Properties
-open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++-cancelˡ ; ++-conicalˡ ; ++-conicalʳ ;  ++-assoc )
+open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ )
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong-app; subst)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl; sym; cong)
+open Eq.≡-Reasoning using (begin_;  step-≡-∣;  step-≡-⟩; _∎)
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
+open Product using ( _,_; ∃-syntax; _×_ ; Σ)
 open Σ using (proj₁ ; proj₂)
 
 import Data.Sum as Sum
-open Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
+open Sum using ( inj₁; inj₂) renaming ([_,_] to case-⊎)
 
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map ; tabulate )
+open All using (All ; _∷_ ; [] )
 
-open import Data.List.Relation.Unary.Any using (Any; here; there ; map)
 
 import Data.List.Relation.Unary.Any.Properties
-open Data.List.Relation.Unary.Any.Properties using ( ¬Any[] )
 
 
 
 import Data.List.Membership.Propositional
-open Data.List.Membership.Propositional using (_∈_)
 
 
 import Relation.Nullary as Nullary 
 import Relation.Nullary.Negation using (contradiction; contraposition)
-open Nullary using (¬_)
 
 import Relation.Nullary.Decidable as Decidable
 open Decidable using
   ( Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?)
 
-open import Function using (_∘_ ; flip)
 ```
 
 

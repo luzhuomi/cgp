@@ -73,23 +73,23 @@ form.
 module cgp.ambig.AmbigCheck where
 
 import cgp.RE as RE
-open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∈; ε∈?; ε∈ε; ε∈_●_; ε∈_+_ ; ε∈_<+_ ; ε∈_+>_ ; ε∈* ; ε∉$ ; ε∉_+_ ; ε∉r→¬ε∈r )
+open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∈; ε∈ε; ε∈_●_; ε∈_+_ ; ε∈_<+_ ; ε∈_+>_ ; ε∈* ; ε∉$ ; ε∉_+_ ; ε∉r→¬ε∈r )
 
 import cgp.ParseTree as ParseTree
-open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU ; unListU ; flat ; r-∃u ; inv-leftU ; inv-rightU ; inv-pairU ; LeftU≢RightU ; RightU≢LeftU ; _⊢_≟_ )
+open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU ; flat ; r-∃u ; inv-leftU ; inv-rightU ; inv-pairU ; LeftU≢RightU ; _⊢_≟_ )
 
 import cgp.PDInstance as PDI
-open PDI using ( PDInstance ; pdinstance ; pdinstance-left ; pdinstance-right ; pdinstance-fst ; PDInstance* ; pdinstance* )
+open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* )
 
 import cgp.posix.PartialDerivative as PosixPD
 
 import cgp.empty.AllEmptyParseTree as AllEmpty
-open AllEmpty using ( mkAllEmptyU ; Flat-[] ; flat-[] ; mkAllEmptyU-sound )
+open AllEmpty using ( mkAllEmptyU ; flat-[] ; mkAllEmptyU-sound )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; concatMap ; length)
+open List using (List ; _∷_ ; [] ; _++_ ; concatMap ; length)
 
-open import Data.List.Properties using (++-assoc ; ∷-injectiveˡ ; ∷-injectiveʳ ; length-map ; length-++ ; ∷-injective ; ++-identityʳ)
+open import Data.List.Properties using (++-assoc ; ∷-injectiveˡ ; ∷-injectiveʳ ; ++-identityʳ)
 
 import Data.Bool.Base as Bool
 open Bool using (Bool; true; false; _∨_)

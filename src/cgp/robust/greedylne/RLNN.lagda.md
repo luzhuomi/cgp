@@ -17,13 +17,13 @@ import cgp.robust.greedylne.Robust as Robust
 open Robust public
 
 import cgp.RE as CGPRE
-open CGPRE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∈; ε∈_+_; ε∈_<+_; ε∈_+>_; ε∈_●_; ε∈*; ε∈ε; ε∉r→¬ε∈r; ¬ε∈r→ε∉r; ε∉fst; ε∉snd; ε∉$; ε∉_+_; ε∉?; ε∈?; first; ε∉r→¬first-r≡[])
+open CGPRE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∈; ε∉r→¬ε∈r; ε∉$)
 
 import cgp.ParseTree as ParseTree
-open ParseTree using (U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat; unflat; unflat∘proj₂∘flat; flat∘unflat; inv-flat-pair-fst; inv-flat-pair-snd; inv-flat-star; inv-leftU; inv-rightU; inv-pairU; inv-listU; unListU; listU∘unListU; LeftU≢RightU; RightU≢LeftU; proj₁∘LeftU≢proj₁∘RightU; r-∃u)
+open ParseTree using (U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat; LeftU≢RightU)
 
 import cgp.empty.AllEmptyParseTree as AllEmpty
-open AllEmpty using (mkAllEmptyU; mkAllEmptyU-sound; mkAllEmptyU-complete; Flat-[]; flat-[]; mkAllEmptyU≢[]; proj₁flat-v≡[]→ε∈r)
+open AllEmpty using ( flat-[]; proj₁flat-v≡[]→ε∈r)
 
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_; >→¬≡ to >ᵍ→¬≡; u>v→¬v>u to u>ᵍv→¬v>ᵍu)
@@ -44,26 +44,24 @@ import cgp.lne.MaxWord as LNEMax
 open LNEMax renaming (≥-Max to ≥-Maxˡ; ≥-max to ≥-maxˡ)
 
 import Data.List as DataList
-open DataList using (List; _∷_; []; _++_; map; concatMap; _∷ʳ_; length)
+open DataList using (List; _∷_; []; _++_)
 
 import Data.List.Properties
-open Data.List.Properties using (++-assoc; ++-identityʳ; ++-identityˡ; ∷ʳ-++; ++-cancelˡ; ++-conicalʳ; ++-conicalˡ; length-++)
+open Data.List.Properties using ( ++-conicalʳ; ++-conicalˡ)
 
 import Data.Char as Char
 open Char using (Char)
 
 import Data.Nat as Nat
-open Nat using (ℕ; suc; zero; _>_; _+_)
+open Nat using (ℕ)
 
 import Data.Nat.Properties as NatProperties
-open NatProperties using (m+n≡0⇒m≡0; +-monoʳ-≤; <⇒≤; ≤-trans; ≤-refl; +-identityˡ; +-identityʳ; m≤m+n; +-suc)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong₂; cong-app; subst; _≢_)
-open Eq.≡-Reasoning using (begin_; step-≡; step-≡-∣; step-≡-⟩; _∎)
+open Eq using (_≡_; refl; trans; sym; cong; cong₂; subst)
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_)
+open Product using ( _,_; ∃-syntax; _×_)
 open Product.Σ using (proj₁; proj₂)
 
 import Data.Sum as Sum
@@ -73,16 +71,14 @@ import Data.Empty as Empty
 open Empty using (⊥-elim; ⊥)
 
 import Relation.Nullary.Negation as Negation
-open Negation using (contradiction; contraposition)
 
 import Relation.Nullary as Nullary
 open Nullary using (¬_)
 
 import Relation.Nullary.Decidable as Decidable
-open Decidable using (Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?)
 
 import cgp.Utils as CGPUtils
-open CGPUtils using (any-right-concat; any-left-concat; all-concat; ∷-inj; ¬∷≡[]; inv-map-[]; length>0→¬≡[]; ¬≡[]→¬length≡0; ¬≡[]→length>0; []→length≡0; length≡0→[]; >0→¬≡0; n≡0→¬n>0)
+open CGPUtils using ( ¬∷≡[])
 
 ```
 

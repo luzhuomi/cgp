@@ -4,13 +4,12 @@
 module cgp.robust.greedyposix.Robust where
 
 import cgp.RE as RE
-open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_)
+open RE using (RE; $_`_; _+_`_)
 
 import cgp.ParseTree as ParseTree
-open ParseTree using (U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat)
+open ParseTree using (U; LetterU; LeftU; RightU; flat)
 
 import cgp.PDInstance as PDI
-open PDI using (PDInstance; pdinstance)
 
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_; >→¬≡ to >ᵍ→¬≡; u>v→¬v>u to u>ᵍv→¬v>ᵍu)
@@ -31,39 +30,37 @@ import cgp.posix.MaxWord as PosixMax
 open PosixMax renaming (≥-Max to ≥-Maxᵖ; ≥-max to ≥-maxᵖ)
 
 import cgp.Utils as Utils
-open Utils using (∷-inj; ¬∷≡[])
 
 import Data.List as List
-open List using (List; _∷_; []; _++_; length)
+open List using (List)
 
 import Data.Char as Char
 open Char using (Char)
 
 import Data.Nat as Nat
-open Nat using (ℕ; suc; zero)
+open Nat using (ℕ)
 
 import Data.Product as Product
 open Product using (_×_; _,_)
 open Product.Σ using (proj₁; proj₂)
 
 import Data.Sum as Sum
-open Sum using (_⊎_; inj₁; inj₂)
+open Sum using ( inj₁; inj₂)
 
 import Data.Empty as Empty
-open Empty using (⊥-elim; ⊥)
+open Empty using (⊥-elim)
 
 import Relation.Nullary.Negation as Negation
-open Negation using (contradiction; ¬_)
+open Negation using ( ¬_)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong₂; subst)
-open Eq.≡-Reasoning using (begin_; step-≡; _∎)
+open Eq using (_≡_; refl; trans; sym)
 
 import cgp.robust.greedyposix.Iso as Iso
 open Iso using (Iso; iso)
 
 import cgp.ambig.AmbigCheck as AmbigCheck
-open AmbigCheck using (Ambig;  UnAmbig) 
+open AmbigCheck using (  UnAmbig) 
 
 ```
 

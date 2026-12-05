@@ -32,7 +32,6 @@ import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.Iso as IsoMod
-open IsoMod using (Iso; iso)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
@@ -43,9 +42,7 @@ open StarBound
         ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf? ; is-yes? ; dec-ᵍ
-        ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair
-        ; sf-ε; sf-$; sf-+; sf-● )
+open StarFreeDecide using ( StarFree; sf? ; is-yes? ; sf-$; sf-+; sf-● )
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
@@ -83,7 +80,6 @@ open WindowDecide
         ; minDiff⊎-lb?; minDiff⊎-rb?)
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
-open LenSearch using (lenU; at-dec; ≤-sep)
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
@@ -100,13 +96,13 @@ import Data.Bool as Bool
 open Bool using (Bool; true; false)
 
 import Data.List as List
-open List using (List; length; []; _∷_)
+open List using (List; []; _∷_)
 
 import Data.Maybe as Maybe
 open Maybe using (Maybe; just; nothing; is-just)
 
 import Data.Nat as Nat
-open Nat using (ℕ; _≤_; _<_; _+_; _*_; suc; zero; z≤n; s≤s; _∸_; _≟_; _⊔_)
+open Nat using (ℕ; _+_; _*_; suc; zero; _≟_)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties
@@ -123,22 +119,21 @@ open NatProperties
         ; m≤m⊔n; m≤n⊔m; ⊔-lub; +-∸-assoc )
 
 import Data.Sum as Sum
-open Sum using (_⊎_; inj₁; inj₂)
+open Sum using ( inj₁; inj₂)
 
 import Data.Product as Product
-open Product using (Σ; _×_; _,_; proj₁; proj₂; Σ-syntax)
+open Product using ( _,_; proj₁; proj₂; Σ-syntax)
 
 import Relation.Nullary as Nullary
-open Nullary using (¬_; Dec; yes; no)
+open Nullary using ( Dec; yes; no)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂; inspect)
+open Eq using (_≡_; refl; trans)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
 
 import Data.Unit as Unit
-open Unit using (⊤; tt)
 ```
 
 ## 7. Machine checks

@@ -5728,6 +5728,12 @@ g40-nd-is = refl
 --       `g41-dc-is ≡ 101`, `g41-hnd-is ≡ 7` — neither component carries a
 --       distance-7 pair, the cat publishes `( 0 , 7 )`, the bounded twin has
 --       nothing to pump.
+--     * and AT THE CAT ITSELF the leg that publishes the zero is neither of
+--       those: `g41-rul-is ≡ 2` — the star-record spectrum lift `●-goM-★`
+--       answers, while the exact-distance leg declines (it would need a right
+--       pair at A₁'s own minimum gap `2`, and the star's differences are
+--       multiples of 3). `g41-rul2-is ≡ 0` at the twin: no leg publishes, the
+--       dispatch answers from the children.
 --   So "a zero record comes with two pumpable components" is NOT an artefact
 --   of (40)'s collisions: at a shape with both components positive the cat
 --   still answers `0`, and the pair that answers it is the common-multiple
@@ -5898,6 +5904,38 @@ g41-zsp | nothing = nothing
 
 g41-zsp-is : g41-zsp ≡ just ( 12 , zero )
 g41-zsp-is = refl
+
+-- WHICH LEG ANSWERS THE CAT ITSELF. The row nodes above are out of budget,
+--   but the cat's OWN node is small (its left is A₁), so the (32) leg masks
+--   run there. Bits: 1 = `●-dist` (the exact-distance balance), 2 = `●-goM-★`
+--   (the star-record spectrum lift), 4 = `●-min-pair-go` (the §6.3 pool),
+--   8 = the dispatch `●-goM` DECLINES at the node.
+--   Measured at ` R1 = A₁ ● ( p q r )★ `, code `2`: the zero is published by
+--   the STAR-RECORD LIFT, not by the exact-distance leg. That leg balances the
+--   left's minimum gap against a right pair — A₁'s minimum is `2` and the
+--   star's differences are multiples of 3 — so it declines, and yet the
+--   record carries the common-multiple pair read above.
+--   At the twin ` R2 = A₁ ● h ` no leg publishes (code `0` = none of the
+--   three, and the dispatch does NOT decline): the answer there is the first
+--   factor's own minimum `2`, the value in `g41-rec-is`. Cost of these two
+--   masks: about 40 s added to this module's check, inside the 6G tier.
+g41-rul : ℕ
+g41-rul = r32-bit (r32-dist? g41-A1 g41-v3★ 2948)
+  + r32-bit (r32-★? g41-A1 g41-v3★ 2948) * 2
+  + r32-bit (r32-pair? g41-A1 g41-v3★ 2948) * 4
+  + r32-bit (r32-goM✗? g41-A1 g41-v3★ 2948) * 8
+
+g41-rul-is : g41-rul ≡ 2
+g41-rul-is = refl
+
+g41-rul2 : ℕ
+g41-rul2 = r32-bit (r32-dist? g41-A1 g41-h1 2950)
+  + r32-bit (r32-★? g41-A1 g41-h1 2950) * 2
+  + r32-bit (r32-pair? g41-A1 g41-h1 2950) * 4
+  + r32-bit (r32-goM✗? g41-A1 g41-h1 2950) * 8
+
+g41-rul2-is : g41-rul2 ≡ 0
+g41-rul2-is = refl
 
 -- NOT MEASURED, and that is reported rather than hidden: the ROW-LEVEL masks
 --   at these nodes (`r32-inst?`, `r32-goM✗?`, `r32-row✗?`, `g37-stall?`,

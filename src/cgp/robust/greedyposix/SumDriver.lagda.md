@@ -300,11 +300,15 @@ collision inside a component — at a cat whose components are both POSITIVE
 (`g41-rec-is ≡ 769`), and the record's own gap-0 pair splits the common
 multiple of the two periods (`g41-zsp-is`: left halves `12` and `0`), the
 pair the lemma `Semilinear ⊕-amb` constructs from the two pumps. So the
-zero is the arm's own hypothesis, not an artefact of the example. Whether
-it is forced for EVERY pair of pumpable components, so that this arm can
-never be the leg that decides a row, is the open question
-(`Semilinear §9`); at (41) the row-level masks themselves do not finish in
-the corpus budget (past 7 min at a 10 GB heap).
+zero is the arm's own hypothesis, not an artefact of the example. Which leg
+puts it there IS measured at that cat: `g41-rul-is ≡ 2` — the star-record
+spectrum lift `●-goM-★` answers and the exact-distance leg declines (it would
+need a right pair at the first factor's own minimum gap `2`); at the twin
+node no leg publishes and the dispatch answers from the children
+(`g41-rul2-is ≡ 0`). Whether it is forced for EVERY pair of pumpable
+components, so that this arm can never be the leg that decides a row, is the
+open question (`Semilinear §9`); at (41) the row-level masks themselves do
+not finish in the corpus budget (past 7 min at a 10 GB heap).
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1772,6 +1776,23 @@ a theorem. The book-keeping:
     new name, then deleted) checks in 99 s with 3.7 GB maximum residency —
     so the "exceeds 6G, needs >20 min" budget in the chain script is stale
     and is kept only as margin.
+  * WHICH LEG ANSWERS A TWO-PUMP CAT, MEASURED AT THE CAT (this increment):
+    the row nodes of (41) are out of budget, but the cat's OWN node is small
+    — its left is the first factor — so the (32) leg masks run there.
+    `g41-rul-is ≡ 2` at ` R1 = ( ( a b c d )★ + x y ) ● ( p q r )★ `: the
+    zero is published by the star-record spectrum lift `●-goM-★`, while the
+    exact-distance leg DECLINES at that node — it balances the left's own
+    minimum gap `2` against a right pair, and the star's differences are
+    multiples of 3. `g41-rul2-is ≡ 0` at the twin ` A₁ ● h `: none of the
+    three legs publishes and the dispatch does not decline, the answer being
+    the first factor's minimum (`g41-rec-is`).
+    So the pairing of the two facts is the sharp one: the record of such a
+    cat carries the common-multiple pair that `⊕-amb` constructs
+    (`g41-zsp-is`), and the leg that reaches it is the star-record lift —
+    not the two-period cat arm, which at this node has nothing to balance.
+    The two open halves are unchanged: no general "two pumps force a zero
+    record" theorem (`⊕-amb` stops at two members of a length set, not an
+    `NRP`), and no row where arm (b) is the deciding leg.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4570,7 +4591,10 @@ Open:
    are POSITIVE (`g41-crec-is ≡ 1027`, `g41-czrm-is ≡ 0`) and the cat
    still answers `0` (`g41-rec-is ≡ 769`); the record's own gap-0 pair
    splits the common multiple of 4 and 3 (`g41-zsp-is`: left halves `12`
-   and `0`), which is the pair `Semilinear ⊕-amb` constructs. Whether a
+   and `0`), which is the pair `Semilinear ⊕-amb` constructs. And the leg
+   that puts it there, measured at that node, is the star-record spectrum
+   lift — `g41-rul-is ≡ 2`, with the exact-distance leg declining there and
+   the three legs silent at the twin (`g41-rul2-is ≡ 0`). Whether a
    zero is forced for EVERY pair of pumpable components, and whether a row
    is ever DECIDED by that arm, stay open: at (41) the node-level masks
    exceed the build budget (past 7 min, 10 GB exhausted).

@@ -5191,6 +5191,15 @@ Open (what is honestly NOT decided):
   very pair `⊕-amb` builds (the side data alone gives the same numbers:
   `g41-amb-is ≡ 97`). A pair lifted from inside one component would leave
   the two left halves EQUAL, so this is the cross shape, not a padding.
+  WHICH LEG PUTS IT THERE, measured at the cat's own node — the row nodes
+  are out of budget, this node is not: `g41-rul-is ≡ 2`, the star-record
+  spectrum lift `●-goM-★` publishes the zero, and the exact-distance leg
+  DECLINES there (it would need a right pair at A₁'s own minimum gap `2`,
+  and the star's differences are multiples of 3). At the twin the three legs
+  publish nothing and the dispatch does not decline (`g41-rul2-is ≡ 0`), the
+  answer being the first factor's own minimum. So even at the cat the arm's
+  own leg is not what answers: what the record carries is reached by the
+  star leg.
   What is STILL open is the general statement and the row question: that
   ONE shape's zero is the common-multiple pair is not a proof that two
   pumpable components ALWAYS force a zero record (`⊕-amb` gives two members

@@ -218,8 +218,21 @@ battery touched: a bare star over a `●` BODY (which `ε∉fst`/`ε∉snd` make
 constructible all along), a star over a `●` of `●`, a `+` with a star
 branch, against seven rights — FOURTEEN nodes, every one a row instance
 (`r36-inst-is ≡ 16383`), NONE a counterexample (`r36-cex-is ≡ 0`), the
-oracle publishing at all fourteen (`r36-stall-is ≡ 0`). Total:
-SIXTY-SIX probed nodes, no counterexample. A star over a STAR stays
+oracle publishing at all fourteen (`r36-stall-is ≡ 0`). §7 (37) then
+replaces HAND-PICKING by a GRID: ten lefts and ten rights, one per
+grammar rule — ● of two letters, + of two, a bare star over a letter / a
+`●` body / a `+` body, a `●` whose left is a `●`, a `+` whose left is a
+`+`, a trailing star, a star under `●`, a star inside a `+` branch under
+`●` — crossed ten by ten, one hundred nodes. The grammar IS the
+constructible space at this depth, so that is a SEARCH and not another
+batch: `g37-rel-is ≡ 990` (EIGHT of the ten lefts related; the two that
+are not — `( a ● b )` and `( ( a ● b ) ● c )` — have ONE tree per word,
+so `RP` fails by construction and their nodes belong to the
+derivation-free `●-go` clause), `g37-inst-is` says SEVENTY-FOUR of the
+hundred ARE row instances, and `g37-cex-is ≡ 0` / `g37-stall-is ≡ 0`
+say NONE is a counterexample and the oracle STALLS NOWHERE. Total: ONE
+HUNDRED AND SIXTY-SIX probed nodes, no counterexample. A star over a
+STAR stays
 unconstructible (`ε∉` has no star constructor), so this is the boundary
 of the CONSTRUCTIBLE space at this depth, not a guess about the other.
 The dispatch chain is measured PIECE BY PIECE now, and that is where the
@@ -1468,9 +1481,30 @@ a theorem. The book-keeping:
     (`r36-stall-is ≡ 0`). Sixty-six nodes probed in total, no
     counterexample. A star over a STAR is unconstructible (`ε∉` has no
     star constructor), so this is the boundary of the CONSTRUCTIBLE space
-    at this depth. The converse itself is still open: the searches'
-    completeness, not this dispatch, is what stands between here and a
-    total `Dec (Iso r)`.
+    at this depth.
+  * THE SEARCH MADE SYSTEMATIC: A GRID INSTEAD OF HAND-PICKED FAMILIES
+    (this increment). Batteries (32)-(36) each probe a family someone
+    CHOSE. §7 (37) probes a GRID generated from the grammar: ten lefts
+    and ten rights, one per grammar rule (● of two letters, + of two, a
+    bare star over a letter / a `●` body / a `+` body, a `●` whose left
+    is a `●`, a `+` whose left is a `+`, a trailing star, a star under
+    `●`, a star inside a `+` branch under `●`), crossed ten by ten —
+    ONE HUNDRED nodes at locations 2600-2699. Why that is a search and
+    not another batch: the constructible space is exactly "letters,
+    closed under ● and +, with ★ only over STAR-FREE bodies" (`ε∉` has
+    no star constructor), so this grammar IS the space at this depth and
+    every star's witness is built mechanically. Measured:
+    `g37-rel-is ≡ 990` — eight of the ten lefts are RELATED, and the two
+    that are not (`( a ● b )`, `( ( a ● b ) ● c )`) have ONE tree per
+    word, so `RP` fails for them by construction and their twenty nodes
+    belong to the derivation-free `●-go` clause, not to the row;
+    `g37-inst-is` — SEVENTY-FOUR of the hundred ARE row instances, so
+    `sfM-go` is not answering for free at any of them; `g37-cex-is ≡ 0`
+    and `g37-stall-is ≡ 0` — no counterexample, and the oracle stalls
+    NOWHERE (it publishes at all one hundred). ONE HUNDRED AND
+    SIXTY-SIX nodes probed across the five batteries, no counterexample.
+    The converse is still open: this is evidence about the constructible
+    space, not a proof.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -3767,8 +3801,11 @@ Closed here:
   `ε∉fst`/`ε∉snd`, and touched by no earlier battery), a star over a `●`
   of `●`, a `+` with a star branch — fourteen nodes, all row instances
   (`r36-inst-is ≡ 16383`), none a counterexample (`r36-cex-is ≡ 0`), the
-  oracle publishing at all fourteen (`r36-stall-is ≡ 0`): SIXTY-SIX nodes
-  in total. CAVEAT FOUND AND FIXED while probing that family:
+  oracle publishing at all fourteen (`r36-stall-is ≡ 0`): SIXTY-SIX
+  nodes. §7 (37) then replaces hand-picking by a GRID — ten lefts × ten
+  rights, one per grammar rule, one hundred nodes — with
+  `g37-cex-is ≡ 0` and `g37-stall-is ≡ 0`: ONE HUNDRED AND SIXTY-SIX
+  nodes in total, no counterexample. CAVEAT FOUND AND FIXED while probing that family:
   `r32-row✗?`'s last clause returned `is-just (bridge)` — true when the
   bridge PUBLISHES, the opposite of its documented predicate and of
   (34)'s `r34-resid?`, which negates correctly. LATENT: the clause is
@@ -4294,7 +4331,8 @@ Open:
   the fourth proved piece, and §7 (33) shows the bridge publishing at
   every one of fourteen nodes whose left is a `+` spine with a star in
   it, a shape no scan rule reads) — not a region where the machine
-  declines: four batteries, sixty-six nodes, no counterexample of the
+  declines: five batteries, one hundred and sixty-six nodes, no
+  counterexample of the
   row's leftover shape — and §7 (34) measures the leftover directly as
   the single conjunction "`●-goM` declines AND the bridge declines"
   (`r34-resid?`), finding it false at all twenty nodes of a family of

@@ -1964,27 +1964,41 @@ KnownM-+-catcat = refl
 nd2-node-min : mgapSC nd2-node ≡ just 0
 nd2-node-min = refl
 
--- and a star over that body: `mon-side` declines a concatenation body
+-- and a star over that body: `mon-side` DECLINED a concatenation body
+--   here at the earlier increment (`Sem-side … ≡ nothing` — the shape §7
+--   (39) calls (1)). It is DESCRIBED now: `Semilinear §8 mon-cat-1`
+--   decides exactly the case where the body REACHES 1, and `nd2-l₁`
+--   reaches 1 (the single letter `k `), so its star is all of ℕ and the
+--   description is period 1 at head bound 0. Measured as a code:
+--   100 = bound, 200 = PUMP, 800 = no description, the low digits being
+--   the period and the head bound.
 nε-nd2-l₁ : ε∉ nd2-l₁
 nε-nd2-l₁ = RE.ε∉snd RE.ε∉$
 
-sd-cat-mon : Sem-side (lenSL ( nd2-l₁ * nε-nd2-l₁ ` 1450 ))
-  ≡ nothing
-sd-cat-mon = refl
+sd-cat-mon : ℕ
+sd-cat-mon with Sem-side (lenSL ( nd2-l₁ * nε-nd2-l₁ ` 1450 ))
+... | just (sdd-bdd u _)      = 100 + u
+... | just (sdd-pmp p _ hb _) = 200 + p * 10 + hb
+... | nothing                 = 800
 
--- (26) THE (25) WINDOW LEAF IS NOT REACHED BY A STAR CHILD. The
---   star of (25)'s body has NO SIDE (`sd-cat-mon`), yet at a `+`
---   over it the row PUBLISHES: the zero arms read the star's STATUS,
---   which `mgpZ?` computes with no side at all — (25)'s body carries
---   a related pair (it contains a star), so the star's MGP is the
---   gap-0 swap-tail pair (`lift-swap`), `zeroMin?` sees the key 0,
---   and `mgp-+ˡ0` answers the node at `0` BEFORE `+-ub` is consulted
---   — even though the right child is the (24) shape, with NO ε-tree
---   and minimum gap `1` (`nd-l-min`). A no-side child and the
---   window leaf are DIFFERENT leaves: only a pair of PUBLISHED sides
---   reaches the (cat,cat) window (25 — decided now); a star child
---   short-circuits the row
---   through its own gap-0 pair. Labels 1451-1452.
+sd-cat-mon-is : sd-cat-mon ≡ 210
+sd-cat-mon-is = refl
+
+-- (26) THE (25) WINDOW LEAF IS NOT REACHED BY A STAR CHILD. At a `+`
+--   over the star of (25)'s body the row PUBLISHES: the zero arms read
+--   the star's STATUS, which `mgpZ?` computes with no side at all —
+--   (25)'s body carries a related pair (it contains a star), so the
+--   star's MGP is the gap-0 swap-tail pair (`lift-swap`), `zeroMin?`
+--   sees the key 0, and `mgp-+ˡ0` answers the node at `0` BEFORE `+-ub`
+--   is consulted — even though the right child is the (24) shape, with
+--   NO ε-tree and minimum gap `1` (`nd-l-min`). UPDATE (this increment):
+--   the premise "the star child has NO SIDE" is GONE — `sd-cat-mon-is`
+--   measures its side as a published pump — but the CONCLUSION is
+--   unchanged, because the answer never came from the missing side: it
+--   comes from the star's own gap-0 pair, which short-circuits the row
+--   before any window question is asked. What still separates the two
+--   leaves is that only a pair of PUBLISHED SIDES reaches the (cat,cat)
+--   window (25 — decided now). Labels 1451-1452.
 nd3-node : RE
 nd3-node = ( nd2-l₁ * nε-nd2-l₁ ` 1451 ) + nd-l ` 1452
 
@@ -1994,9 +2008,14 @@ KnownM-+-noSide = refl
 nd3-node-min : mgapSC nd3-node ≡ just 0
 nd3-node-min = refl
 
--- (27) THE NO-SIDE THEOREM READ BACK AT THE (26) SHAPE. The star
---   of (25)/(26) is a NO-SIDE regex (`sd-cat-mon`), and the
---   theorem (§6) says MORE than the pre-emption: the declined side
+-- (27) THE NO-SIDE THEOREM READ BACK AT A NO-SIDE STAR. UPDATE (this
+--   increment): (26)'s star is NO LONGER the witness — `sd-cat-mon-is`
+--   measures its side as a published pump (Semilinear §8 `mon-cat-1`
+--   describes a star whose body REACHES 1). A `mon` over a concatenation
+--   body that does NOT reach 1 still declines — `mc2-none` pins the same
+--   shape at the description level — and that is the witness used here:
+--   ` ( ( ( a b )★ + c ) ● ( d e f ) )★ `, whose body has minimum 3.
+--   The theorem (§6) says MORE than the pre-emption: the declined side
 --   FORCES a key-0 pair. `noSide-zeroPair` at the star publishes
 --   the swap pair itself; the pair lifts through `nrp-+ˡ` to a `+`
 --   NODE over it with its key intact (`gap-+ˡ`) — the fact the
@@ -2007,9 +2026,36 @@ nd3-node-min = refl
 --   no-side pair is not an artifact of a star root either: at the
 --   `+` UNION of two no-side regexes the ∪-catch propagates the
 --   `nothing` and the theorem fires on the left injection.
---   Labels 1453-1456.
+--   Labels 1453-1456, body 1458-1469.
+ns-ls : RE
+ns-ls = ( ( $ 'a' ` 1458 ) ● ( $ 'b' ` 1459 ) ` 1460 )
+
+ns-u : RE
+ns-u = ( ( ns-ls * ( RE.ε∉fst RE.ε∉$ ) ` 1461 ) + ( $ 'c' ` 1462 )
+  ` 1463 )
+
+ns-de : RE
+ns-de = ( ( $ 'd' ` 1464 ) ● ( ( $ 'e' ` 1465 ) ● ( $ 'f' ` 1466 )
+  ` 1467 ) ` 1468 )
+
+ns-b : RE
+ns-b = ( ns-u ● ns-de ` 1469 )
+
+nε-ns-b : ε∉ ns-b
+nε-ns-b = RE.ε∉snd ( RE.ε∉fst RE.ε∉$ )
+
+--   the witness really has NO side: the body has NO member at 1 (its
+--   minimum is 3), so the arm that needs a member at 1 does not apply.
+ns-min3 : is-yes? (Sem-dec (lenSL ns-b) (suc zero)) ≡ false
+ns-min3 = refl
+
 ns-star : RE
-ns-star = nd2-l₁ * nε-nd2-l₁ ` 1453
+ns-star = ns-b * nε-ns-b ` 1453
+
+--   the STAR has no side: the body is an `sdd-cat` and no member at 1
+--   makes `mon-cat-1` apply.
+ns-noside : Sem-side (lenSL ns-star) ≡ nothing
+ns-noside = refl
 
 noSide-star : Σ[ q ∈ NRP ns-star ] ( keyN {ns-star} q ≡ zero )
 noSide-star = noSide-zeroPair ns-star refl
@@ -5071,7 +5117,13 @@ g38-ct-is = refl
 --     (1) a right whose length set gets NO description — a `mon` over a
 --         side `Sem-side` keeps as a CONCATENATION. `mon-side` and
 --         `hb-mon-⊕ⁿ` read a `∪ⁿ` SPINE (`Spine`/`spine-of?`); a cat is
---         not a spine, so the description declines outright;
+--         not a spine, so the description declines outright. UPDATE: that
+--         is no longer the whole story — `Semilinear §8 mon-cat-1`
+--         describes such a star WHEN ITS BODY REACHES 1 (the star is then
+--         all of ℕ, period 1, head bound 0). S1's body does reach 1 — the
+--         letter `h ` — so S3 is described now; the shape that still
+--         declines is a `mon` over a cat body that misses 1, pinned at
+--         (27) (`ns-noside`) and at Semilinear `mc2-none`;
 --     (2) a right whose description EXISTS and IS an `sdd-cat`. The scan
 --         rules (`●-dist`, `●-goM-★`, the five `●-min-*` scans) read a
 --         PUMP, a BOUND or a `∪ⁿ` spine — never the two sides of a cat.
@@ -5098,10 +5150,11 @@ g38-ct-is = refl
 --
 -- MEASURED, and the reading was not the one §8 expected:
 --   * `g39-rel-is ≡ 3` — both lefts carry a related pair;
---   * `g39-side-is ≡ 2100` = codes [4, 3, 8] — S1's description EXISTS
---     and IS an `sdd-cat`; S2's is an `sdd-sum`, a `∪ⁿ` spine; S3's
---     DECLINES. BOTH gap shapes are reachable, and shape (1) is reached by
---     the SAME right under one more star;
+--   * `g39-side-is ≡ 564` = codes [4, 3, 2] — S1's description EXISTS
+--     and IS an `sdd-cat`; S2's is an `sdd-sum`, a `∪ⁿ` spine; S3 is a
+--     PUMP now (period 1, head bound 0 — `mon-cat-1`), where it had NO
+--     description (`8`) before that arm. BOTH gap shapes were reachable,
+--     and shape (1) is reached by the SAME right under one more star;
 --   * `g39-rec-is ≡ 66052` = records [3, 1, 0] and `g39-zrm-is ≡ 4`: S1
 --     and S2 publish records with a POSITIVE minimum — no equal-length
 --     pair inside either right — so NEITHER zero arm pre-empts the scans.
@@ -5128,7 +5181,7 @@ g38-ct-is = refl
 --   not, and the rule masks said who covered them: `●-dist` published at
 --   ALL FOUR control nodes and at NEITHER S1 node (`g39-dist` was `54` =
 --   bits {1,2,4,5}); the star-record spectrum lift `●-goM-★` reached only
---   the two S2 nodes (`g39-spec-is ≡ 18`, unchanged); the §6.3 pool
+--   the two S2 nodes (`g39-spec` was `18`); the §6.3 pool
 --   reached nothing (`g39-pair-is ≡ 0`, its left must be star-free). So
 --   the difference between a covered node and a counterexample was WHICH
 --   SIDE the distance search can read: a PUMP or a `∪ⁿ` spine it balances
@@ -5143,7 +5196,8 @@ g38-ct-is = refl
 --   by name and `dist-cat-2` pins that at distance 2 the search still
 --   declines, so the arm does not invent pairs. `g39-dist-is ≡ 63` is the
 --   same measurement at regex level: the exact-distance search now
---   publishes at ALL SIX nodes, and it is the ONLY mask that moved.
+--   publishes at ALL SIX nodes, and at that step it was the only mask
+--   that moved.
 --
 -- THE LANGUAGE WAS ALWAYS FINE; ONLY THE CRITERION WAS BLIND. At `L1 ● S1`
 --   the two words `a · h · a b c d` and `h · e f g i j` both have length
@@ -5158,10 +5212,16 @@ g38-ct-is = refl
 --   side offers a PUMPABLE member and the gap is `p₁ · k + p₂ · l`
 --   (Semilinear §9). Neither applies to S1: its first component is the
 --   single letter `h `, and a bounded component has nothing to pump. So a
---   `nothing` at a cat is still a DON'T-KNOW, not a NO. Shape (1) is also
---   still reached: `g39-side-is`'s code `8` says S3's description declines,
---   and what answers the four S3 nodes is the star's own zero
---   (`g39-zrm-is ≡ 4`), not any side data.
+--   `nothing` at a cat is still a DON'T-KNOW, not a NO.
+--
+-- WHAT THE `mon-cat-1` ARM CHANGED HERE: shape (1) is no longer
+--  undescribed — `g39-side-is`'s code for S3 is `2` (a pump, period 1,
+--   head bound 0), where it was `8`. The star-record spectrum lift reads
+--   that description: `g39-spec` moved from `18` (the two S2 nodes) to
+--   `54` = bits {1,2,3,4,5} — five of the six nodes now have a rule that
+--   can read a right-side record there. The no-side shape itself is NOT
+--   gone: it just needs a body that misses 1, and that witness lives at
+--   (27) (`ns-noside`, body minimum 3) and at Semilinear `mc2-none`.
 --
 -- WHY THE (37) GRID MISSES IT: the grid DOES build cat sides — its
 --   `g37-S08 = ( b ★ + c ) ● b ` is the same cat-over-a-mixed-union as
@@ -5265,8 +5325,10 @@ g39-nd-is = refl
 -- which of the three record-level rules of (32) publish at the six nodes:
 --   `●-dist` (the exact-distance search), `●-goM-★` (the pair-set
 --   spectrum scan), `●-min-pair-go` (the §6.3 pool). The (32) tests,
---   reused: the point is to see WHAT covers the S2 control, since nothing
---   covers S1.
+--   reused: the point is to see WHICH RULE reads WHICH right. Measured
+--   now: `●-dist` at all six (`63`), the spectrum lift at five (`54` —
+--   it reads S3's pump since `mon-cat-1` describes it; it reached two
+--   before), the pool at none (its left must be star-free).
 g39-dist : ℕ
 g39-dist = r32-bit (r32-dist? g39-L1 g39-S1 2880) * 1
   + r32-bit (r32-dist? g39-L1 g39-S2 2881) * 2
@@ -5352,7 +5414,7 @@ g39-rel = r32-bit (is-yes? (rp? g39-L1)) * 1
 g39-rel-is : g39-rel ≡ 3
 g39-rel-is = refl
 
-g39-side-is : g39-side ≡ 2100
+g39-side-is : g39-side ≡ 564
 g39-side-is = refl
 
 g39-rec-is : g39-rec ≡ 66052
@@ -5373,7 +5435,7 @@ g39-stall-is = refl
 g39-dist-is : g39-dist ≡ 63
 g39-dist-is = refl
 
-g39-spec-is : g39-spec ≡ 18
+g39-spec-is : g39-spec ≡ 54
 g39-spec-is = refl
 
 g39-pair-is : g39-pair ≡ 0

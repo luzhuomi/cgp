@@ -1634,6 +1634,35 @@ a theorem. The book-keeping:
     a right whose own record is POSITIVE, i.e. sum-unique branch lengths)
     stays open. `mon-side` at a concatenation body — shape (1) of (39),
     `g39-S3` — is unchanged and is still the next open item.
+  * THE `mon` OVER A CONCATENATION BODY, ONE CASE CLOSED (this
+    increment): shape (1) of (39), the regex whose `Sem-side` DECLINES —
+    a `mon` whose body side is an `sdd-cat`, since no spine view exists
+    for a concatenation. One case of it is decidable EXACTLY: if the body
+    REACHES 1 then its star is all of ℕ, and period 1 at head bound 0 is
+    a complete description (`Semilinear §8 mon-cat-1`, with `all-mon-1`
+    building every value as the forest of that many copies of the member
+    at 1, and `hb-mon-1` for the Apéry bound). The test is MEMBERSHIP at
+    1, not the minimum: a body containing ε has minimum 0 and may still
+    reach 1.
+    MEASURED, AND THIS TIME IT MOVES THE MASKS: `g39-side` `2100 → 564`
+    — (39)'s `g39-S3` goes from code `8` (no description) to code `2`
+    (pump, period 1, head bound 0), because its body reaches 1 through
+    the letter `h `; and `g39-spec` `18 → 54` — the star-record spectrum
+    lift now publishes at five of the six nodes instead of two, since it
+    finally has a right-side record to read. `g39-cex`, `g39-stall`,
+    `g39-dist`, `g39-nd`, `g39-rec`, `g39-zrm` and the (32)-(38) batteries
+    are unchanged.
+    THE HYPOTHESIS IS REAL, NOT INCIDENTALLY TRUE: the boundary is pinned
+    on both sides. `mc-pair` publishes the pair ( 0 , 5 ) in
+    ` ( ( ( a b )★ + c ) ● d )★ ` (its member at 1 is the letter `d `),
+    while `mc2-none` still declines the same shape whose body has no
+    member at 1 (`mc2-min`), and `SumTests §7 (27)` is REBUILT on such a
+    witness (`ns-star`, `ns-noside`, `ns-min3`) — its old witness, (26)'s
+    star, is described now (`sd-cat-mon-is` measures code 200 + 1·10 + 0).
+    Three doc sites corrected: the (26)/(27) narrative no longer claims a
+    NO-SIDE child at the (26) node (the answer there came from the star's
+    own gap-0 pair, and still does), and the §8 audit names the surviving
+    no-side witnesses instead of `g39-S3`.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4376,15 +4405,21 @@ Open:
   such scan: the node is star-free, and the exact enumeration answers it
   — as does `mgp-●ˡ-flat` at a single-valued right.) What remains there:
   a right whose side has no computable description at all — which DOES
-  still occur for regexes, and is now witnessed: §7 (39)'s
-  `g39-S3 = ( ( h ● ( ( a b c d ) ★ + e f g i j ) ) )★ ` has
-  `Sem-side (lenSL g39-S3) ≡ nothing` (`g39-side-is ≡ 2100`, code 8) —
-  the `mon`-over-a-concatenation shape of `Semilinear` §9 item (ii). It
-  is harmless AT THE ROW: `noSide-zeroMin` proves that a no-side regex
-  WITH A KNOWN STATUS publishes its ZERO minimum, so the zero arm answers
-  before the description is missed, and (39) measures exactly that
-  (`g39-zrm-is ≡ 4`, bit 2 set, and `g39-stall-is` clear at both
-  `g39-S3` nodes);
+  still occur for regexes, and is witnessed: the `mon`-over-a-
+  concatenation shape of `Semilinear` §9 item (ii) survives at
+  `SumTests §7 (27)`'s `ns-star = ( ( ( a b )★ + c ) ● ( d e f ) )★ `
+  (`ns-noside`), whose body has NO member at 1 (`ns-min3`), and at the
+  description level in `Semilinear mc2-none`. NARROWED THIS INCREMENT: the
+  former witness §7 (39)'s `g39-S3 = ( ( h ● ( ( a b c d ) ★
+  + e f g i j ) ) )★ ` is DESCRIBED now — its body reaches 1 (the letter
+  `h `), so `mon-cat-1` gives period 1 at head bound 0 (`g39-side-is`
+  moved `2100 → 564`: code `8 → 2`), and the star-record lift reads it
+  (`g39-spec` moved `18 → 54`). What the no-side case does when it DOES
+  occur is unchanged and harmless AT THE ROW: `noSide-zeroMin` proves that
+  a no-side regex WITH A KNOWN STATUS publishes its ZERO minimum, so the
+  zero arm answers before the description is missed, and (39) measures the
+  zero path at its S3 nodes (`g39-zrm-is ≡ 4`, bit 2 set, and
+  `g39-stall-is` clear there);
    and a right whose MIXED-UNION side sits UNDER a concatenation,
    ` ((d●d)★ + eee) ● f `: the §6.3 union dispatch is keyed to the
    right BEING a `+` REGEX (`mix-union? ( s₁ + s₂ ` loc )`), so that

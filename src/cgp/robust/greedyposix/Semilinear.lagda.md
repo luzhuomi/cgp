@@ -2461,6 +2461,45 @@ dist-ub-∪ⁿ A v g (suc fuel) n n≤ ma mb
   q₂≤p : sp-lp A v zero cap₀ lc₀ (n + g) mb lt′ ≤ sp-per v
   q₂≤p = sp-lp≤ A v zero cap₀ lc₀ (n + g) mb lt′
 
+-- helper: `addP` at period 1 is the identity (the star-of-1 forest has
+--   exactly that many letters).
+-- Used by: all-mon-1.
+addP-1 : ( q : ℕ ) → addP (suc zero) q ≡ q
+addP-1 zero    = refl
+addP-1 (suc q) = cong suc (addP-1 q)
+
+-- helper: a body that REACHES 1 makes its star ALL of ℕ: every value is
+--   the forest of that many copies of the member at 1.
+-- Used by: hb-mon-1, mon-cat-1.
+all-mon-1 : ( A : SL ) → ( h1 : Sem A (suc zero) ) → ( q : ℕ )
+  → Sem ( mon A ) q
+all-mon-1 A h1 q = subst (Sem (mon A)) (addP-1 q)
+                     ( repl (suc zero) q
+                     , ( AllP-repl {A} (suc zero) q h1 , Tot-repl (suc zero) q ) )
+
+-- helper: the Apéry bound of that star: a member above 0 always has a
+--   predecessor one step below, because every value IS a member.
+-- Used by: mon-cat-1.
+hb-mon-1 : ( A : SL ) → ( h1 : Sem A (suc zero) )
+  → head-bdd ( mon A ) (suc zero) zero
+hb-mon-1 A h1 zero    ch ¬pre = ≤-refl
+hb-mon-1 A h1 (suc c) ch ¬pre
+  = ⊥-elim (¬pre c ( c , ( all-mon-1 A h1 c , +-comm (suc zero) c ) ))
+
+-- helper: a `mon` whose BODY side is a concatenation — the shape with no
+--   spine view (§9). One case of it is decidable EXACTLY: when the body
+--   reaches 1 its star is all of ℕ, and period 1 at head bound 0 is then
+--   a complete description. The test is membership, not the minimum: a
+--   body containing ε has minimum 0 and may still reach 1.
+-- Used by: mon-side.
+mon-cat-1 : ( A : SL ) → Side A → Maybe ( Side ( mon A ) )
+mon-cat-1 A sa with Sem-dec A (suc zero) | sa
+...   | yes h1 | sdd-cat A₁ A₂ sa₁ sb₂
+      = just ( sdd-pmp (suc zero)
+                 ( s≤s z≤n , closed-mon A (suc zero) h1 )
+                 zero (hb-mon-1 A h1) )
+...   | _ | _ = nothing
+
 -- helper: a `mon` whose body is pinned to one positive value is
 --   pumped with head bound zero; over a body bounded by u the head
 --   bound p·u is the Apéry computation (hb-mon-bdd); over a body that
@@ -2474,7 +2513,9 @@ dist-ub-∪ⁿ A v g (suc fuel) n n≤ ma mb
 --   dispatch keeps exactly ONE `sdd-sum` arm (and its totality proof
 --   mirrors one arm: mon-side-known). The helper declines only at
 --   its caller's tests: posVal, or the body's own side — plus the
---   `sdd-cat` body, for which no single spine view exists.
+--   `sdd-cat` body, for which no single spine view exists — EXCEPT where
+--   `mon-cat-1` decides it: a body that reaches 1 has the star ℕ, and
+--   period 1 at head bound 0 is then complete.
 -- Used by: Sem-side.
 mon-side : ( A : SL ) → ( p : ℕ ) → Sem A p → zero < p
   → Side A → Maybe ( Side ( mon A ) )
@@ -2486,7 +2527,7 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 ...   | fail  | sdd-pmp pA ( pA+ , clA ) hbA hA
     = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (hbA + addP p pA) )
                ( hb-mon-pmp A p p+ hp pA hbA pA+ hA ) )
-...   | fail  | sdd-cat A₁ A₂ sa₁ sb₂ = nothing   -- no spine view
+...   | fail  | sdd-cat A₁ A₂ sa₁ sb₂ = mon-cat-1 A (sdd-cat A₁ A₂ sa₁ sb₂)
 ...   | fail  | sdd-sum A₁ A₂ sa₁ sb with spine-of? ( A₁ ∪ A₂ )
                                         ( sdd-sum A₁ A₂ sa₁ sb )
 ...     | just v  = just ( sdd-pmp p ( p+ , closed-mon ( A₁ ∪ A₂ ) p hp )
@@ -2567,7 +2608,9 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 --   leaf data, every other combination is kept as an `sdd-cat` of the
 --   two sides (its window is decided componentwise, WindowS?); a mon
 --   over an `sdd-cat` body is DECLINED (no single spine view exists
---   for a concatenation, §9). `mon-side` never declines a UNION-
+--   for a concatenation, §9) UNLESS the body reaches 1: `mon-cat-1`
+--   decides that case exactly — the star is all of ℕ, period 1, head
+--   bound 0. `mon-side` never declines a UNION-
 --   SHAPED side in hand (§8 `mon-side-known`).
 -- Used by: Window-dec, the §8 checks.
 Sem-side : ( A : SL ) → Maybe ( Side A )
@@ -4650,6 +4693,52 @@ dist-x-pair : Maybe.map ( λ s → Maybe.map proj₁ (Dist? (lenSL cat3)
   (Sem-side (lenSL cat3)) ≡ just (just zero)
 dist-x-pair = refl
 
+-- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
+--   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
+--   code `8` at the committed state, which is the pinned BEFORE. Here the
+--   body is ` ( ( a b )★ + c ) ● d `: a `sdd-cat` (a union on one side,
+--   so `⊕-merge` keeps it), and it REACHES 1 — the word `d `. Its star is
+--   therefore all of ℕ, and the new arm describes it as period 1 at head
+--   bound 0: the search publishes the pair ( 0 , 5 ) — `ε` and five copies
+--   of `d ` — where before there was no description to search at all.
+mc-lb : RE
+mc-lb = ( ( $ 'a' ` 341 ) ● ( $ 'b' ` 342 ) ` 343 )
+
+mc-ls : RE
+mc-ls = ( mc-lb * ( ε∉fst ε∉$ ) ` 344 )
+
+mc-l : RE
+mc-l = ( mc-ls + ( $ 'c' ` 345 ) ` 346 )
+
+mc-b : RE
+mc-b = ( mc-l ● ( $ 'd' ` 347 ) ` 348 )
+
+mc : RE
+mc = ( mc-b * ( ε∉snd ε∉$ ) ` 349 )
+
+mc-pair : Maybe.map ( λ s → Maybe.map proj₁ (Dist? (lenSL mc)
+  (suc (suc (suc (suc (suc zero))))) s) ) (Sem-side (lenSL mc))
+  ≡ just (just zero)
+mc-pair = refl
+
+--   The boundary of that arm, pinned too: the SAME shape whose body does
+--   NOT reach 1 — ` ( ( ( a b )★ + c ) ● ( d e f ) )★ `, whose body has
+--   minimum `3` — is still declined: `mc2-none` says `Sem-side` produces
+--   nothing there, and that is the §9 item that stays open.
+mc2-b : RE
+mc2-b = ( ( mc-l + ( $ 'c' ` 350 ) ` 351 )
+  ● ( ( $ 'd' ` 352 ) ● ( ( $ 'e' ` 353 ) ● ( $ 'f' ` 354 ) ` 355 )
+  ` 356 ) ` 357 )
+
+mc2 : RE
+mc2 = ( mc2-b * ( ε∉snd ( ε∉fst ε∉$ ) ) ` 358 )
+
+mc2-min : is-no (Sem-dec (lenSL mc2-b) (suc (suc zero))) ≡ true
+mc2-min = refl
+
+mc2-none : Sem-side (lenSL mc2) ≡ nothing
+mc2-none = refl
+
 -- helper: a number is at most every POSITIVE MULTIPLE of itself.
 -- Used by: dist-ge, SumCompose §6.3 (the pump range covers `maxLen l`).
 d≤p*d : ( p : ℕ ) → ( zero < p ) → ( d : ℕ ) → d ≤ p * d
@@ -4824,8 +4913,15 @@ Closed here:
   Checked: `win-cat-cat` (the `●`-over-mixed-union shape against
   itself: YES at k=1, the pair (32, 32) — the answer the previous
   increment could only decline) and `win-cat-cat-0` (NO at k=0).
-  `mon-side` at a concatenation side stays `nothing` (below): the
-  descent datum moves ONE value, it gives a `mon` body no spine view.
+  `mon-side` at a concatenation side is PARTLY closed now: `mon-cat-1`
+  describes a star whose body REACHES 1 (the star is then all of ℕ:
+  period 1 at head bound 0, `hb-mon-1` — checked by `mc-pair`, the pair
+  ( 0 , 5 ) in ` ( ( ( a b )★ + c ) ● d )★ `, whose body's member at 1 is
+  the single letter `d `). The OTHER concatenation bodies still give
+  `nothing` — the descent datum moves ONE value and gives a `mon` body no
+  spine view — and the boundary is pinned: `mc2-none` declines the same
+  shape whose body has minimum 3 (`mc2-min`), so reaching 1 is a real
+  hypothesis of the arm, not an accident of the test.
   `Dist?` now reads a concatenation side PARTLY: a pair inside one component
   lifts through a member of the other, and a pair that moves BOTH
   components is built when each side carries a pumpable member and the gap

@@ -305,10 +305,15 @@ puts it there IS measured at that cat: `g41-rul-is ≡ 2` — the star-record
 spectrum lift `●-goM-★` answers and the exact-distance leg declines (it would
 need a right pair at the first factor's own minimum gap `2`); at the twin
 node no leg publishes and the dispatch answers from the children
-(`g41-rul2-is ≡ 0`). Whether it is forced for EVERY pair of pumpable
-components, so that this arm can never be the leg that decides a row, is the
-open question (`Semilinear §9`); at (41) the row-level masks themselves do
-not finish in the corpus budget (past 7 min at a 10 GB heap).
+(`g41-rul2-is ≡ 0`). The PAIR half of that question is now a theorem for
+the shape (Semilinear `cross-NRP`): two branch members at the balance length
+plus a pump of the right star give an `NRP` of the cat with `keyN ≡ zero`,
+via `seq₁` over the derivation-free `choice-lr`, the second tree ending in
+the empty forest. What stays open is the RECORD half — that such a cat's
+`KnownM?` publishes the zero, for every pair of pumpable components and any
+left shape — and whether arm (b) is therefore never the leg that decides a
+row; at (41) the row-level masks themselves do not finish in the corpus
+budget (past 7 min at a 10 GB heap).
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1793,6 +1798,40 @@ a theorem. The book-keeping:
     The two open halves are unchanged: no general "two pumps force a zero
     record" theorem (`⊕-amb` stops at two members of a length set, not an
     `NRP`), and no row where arm (b) is the deciding leg.
+  * THE ZERO AS A THEOREM, NOT A MEASUREMENT (this increment): the first
+    half of that open item is closed for the shape the batteries run.
+    `Semilinear cross-NRP`: from members of the TWO BRANCHES of a top-`+`
+    left (the first at its pump value, the second at the BALANCE length)
+    and a pump of the right star, the two members `⊕-amb` builds become an
+    `NRP` of ` ( l₁ + l₂ ) ● ( m ★ ) ` whose `keyN` is `zero`.
+    WHY IT WAS OPEN AND HOW IT CLOSED: `NRP` asks for a derivation, and
+    the two members `⊕-amb` gives are words. The derivation calculus has
+    exactly what is needed — Descend `inv-●-der` shows a `●` derivation is
+    `seq₁` (left derivation, right components free) or `seq₂`, and
+    greedy/Order's `choice-lr` relates a LEFT and a RIGHT INJECTION AT ANY
+    TREES, with no side condition at all. So `realize` builds the trees,
+    `seq₁ (sub choice-lr)` relates them, and the second tree ends in the
+    EMPTY FOREST `ListU []` — the zero pair splits the common multiple
+    against the empty tail, the reading `g41-zsp-is` reports (mirrored:
+    the search puts the walked chain first, the lemma puts it second; which
+    of the two is emitted is a property of the search).
+    WHAT THE STATEMENT ASKS, exactly: members of both branches (of the
+    second one AT the balance length — decidable by `Sem-dec`), the right
+    factor a BARE STAR; `cross-NRP` carries the left branch's pump but
+    does not use it. Not covered: a pump at the UNION without a literal
+    branch member (`choice-lr` needs the branch shapes literally), and any
+    padding on the right, which would put a `subst` in front of `flat` and
+    stop every length from computing. The RECORD question — whether
+    `KnownM?` publishes such a zero — is NOT touched by the theorem and
+    stays open in general.
+    COST NOTE, MEASURED, from building it: on Agda 2.9.0 with this library
+    the built-in `_+_` computes ONLY on a literal in the first position
+    (`x + zero` and `x + suc y` are stuck), and `lenU`'s projections do not
+    unfold; that is the inversion wall this corpus's transports exist for.
+    Every length fact in the proof is therefore carried through
+    `flat-PairU-len`/`flat-LeftU-len`/`len-ListU`, and the one arithmetic
+    fact used is `x ∸ x ≡ zero` by structural induction. `Semilinear` still
+    checks in ~24 s.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4594,7 +4633,9 @@ Open:
    and `0`), which is the pair `Semilinear ⊕-amb` constructs. And the leg
    that puts it there, measured at that node, is the star-record spectrum
    lift — `g41-rul-is ≡ 2`, with the exact-distance leg declining there and
-   the three legs silent at the twin (`g41-rul2-is ≡ 0`). Whether a
+   the three legs silent at the twin (`g41-rul2-is ≡ 0`). The pair itself is
+   now BUILT, not just measured: `Semilinear cross-NRP` makes it an `NRP`
+   with `keyN ≡ zero` at a top-`+` left over a bare star. Whether a
    zero is forced for EVERY pair of pumpable components, and whether a row
    is ever DECIDED by that arm, stay open: at (41) the node-level masks
    exceed the build budget (past 7 min, 10 GB exhausted).

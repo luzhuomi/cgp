@@ -89,11 +89,11 @@ open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∉fst; ε∉snd; 
 
 import cgp.ParseTree as ParseTree
 open ParseTree
-  using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU)
+  using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
-  using ( wlen; len-ListU
+  using ( wlen; len-ListU; NRP
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; Unbounded; bigTree; anyTree
         ; b2b; mb2; nε-mb2; nε-b2b; star-b2b; star-★-mb2; star-●-b1)
@@ -110,6 +110,9 @@ open WindowDecide
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using (is-yes; is-no)
+
+import cgp.greedy.Order as GreedyOrder
+open GreedyOrder using (sub; seq₁; choice-lr)
 
 import Data.Bool as Bool
 open Bool using (true; false)
@@ -4754,6 +4757,155 @@ amb-cat3 with Sem-side (lenSL cat3-l) | Sem-side (lenSL cat3-r)
 amb-cat3-is : amb-cat3 ≡ just ( 12 , zero )
 amb-cat3-is = refl
 
+-- THEOREM (the zero-gap related pair a two-period cat has): this is the half
+--   `⊕-amb` stopped short of. The two members `⊕-amb` builds for the
+--   description of a concatenation become a RELATED PAIR OF TREES at the
+--   cat whose gap is ZERO. An `NRP` witness needs a derivation and words
+--   carry none; the derivation calculus closes it. At a concatenation the
+--   only inner rules are `seq₁`/`seq₂` (Descend `inv-●-der`), and `seq₁`
+--   needs a derivation at the LEFT only — while a top `+` carries the
+--   DERIVATION-FREE cross rule `choice-lr` between a left and a right
+--   injection AT ANY TREES (greedy/Order, no side condition). `realize`
+--   turns each described member into a tree, and the pair is
+--       ( PairU (LeftU u₁) w₂ )  >  ( PairU (RightU u₂) (ListU []) )
+--   with `u₁` a member of branch ONE at its pump value `n`, `w₂` the RIGHT
+--   star walked `p₁` steps (length `v₂ + p₂ · p₁`), and `u₂` a member of
+--   branch TWO at exactly the BALANCE length `n + (v₂ + p₂ · p₁)` — the
+--   second tree splits the same total at the other end, its right half the
+--   EMPTY FOREST. Both sides measure `n + (v₂ + p₂ · p₁)`, so `keyN` — a
+--   truncated difference — is `zero`. The length facts are CARRIED through
+--   `flat-PairU-len`/`flat-LeftU-len`/`len-ListU`, never assumed: on this
+--   build `flat` at a neutral index does not reduce at all (measured: the
+--   built-in `_+_` computes only on a literal in the FIRST position, `x +
+--   zero` is stuck, and the `lenU` projections do not unfold — this is the
+--   inversion wall the corpus's transports exist for).
+--   The second tree's right half carries NO word: the zero pair is the
+--   split of the common multiple against the EMPTY tail — the same reading
+--   `SumTests §7 (41)` reports from the record, where the two trees' LEFT
+--   halves measure `12` and `0` (the search's pair is the mirror of this
+--   one: its first tree is the branch STAR walked `p₂` steps beside the
+--   empty forest; which of the two the search emits is a property of the
+--   search, not of the pair).
+--   SCOPE, stated exactly: the left factor is a top `+` and the statement
+--   asks for members of BOTH branches — of branch one at its pump value, of
+--   branch two AT THE BALANCE LENGTH (decidable: `Sem-dec` answers it); the
+--   pump `up₁` of branch one is carried in the signature to mark the arm's
+--   hypothesis but is NOT USED by the construction, and `choice-lr` needs
+--   the two branches LITERALLY, so a pump at the union is not enough. The
+--   right factor is a BARE STAR — with padding, a `subst` in front of
+--   `flat` stops every length from computing, so none is attempted. This is
+--   the shape of §7 (40)/(41) and `amb-cat3`, not an unrestricted statement.
+--   The two trees are DISTINCT — their left halves have different lengths
+--   (`n` and the balance length), and equal trees would have equal halves —
+--   so this is a genuine split ambiguity, not the diagonal; that fact is
+--   argued, not part of the statement, because `NRP` does not ask for it.
+--   What is still NOT said: that the search's RECORD reads this zero — a
+--   property of `KnownM?`, not of the pair (measured YES at those shapes,
+--   open as a general statement).
+-- Used by: SumTests §7 (41)'s reading; §9.
+-- helper: the GAP of a related pair, mirrored from SumCompose §2 (that
+--   module imports this one, so it cannot be imported back).
+keyN : ∀ { r : RE } → ( q : NRP r ) → ℕ
+keyN {r} q = length (proj₁ (flat {r} (proj₁ q))) Nat.∸
+             length (proj₁ (flat {r} (proj₁ (proj₂ q))))
+
+cross-NRP : ∀ { l₁ l₂ m : RE } { nε : ε∉ m }
+  → ( n p₁ v₂ p₂ : ℕ )
+  → ( m₁ : Sem (lenSL l₁) n )
+  → ( up₁ : ( k : ℕ ) → Sem (lenSL l₁) (n + p₁ * k) )
+  → ( m₂ : Sem (lenSL l₂) (n + (v₂ + p₂ * p₁)) )
+  → ( up₂ : ( k : ℕ ) → Sem (mon (lenSL m)) (v₂ + p₂ * k) )
+  → Σ[ p ∈ NRP ( ( l₁ + l₂ ` zero ) ● ( m * nε ` zero ) ` zero ) ]
+       ( keyN { ( l₁ + l₂ ` zero ) ● ( m * nε ` zero ) ` zero } p ≡ zero )
+cross-NRP {l₁} {l₂} {m} {nε} n p₁ v₂ p₂ m₁ up₁ m₂ up₂ = ( pair , key-zero )
+  where
+  ★ : RE
+  ★ = m * nε ` zero
+  cat : RE
+  cat = ( l₁ + l₂ ` zero ) ● ★ ` zero
+  -- ALL length facts below are stated in the explicit `length (proj₁ (flat _))`
+  --   spelling, not relying on `lenU` unfolding: on this build the projections
+  --   behind `lenU` do not reduce at a neutral index, which is exactly why
+  --   this module carries `flat-PairU-len`-style transports instead of
+  --   computing.
+  u₁ : U l₁
+  u₁ = proj₁ (realize l₁ n m₁)
+  u₂ : U l₂
+  u₂ = proj₁ (realize l₂ (n + (v₂ + p₂ * p₁)) m₂)
+  w₂ : U ★
+  w₂ = proj₁ (realize ★ (v₂ + p₂ * p₁) (up₂ p₁))
+  tree₁ : U cat
+  tree₁ = PairU {l₁ + l₂ ` zero} {★} {zero}
+            (LeftU {l₁} {l₂} {zero} u₁) w₂
+  tree₂ : U cat
+  tree₂ = PairU {l₁ + l₂ ` zero} {★} {zero}
+            (RightU {l₁} {l₂} {zero} u₂) (ListU {m} {nε} {zero} [])
+  fl≡u : length (proj₁ (flat { l₁ + l₂ ` zero }
+           (LeftU {l₁} {l₂} {zero} u₁))) ≡ length (proj₁ (flat {l₁} u₁))
+  fl≡u = flat-LeftU-len {l₁} {l₂} {zero} {u₁}
+  fl≡v : length (proj₁ (flat { l₁ + l₂ ` zero }
+           (RightU {l₁} {l₂} {zero} u₂))) ≡ length (proj₁ (flat {l₂} u₂))
+  fl≡v = flat-RightU-len {l₁} {l₂} {zero} {u₂}
+  e₁ : lenU {l₁} u₁ ≡ n
+  e₁ = proj₂ (realize l₁ n m₁)
+  e₂ : lenU {l₂} u₂ ≡ n + (v₂ + p₂ * p₁)
+  e₂ = proj₂ (realize l₂ (n + (v₂ + p₂ * p₁)) m₂)
+  ew₂ : lenU {★} w₂ ≡ v₂ + p₂ * p₁
+  ew₂ = proj₂ (realize ★ (v₂ + p₂ * p₁) (up₂ p₁))
+  raw₁ : lenU {l₁} u₁ ≡ length (proj₁ (flat {l₁} u₁))
+  raw₁ = refl
+  raw₂ : lenU {★} w₂ ≡ length (proj₁ (flat {★} w₂))
+  raw₂ = refl
+  pl≡₁ : lenU { cat } tree₁
+       ≡ length (proj₁ (flat {l₁} u₁)) + length (proj₁ (flat {★} w₂))
+  pl≡₁ = trans (flat-PairU-len {l₁ + l₂ ` zero} {★} {zero}
+                 {LeftU {l₁} {l₂} {zero} u₁} {w₂})
+               (cong₂ _+_ fl≡u refl)
+  pl≡₁′ : lenU { cat } tree₁ ≡ n + (v₂ + p₂ * p₁)
+  pl≡₁′ = trans pl≡₁ (cong₂ _+_ (trans raw₁ e₁) (trans raw₂ ew₂))
+  -- the empty forest carries NO word: `flat` of a star tree does not
+  --   compute on a neutral index, so this is carried by `len-ListU`
+  --   (`wlen [] = 0` computes on the list).
+  le0 : length (proj₁ (flat {★} (ListU {m} {nε} {zero} []))) ≡ zero
+  le0 = len-ListU {m} {nε} {zero} []
+  raw₃ : lenU {l₂} u₂ ≡ length (proj₁ (flat {l₂} u₂))
+  raw₃ = refl
+  pl≡₂ : lenU { cat } tree₂
+       ≡ length (proj₁ (flat {l₂} u₂)) +
+         length (proj₁ (flat {★} (ListU {m} {nε} {zero} [])))
+  pl≡₂ = trans (flat-PairU-len {l₁ + l₂ ` zero} {★} {zero}
+                 {RightU {l₁} {l₂} {zero} u₂}
+                 {ListU {m} {nε} {zero} []})
+               (cong₂ _+_ fl≡v refl)
+  pl≡₂′ : lenU { cat } tree₂ ≡ n + (v₂ + p₂ * p₁)
+  pl≡₂′ = trans pl≡₂ (trans (cong₂ _+_ (trans raw₃ e₂) le0)
+                      (+-identityʳ (n + (v₂ + p₂ * p₁))))
+  ∸-self : ( x : ℕ ) → x Nat.∸ x ≡ zero
+  ∸-self zero    = refl
+  ∸-self (suc x) = ∸-self x
+  le₂ : n + (v₂ + p₂ * p₁) ≤ n + (v₂ + p₂ * p₁)
+  le₂ = ≤-refl
+  le : lenU { cat } tree₂ ≤ lenU { cat } tree₁
+  le = subst₂ _≤_ (sym pl≡₂′) (sym pl≡₁′) le₂
+  der : ( l₁ + l₂ ` zero ) GreedyOrder.⊢ LeftU {l₁} {l₂} {zero} u₁
+                     > RightU {l₁} {l₂} {zero} u₂
+  der = GreedyOrder.sub (GreedyOrder.choice-lr
+          {l₁} {l₂} {zero} {u₁} {u₂})
+  pair : NRP cat
+  pair = tree₁ , ( tree₂ , ( GreedyOrder.sub (GreedyOrder.seq₁
+                 {l₁ + l₂ ` zero} {★} {zero}
+                 {LeftU {l₁} {l₂} {zero} u₁}
+                 {RightU {l₁} {l₂} {zero} u₂} der)
+           , le ) )
+  key₀ : keyN {cat} pair
+       ≡ lenU {cat} tree₁ Nat.∸ lenU {cat} tree₂
+  key₀ = refl
+  key₁ : lenU {cat} tree₁ Nat.∸ lenU {cat} tree₂
+       ≡ (n + (v₂ + p₂ * p₁)) Nat.∸ (n + (v₂ + p₂ * p₁))
+  key₁ = cong₂ _∸_ pl≡₁′ pl≡₂′
+  key-zero : keyN {cat} pair ≡ zero
+  key-zero = trans (trans key₀ key₁) (∸-self (n + (v₂ + p₂ * p₁)))
+
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
 --   code `8` at the committed state, which is the pinned BEFORE. Here the
@@ -5060,10 +5212,20 @@ Closed here:
    (periods 4 and 3, minima 0), and `SumTests §7 (41)` pins the same at a
    regex-level cat (periods 4 and 5). NOTE what this is: a DUPLICATE
    LENGTH of the concatenation's language — at an `⊕` the split point IS a
-   word length, and `realize` makes each member a tree — NOT a related
-   pair. Nothing in the construction connects the two trees through the
-   derivation order, so the lemma does NOT give a zero-gap pair, and it
-   does not settle the row question below.
+   word length, and `realize` makes each member a tree. By itself the
+   lemma does NOT give a related pair: nothing in ITS construction joins
+   the two trees through the derivation order.
+   THE GAP IS NOW CLOSED AS A PAIR (this increment): `cross-NRP` turns the
+   two members into an `NRP` with `keyN ≡ zero` at ` ( l₁ + l₂ ) ● ( m ★ ) `
+   — the derivation is `seq₁` over the DERIVATION-FREE `choice-lr`
+   (greedy/Order puts no side condition on it: a left and a right injection
+   are related AT ANY TREES); the second tree ends in the EMPTY FOREST
+   `ListU []`, and the balance comes from asking the OTHER branch for a
+   member at the balance length. Its exact hypotheses, including the `up₁`
+   it carries but does not use, are in its own header. The general
+   "two pumpable components ⇒ zero-gap pair" for an ARBITRARY left shape
+   is still NOT proved: a pump at the union, with no literal branch
+   member, is not enough for `choice-lr`.
 
 Open (what is honestly NOT decided):
 
@@ -5202,13 +5364,14 @@ Open (what is honestly NOT decided):
   star leg.
   What is STILL open is the general statement and the row question: that
   ONE shape's zero is the common-multiple pair is not a proof that two
-  pumpable components ALWAYS force a zero record (`⊕-amb` gives two members
-  of the length set at one length; turning those into an `NRP` witness is
-  not done), and whether arm (b) can therefore never be the leg that
-  DECIDES a row is unmeasured — at (41) the row-level masks do not finish
-  in the corpus budget (past 7 minutes at a 10 GB heap; the earlier design
-  of that battery exhausted 14 GB in 18 minutes), while the cheap masks
-  show the same zero arm is available there.
+  pumpable components ALWAYS force a zero RECORD — `cross-NRP` proves the
+  zero-gap PAIR exists at a top-`+` left over a bare star, and `⊕-amb`
+  gives the duplicate length in general, but neither says what the
+  search's `KnownM?` publishes. And whether arm (b) can therefore never be
+  the leg that DECIDES a row is unmeasured — at (41) the row-level masks
+  do not finish in the corpus budget (past 7 minutes at a 10 GB heap; the
+  earlier design of that battery exhausted 14 GB in 18 minutes), while the
+  cheap masks show the same zero arm is available there.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

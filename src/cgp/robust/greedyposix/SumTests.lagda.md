@@ -5734,6 +5734,14 @@ g40-nd-is = refl
 --       pair at A₁'s own minimum gap `2`, and the star's differences are
 --       multiples of 3). `g41-rul2-is ≡ 0` at the twin: no leg publishes, the
 --       dispatch answers from the children.
+--     * CLOSED AS A THEOREM for this shape (`Semilinear cross-NRP`): the two
+--       members `⊕-amb` builds ARE a related pair of the cat with gap `zero`
+--       — the derivation is `seq₁` over `choice-lr` (greedy/Order relates a
+--       left and a right injection at ANY trees), the second tree ends in
+--       the empty forest `ListU []`, and the balance length is supplied by a
+--       member of the union's OTHER branch. What the theorem does not say is
+--       that the search's record reads that zero; that is what the masks
+--       above measure, and only at these shapes.
 --   So "a zero record comes with two pumpable components" is NOT an artefact
 --   of (40)'s collisions: at a shape with both components positive the cat
 --   still answers `0`, and the pair that answers it is the common-multiple

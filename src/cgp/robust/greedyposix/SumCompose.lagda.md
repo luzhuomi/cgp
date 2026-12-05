@@ -373,7 +373,7 @@ pr (x List.∷ as) bs = List.map (λ y → ( x , y )) bs List.++ pr as bs
 ∈-pr (x List.∷ as) bs .x b ∈l-ˡ b∈
   = ∈l-++ˡ (∈l-map (λ y → ( x , y )) bs b∈)
 ∈-pr (x List.∷ as) bs c b (∈l-ʳ c∈) b∈
-  = ∈l-++ʳ (∈-pr as bs c b c∈ b∈)
+  = ∈l-++ʳ {xs = List.map (λ y → ( x , y )) bs} (∈-pr as bs c b c∈ b∈)
 atT : ( r : RE ) → ( a : ℕ ) → U r
 atT r a with at-dec r a
 ...   | no ¬at      = anyTree r

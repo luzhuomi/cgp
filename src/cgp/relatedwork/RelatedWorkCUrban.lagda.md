@@ -400,7 +400,7 @@ mutual
   ... | yes p∈l | no ¬p∈r = subst (λ w → Dec (w ∈⟦ l ● r ` loc ⟧)) (++-assoc prefix [ d ] ds) (∈⟦-●-search l r loc (prefix ++ [ d ]) ds noShorter')
     where
       noShorter' : NoShorter l r (prefix ++ [ d ]) ds
-      noShorter' {w₁} {w₂} w₁w₂≡w₁' w₁⊏pfx'd w₁∈l w₂∈r with ⊏-split w₁⊏pfx'd
+      noShorter' {w₁} {w₂} w₁w₂≡w₁' w₁⊏pfx'd w₁∈l w₂∈r with ⊏-split {w₁} {prefix} {d} w₁⊏pfx'd
       ... | inj₁ w₁⊏pfx = noShorter (trans w₁w₂≡w₁' (++-assoc prefix [ d ] ds)) w₁⊏pfx w₁∈l w₂∈r
       ... | inj₂ w₁≡pfx rewrite w₁≡pfx = inj2-yes-pfx r prefix w₂ d ds (trans w₁w₂≡w₁' (++-assoc prefix [ d ] ds)) ¬p∈r w₂∈r
   ... | no ¬p∈l | _ = subst (λ w → Dec (w ∈⟦ l ● r ` loc ⟧)) (++-assoc prefix [ d ] ds) (∈⟦-●-search l r loc (prefix ++ [ d ]) ds noShorter')
@@ -853,7 +853,7 @@ Lemma : a posix parse tree is the max value in posix ordering >
     ...                      | inj₂ len|v|>len|u| = star-head (len-> len|v|>len|u|)
     ...                      | inj₁ len|v|≡len|u| with r ⊢ v ≟ u
     ...                                            | no ¬v≡u = star-head (⇒→>-max  w₁,r→v u ¬v≡u  (proj₁ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ |list-v∷vs|≡|list-u∷us| len|v|≡len|u|)) )
-    ...                                            | yes v≡u = star-tail v≡u (⇒→>-max w₂,r*→list-vs (ListU us)  ¬list-vs≡list-us  (proj₂ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ |list-v∷vs|≡|list-u∷us| len|v|≡len|u|)))
+    ...                                            | yes v≡u = star-tail v≡u (⇒→>-max w₂,r*→list-vs (ListU us)  ¬list-vs≡list-us  (proj₂ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ {w₁ = proj₁ (flat v)} {w₂ = proj₁ (flat (ListU vs))} {w₃ = proj₁ (flat u)} {w₄ = proj₁ (flat (ListU us))} |list-v∷vs|≡|list-u∷us| len|v|≡len|u|)))
                                                          where
                                                            ¬list-vs≡list-us : ¬ (ListU {r}  {ε∉r} {loc} vs) ≡ (ListU {r}  {ε∉r} {loc} us)
                                                            ¬list-vs≡list-us list-vs≡list-us =  ¬list-v∷vs≡list-u∷us ( Eq.cong₂ (λ x xs → ListU  {r}  {ε∉r} {loc} (x ∷ xs)) v≡u vs≡us )
@@ -893,7 +893,7 @@ Lemma : a posix parse tree is the max value in posix ordering >
     ...                        | inj₂ len|v₁|>len|u₁| = seq₁ (len-> len|v₁|>len|u₁|)
     ...                        | inj₁ len|v₁|≡len|u₁| with l ⊢ v₁ ≟ u₁
     ...                                                | no ¬v₁≡u₁ = seq₁ (⇒→>-max  w₁,l→v₁ u₁ ¬v₁≡u₁ (proj₁ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ |pair-v₁v₂|≡|pair-u₁u₂| len|v₁|≡len|u₁|)))
-    ...                                                | yes v₁≡u₁ = seq₂ v₁≡u₁ (⇒→>-max w₂,r→v₂ u₂  ¬v₂≡u₂ (proj₂ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ |pair-v₁v₂|≡|pair-u₁u₂| len|v₁|≡len|u₁|)) )
+    ...                                                | yes v₁≡u₁ = seq₂ v₁≡u₁ (⇒→>-max w₂,r→v₂ u₂  ¬v₂≡u₂ (proj₂ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ {w₁ = proj₁ (flat v₁)} {w₂ = proj₁ (flat v₂)} {w₃ = proj₁ (flat u₁)} {w₄ = proj₁ (flat u₂)} |pair-v₁v₂|≡|pair-u₁u₂| len|v₁|≡len|u₁|)) )
                                                              where
                                                                ¬v₂≡u₂ : ¬ v₂ ≡ u₂
                                                                ¬v₂≡u₂ v₂≡u₂ = ¬pair-v₁v₂≡pair-u₁u₂ (Eq.cong₂ (λ x y → (PairU {l} {r} {loc} x y)) v₁≡u₁ v₂≡u₂) 

@@ -335,7 +335,7 @@ CtxT-pres-flat : ∀ ( ctx : Ctx ) { p : RE } { u v : U p }
   → proj₁ (flat {plug ctx p} (CtxT ctx u)) ≡ proj₁ (flat {plug ctx p} (CtxT ctx v))
 CtxT-pres-flat 𝟘 eq = eq
 CtxT-pres-flat (Ctx●R ctx s loc) eq = cong₂ _++_ (CtxT-pres-flat ctx eq) refl
-CtxT-pres-flat (L●Ctx s ctx loc) eq = cong₂ _++_ refl (CtxT-pres-flat ctx eq)
+CtxT-pres-flat (L●Ctx s ctx loc) {p} {u} {v} eq = cong₂ _++_ (refl {x = proj₁ (flat (proj₁ (r-∃u s)))}) (CtxT-pres-flat ctx {p} {u} {v} eq)
 CtxT-pres-flat (Ctx+R ctx s loc) eq = CtxT-pres-flat ctx eq
 CtxT-pres-flat (L+Ctx s ctx loc) eq = CtxT-pres-flat ctx eq
 
@@ -1381,7 +1381,7 @@ pd*-Ambig→Ambig : ∀ { r : RE } { pref : List Char }
   → ( ∀ ( u v : U (pd*-expr pdi) ) → pd*-inj pdi u ≡ pd*-inj pdi v → u ≡ v )
   → Ambig (pd*-expr pdi)
   → Ambig r
-pd*-Ambig→Ambig pdi inj-inj = lift-Ambig (pd*-inj pdi) (pd*-ev pdi) inj-inj
+pd*-Ambig→Ambig {r} {pref} pdi inj-inj = lift-Ambig {r} {pd*-expr pdi} {pref} (pd*-inj pdi) (pd*-ev pdi) inj-inj
 
 pd*-A1→Ambig : ∀ { r : RE } { pref : List Char }
   → ( pdi : PDInstance* r pref )

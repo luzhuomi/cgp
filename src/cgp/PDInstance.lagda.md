@@ -404,7 +404,7 @@ compose-pdi-with : ∀ { r d : RE } { pref : List Char } { c : Char }
                    → PDInstance d c
                    → PDInstance* r (pref ∷ʳ c )
 compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r (pdinstance {p} {d} {c} p→d s-ev-p-d) = 
-                 pdinstance* {p} {r} {pref ∷ʳ c } ( d→r ∘ p→d )  (compose-pdi-with-soundEv  d→r s-ev-d-r p→d s-ev-p-d)
+                 pdinstance* {p} {r} {pref ∷ʳ c } ( d→r ∘ p→d )  (compose-pdi-with-soundEv {p} {d} {r} {pref} {c} d→r s-ev-d-r p→d s-ev-p-d)
                  {- -- lifted out 
                                        (
                                         λ u →

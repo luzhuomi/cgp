@@ -252,7 +252,7 @@ inj (LeftU EmptyU)          = LeftU (LetterU 'c')                           -- f
 inj (RightU (LetterU 'c'))  = RightU (PairU (LetterU 'c') (LetterU 'c'))   -- flat ['c'] ↦ flat ['c','c']
 ``` 
 Soundness verified:
-```agda
+```text
 - flat (inj (LeftU EmptyU)) = ['c'] = 'c' :: [] = 'c' :: flat (LeftU EmptyU) ✓
 - flat (inj (RightU (LetterU 'c'))) = ['c','c'] = 'c' :: ['c'] = 'c' :: flat (RightU (LetterU 'c')) ✓
 ```

@@ -2399,7 +2399,7 @@ mutual
   buildU-≡-map-inj-parseAll-[] : ∀ {r : RE} {pref : List Char} (pdi* : PDInstance* r pref)
     → buildU pdi* ≡ List.map (pdi*-inj pdi*) (parseAll[ pdi*-src pdi* , [] ])
   buildU-≡-map-inj-parseAll-[] (pdinstance* {p} {r} {pref} inj s-ev) =
-    trans (buildU-≡-map-inj-buildU-root inj s-ev)
+    trans (buildU-≡-map-inj-buildU-root {p} {r} {pref} inj s-ev)
           (cong (List.map inj) (sym (parseAll-[]≡buildU-root {p})))
 
   -- Decomposition: parseAll[d, c∷cs] = concatMap (map (pdi-inj pdi) ∘ parseAll[pdi-src pdi, cs]) (pdU[d, c])

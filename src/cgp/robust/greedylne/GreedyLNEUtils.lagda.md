@@ -330,8 +330,8 @@ pair-second-empty : ∀ { l r : RE } { loc : ℕ }
   → { u₁ : U l } { u₂ : U r }
   → proj₁ (flat (PairU {l} {r} {loc} u₁ u₂)) ≡ []
   → proj₁ (flat u₂) ≡ []
-pair-second-empty pair≡[] =
-  ++-conicalʳ _ _ pair≡[]
+pair-second-empty {u₁ = u₁} {u₂ = u₂} pair≡[] =
+  ++-conicalʳ (proj₁ (flat u₁)) (proj₁ (flat u₂)) pair≡[]
 
 -- Purpose: Show that a nonempty pair with an empty first component has a nonempty second component.
 -- Used by: The second-component PairU repair branch.

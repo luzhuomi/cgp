@@ -1,3 +1,6 @@
+```agda
+module cgp.greedy.Trash where
+
 {-
 pdi-∃2 : ∀ { r : RE } { ϕ≢r :  ϕ≢ r } { c : Char }
        → ( pdi : PDInstance r c )
@@ -306,3 +309,4 @@ pdU-all¬ϕ ($ c ` _ ) c' with c Char.≟ c'
                         ∷ [] 
 ... | no ¬c≡c' = []
 -} 
+```

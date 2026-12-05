@@ -94,6 +94,8 @@ open import Data.List.Properties using (++-assoc ; ∷-injectiveˡ ; ∷-injecti
 import Data.Bool.Base as Bool
 open Bool using (Bool; true; false; _∨_)
 
+import Data.Bool.ListAction as ListAction
+
 import Data.Char as Char
 open Char using (Char)
 
@@ -624,7 +626,7 @@ _≟₀_ : ( r s : RE ) → Dec ( r ≈₀ s )
 
 -- list membership via the location insensitive equality
 any-≈₀ : ( r : RE ) → ( rs : List RE ) → Bool
-any-≈₀ r rs = List.any ( λ s → ⌊ r ≟₀ s ⌋) rs
+any-≈₀ r rs = ListAction.any ( λ s → ⌊ r ≟₀ s ⌋) rs
 
 ```
 

@@ -5226,6 +5226,42 @@ Closed here:
    "two pumpable components ⇒ zero-gap pair" for an ARBITRARY left shape
    is still NOT proved: a pump at the union, with no literal branch
    member, is not enough for `choice-lr`.
+   ATTEMPTED AND CLOSED AS WRONG (an argument from existing lemmas plus
+   the committed pins, no new measurement): the hope that the balance
+   length is always obtainable from the two periods — pump ONE branch
+   `p₂` steps to `n + p₁ · p₂` and take the OTHER branch at `n`, so the
+   difference is the fixed number
+   `p₁ · p₂` and a member of `m` is needed at THAT length only. The
+   arithmetic works (`p₁ · p₂` is a common multiple, reached inside both
+   periodic branches), but the balance equation does NOT: `seq₁` accepts
+   ANY right halves, so the two trees would be `PairU (LeftU x) (ListU [])`
+   with `x @ (n + p₁·p₂)` and `PairU (RightU y) w` with `y @ n`, and the
+   gap is `(n + p₁·p₂ + 0) ∸ (n + len w)`, which is zero only for
+   `len w ≡ p₁·p₂` — and the right star's member at exactly that
+   length must then be ASKED FOR, exactly as in `cross-NRP`: the periods
+   buy nothing, the balance length has to be assumed either way. A related
+   idea, the ZERO pair living entirely in the STAR right —
+   `PairU u (ListU (w ∷ []))` beside `PairU u (ListU [])` — IS in the
+   corpus already: `MinGap nrp-●ʳ-pad` is exactly that construction (it
+   runs `seq₂` with `refl` at the left over any pair of the right
+   factor's trees), and `SumDriver nrp-of-¬sf` uses it at a `●` whose
+   right side contains a star. What is NOT available is that its gap is
+   ZERO, and MinGap `★-der-diff` rules that out: under `¬ RP m` the
+   difference of ANY pair at a star is equationally `wlen (v ∷ ts)`, the
+   weight of a NON-EMPTY forest of body trees, so it is zero only if some
+   body tree has length zero. Padding a pair by a sibling tree does not
+   change its gap either — `SumCompose gap-●-padˡ` proves that for the
+   pair of the LEFT factor padded on the right, by `+-distrib-∸ʳ`; the
+   twin for `nrp-●ʳ-pad` (padding on the left) is not in the corpus and
+   would be the same line with `[m+n]∸[m+o]≡n∸o`, the form `★-der-diff`
+   already uses. So the star cannot supply the
+   zero — consistent with the measurements: at (41) neither component has
+   a zero of its own, A₁'s minimum gap is `2` and the bare star's is `3`
+   (`g41-crec-is ≡ 1027` is the packed pair of successors `3` and `4`;
+   `g41-czrm-is ≡ 0`), while the cat carries `0` (`g41-rec-is ≡ 769` is
+   the packed pair of successors `1` and `3`, so R1's gap is `0`;
+   `g41-zrm-is ≡ 1`). The zero lives in the CROSS shape, not in either
+   component.
 
 Open (what is honestly NOT decided):
 

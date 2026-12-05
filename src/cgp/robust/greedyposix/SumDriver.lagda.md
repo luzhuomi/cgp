@@ -1832,6 +1832,22 @@ a theorem. The book-keeping:
     `flat-PairU-len`/`flat-LeftU-len`/`len-ListU`, and the one arithmetic
     fact used is `x ∸ x ≡ zero` by structural induction. `Semilinear` still
     checks in ~24 s.
+  * THE TWO WAYS THE GENERAL STATEMENT WAS TRIED AND SHUT DOWN (this
+    increment, a note, no new pins): `cross-NRP` asks for a member of the
+    other branch AT the balance length. Can the periods supply that length
+    instead — pump one branch `p₂` steps and take the other at `n`, so the
+    difference is the fixed `p₁ · p₂`? No: `seq₁` accepts any right halves,
+    so the gap becomes `(n + p₁·p₂) ∸ (n + len w)`, zero only for
+    `len w ≡ p₁·p₂`, and a member of the right star at exactly that length
+    is the same kind of assumption. Nor can the zero come from the star
+    side: the padded star pair IS constructible (`MinGap nrp-●ʳ-pad` is
+    `seq₂` with `refl` at the left, and `SumDriver nrp-of-¬sf` uses it at a
+    `●` whose right side contains a star), but `MinGap ★-der-diff` pins the
+    difference of ANY star pair to `wlen (v ∷ ts)`, a non-empty forest of
+    body trees, zero only if a body tree has length zero. The measurements
+    agree: (41)'s two components have gaps `2` and `3` (`g41-crec-is ≡
+    1027`, the packed successors), the cat has `0` (`g41-rec-is ≡ 769`).
+    The zero is a property of the CROSS shape, not of either component.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

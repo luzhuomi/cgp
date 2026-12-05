@@ -209,7 +209,7 @@ import Relation.Nullary as Nullary
 open Nullary using (¬_; Dec; yes; no)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂; inspect)
+open Eq using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst; subst₂; inspect)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
@@ -1939,6 +1939,129 @@ CT? ( l₁ + r₁ ` loc₃ ) with CT? l₁
 ...   | nothing = nothing
 CT? RE.ε              = nothing
 CT? ( $ c ` loc₂ )    = nothing
+
+-- Purpose: the star-core search DECLINES EXACTLY at a star-free regex.
+--   The prose at `CT?` claimed this; here it is a THEOREM, and it is the
+--   FIRST STEP of the dispatch chain's CONVERSE: `●-goM-★` runs `CT?`
+--   before anything else, so at a node whose left contains a star the
+--   spectrum rule is never skipped for SHAPE reasons — whatever stays
+--   open there is the right factor's description (`Sem-side`) and the
+--   scan (`●-mult`), not the search for the core.
+--
+--   WHY IT IS NOT ONE STRUCTURAL INDUCTION: the node's core search and a
+--   factor's live in DIFFERENT TYPES — `CT?`'s last component is a
+--   transport into `RP l`, so `CT? ( l₁ ● r₁ ` loc )` and `CT? r₁` cannot
+--   be related by an equation at all (measured: `r₁ != ( l₁ ● r₁ ` loc )`
+--   when the equation is even stated). And casing on a subterm refines
+--   the GOAL but leaves a hypothesis holding the UNREDUCED node (a
+--   20-line scratch model reproduces both facts). So the two directions
+--   are proved separately and glued through the DECIDABILITY of `sf?`:
+--   `CT?-sf` (star-free ⇒ decline) by induction on the derivation, and
+--   `CT?-some` (not star-free ⇒ answer) by induction on the regex, where
+--   every branch ends in a contradiction rather than a transport.
+-- Used by: §6.5 (the converse's first step).
+just≢nothing-CT? : { A : Set } { x : A } → just x ≡ nothing → ⊥
+just≢nothing-CT? ()
+
+-- star-free ⇒ the search declines
+CT?-sf : ( l : RE ) → StarFree l → CT? l ≡ nothing
+CT?-sf RE.ε sf = refl
+CT?-sf ( $ c ` loc ) sf = refl
+-- `StarFree` has no star constructor, so this clause is vacuous
+CT?-sf ( m * nε ` loc ) ()
+CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ )
+      with CT? l₁ | CT?-sf l₁ sf₁
+CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ ) | just _ | ()
+CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ ) | nothing | refl
+      with CT? r₁ | CT?-sf r₁ sf₂
+CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ ) | nothing | refl | just _ | ()
+CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ ) | nothing | refl | nothing | refl
+      = refl
+CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ )
+      with CT? l₁ | CT?-sf l₁ sf₁
+CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ ) | just _ | ()
+CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ ) | nothing | refl
+      with CT? r₁ | CT?-sf r₁ sf₂
+CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ ) | nothing | refl | just _ | ()
+CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ ) | nothing | refl | nothing | refl
+      = refl
+
+-- the four shape facts the `●`/`+` cases above need. Each says: the
+-- node's search answers whenever the relevant factor's does, so a
+-- DECLINE of the node contradicts it. (No equation between the node's
+-- `CT?` and a factor's is stated anywhere — they have different types.)
+CT?-●-ˡ : ( l₁ r₁ : RE ) ( loc : ℕ )
+  → ( jl : CT? l₁ ≢ nothing ) → CT? ( l₁ ● r₁ ` loc ) ≢ nothing
+CT?-●-ˡ l₁ r₁ loc jl e
+      with CT? l₁
+CT?-●-ˡ l₁ r₁ loc jl e | just _ = ⊥-elim ( just≢nothing-CT? e )
+CT?-●-ˡ l₁ r₁ loc jl e | nothing = ⊥-elim ( jl refl )
+
+CT?-+-ˡ : ( l₁ r₁ : RE ) ( loc : ℕ )
+  → ( jl : CT? l₁ ≢ nothing ) → CT? ( l₁ + r₁ ` loc ) ≢ nothing
+CT?-+-ˡ l₁ r₁ loc jl e
+      with CT? l₁
+CT?-+-ˡ l₁ r₁ loc jl e | just _ = ⊥-elim ( just≢nothing-CT? e )
+CT?-+-ˡ l₁ r₁ loc jl e | nothing = ⊥-elim ( jl refl )
+
+CT?-●-≢ : ( l₁ r₁ : RE ) ( loc : ℕ )
+  → ( el : CT? l₁ ≡ nothing ) → ( jr : CT? r₁ ≢ nothing )
+  → CT? ( l₁ ● r₁ ` loc ) ≢ nothing
+CT?-●-≢ l₁ r₁ loc el jr e
+      with CT? l₁ | el
+CT?-●-≢ l₁ r₁ loc el jr e | just _ | ()
+CT?-●-≢ l₁ r₁ loc el jr e | nothing | refl
+      with CT? r₁
+CT?-●-≢ l₁ r₁ loc el jr e | nothing | refl | just _
+      = ⊥-elim ( just≢nothing-CT? e )
+CT?-●-≢ l₁ r₁ loc el jr e | nothing | refl | nothing
+      = ⊥-elim ( jr refl )
+
+CT?-+-≢ : ( l₁ r₁ : RE ) ( loc : ℕ )
+  → ( el : CT? l₁ ≡ nothing ) → ( jr : CT? r₁ ≢ nothing )
+  → CT? ( l₁ + r₁ ` loc ) ≢ nothing
+CT?-+-≢ l₁ r₁ loc el jr e
+      with CT? l₁ | el
+CT?-+-≢ l₁ r₁ loc el jr e | just _ | ()
+CT?-+-≢ l₁ r₁ loc el jr e | nothing | refl
+      with CT? r₁
+CT?-+-≢ l₁ r₁ loc el jr e | nothing | refl | just _
+      = ⊥-elim ( just≢nothing-CT? e )
+CT?-+-≢ l₁ r₁ loc el jr e | nothing | refl | nothing
+      = ⊥-elim ( jr refl )
+
+-- not star-free ⇒ the search answers. The `●`/`+` cases split on `sf?`:
+-- if BOTH factors were star-free the node would be too, so at least one
+-- is not, and the search answers at that factor — which is the node's
+-- answer, whatever the other factor does.
+CT?-some : ( l : RE ) → ¬ StarFree l → CT? l ≢ nothing
+CT?-some ( m * nε ` loc ) ¬sf = just≢nothing-CT?
+CT?-some RE.ε ¬sf = λ e → ¬sf sf-ε
+CT?-some ( $ c ` loc ) ¬sf = λ e → ¬sf sf-$
+CT?-some ( l₁ ● r₁ ` loc ) ¬sf
+      with sf? l₁ | sf? r₁
+CT?-some ( l₁ ● r₁ ` loc ) ¬sf | yes sf₁ | yes sf₂
+      = λ e → ¬sf ( sf-● sf₁ sf₂ )
+CT?-some ( l₁ ● r₁ ` loc ) ¬sf | yes sf₁ | no ¬sf₂
+      = λ e → ⊥-elim ( CT?-●-≢ l₁ r₁ loc ( CT?-sf l₁ sf₁ )
+                                     ( CT?-some r₁ ¬sf₂ ) e )
+CT?-some ( l₁ ● r₁ ` loc ) ¬sf | no ¬sf₁ | _
+      = λ e → ⊥-elim ( CT?-●-ˡ l₁ r₁ loc ( CT?-some l₁ ¬sf₁ ) e )
+CT?-some ( l₁ + r₁ ` loc ) ¬sf
+      with sf? l₁ | sf? r₁
+CT?-some ( l₁ + r₁ ` loc ) ¬sf | yes sf₁ | yes sf₂
+      = λ e → ¬sf ( sf-+ sf₁ sf₂ )
+CT?-some ( l₁ + r₁ ` loc ) ¬sf | yes sf₁ | no ¬sf₂
+      = λ e → ⊥-elim ( CT?-+-≢ l₁ r₁ loc ( CT?-sf l₁ sf₁ )
+                                     ( CT?-some r₁ ¬sf₂ ) e )
+CT?-some ( l₁ + r₁ ` loc ) ¬sf | no ¬sf₁ | _
+      = λ e → ⊥-elim ( CT?-+-ˡ l₁ r₁ loc ( CT?-some l₁ ¬sf₁ ) e )
+
+-- and the theorem: a decline IS star-freeness.
+CT?-decline : ( l : RE ) → ( e : CT? l ≡ nothing ) → StarFree l
+CT?-decline l e with sf? l
+CT?-decline l e | yes sf = sf
+CT?-decline l e | no ¬sf = ⊥-elim ( CT?-some l ¬sf e )
 
 -- Purpose: the SPECTRUM scan at a `●` node whose LEFT reaches a star
 --   `m ★` through any spine of `●`s and `+`s (the core and transport

@@ -4011,9 +4011,6 @@ r34-sf19 = refl
 r34-sf20 : is-yes? (sf? r34-N20) ≡ false
 r34-sf20 = refl
 
-claim : r34-mask ≡ 0
-claim = refl
-
 -- ALL FOUR MEASUREMENTS (each `refl`, i.e. the machine computed it):
 r34-mask-is : r34-mask ≡ 0
 r34-mask-is = refl
@@ -5024,5 +5021,36 @@ g37-cex-is = refl
 
 g37-stall-is : g37-stall ≡ 0
 g37-stall-is = refl
+
+-- ===== (38) THE STAR-CORE SEARCH IS EXACT — MEASURED ON THE (37) GRID =====
+--
+-- `CT?-decline` and `CT?-sf` (SumCompose) prove the core search declines
+-- EXACTLY at a star-free regex. This measures it on the (37) grid's ten
+-- lefts: 1 = `CT? l ≡ nothing`. MEASURED: `g38-ct-is ≡ 99`, bits
+-- {1, 2, 6, 7} — `g37-L01 = ( a ● b )`, `g37-L02 = ( a + b )`,
+-- `g37-L06 = ( ( a ● b ) ● c )`, `g37-L07 = ( ( a + b ) + d )`: EXACTLY
+-- the four star-free lefts of the grid, and no other. The six that carry
+-- a star (L03, L04, L05, L08, L09, L10) all get an answer, so the
+-- spectrum rule `●-goM-★` is never skipped for shape reasons at a
+-- star-containing left — which is the first step of the chain's converse.
+g38-dec? : ( l : RE ) → Bool
+g38-dec? l with CT? l
+g38-dec? l | just _ = false
+g38-dec? l | nothing = true
+
+g38-ct : ℕ
+g38-ct = r32-bit (g38-dec? g37-L01) * 1
+  + r32-bit (g38-dec? g37-L02) * 2
+  + r32-bit (g38-dec? g37-L03) * 4
+  + r32-bit (g38-dec? g37-L04) * 8
+  + r32-bit (g38-dec? g37-L05) * 16
+  + r32-bit (g38-dec? g37-L06) * 32
+  + r32-bit (g38-dec? g37-L07) * 64
+  + r32-bit (g38-dec? g37-L08) * 128
+  + r32-bit (g38-dec? g37-L09) * 256
+  + r32-bit (g38-dec? g37-L10) * 512
+
+g38-ct-is : g38-ct ≡ 99
+g38-ct-is = refl
 ```
 

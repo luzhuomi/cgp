@@ -266,7 +266,14 @@ rules at once, because the list's output is one subterm of the goal.
 §7 (35) instances them — the last at `r32-N01`, one of the three nodes
 where the block DECLINES, so the tail is what publishes there. The note
 after the second records the only hypothesis shape that works; what
-remains is the CONVERSE.
+remains is the CONVERSE — and its FIRST STEP is now a theorem too: the
+star-core search `CT?` declines EXACTLY at a star-free regex
+(`CT?-decline`/`CT?-sf`, SumCompose; measured on the (37) grid in §7
+(38), where the decline mask lands on exactly its four star-free lefts).
+So at a node whose left contains a star the spectrum rule `●-goM-★` is
+never skipped for SHAPE reasons: whatever stays open there is the right
+factor's description (`Sem-side`) and the scan (`●-mult`) — not the
+search for the core.
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1505,6 +1512,28 @@ a theorem. The book-keeping:
     SIXTY-SIX nodes probed across the five batteries, no counterexample.
     The converse is still open: this is evidence about the constructible
     space, not a proof.
+  * THE CONVERSE'S FIRST STEP, AS A THEOREM (this increment): `CT?` —
+    the star-core search — declines EXACTLY at a star-free regex
+    (`CT?-sf`, `CT?-decline`, SumCompose), where the prose at `CT?` had
+    only CLAIMED it. Consequence for the row: at a node whose left
+    contains a star, `●-goM-★` is never skipped for SHAPE reasons, so
+    the only things that can still leave that rule declining are the
+    right factor's length-set description (`Sem-side`) and the scan
+    (`●-mult`) — and `●-mult` has one documented don't-know, the
+    CONCATENATION side (`sdd-cat`), which §8's audit says the bridge
+    covers. Measured, not assumed: §7 (38) runs the decline predicate
+    over the (37) grid's ten lefts and gets `g38-ct-is ≡ 99`, bits
+    {1, 2, 6, 7} — exactly the grid's four star-free lefts
+    (`( a ● b )`, `( a + b )`, `( ( a ● b ) ● c )`, `( ( a + b ) + d )`),
+    and an answer at all six that carry a star. TWO OBSTACLES worth
+    recording, both reproduced in a scratch model before the proof was
+    rewritten around them: (i) `CT? ( l₁ ● r₁ ` loc )` and `CT? r₁` live
+    in DIFFERENT TYPES — the search's last component is a transport into
+    `RP l` — so no equation between them can even be STATED; (ii) casing
+    on a subterm refines the GOAL but leaves a hypothesis holding the
+    UNREDUCED node. Hence two separate inductions glued through the
+    decidability of `sf?`, with every `●`/`+` branch ending in a
+    contradiction rather than a transport.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

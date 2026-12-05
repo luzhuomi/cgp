@@ -1155,7 +1155,7 @@ first-inhabit-yes-eq-full : ∀ { r : RE } { c : Char } { w : List Char }
   → first-inhabit r c w (pdi' ∷ pdis) ≡ just pdi'
 first-inhabit-yes-eq-full {r} {c} {w} (pdinstance {p} .{r} .{c} inj sev) pdis w∈src
   with w ∈?⟦ p ⟧ in d-eq
-... | yes _ rewrite d-eq = refl
+... | yes _ = refl
 ... | no ¬w∈src' = ⊥-elim (¬w∈src' w∈src)
 
 
@@ -1445,9 +1445,8 @@ first-inhabit-++-just : ∀ { r : RE } { c : Char } { w : List Char }
   → first-inhabit r c w (xs ++ ys) ≡ just pdil
 first-inhabit-++-just [] ys pdil ()
 first-inhabit-++-just {w = w} (x ∷ xs) ys pdil eq with w ∈?⟦ pdi-src x ⟧
-... | yes w∈src-x rewrite first-inhabit-yes-eq-full x xs w∈src-x rewrite sym eq = refl
-... | no ¬w∈src-x rewrite first-inhabit-no-eq x (xs ++ ys) ¬w∈src-x
-  rewrite first-inhabit-++-just xs ys pdil eq = refl
+... | yes w∈src-x rewrite sym eq = refl
+... | no ¬w∈src-x rewrite first-inhabit-++-just xs ys pdil eq = refl
 
 
 
@@ -2104,7 +2103,7 @@ mutual
     → (first-inhabit ($ c' ` loc) c' []  pdU[ $ c' ` loc , c' ]) ≡ just pdi
     → ≥-Max-PDInstance { $ c' ` loc } { c' } [] pdi
   first-pdU-accept-w-isMax-$ {c'} loc pdi eq with c' Char.≟ c' in d-eq
-  ... | yes refl rewrite pdU[$c]≡∷ {c'} {loc} =
+  ... | yes refl =
     subst (λ x → ≥-Max-PDInstance { $ c' ` loc } { c' } [] x)
           (sym (just-injective (trans (sym eq) eq-concrete)))
           (≥-max-pdi EmptyU [] max-empty max-letter)
@@ -2399,7 +2398,7 @@ mutual
   buildU-≡-map-inj-parseAll-[] : ∀ {r : RE} {pref : List Char} (pdi* : PDInstance* r pref)
     → buildU pdi* ≡ List.map (pdi*-inj pdi*) (parseAll[ pdi*-src pdi* , [] ])
   buildU-≡-map-inj-parseAll-[] (pdinstance* {p} {r} {pref} inj s-ev) =
-    trans (buildU-≡-map-inj-buildU-root inj s-ev)
+    trans (buildU-≡-map-inj-buildU-root {p} {r} {pref} inj s-ev)
           (cong (List.map inj) (sym (parseAll-[]≡buildU-root {p})))
 
   -- Decomposition: parseAll[d, c∷cs] = concatMap (map (pdi-inj pdi) ∘ parseAll[pdi-src pdi, cs]) (pdU[d, c])

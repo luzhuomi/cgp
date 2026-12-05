@@ -479,7 +479,7 @@ pdU-complete {l + s ` loc} {c}  {w} (LeftU u)  proj1-flat-leftu≡cw =   any-lef
     xs =  pdU-complete {l} {c} u proj1-flat-leftu≡cw
     ys : Any (Recons { l + s ` loc} {c} (LeftU u)) (List.map pdinstance-left pdU[ l , c ])
     ys =  any-recons-left {l} {s} {loc} {c}  {w} {u} pdU[ l , c ]  xs      
-pdU-complete {l + s ` loc} {c}  {w} (RightU u)  proj1-flat-rightu≡cw = any-right-concat ys
+pdU-complete {l + s ` loc} {c}  {w} (RightU u)  proj1-flat-rightu≡cw = any-right-concat {xs = List.map pdinstance-left pdU[ l , c ]} ys
   where
     xs : Any (Recons {s} {c} u) pdU[ s , c ]
     xs =  pdU-complete {s} {c} u proj1-flat-rightu≡cw
@@ -805,7 +805,7 @@ any-recons*-concatmap-advance-with-c : ∀ { r : RE } { pref : List Char } { c :
 any-recons*-concatmap-advance-with-c {r} {pref} {c} {cs} u proj1-flatu≡pref++ccs ( pdi@(pdinstance* {d} {r} {_pref} d→r s-ev-d-r )  ∷ pdis) any-recons*u-pdis
   with any-recons*u-pdis
 ... | here px@(recons* u' ( w∈⟦d⟧ , d→r-unflat-w∈⟦d⟧≡u' )) = any-left-concat (any-advance-pdi*-with-c {r} {pref} {c} {cs} u proj1-flatu≡pref++ccs pdi px)
-... | there pxs = any-right-concat (any-recons*-concatmap-advance-with-c {r} {pref} {c} {cs} u proj1-flatu≡pref++ccs pdis pxs )
+... | there pxs = any-right-concat {xs = advance-pdi*-with-c {r} {pref} {c} pdi} (any-recons*-concatmap-advance-with-c {r} {pref} {c} {cs} u proj1-flatu≡pref++ccs pdis pxs )
 
 -------------------------------------------------------------------------------------------------------------
 -- Sub Lemma 23.1 - 23.3 END 
@@ -1112,7 +1112,7 @@ parseAll-complete {r} u = proj₁ (flat u) , find pdinstances any-recons*-pdinst
     find : ∀ ( pdis :  List (PDInstance* r (proj₁ (flat u)))  ) →  Any (Recons* {r} {proj₁ (flat u)} u ) pdis → Any ( _≡_ u ) (concatMap buildU pdis)
     find []            any-recons*           = Nullary.contradiction any-recons* ¬Any[]
     find (pdi ∷ pdis)  (here recons*-u-pdi)  = any-left-concat (buildU-complete u pdi recons*-u-pdi)
-    find (pdi ∷ pdis)  (there pxs)           = any-right-concat (find pdis pxs)     
+    find (pdi ∷ pdis)  (there pxs)           = any-right-concat {xs = buildU pdi} (find pdis pxs)     
     
 ```
 
@@ -1424,8 +1424,7 @@ first≢[]→¬pdUConcat≡[] {l + s ` loc₁} {r} {ε∈ ε∈l + ε∈s} {loc�
       ∎ 
     
     ind-hyp-l : ¬ (pdUConcat l r ε∈l loc₂ c ≡ [] )
-    ind-hyp-l rewrite sym (proj₁ c₁≡c×cs₁++first-s++first-r≡cs) |
-                      sym (proj₂ c₁≡c×cs₁++first-s++first-r≡cs)  = first≢[]→¬pdUConcat≡[] {l} {r} {ε∈l} {loc₂} {c₁} {cs₁ ++ first r} first-l++first-r≡c₁∷cs₁++first-r 
+    ind-hyp-l rewrite sym (proj₁ c₁≡c×cs₁++first-s++first-r≡cs) = first≢[]→¬pdUConcat≡[] {l} {r} {ε∈l} {loc₂} {c₁} {cs₁ ++ first r} first-l++first-r≡c₁∷cs₁++first-r 
 first≢[]→¬pdUConcat≡[] {l + s ` loc₁} {r} {ε∈ ε∈l <+ ε∉s} {loc₂} {c} {cs} first-l+s●r≡c∷cs with  ε∈? l in l-eq
 ... | no ¬ε∈l = Nullary.contradiction ε∈l ¬ε∈l
 ... | yes ε∈l with first l in first-l-eq | first s in first-s-eq

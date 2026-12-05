@@ -425,8 +425,8 @@ lift-Ctx-dup→Ambig : ∀ { r p : RE } { w : List Char }
   → plug ctx (l + s ` loc) ≡ p
   → l ≈₀ s
   → Ambig r
-lift-Ctx-dup→Ambig {p = p} inj ev inj-inj ctx {l} {s} {loc} eq dup =
-  lift-Ambig inj ev inj-inj (Ctx-dup→Ambig ctx {l} {s} {loc} p eq dup)
+lift-Ctx-dup→Ambig {p = p} {w} inj ev inj-inj ctx {l} {s} {loc} eq dup =
+  lift-Ambig {w = w} inj ev inj-inj (Ctx-dup→Ambig ctx {l} {s} {loc} p eq dup)
 pd*-Ctx-dup→Ambig : ∀ { r : RE } { pref : List Char }
   → ( pdi : PDInstance* r pref )
   → ( ∀ ( u v : U (pd*-expr pdi) ) → pd*-inj pdi u ≡ pd*-inj pdi v → u ≡ v )

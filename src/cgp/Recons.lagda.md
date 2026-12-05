@@ -194,7 +194,7 @@ any-recons-concatmap-pdinstance-snd {l} {r} {ε∈l} {loc} {c} {w} {u} {v} proj1
       -- → Any (Recons {l ● r ` loc } {c} (PairU u v)) (concatmap-pdinstance-snd {l} {r} {ε∈l} {loc} {c}  pdis)
       → Any (Recons {l ● r ` loc } {c} (PairU u v)) (concatMap (λ x →  pdinstance-snd {l} {r} {loc} {c} x pdis) (zip-es-flat-[]-es  {l} {ε∈l} es flat-[]-es))
     any-Snd []        _                         u∈[]        _    _                 = Nullary.contradiction u∈[] ¬Any[]
-    any-Snd (e ∷ es) (flat-[]-e ∷ flat-[]-es) (there u∈es) pdis any-recons-v-pdis = any-right-concat (any-Snd es flat-[]-es u∈es pdis any-recons-v-pdis)
+    any-Snd (e ∷ es) (flat-[]-e ∷ flat-[]-es) (there u∈es) pdis any-recons-v-pdis = any-right-concat {xs = List.map (mk-snd-pdi (e , flat-[]-e)) pdis} (any-Snd es flat-[]-es u∈es pdis any-recons-v-pdis)
     -- the first parse tree is found, we need to search for the 2nd parse tree 
     any-Snd (e ∷ es) (flat-[]-e ∷ flat-[]-es) (here refl)  pdis any-recons-v-pdis  = any-left-concat any-recons-pair-e-v-pdinstance-snd
       where
@@ -398,7 +398,7 @@ inv-recons*-compose-pdi-with : ∀ { r d : RE } {pref : List Char } { c : Char }
   → ( pdi : PDInstance d c )
   → ( d→r : U d → U r )
   → ( s-ev-dr : ∀ ( v : U d ) → ( proj₁ ( flat {r} (d→r v) ) ≡ pref ++ ( proj₁ (flat {d} v) )) )
-  → Recons* {r} {pref ∷ʳ c}  u (compose-pdi-with d→r s-ev-dr pdi) 
+  → Recons* {r} {pref ∷ʳ c}  u (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-dr pdi) 
   ----------------------------------------------------
   → Recons* {r} {pref} u (pdinstance* d→r s-ev-dr) 
 inv-recons*-compose-pdi-with {r} {d} {pref} {c} u (pdinstance {p} {d} {c} p→d s-ev-pd) d→r s-ev-dr

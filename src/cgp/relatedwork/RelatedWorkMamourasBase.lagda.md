@@ -1471,7 +1471,7 @@ mutual
     rewrite greedyU-flat l₁ i s₁ w a₁ | greedyU-flat l₂ s₁ j w b₁ =
     begin
       take ( s₁ ∸ i ) ( drop i w ) ++ take ( j ∸ s₁ ) ( drop s₁ w )
-    ≡⟨ cong₂ _++_ refl ( cong ( λ n → take ( j ∸ s₁ ) ( drop n w ) ) ( sym ( m+[n∸m]≡n ( rij⊨w→i≤j a₁ ) ) ) ) ⟩
+    ≡⟨ cong ( λ n → take ( s₁ ∸ i ) ( drop i w ) ++ take ( j ∸ s₁ ) ( drop n w ) ) ( sym ( m+[n∸m]≡n ( rij⊨w→i≤j a₁ ) ) ) ⟩
       take ( s₁ ∸ i ) ( drop i w ) ++ take ( j ∸ s₁ ) ( drop ( i + ( s₁ ∸ i ) ) w )
     ≡⟨ take-split w i ( s₁ ∸ i ) ( j ∸ s₁ ) ⟩
       take ( ( s₁ ∸ i ) + ( j ∸ s₁ ) ) ( drop i w )
@@ -1503,7 +1503,7 @@ mutual
           | greedyList-flat r nε loc j₁ j w ( proj₁ ( find-<-Min* r nε loc w j₁ j t₂ ) ) =
     begin
       take ( j₁ ∸ i ) ( drop i w ) ++ take ( j ∸ j₁ ) ( drop j₁ w )
-    ≡⟨ cong₂ _++_ refl ( cong ( λ n → take ( j ∸ j₁ ) ( drop n w ) ) ( sym ( m+[n∸m]≡n ( <⇒≤ i<j₁ ) ) ) ) ⟩
+    ≡⟨ cong ( λ n → take ( j₁ ∸ i ) ( drop i w ) ++ take ( j ∸ j₁ ) ( drop n w ) ) ( sym ( m+[n∸m]≡n ( <⇒≤ i<j₁ ) ) ) ⟩
       take ( j₁ ∸ i ) ( drop i w ) ++ take ( j ∸ j₁ ) ( drop ( i + ( j₁ ∸ i ) ) w )
     ≡⟨ take-split w i ( j₁ ∸ i ) ( j ∸ j₁ ) ⟩
       take ( ( j₁ ∸ i ) + ( j ∸ j₁ ) ) ( drop i w )
@@ -1796,7 +1796,7 @@ mutual
 
   -- ● : split at s₀ = i + length ( flat v₁ ) .
   U⊨ ( l₁ ● l₂ ` loc ) i j w i≤j ( PairU v₁ v₂ ) w₁' w₂' fp fl fw
-    rewrite fp =
+    =
     ( ⊨● l₁ l₂ loc i j w s₀ i≤s₀ s₀≤j
         ( U⊨ l₁ i s₀ w i≤s₀ v₁ ( proj₁ ( flat v₁ ) ) ( drop s₀ w ) refl fl₁ fw₁ )
         ( U⊨ l₂ s₀ j w s₀≤j v₂ ( proj₁ ( flat v₂ ) ) ( drop j w ) refl fl₂ fw₂ ) )
@@ -1828,7 +1828,7 @@ mutual
 
   -- * ( non-empty list ) : split at s₀ = i + length ( flat u ) .
   U⊨ ( r * n₀ ` loc ) i j w i≤j ( ListU ( u ∷ us ) ) w₁' w₂' fp fl fw
-    rewrite fp =
+    =
     ( ⊨∷ r n₀ loc w i j
         ( s₀ , subst ( λ x → x < s₀ ) ( +-identityʳ i )
                   ( +-monoʳ-< i ( ε∉r→0<flat r n₀ u ) ) , s₀≤j

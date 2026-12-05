@@ -277,7 +277,7 @@ pdU-letter≡∷ {c} {loc} with c Char.≟ c
 pdU-isEnf-letter : ∀ { rc c : Char } { loc : ℕ }
   → All (EfnPDInstance {$ rc ` loc} {c}) (pdU[ $ rc ` loc , c ])
 pdU-isEnf-letter {rc} {c} {loc} with rc Char.≟ c
-... | yes refl rewrite pdU-letter≡∷ {rc} {loc} = efn-pdi {ε} {$ rc ` loc} {rc} mkinjLetter mkinjLetterSound efn-ε ∷ []
+... | yes refl = efn-pdi {ε} {$ rc ` loc} {rc} mkinjLetter mkinjLetterSound efn-ε ∷ []
 ... | no ¬rc≡c = []
 
 pdU-isEnf {ε} {c} = []

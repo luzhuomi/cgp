@@ -634,7 +634,7 @@ sublen-just-∈-pos {l ● r ` loc} {PairU _ _} {[]} pr = here refl
 sublen-just-∈-pos {l ● r ` loc} {PairU u v} {0 ∷ xs} pr =
   there (∈-++⁺ˡ (map-member (pos u) (sublen-just-∈-pos {l} {u} {xs} pr)))
 sublen-just-∈-pos {l ● r ` loc} {PairU u v} {1 ∷ xs} pr =
-  there (∈-++⁺ʳ _ (map-member (pos v) (sublen-just-∈-pos {r} {v} {xs} pr)))
+  there (∈-++⁺ʳ (List.map (λ ps → 0 ∷ ps ) (pos u)) (map-member {n = 1} (pos v) (sublen-just-∈-pos {r} {v} {xs} pr)))
 sublen-just-∈-pos {l ● r ` loc} {PairU u v} {suc (suc x) ∷ xs} pr =
   ⊥-elim (¬just≡nothing (sym (proj₂ pr)))
 sublen-just-∈-pos {l + r ` loc} {LeftU u} {[]} pr = here refl
@@ -660,7 +660,7 @@ sublen-just-∈-pos {sr * se ` loc} {ListU us} {n ∷ xs} pr = there (go 0 n us 
         (∈-++⁺ˡ (map-member (pos y) (sublen-just-∈-pos {sr} {y} {xs} pr)))
     go k (suc n) (w ∷ us) pr =
       subst (λ m → m ∷ xs ∈ go-pos k (w ∷ us)) (sym (+-suc k n))
-        (∈-++⁺ʳ _ (go (suc k) n us pr))
+        (∈-++⁺ʳ (List.map (λ ps → k ∷ ps ) (pos w)) (go (suc k) n us pr))
     go k (suc n) [] pr = ⊥-elim (¬just≡nothing (sym (proj₂ pr)))
 
 -- Invert membership in a mapped list: if n∷xs is in map (n∷_) ys, then xs is in ys.
@@ -676,7 +676,7 @@ shift-pos-right pu pv xs (there mp) = go (∈-++⁻ (List.map (1 ∷_) pu) mp)
   where
     go-right-tail : 1 ∷ xs ∈ ([] ∷ List.map (1 ∷_) pv) → xs ∈ pu ++ pv
     go-right-tail (here ())
-    go-right-tail (there mp') = ∈-++⁺ʳ _ (map-inv pv mp')
+    go-right-tail (there mp') = ∈-++⁺ʳ pu (map-inv pv mp')
     go : _ ⊎ _ → xs ∈ pu ++ pv
     go (inj₁ mp) = ∈-++⁺ˡ (map-inv pu mp)
     go (inj₂ mp) = go-right-tail mp
@@ -688,7 +688,7 @@ shift-pos-left pu pv xs (there mp) = go (∈-++⁻ (List.map (0 ∷_) pu) mp)
   where
     go-left-tail : 0 ∷ xs ∈ ([] ∷ List.map (0 ∷_) pv) → xs ∈ pu ++ pv
     go-left-tail (here ())
-    go-left-tail (there mp') = ∈-++⁺ʳ _ (map-inv pv mp')
+    go-left-tail (there mp') = ∈-++⁺ʳ pu (map-inv pv mp')
     go : _ ⊎ _ → xs ∈ pu ++ pv
     go (inj₁ mp) = ∈-++⁺ˡ (map-inv pu mp)
     go (inj₂ mp) = go-left-tail mp
@@ -721,7 +721,7 @@ go-pos-shift {r} k (v ∷ vs) {n} {xs} y∈ = helper y∈
     helper : (suc n ∷ xs) ∈ go-pos (suc k) (v ∷ vs) → (n ∷ xs) ∈ go-pos k (v ∷ vs)
     helper y∈ with ∈-++⁻ {v = suc n ∷ xs} (List.map (suc k ∷_) (pos v)) {ys = go-pos (suc (suc k)) vs} y∈
     ... | inj₁ y∈map = ∈-++⁺ˡ (go-pos-shift-map k n xs (pos v) y∈map)
-    ... | inj₂ y∈tail = ∈-++⁺ʳ _ (go-pos-shift (suc k) vs y∈tail)
+    ... | inj₂ y∈tail = ∈-++⁺ʳ (List.map (λ ps → k ∷ ps ) (pos v)) (go-pos-shift (suc k) vs y∈tail)
 
 -- The empty list cannot be a member of a mapped list (all elements have prefix n).
 -- Used in sublen-∈-just to eliminate impossible membership proofs.
@@ -741,14 +741,14 @@ go-pos-shift {r} k (v ∷ vs) {n} {xs} y∈ = helper y∈
 -- Used in sublen-∈-just for ListU to eliminate impossible membership proofs.
 ¬[]∈go-pos : ∀ {r : RE} {n : ℕ} (us : List (U r)) → ¬ ([] ∈ go-pos n us)
 ¬[]∈go-pos [] ()
-¬[]∈go-pos (u ∷ us) x∈ with ∈-++⁻ _ x∈
+¬[]∈go-pos {n = n} (u ∷ us) x∈ with ∈-++⁻ (List.map (λ ps → n ∷ ps ) (pos u)) {go-pos (suc n) us} x∈
 ... | inj₁ x∈map = ¬[]∈map∷ x∈map
 ... | inj₂ x∈tail = ¬[]∈go-pos us x∈tail
 
 -- 0 ∷ xs cannot be in go-pos (suc k) us (all elements have prefix ≥ suc k ≥ 1).
 ¬0∈go-pos-suc : ∀ {r : RE} (k : ℕ) (us : List (U r)) {xs : List ℕ} → ¬ (0 ∷ xs ∈ go-pos (suc k) us)
 ¬0∈go-pos-suc k [] ()
-¬0∈go-pos-suc k (u ∷ us) x∈ with ∈-++⁻ _ x∈
+¬0∈go-pos-suc k (u ∷ us) x∈ with ∈-++⁻ (List.map (λ ps → suc k ∷ ps ) (pos u)) {go-pos (suc (suc k)) us} x∈
 ... | inj₁ x∈map = ¬prefix∈map ¬0≡suc x∈map
   where ¬0≡suc : ¬ (0 ≡ suc k)
         ¬0≡suc ()
@@ -831,10 +831,10 @@ sublen-∈-just {ε} {EmptyU} [] (here p) rewrite p = 0 , refl
 sublen-∈-just {$ c ` loc} {LetterU _} [] (here p) rewrite p = 1 , refl
 sublen-∈-just {l ● r ` loc} {PairU u v} [] (here p) with length (proj₁ (flat (PairU {l} {r} {loc} u v)))
 ... | k = k , refl
-sublen-∈-just {l ● r ` loc} {PairU u v} (0 ∷ xs) (there x∈xs++) with ∈-++⁻ _ x∈xs++
+sublen-∈-just {l ● r ` loc} {PairU u v} (0 ∷ xs) (there x∈xs++) with ∈-++⁻ (List.map (λ ps → 0 ∷ ps ) (pos u)) {List.map (λ ps → 1 ∷ ps ) (pos v)} x∈xs++
 ... | inj₁ y∈ys = sublen-∈-just {l} {u} xs (map-inv (pos u) y∈ys)
 ... | inj₂ x∈ = ⊥-elim (¬prefix∈map ¬0≡1 x∈)
-sublen-∈-just {l ● r ` loc} {PairU u v} (1 ∷ xs) (there x∈xs++) with ∈-++⁻ _ x∈xs++
+sublen-∈-just {l ● r ` loc} {PairU u v} (1 ∷ xs) (there x∈xs++) with ∈-++⁻ (List.map (λ ps → 0 ∷ ps ) (pos u)) {List.map (λ ps → 1 ∷ ps ) (pos v)} x∈xs++
 ... | inj₁ x∈ = ⊥-elim (¬prefix∈map ¬1≡0 x∈)
 ... | inj₂ y∈ys = sublen-∈-just {r} {v} xs (map-inv (pos v) y∈ys)
 sublen-∈-just {l + r ` loc} {LeftU u} [] (here p) with length (proj₁ (flat (LeftU {l} {r} {loc} u)))
@@ -851,18 +851,18 @@ sublen-∈-just {l + r ` loc} {RightU u} (suc (suc x) ∷ q') (there x∈) = ⊥
 sublen-∈-just {sr * se ` loc} {ListU us} [] (here p) with length (proj₁ (flat (ListU {sr} {se} {loc} us)))
 ... | k = k , refl
 sublen-∈-just {sr * se ` loc} {ListU us} [] (there x∈) = ⊥-elim (¬[]∈go-pos us x∈)
-sublen-∈-just {r₂} {ListU {r₁} (u ∷ us)} (0 ∷ xs) (there x∈xs++) = go⁰ (∈-++⁻ _ x∈xs++)
+sublen-∈-just {r₂} {ListU {r₁} (u ∷ us)} (0 ∷ xs) (there x∈xs++) = go⁰ (∈-++⁻ (List.map (λ ps → 0 ∷ ps ) (pos u)) {go-pos 1 us} x∈xs++)
   where go⁰ : _ ⊎ _ → _
         go⁰ (inj₁ y∈ys₁) = sublen-∈-just {r₁} {u} xs (map-inv (pos u) y∈ys₁)
         go⁰ (inj₂ x∈) = ⊥-elim (¬0∈go-pos-suc 0 us x∈)
-sublen-∈-just {sr * se ` loc} {ListU {r₁} (u ∷ us)} (suc n ∷ xs) (there x∈xs++) with ∈-++⁻ _ x∈xs++
+sublen-∈-just {sr * se ` loc} {ListU {r₁} (u ∷ us)} (suc n ∷ xs) (there x∈xs++) with ∈-++⁻ (List.map (λ ps → 0 ∷ ps ) (pos u)) {go-pos 1 us} x∈xs++
 ... | inj₁ y∈ = ⊥-elim (¬suc-n≡0 (map-prefix≡ {k = 0} y∈))
   where ¬suc-n≡0 : ¬ (suc n ≡ 0)
         ¬suc-n≡0 ()
 ... | inj₂ y∈ = helper n us y∈
   where
     helper : ∀ n (vs : List (U r₁)) → (suc n ∷ xs) ∈ go-pos 1 vs → ∃ λ m → sublen (ListU {r₁} {se} {loc} (u ∷ vs)) (suc n ∷ xs) ≡ just m
-    helper zero (v ∷ vs) y∈ with ∈-++⁻ _ y∈
+    helper zero (v ∷ vs) y∈ with ∈-++⁻ (List.map (λ ps → 1 ∷ ps ) (pos v)) {go-pos 2 vs} y∈
     ... | inj₁ y∈map = sublen-∈-just {r₁} {v} xs (map-inv (pos v) y∈map)
     ... | inj₂ y∈tail = ⊥-elim (¬1∈go-pos-suc1 0 vs y∈tail)
       where
@@ -870,10 +870,10 @@ sublen-∈-just {sr * se ` loc} {ListU {r₁} (u ∷ us)} (suc n ∷ xs) (there 
         ¬1≡sk ()
         ¬1∈go-pos-suc1 : ∀ (k : ℕ) (ws : List (U r₁)) → (1 ∷ xs) ∈ go-pos (suc (suc k)) ws → ⊥
         ¬1∈go-pos-suc1 k [] ()
-        ¬1∈go-pos-suc1 k (w ∷ ws) y∈ with ∈-++⁻ _ y∈
+        ¬1∈go-pos-suc1 k (w ∷ ws) y∈ with ∈-++⁻ (List.map (λ ps → suc (suc k) ∷ ps ) (pos w)) {go-pos (suc (suc (suc k))) ws} y∈
         ... | inj₁ y∈map = ⊥-elim (¬1≡sk (map-prefix≡ {k = suc (suc k)} y∈map))
         ... | inj₂ y∈tail = ¬1∈go-pos-suc1 (suc k) ws y∈tail
-    helper (suc n) (v ∷ vs) y∈ with ∈-++⁻ _ y∈
+    helper (suc n) (v ∷ vs) y∈ with ∈-++⁻ (List.map (λ ps → 1 ∷ ps ) (pos v)) {go-pos 2 vs} y∈
     ... | inj₁ y∈map = ⊥-elim (¬suc-suc-n≡1 (map-prefix≡ {k = 1} y∈map))
       where ¬suc-suc-n≡1 : ¬ (suc (suc n) ≡ 1)
             ¬suc-suc-n≡1 ()
@@ -925,11 +925,11 @@ eq-cond-q-helper {r} u₁ u₂ u₃ p q cond₁ cond₂ q≺p q' q'∈ q'≺q = 
         q'∈u₂ = sublen-just-∈-pos {u = u₂} q'∈u₂-just
 
     helper (inj₂ q'∈u₃) =
-      trans (cond₁ q' (∈-++⁺ʳ _ q'∈u₂) (≺Lex-trans q' q p q'≺q q≺p))
-            (cond₂ q' (∈-++⁺ʳ _ q'∈u₃) q'≺q)
+      trans (cond₁ q' (∈-++⁺ʳ (pos u₁) q'∈u₂) (≺Lex-trans q' q p q'≺q q≺p))
+            (cond₂ q' (∈-++⁺ʳ (pos u₂) q'∈u₃) q'≺q)
       where
         q'∈u₂-just : ∃ λ n → sublen u₂ q' ≡ just n
-        q'∈u₂-just = trans-SublenEq {r} q' (cond₂ q' (∈-++⁺ʳ _ q'∈u₃) q'≺q) (sublen-∈-just {u = u₃} q' q'∈u₃)
+        q'∈u₂-just = trans-SublenEq {r} q' (cond₂ q' (∈-++⁺ʳ (pos u₂) q'∈u₃) q'≺q) (sublen-∈-just {u = u₃} q' q'∈u₃)
 
         q'∈u₂ : q' ∈ pos u₂
         q'∈u₂ = sublen-just-∈-pos {u = u₂} q'∈u₂-just
@@ -1021,13 +1021,13 @@ subst-MaybeNat<-left u₁ u₂ u₃ p eq mb =
         q'∈u₃-just = sublen-∈-just q' q'∈u₃
 
         q'∈u₂-just : ∃ λ n → sublen u₂ q' ≡ just n
-        q'∈u₂-just = trans-SublenEq {r} q' (cond₂ q' (∈-++⁺ʳ _ q'∈u₃) (≺Lex-trans q' p q q'≺p p≺q)) q'∈u₃-just
+        q'∈u₂-just = trans-SublenEq {r} q' (cond₂ q' (∈-++⁺ʳ (pos u₂) q'∈u₃) (≺Lex-trans q' p q q'≺p p≺q)) q'∈u₃-just
 
         q'∈u₂ : q' ∈ pos u₂
         q'∈u₂ = sublen-just-∈-pos q'∈u₂-just
 
         q'∈u₁-just : ∃ λ n → sublen u₁ q' ≡ just n
-        q'∈u₁-just = trans-SublenEq {r} q' (cond₁ q' (∈-++⁺ʳ _ q'∈u₂) q'≺p) q'∈u₂-just
+        q'∈u₁-just = trans-SublenEq {r} q' (cond₁ q' (∈-++⁺ʳ (pos u₁) q'∈u₂) q'≺p) q'∈u₂-just
 
         q'∈u₁ : q' ∈ pos u₁
         q'∈u₁ = sublen-just-∈-pos q'∈u₁-just
@@ -1041,7 +1041,7 @@ subst-MaybeNat<-left u₁ u₂ u₃ p eq mb =
         q∈u₂ = sublen-just-∈-pos (x , eq)
 
         sublen-u₁-q≡u₂-q : sublen u₁ q ≡ sublen u₂ q
-        sublen-u₁-q≡u₂-q = cond₁ q (∈-++⁺ʳ _ q∈u₂) q≺p
+        sublen-u₁-q≡u₂-q = cond₁ q (∈-++⁺ʳ (pos u₁) q∈u₂) q≺p
 
         mb-q : MaybeNat< (sublen u₃ q) (sublen u₁ q)
         mb-q = subst (λ z → MaybeNat< (sublen u₃ q) z) (sym sublen-u₁-q≡u₂-q) mb₂
@@ -1087,14 +1087,14 @@ subst-MaybeNat<-left u₁ u₂ u₃ p eq mb =
     ... | inj₂ q'∈u₃ =
       begin
         sublen u₁ q'
-      ≡⟨ cond₁ q' (∈-++⁺ʳ _ q'∈u₂) q'≺p ⟩
+      ≡⟨ cond₁ q' (∈-++⁺ʳ (pos u₁) q'∈u₂) q'≺p ⟩
         sublen u₂ q'
-      ≡⟨ cond₂ q' (∈-++⁺ʳ _ q'∈u₃) (subst (λ x → q' ≺Lex x) p≡q q'≺p) ⟩
+      ≡⟨ cond₂ q' (∈-++⁺ʳ (pos u₂) q'∈u₃) (subst (λ x → q' ≺Lex x) p≡q q'≺p) ⟩
         sublen u₃ q'
       ∎
       where
         q'∈u₂-just : ∃ λ n → sublen u₂ q' ≡ just n
-        q'∈u₂-just = trans-SublenEq {r} q' (cond₂ q' (∈-++⁺ʳ _ q'∈u₃) (subst (λ x → q' ≺Lex x) p≡q q'≺p)) (sublen-∈-just q' q'∈u₃)
+        q'∈u₂-just = trans-SublenEq {r} q' (cond₂ q' (∈-++⁺ʳ (pos u₂) q'∈u₃) (subst (λ x → q' ≺Lex x) p≡q q'≺p)) (sublen-∈-just q' q'∈u₃)
 
         q'∈u₂ : q' ∈ pos u₂
         q'∈u₂ = sublen-just-∈-pos q'∈u₂-just
@@ -1135,7 +1135,7 @@ open-exist (≺ u v e) = e
     go : r ⊢ u₂ ≺ u₁ → ⊥
     go (≺ _ _ (pw₂ , ≺p _ _ pw₂ (sublen< u₁ u₂ pw₂ mb₂) cond₂))
       with ≺Lex-trichotomous pw₁ pw₂
-    ... | inj₁ pw₁≺pw₂ = maybeNatAsym (sublen u₂ pw₁) (sublen u₁ pw₁) mb₁ (cond₂ pw₁ (∈-++⁺ʳ _ pw₁∈u₁) pw₁≺pw₂)
+    ... | inj₁ pw₁≺pw₂ = maybeNatAsym (sublen u₂ pw₁) (sublen u₁ pw₁) mb₁ (cond₂ pw₁ (∈-++⁺ʳ (pos u₂) pw₁∈u₁) pw₁≺pw₂)
       where
         pw₁∈u₁-just : ∃ λ n → sublen u₁ pw₁ ≡ just n
         pw₁∈u₁-just = MaybeNat<-just-r (sublen u₂ pw₁) (sublen u₁ pw₁) mb₁
@@ -1143,7 +1143,7 @@ open-exist (≺ u v e) = e
         pw₁∈u₁ : pw₁ ∈ pos u₁
         pw₁∈u₁ = sublen-just-∈-pos {r} {u₁} pw₁∈u₁-just
 
-    ... | inj₂ (inj₁ pw₂≺pw₁) = maybeNatAsym (sublen u₁ pw₂) (sublen u₂ pw₂) mb₂ (cond₁ pw₂ (∈-++⁺ʳ _ pw₂∈u₂) pw₂≺pw₁)
+    ... | inj₂ (inj₁ pw₂≺pw₁) = maybeNatAsym (sublen u₁ pw₂) (sublen u₂ pw₂) mb₂ (cond₁ pw₂ (∈-++⁺ʳ (pos u₁) pw₂∈u₂) pw₂≺pw₁)
       where
         pw₂∈u₂-just : ∃ λ n → sublen u₂ pw₂ ≡ just n
         pw₂∈u₂-just = MaybeNat<-just-r (sublen u₁ pw₂) (sublen u₂ pw₂) mb₂

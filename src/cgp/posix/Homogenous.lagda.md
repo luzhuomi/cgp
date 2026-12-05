@@ -419,10 +419,10 @@ concatmap-advance-pdi*-with-c-pdis-homgenous* {r} {pref} {c} {pdi₀ ∷ pdis₀
     map-helper : (in' : U d → U r)
               → (s-ev' : ∀ (u : U d) → proj₁ (flat (in' u)) ≡ pref ++ proj₁ (flat u))
               → (qjs : List (PDInstance d c)) → All (Inhabit p) qjs
-              → All (Inhabit* {r} {pref ∷ʳ c} p) (List.map (compose-pdi-with in' s-ev') qjs)
+              → All (Inhabit* {r} {pref ∷ʳ c} p) (List.map (compose-pdi-with {r} {d} {pref} {c} in' s-ev') qjs)
     map-helper in' s-ev' [] [] = []
     map-helper in' s-ev' (pdinstance pj-inj pj-sev ∷ qjs) (hide .(pj-inj) .(pj-sev) ∷ ihs) =
-      hide* {p} {r} {pref ∷ʳ c} (in' ∘ pj-inj) (compose-pdi-with-soundEv in' s-ev' pj-inj pj-sev)
+      hide* {p} {r} {pref ∷ʳ c} (in' ∘ pj-inj) (compose-pdi-with-soundEv {p} {d} {r} {pref} {c} in' s-ev' pj-inj pj-sev)
         ∷ map-helper in' s-ev' qjs ihs
 
     nonempty-helper : (xs : List (PDInstance* r pref)) → All (Inhabit* d) xs

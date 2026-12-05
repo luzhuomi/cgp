@@ -793,7 +793,7 @@ map-fst-ex-maximal {l} {r} {loc} {c} (pdi@(pdinstance {p} {l} {c} in₁ s-ev₁)
         ... | inj₁ in₁v>in₂v = inj₁ ( len-≡ len-|pair-in₁-v-u|≡len-|pair-in₂-v-u| (seq₁ in₁v>in₂v)  )
           where
             len-|pair-in₁-v-u|≡len-|pair-in₂-v-u| : length (proj₁ (flat (inject₁ (PairU v u)))) ≡ length (proj₁ (flat (inject₂ (PairU v u))))
-            len-|pair-in₁-v-u|≡len-|pair-in₂-v-u| rewrite len-|in₁-u|≡len-|u|+1 v | len-|in₂-u|≡len-|u|+1 v |  |in₁-u|≡|in₂-u| v = refl 
+            len-|pair-in₁-v-u|≡len-|pair-in₂-v-u| rewrite |in₁-u|≡|in₂-u| v = refl 
 
         prf₁ : (v₁ v₂ : U (p ● r ` loc)) →
                    (p ● r ` loc) ⊢ v₁ > v₂ → (l ● r ` loc) ⊢ inject₁ v₁ > inject₂ v₂
@@ -1345,7 +1345,7 @@ mk-snd-≥-pdi-order {l} {r} {p} {loc} {c} e (flat-[] .(e) |e|≡[]  ) (pdinstan
     ... | inj₁ in₁v>in₂v = inj₁ (len-≡ len-|pair-e-in₁-v|≡len-|pair-e-in₂-v| (seq₂ refl in₁v>in₂v) ) 
       where
         len-|pair-e-in₁-v|≡len-|pair-e-in₂-v| : length (proj₁ (flat (inject₁ v ))) ≡ length (proj₁ (flat (inject₂ v )))
-        len-|pair-e-in₁-v|≡len-|pair-e-in₂-v| rewrite len-|in₁-u|≡len-|u|+1 v | len-|in₂-u|≡len-|u|+1 v |  |in₁-u|≡|in₂-u| v = refl
+        len-|pair-e-in₁-v|≡len-|pair-e-in₂-v| rewrite |in₁-u|≡|in₂-u| v = refl
 
 
     prf₁ : (v₁ v₂ : U p) → p ⊢ v₁ > v₂ → (l ● r ` loc) ⊢ inject₁ v₁ > inject₂ v₂
@@ -1434,7 +1434,7 @@ concatmap-snd-ex-maximal {l} {r} {ε∈l} {loc} {c} (pdi@(pdinstance {p} {r} {c}
             prf₂ v  = inj₁ (len-≡ len-|pair-e-in₁-v|≡len-|pair-x-in₂-v| (seq₁ e>x ) ) 
               where
                 len-|pair-e-in₁-v|≡len-|pair-x-in₂-v| : length (proj₁ (flat (inject₁ v ))) ≡ length (proj₁ (flat (inject₂ v )))
-                len-|pair-e-in₁-v|≡len-|pair-x-in₂-v| rewrite len-|in₁-u|≡len-|u|+1 v | len-|in₂-u|≡len-|u|+1 v |  |in₁-u|≡|in₂-u| v | |e|≡[] | |x|≡[]  = refl 
+                len-|pair-e-in₁-v|≡len-|pair-x-in₂-v| rewrite |in₁-u|≡|in₂-u| v | |e|≡[] | |x|≡[] = refl 
 
             prf₁ : (v₁ v₂ : U p) →  p ⊢ v₁ > v₂ → (l ● r ` loc) ⊢ inject₁ v₁ > inject₂ v₂
             prf₁ v₁ v₂ (len-> len|v₁|>len|v₂|) = len-> len|inject₁v₁|>len|inject₂v₂|
@@ -1679,7 +1679,7 @@ oplus-+●-ex-maximal {l+s} {r} {ε∈l+s} {loc} {c} (pdi₁@(pdinstance {p₁} 
                      sub_sub_prf₄ v@(RightU u)           = inj₁ (len-≡ len|pair-e-in₂u|≡len|pair-x-in₂u| (seq₁ e>x ) )
                        where
                          len|pair-e-in₂u|≡len|pair-x-in₂u| :  length (Product.proj₁ (flat (PairU {l+s} {r} {loc}  e (in₂ u)))) ≡  length (Product.proj₁ (flat (PairU  {l+s} {r} {loc} x (in₂ u))))
-                         len|pair-e-in₂u|≡len|pair-x-in₂u| rewrite |e|≡[] | |x|≡[] |   len-|in₂-u|≡len-|u|+1 u | len-|in₂-u|≡len-|u|+1 u  = refl
+                         len|pair-e-in₂u|≡len|pair-x-in₂u| rewrite |e|≡[] | |x|≡[] = refl
 
                      sub_sub_prf₃ :  (v₁ v₂ : U ((p₁ ● r ` loc) + p₂ ` loc)) →
                                      ((p₁ ● r ` loc) + p₂ ` loc) ⊢ v₁ > v₂ →
@@ -1945,7 +1945,7 @@ map-star-maximal {r} {ε∉r} {loc} {c} (pdi@(pdinstance in₁ s-ev₁) ∷ pdis
         ... | inj₁ in₁u>in₂u = inj₁ (len-≡ len-|list-in₁-u-us|≡len-|list-in₂-u-us| (star-head in₁u>in₂u) ) 
           where
             len-|list-in₁-u-us|≡len-|list-in₂-u-us| : length (proj₁ (flat (inject₁ v ))) ≡ length (proj₁ (flat (inject₂ v )))
-            len-|list-in₁-u-us|≡len-|list-in₂-u-us| rewrite len-|in₁-u|≡len-|u|+1 u | len-|in₂-u|≡len-|u|+1 u |  |in₁-u|≡|in₂-u| u = refl
+            len-|list-in₁-u-us|≡len-|list-in₂-u-us| rewrite |in₁-u|≡|in₂-u| u = refl
         prf₁ :  (v₁ v₂ : U (p ● r * ε∉r ` loc ` loc))
              →  (p ● r * ε∉r ` loc ` loc) ⊢ v₁ > v₂
              →  (r * ε∉r ` loc) ⊢ inject₁ v₁ > inject₂ v₂
@@ -2224,14 +2224,14 @@ compose-pdi-with-ex*≥-map-compose-pdi-with : ∀ { p d r : RE } { pref : List 
   → All (Inhabit p) pdis 
   → All (_,_⊢_≥_ d c pdi) pdis 
   -------------------------------------------------------------------------------------------------
-  → All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with d→r s-ev-d-r pdi)) (List.map (compose-pdi-with d→r s-ev-d-r) pdis)
+  → All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r pdi)) (List.map (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r) pdis)
 compose-pdi-with-ex*≥-map-compose-pdi-with  {p} {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r pdi [] hide-p-pdi [] [] = []
 compose-pdi-with-ex*≥-map-compose-pdi-with  {p} {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r
   pdi₁@(pdinstance .{p} .{d} .{c} in₁ s-ev₁)
   (pdi₂@(pdinstance .{p} .{d} .{c} in₂ s-ev₂) ∷ pdis )
   (hide .(in₁) .(s-ev₁)) ((hide .(in₂) .(s-ev₂)) ∷ hide-p-pdis) 
   ( (≥-pdi .(in₁) .(s-ev₁) .(in₂) .(s-ev₂) v₁→v₂→v₁>v₂→in₁v₁>in₂v₂ v→in₁v≥in₂v )  ∷ pdi₁≥pdis₂) =
-   prf ∷  compose-pdi-with-ex*≥-map-compose-pdi-with {p} {d} {r}  d→r s-ev-d-r >-inc-d→r
+   prf ∷  compose-pdi-with-ex*≥-map-compose-pdi-with {p} {d} {r} {pref} {c}  d→r s-ev-d-r >-inc-d→r
            (pdinstance in₁ s-ev₁) pdis (hide in₁ s-ev₁) hide-p-pdis  pdi₁≥pdis₂  
   where
     inject₁ : U p → U r
@@ -2239,9 +2239,9 @@ compose-pdi-with-ex*≥-map-compose-pdi-with  {p} {d} {r} {pref} {c} d→r s-ev-
     inject₂ : U p → U r
     inject₂ = d→r ∘ in₂
     soundEv₁ : (u : U p) → proj₁ (flat (inject₁ u )) ≡  pref ∷ʳ c ++ proj₁ (flat u)
-    soundEv₁ = compose-pdi-with-soundEv  d→r s-ev-d-r in₁ s-ev₁ 
+    soundEv₁ = compose-pdi-with-soundEv {p} {d} {r} {pref} {c} d→r s-ev-d-r in₁ s-ev₁ 
     soundEv₂ : (u : U p) → proj₁ (flat (inject₂ u )) ≡  pref ∷ʳ c ++ proj₁ (flat u)
-    soundEv₂ = compose-pdi-with-soundEv  d→r s-ev-d-r in₂ s-ev₂
+    soundEv₂ = compose-pdi-with-soundEv {p} {d} {r} {pref} {c} d→r s-ev-d-r in₂ s-ev₂
 
     len-|inject₁-u|≡len-pref-c++|u| : (u : U  p )
       → length (proj₁ (flat (inject₁ u))) ≡ length ((pref ∷ʳ c) ++ (proj₁ (flat u))) 
@@ -2270,13 +2270,13 @@ map-compose-pdi-with-maximal : ∀ { p d r : RE } { pref : List Char} { c : Char
   → All (Inhabit p) pdis
   → Ex≥-maximal pdis
   -------------------------------------------------------------
-  → Ex*≥-maximal {r}  (List.map (compose-pdi-with d→r s-ev-d-r) pdis )
+  → Ex*≥-maximal {r}  (List.map (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r) pdis )
 map-compose-pdi-with-maximal {p} {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r []           []  ex-empty = ex*-empty
-map-compose-pdi-with-maximal {p} {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r (pdi ∷ pdis) (hide-p-pdi ∷ hide-p-pdis)  (ex-join .(pdi) .(pdis) pdi≥pdis) =  ex*-join (compose-pdi-with d→r s-ev-d-r pdi) (List.map (compose-pdi-with d→r s-ev-d-r) pdis) prf
+map-compose-pdi-with-maximal {p} {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r (pdi ∷ pdis) (hide-p-pdi ∷ hide-p-pdis)  (ex-join .(pdi) .(pdis) pdi≥pdis) =  ex*-join (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r pdi) (List.map (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r) pdis) prf
   where
-    prf :  All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with d→r s-ev-d-r pdi))
-           (List.map (compose-pdi-with d→r s-ev-d-r) pdis)
-    prf = compose-pdi-with-ex*≥-map-compose-pdi-with  d→r s-ev-d-r >-inc-d→r pdi pdis hide-p-pdi hide-p-pdis pdi≥pdis  
+    prf :  All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r pdi))
+           (List.map (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r) pdis)
+    prf = compose-pdi-with-ex*≥-map-compose-pdi-with {p} {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r pdi pdis hide-p-pdi hide-p-pdis pdi≥pdis  
 
 
 advance-pdi*-with-c-maximal : ∀ { r : RE } { pref : List Char} { c : Char }
@@ -2287,7 +2287,7 @@ advance-pdi*-with-c-maximal : ∀ { r : RE } { pref : List Char} { c : Char }
 advance-pdi*-with-c-maximal {r} {pref} {c}  pdi@(pdinstance* {d} {r} {pref} d→r s-ev-d-r) (*>-inc d→r-inc-ev) 
   with pdU[ d , c ]    | pdU-ex-maximal { d } {c}         | pdU-Homogenous {d } {c} 
 ... | []               | _                                | _  = ex*-empty
-... | (pdi ∷ pdis )    | ex-join  .(pdi) .(pdis) pdi≥pdis | homogenous _ ( p , hide-p-pdi ∷ hide-p-pdis) = ex*-join (compose-pdi-with d→r s-ev-d-r pdi) (List.map (compose-pdi-with d→r s-ev-d-r) pdis) (compose-pdi-with-ex*≥-map-compose-pdi-with  d→r s-ev-d-r d→r-inc-ev pdi pdis hide-p-pdi hide-p-pdis pdi≥pdis )
+... | (pdi ∷ pdis )    | ex-join  .(pdi) .(pdis) pdi≥pdis | homogenous _ ( p , hide-p-pdi ∷ hide-p-pdis) = ex*-join (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r pdi) (List.map (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r) pdis) (compose-pdi-with-ex*≥-map-compose-pdi-with {d} {r} {pref} {c} d→r s-ev-d-r d→r-inc-ev pdi pdis hide-p-pdi hide-p-pdis pdi≥pdis )
 -} 
 
 -- Lemma 41.6
@@ -2307,7 +2307,7 @@ compose-pdi-with-cross : ∀ { p d r : RE } { pref : List Char } { c : Char }
   → Inhabit p pdj
   → r , pref ⊢* (pdinstance* in₁ s-ev₁) ≥ (pdinstance* in' s-ev')
   ---------------------------------------------------------------------------------------
-  → r , pref ∷ʳ c ⊢* compose-pdi-with in₁ s-ev₁ pdk ≥ compose-pdi-with in' s-ev' pdj
+  → r , pref ∷ʳ c ⊢* compose-pdi-with {r} {d} {pref} {c} in₁ s-ev₁ pdk ≥ compose-pdi-with {r} {d} {pref} {c} in' s-ev' pdj
 compose-pdi-with-cross {p} {d} {r} {pref} {c}
   in₁ s-ev₁ in' s-ev'
   pdk@(pdinstance .{p} .{d} .{c} pk-inj pk-sev)
@@ -2317,8 +2317,8 @@ compose-pdi-with-cross {p} {d} {r} {pref} {c}
   (hide .(pj-inj) .(pj-sev))
   (*≥-pdi .(in₁) .(s-ev₁) .(in') .(s-ev') in₁-strict in₁-eqorgt) =
   *≥-pdi {r} {p} {pref ∷ʳ c}
-    (in₁ ∘ pk-inj) (compose-pdi-with-soundEv in₁ s-ev₁ pk-inj pk-sev)
-    (in' ∘ pj-inj) (compose-pdi-with-soundEv in' s-ev' pj-inj pj-sev)
+    (in₁ ∘ pk-inj) (compose-pdi-with-soundEv {p} {d} {r} {pref} {c} in₁ s-ev₁ pk-inj pk-sev)
+    (in' ∘ pj-inj) (compose-pdi-with-soundEv {p} {d} {r} {pref} {c} in' s-ev' pj-inj pj-sev)
     strict eqorgt
   where
     strict : ∀ (v₁ v₂ : U p) → p ⊢ v₁ > v₂ → r ⊢ in₁ (pk-inj v₁) > in' (pj-inj v₂)
@@ -2354,13 +2354,13 @@ concatmap-advance-pdi*-with-c-maximal {d} {r} {pref} {c} (pdi@(pdinstance* .{d} 
     empty-helper (pdinstance* in' s-ev' ∷ xs) (hide* .(in') .(s-ev') ∷ ihs)
       rewrite pdU-eq = empty-helper xs ihs
 ... | (pdi₁ ∷ pdis₁ )  | ex-join  .(pdi₁) .(pdis₁) pdi₁≥pdis₁ | homogenous _ ( p , hide-p-pdi₁ ∷ hide-p-pdis₁) | (>-inc-pdi₁ ∷ all->-inc-pdis₁) =
-  ex*-join (compose-pdi-with in₁ s-ev₁ pdi₁)
-  (List.map (compose-pdi-with in₁ s-ev₁) pdis₁ ++
-    (concatMap advance-pdi*-with-c pdis)) (all-concat prf₁ prf₂)
+  ex*-join (compose-pdi-with {r} {d} {pref} {c} in₁ s-ev₁ pdi₁)
+  (List.map (compose-pdi-with {r} {d} {pref} {c} in₁ s-ev₁) pdis₁ ++
+    (concatMap (advance-pdi*-with-c {r} {pref} {c}) pdis)) (all-concat prf₁ prf₂)
   where
-    prf₁ : All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with in₁ s-ev₁ pdi₁))
-           (List.map (compose-pdi-with in₁ s-ev₁) pdis₁)
-    prf₁ = compose-pdi-with-ex*≥-map-compose-pdi-with  in₁ s-ev₁ v₁→v₂→v₁>v₂→in₁v₁>in₁v₂ pdi₁ pdis₁ hide-p-pdi₁ hide-p-pdis₁ pdi₁≥pdis₁ 
+    prf₁ : All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with {r} {d} {pref} {c} in₁ s-ev₁ pdi₁))
+           (List.map (compose-pdi-with {r} {d} {pref} {c} in₁ s-ev₁) pdis₁)
+    prf₁ = compose-pdi-with-ex*≥-map-compose-pdi-with {p} {d} {r} {pref} {c} in₁ s-ev₁ v₁→v₂→v₁>v₂→in₁v₁>in₁v₂ pdi₁ pdis₁ hide-p-pdi₁ hide-p-pdis₁ pdi₁≥pdis₁ 
 
     -- prf₂ and below are generated by opus 4.6 
     -- For each pdj ∈ pdU[d,c] = pdi₁ ∷ pdis₁, we have pdi₁ ≥ pdj.
@@ -2378,8 +2378,8 @@ concatmap-advance-pdi*-with-c-maximal {d} {r} {pref} {c} (pdi@(pdinstance* .{d} 
                   → (pdjs : List (PDInstance d c))
                   → All (_,_⊢_≥_ d c pdi₁) pdjs
                   → All (Inhabit p) pdjs
-                  → All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with in₁ s-ev₁ pdi₁))
-                        (List.map (compose-pdi-with in' s-ev') pdjs)
+                  → All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with {r} {d} {pref} {c} in₁ s-ev₁ pdi₁))
+                        (List.map (compose-pdi-with {r} {d} {pref} {c} in' s-ev') pdjs)
     per-pdi'-list in' s-ev' pdi≥pdi' [] [] [] = []
     per-pdi'-list in' s-ev' pdi≥pdi' (pdj ∷ pdjs) (pdi₁≥pdj ∷ pdi₁≥pdjs) (i-pdj ∷ i-pdjs) =
       compose-pdi-with-cross in₁ s-ev₁ in' s-ev' pdi₁ pdj pdi₁≥pdj hide-p-pdi₁ i-pdj pdi≥pdi'
@@ -2393,16 +2393,18 @@ concatmap-advance-pdi*-with-c-maximal {d} {r} {pref} {c} (pdi@(pdinstance* .{d} 
     prf₂-helper : (xs : List (PDInstance* r pref))
                 → All (Inhabit* d) xs
                 → All (_,_⊢*_≥_ r pref pdi) xs 
-                → All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with in₁ s-ev₁ pdi₁)) 
-                      (concatMap advance-pdi*-with-c xs)
+                → All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with {r} {d} {pref} {c} in₁ s-ev₁ pdi₁)) 
+                      (concatMap (advance-pdi*-with-c {r} {pref} {c}) xs)
     prf₂-helper [] [] [] = []
-    prf₂-helper (pdinstance* in' s-ev' ∷ xs) (hide* .(in') .(s-ev') ∷ ihs) (pdi≥pdi' ∷ pdi≥xs)
-      rewrite pdU-eq =
-        all-concat (per-pdi'-list in' s-ev' pdi≥pdi' (pdi₁ ∷ pdis₁) pdi₁≥pdU (hide-p-pdi₁ ∷ hide-p-pdis₁))
-                   (prf₂-helper xs ihs pdi≥xs)
+    prf₂-helper (pdinstance* in' s-ev' ∷ xs) (hide* .(in') .(s-ev') ∷ ihs) (pdi≥pdi' ∷ pdi≥xs) =
+      subst (λ zs → All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with {r} {d} {pref} {c} in₁ s-ev₁ pdi₁))
+                        (List.map (compose-pdi-with {r} {d} {pref} {c} in' s-ev') zs List.++ concatMap (advance-pdi*-with-c {r} {pref} {c}) xs))
+            (sym pdU-eq)
+            (all-concat (per-pdi'-list in' s-ev' pdi≥pdi' (pdi₁ ∷ pdis₁) pdi₁≥pdU (hide-p-pdi₁ ∷ hide-p-pdis₁))
+                        (prf₂-helper xs ihs pdi≥xs))
 
-    prf₂ : All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with in₁ s-ev₁ pdi₁))
-           (concatMap advance-pdi*-with-c pdis)
+    prf₂ : All (_,_⊢*_≥_ r (pref ∷ʳ c) (compose-pdi-with {r} {d} {pref} {c} in₁ s-ev₁ pdi₁))
+           (concatMap (advance-pdi*-with-c {r} {pref} {c}) pdis)
     prf₂ = prf₂-helper pdis hide*-d-pdis pdi≥pdis
 
                                                                                                                                                                

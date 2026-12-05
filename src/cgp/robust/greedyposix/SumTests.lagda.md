@@ -4416,11 +4416,16 @@ r36-stall-is = refl
 -- nodes at fresh locations 2600-2699.
 --
 -- WHY A GRID IS A SEARCH AND NOT ANOTHER BATCH: the constructible space
--- is exactly "letters, closed under ● and +, with ★ only over STAR-FREE
--- bodies" (ε∉ has no star constructor), so this grammar IS the space at
--- this depth, and every star's ε∉ witness is built mechanically. What it
--- cannot reach is a star over a star — unconstructible, not merely
--- unprobed.
+-- is "letters, closed under ● and +, with ★ over any ε-FREE body" (ε∉ has
+-- no star constructor), so this grammar IS the space at this depth, and
+-- every star's ε∉ witness is built mechanically. CORRECTION, measured in
+-- (39): ε-FREENESS is not STAR-FREENESS. `ε∉snd` proves
+-- ` ε∉ ( ( b ★ + c ) ● d ) `, so a star whose body CONTAINS a star IS
+-- constructible — ` ( ( b ★ + c ) ● d )★ ` — and (39) uses exactly that.
+-- What is genuinely unconstructible is a star over a star with nothing
+-- else in the body (` ( b ★ )★ ` has no ε∉ witness). The ten rights below
+-- all star a STAR-FREE body, so the grid is a SUBSPACE of the space, not
+-- all of it at this depth.
 --
 -- MEASURED, and the reading matters:
 --   * `g37-rel-is ≡ 990` — EIGHT of the ten lefts are RELATED. The two
@@ -4438,8 +4443,12 @@ r36-stall-is = refl
 --     at all one hundred nodes, instances or not.
 --
 -- With (32)-(36): ONE HUNDRED AND SIXTY-SIX nodes probed, no
--- counterexample. The converse of the dispatch chain is still open —
--- this is evidence about the constructible space, not a proof.
+-- counterexample. The converse of the dispatch chain was still open here —
+-- this is evidence about the constructible space, not a proof. (39) closes
+-- it, and not in the expected direction: the converse is FALSE, and the
+-- counterexample is a cat-side right whose `+` branches have DISJOINT
+-- length sets — a shape this grid cannot build, because its own `+`
+-- branches always collide.
 
 
 -- 1 = the oracle STALLS at the node: the row fails outright
@@ -5052,5 +5061,288 @@ g38-ct = r32-bit (g38-dec? g37-L01) * 1
 
 g38-ct-is : g38-ct ≡ 99
 g38-ct-is = refl
+
+
+-- ===== (39) THE CONVERSE'S TWO GAP SHAPES, BUILT ON PURPOSE: ONE OF =====
+--   ===== THEM IS A COUNTEREXAMPLE TO THE ROW =====
+--
+-- §6.5 (SumDriver) leaves the dispatch's CONVERSE open: at an instance of
+--   `●-Row★`, "every rule of `●-goM` declines" is supposed to be absurd.
+--   Two shapes were named there as the ones that argument cannot close:
+--     (1) a right whose length set gets NO description — a `mon` over a
+--         side `Sem-side` keeps as a CONCATENATION. `mon-side` and
+--         `hb-mon-⊕ⁿ` read a `∪ⁿ` SPINE (`Spine`/`spine-of?`); a cat is
+--         not a spine, so the description declines outright;
+--     (2) a right whose description EXISTS and IS an `sdd-cat`. The scan
+--         rules (`●-dist`, `●-goM-★`, the five `●-min-*` scans) read a
+--         PUMP, a BOUND or a `∪ⁿ` spine — never the two sides of a cat.
+--   (32)-(38) never BUILT either shape in the form that matters: (37)
+--   builds the same cat (`g37-S08 = ( b ★ + c ) ● b `), but there the
+--   right's record carries a zero minimum and the arm `●-goM-0ʳ` answers
+--   before any side is read. This battery builds both with the zero taken
+--   out, and asks the machine what happens.
+--
+-- THE CONSTRUCTION: a record with a POSITIVE minimum needs a `+` whose
+--   branches have DISJOINT length sets. A star over a FOUR-letter body
+--   has lengths {0,4,8,...}; a five-letter concatenation has {5}:
+--   disjoint, so the union has no equal-length pair. `Sem-side` merges two
+--   bounds or two pumps only, so a pump beside a bound stays an `sdd-sum`
+--   — and it is the `●` IN FRONT of that sum that keeps a cat. That right
+--   is
+--
+--     S1 = ( h ● ( ( a b c d ) ★ + ( e f g i j ) ) )
+--
+--   an `sdd-cat` with a POSITIVE record. The controls: S2, the bare
+--   `+` of a three-letter star and a pair (a `∪ⁿ` spine, no cat), and
+--   S3 = S1 ★ (shape (1)). The lefts are a bare star and a concatenation
+--   ending in a star, both RELATED.
+--
+-- MEASURED, and the reading is not the one §8 expected:
+--   * `g39-rel-is ≡ 3` — both lefts carry a related pair;
+--   * `g39-side-is ≡ 2100` = codes [4, 3, 8] — S1's description EXISTS
+--     and IS an `sdd-cat`; S2's is an `sdd-sum`, a `∪ⁿ` spine; S3's
+--     DECLINES. BOTH gap shapes are reachable, and shape (1) is reached by
+--     the SAME right under one more star;
+--   * `g39-rec-is ≡ 66052` = records [3, 1, 0] and `g39-zrm-is ≡ 4`: S1
+--     and S2 publish records with a POSITIVE minimum — no equal-length
+--     pair inside either right — so NEITHER zero arm pre-empts the scans.
+--     Only S3 carries a zero, which is why the `mon`-over-a-cat is
+--     answered anyway. This is the balance (32)-(38) could not arrange:
+--     there, every right had a zero;
+--   * `g39-inst-is ≡ 63` — all six nodes are instances of the row;
+--   * `g39-cex-is ≡ 9` = bits {0,3}: at `L1 ● S1` and `L2 ● S1` the
+--     row's OWN predicate `r32-row✗?` returns TRUE. THE FIRST
+--     COUNTEREXAMPLE TO `●-Row★` IN THIS FILE: an instance at which
+--     `●-goM` declines AND the bridge `●-min-★rn-go` declines;
+--   * `g39-stall-is ≡ 9` — the SAME two bits: the oracle `KnownM?`
+--     publishes NOTHING there. So it is not a rule-order accident: at
+--     those two nodes the criterion has no answer at all, while at the
+--     four control nodes it answers.
+--
+-- THE CONTROL THAT MAKES THE DIAGNOSIS: S1 and S2 have the SAME shape up
+--   to one constructor — a star and a concatenation with DISJOINT length
+--   sets, one under a `●`, the other bare — and records of the SAME sign
+--   (both positive). S2's nodes are covered, S1's are not, and the rule
+--   masks say who covers them: `g39-dist-is ≡ 54` = bits {1,2,4,5} — the
+--   exact-distance search `●-dist` publishes at ALL FOUR control nodes and
+--   at NEITHER S1 node; `g39-spec-is ≡ 18` = bits {1,4}, the star-record
+--   spectrum lift `●-goM-★` reaches only the two S2 nodes; `g39-pair-is
+--   ≡ 0`, the §6.3 pool reaches nothing (its left must be star-free). So
+--   the difference between a covered node and a counterexample is which
+--   side the distance search can read: a PUMP or a `∪ⁿ` spine it balances
+--   against, a cat it declines (bits 0 and 3 of `g39-dist` clear).
+--
+-- THE LANGUAGE IS FINE; ONLY THE CRITERION IS BLIND. At `L1 ● S1` the two
+--   words `a · h · a b c d` and `h · e f g i j` both have length 6, so
+--   the true minimum gap there is 0 — a zero pair that mixes the star of
+--   the LEFT with the two branches of the right's `+`. No rule sees it:
+--   the right's record carries no zero (`g39-zrm-is`), the distance search
+--   that would balance the left's pump declines at the cat (`g39-dist-is`,
+--   bits 0 and 3 clear), the spectrum scan declines there too
+--   (`g39-spec-is`), and the pair-set pool needs a star-free left
+--   (`g39-pair-is ≡ 0`). So the converse of the dispatch chain is NOT a
+--   theorem as stated: it needs either a hypothesis excluding a cat-side
+--   right, or the missing arm — a cat case for `●-dist`, in the shape
+--   `shrink-cat` already gives the window machinery.
+--
+-- WHY THE (37) GRID MISSES IT: the grid DOES build cat sides — its
+--   `g37-S08 = ( b ★ + c ) ● b ` is the same cat-over-a-mixed-union as
+--   §6.5's first example — but every `+` in the grid has COLLIDING branch
+--   lengths: its union branches are single letters of the same length, and
+--   its stars are over single letters, lengths {0,1,2,...}, which meet
+--   every other branch. So the right carries an equal-length pair, its
+--   record has a zero minimum, and `●-goM-0ʳ` answers before any scan is
+--   consulted — consistent with `g37-stall-is ≡ 0` and `g37-cex-is ≡ 0`,
+--   which measure only that nothing fails there. The missing ingredient is
+--   a `+` whose branches have DISJOINT length sets: that is what turns the
+--   same cat from covered into a counterexample.
+
+g39-L1 : RE
+g39-L1 = ( ( $ 'a' ` 2830 ) * RE.ε∉$ ` 2831 )
+
+g39-L2 : RE
+g39-L2 = ( ( $ 'a' ` 2832 ) ● ( ( $ 'b' ` 2833 ) * RE.ε∉$ ` 2834 )
+  ` 2835 )
+
+-- S1: the cat-side right. Lengths {1,5,9,...} ∪ {6}, one word per length:
+--   no equal-length pair, so the record carries NO zero (`g39-zrm-is`,
+--   bit 0 clear) and its published minimum is POSITIVE (`g39-rec-is`,
+--   first field 3).
+g39-S1-b : RE
+g39-S1-b = ( ( $ 'a' ` 2840 ) ● ( ( $ 'b' ` 2841 )
+  ● ( ( $ 'c' ` 2842 ) ● ( $ 'd' ` 2843 ) ` 2844 ) ` 2845 ) ` 2846 )
+
+g39-S1-s : RE
+g39-S1-s = ( g39-S1-b * (RE.ε∉fst RE.ε∉$) ` 2847 )
+
+g39-S1-p : RE
+g39-S1-p = ( ( $ 'e' ` 2848 ) ● ( ( $ 'f' ` 2849 )
+  ● ( ( $ 'g' ` 2850 ) ● ( ( $ 'i' ` 2851 ) ● ( $ 'j' ` 2852 )
+  ` 2853 ) ` 2854 ) ` 2855 ) ` 2856 )
+
+g39-S1-u : RE
+g39-S1-u = ( g39-S1-s + g39-S1-p ` 2857 )
+
+g39-S1 : RE
+g39-S1 = ( ( $ 'h' ` 2858 ) ● g39-S1-u ` 2859 )
+
+-- S2 (control): a bare `+` of a three-letter star and a pair — lengths
+--   {0,3,6,...} and {2}, again disjoint, but no `●`, so no cat.
+g39-S2-b : RE
+g39-S2-b = ( ( $ 'a' ` 2860 ) ● ( ( $ 'b' ` 2861 )
+  ● ( $ 'c' ` 2862 ) ` 2863 ) ` 2864 )
+
+g39-S2 : RE
+g39-S2 = ( ( g39-S2-b * (RE.ε∉fst RE.ε∉$) ` 2865 )
+  + ( ( $ 'e' ` 2866 ) ● ( $ 'f' ` 2867 ) ` 2868 ) ` 2869 )
+
+-- S3 (control): S1 under a star — the `mon` over a cat, shape (1).
+g39-S3 : RE
+g39-S3 = ( g39-S1 * (RE.ε∉fst RE.ε∉$) ` 2870 )
+
+-- 1 = the node is a row INSTANCE (related left, star-containing node)
+g39-inst : ℕ
+g39-inst = r32-bit (r32-inst? g39-L1 g39-S1 2880) * 1
+  + r32-bit (r32-inst? g39-L1 g39-S2 2881) * 2
+  + r32-bit (r32-inst? g39-L1 g39-S3 2882) * 4
+  + r32-bit (r32-inst? g39-L2 g39-S1 2883) * 8
+  + r32-bit (r32-inst? g39-L2 g39-S2 2884) * 16
+  + r32-bit (r32-inst? g39-L2 g39-S3 2885) * 32
+
+-- 1 = the row's OWN predicate at the node: instance, `●-goM` declines and
+--   the bridge declines. A 1-bit is a counterexample to `●-Row★`.
+g39-cex : ℕ
+g39-cex = r32-bit (r32-row✗? g39-L1 g39-S1 2880) * 1
+  + r32-bit (r32-row✗? g39-L1 g39-S2 2881) * 2
+  + r32-bit (r32-row✗? g39-L1 g39-S3 2882) * 4
+  + r32-bit (r32-row✗? g39-L2 g39-S1 2883) * 8
+  + r32-bit (r32-row✗? g39-L2 g39-S2 2884) * 16
+  + r32-bit (r32-row✗? g39-L2 g39-S3 2885) * 32
+
+-- 1 = the oracle STALLS at the node (the (37) test, reused)
+g39-stall : ℕ
+g39-stall = r32-bit (g37-stall? g39-L1 g39-S1 2880) * 1
+  + r32-bit (g37-stall? g39-L1 g39-S2 2881) * 2
+  + r32-bit (g37-stall? g39-L1 g39-S3 2882) * 4
+  + r32-bit (g37-stall? g39-L2 g39-S1 2883) * 8
+  + r32-bit (g37-stall? g39-L2 g39-S2 2884) * 16
+  + r32-bit (g37-stall? g39-L2 g39-S3 2885) * 32
+
+-- which of the three record-level rules of (32) publish at the six nodes:
+--   `●-dist` (the exact-distance search), `●-goM-★` (the pair-set
+--   spectrum scan), `●-min-pair-go` (the §6.3 pool). The (32) tests,
+--   reused: the point is to see WHAT covers the S2 control, since nothing
+--   covers S1.
+g39-dist : ℕ
+g39-dist = r32-bit (r32-dist? g39-L1 g39-S1 2880) * 1
+  + r32-bit (r32-dist? g39-L1 g39-S2 2881) * 2
+  + r32-bit (r32-dist? g39-L1 g39-S3 2882) * 4
+  + r32-bit (r32-dist? g39-L2 g39-S1 2883) * 8
+  + r32-bit (r32-dist? g39-L2 g39-S2 2884) * 16
+  + r32-bit (r32-dist? g39-L2 g39-S3 2885) * 32
+
+g39-spec : ℕ
+g39-spec = r32-bit (r32-★? g39-L1 g39-S1 2880) * 1
+  + r32-bit (r32-★? g39-L1 g39-S2 2881) * 2
+  + r32-bit (r32-★? g39-L1 g39-S3 2882) * 4
+  + r32-bit (r32-★? g39-L2 g39-S1 2883) * 8
+  + r32-bit (r32-★? g39-L2 g39-S2 2884) * 16
+  + r32-bit (r32-★? g39-L2 g39-S3 2885) * 32
+
+g39-pair : ℕ
+g39-pair = r32-bit (r32-pair? g39-L1 g39-S1 2880) * 1
+  + r32-bit (r32-pair? g39-L1 g39-S2 2881) * 2
+  + r32-bit (r32-pair? g39-L1 g39-S3 2882) * 4
+  + r32-bit (r32-pair? g39-L2 g39-S1 2883) * 8
+  + r32-bit (r32-pair? g39-L2 g39-S2 2884) * 16
+  + r32-bit (r32-pair? g39-L2 g39-S3 2885) * 32
+
+-- the RIGHT's description as a code, one field per 4 bits: 1 = bdd,
+--   2 = pmp, 3 = sum, 4 = CAT, 8 = no description at all. One test per
+--   right: `sdd-cat` and `sdd-sum` carry the SL in their index, so they
+--   can only be matched once `lenSL` has REDUCED — at a variable the
+--   match is stuck, and a `()` on it would be wrong (the case exists).
+-- S1 is a `●` node, so its index is a `⊕`: an `sdd-sum` there is
+-- IMPOSSIBLE (Agda says so), and `sdd-cat`, `sdd-bdd`, `sdd-pmp` cover it.
+g39-side1 : ℕ
+g39-side1 with Sem-side (lenSL g39-S1)
+g39-side1 | just (sdd-bdd _ _) = 1
+g39-side1 | just (sdd-pmp _ _ _ _) = 2
+g39-side1 | just (sdd-cat _ _ _ _) = 4
+g39-side1 | nothing = 8
+
+-- S2 is a `+` node: index a `∪`, so a cat is impossible there.
+g39-side2 : ℕ
+g39-side2 with Sem-side (lenSL g39-S2)
+g39-side2 | just (sdd-bdd _ _) = 1
+g39-side2 | just (sdd-pmp _ _ _ _) = 2
+g39-side2 | just (sdd-sum _ _ _ _) = 3
+g39-side2 | nothing = 8
+
+-- S3 is a star: index a `mon`, so only a bound or a pump can describe it.
+g39-side3 : ℕ
+g39-side3 with Sem-side (lenSL g39-S3)
+g39-side3 | just (sdd-bdd _ _) = 1
+g39-side3 | just (sdd-pmp _ _ _ _) = 2
+g39-side3 | nothing = 8
+
+g39-side : ℕ
+g39-side = g39-side1 + g39-side2 * 16 + g39-side3 * 256
+
+-- the RIGHT's record: 0 = no record, otherwise its minimum + 1
+g39-rec? : ( s : RE ) → ℕ
+g39-rec? s with mgapSC s
+g39-rec? s | nothing = 0
+g39-rec? s | just v = suc v
+
+g39-rec : ℕ
+g39-rec = g39-rec? g39-S1
+  + g39-rec? g39-S2 * 256
+  + g39-rec? g39-S3 * 65536
+
+-- 1 = the RIGHT's record carries a ZERO minimum (the arm `●-goM-0ʳ`)
+g39-zr? : ( s : RE ) → Bool
+g39-zr? s with KnownM? s
+g39-zr? s | nothing = false
+g39-zr? s | just ks = is-just (zeroMin? ks)
+
+g39-zrm : ℕ
+g39-zrm = r32-bit (g39-zr? g39-S1) * 1
+  + r32-bit (g39-zr? g39-S2) * 2
+  + r32-bit (g39-zr? g39-S3) * 4
+
+g39-rel : ℕ
+g39-rel = r32-bit (is-yes? (rp? g39-L1)) * 1
+  + r32-bit (is-yes? (rp? g39-L2)) * 2
+
+g39-rel-is : g39-rel ≡ 3
+g39-rel-is = refl
+
+g39-side-is : g39-side ≡ 2100
+g39-side-is = refl
+
+g39-rec-is : g39-rec ≡ 66052
+g39-rec-is = refl
+
+g39-zrm-is : g39-zrm ≡ 4
+g39-zrm-is = refl
+
+g39-inst-is : g39-inst ≡ 63
+g39-inst-is = refl
+
+g39-cex-is : g39-cex ≡ 9
+g39-cex-is = refl
+
+g39-stall-is : g39-stall ≡ 9
+g39-stall-is = refl
+
+g39-dist-is : g39-dist ≡ 54
+g39-dist-is = refl
+
+g39-spec-is : g39-spec ≡ 18
+g39-spec-is = refl
+
+g39-pair-is : g39-pair ≡ 0
+g39-pair-is = refl
 ```
 

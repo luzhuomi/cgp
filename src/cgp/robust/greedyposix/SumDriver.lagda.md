@@ -273,7 +273,14 @@ star-core search `CT?` declines EXACTLY at a star-free regex
 So at a node whose left contains a star the spectrum rule `●-goM-★` is
 never skipped for SHAPE reasons: whatever stays open there is the right
 factor's description (`Sem-side`) and the scan (`●-mult`) — not the
-search for the core.
+search for the core. THE CONVERSE IS NOW ASKED OF THE MACHINE, AND IT IS
+FALSE: §7 (39) pins a row instance at which the whole rule list declines,
+the bridge declines and `KnownM?` publishes NOTHING
+(`g39-cex-is ≡ 9`, `g39-stall-is ≡ 9`) — the right is a `●` whose side IS
+computed, an `sdd-cat`, with a POSITIVE record (`g39-side-is ≡ 2100`,
+`g39-rec-is ≡ 66052`). What is missing is a CAT arm in `●-dist` and the
+scans: that search covers every control node of (39) (`g39-dist-is ≡ 54`)
+and is exactly the one that declines at the cat.
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1534,6 +1541,33 @@ a theorem. The book-keeping:
     UNREDUCED node. Hence two separate inductions glued through the
     decidability of `sf?`, with every `●`/`+` branch ending in a
     contradiction rather than a transport.
+  * THE CONVERSE, ASKED OF THE MACHINE, IS FALSE (this increment): §7 (39)
+    BUILDS the two shapes the chain's converse worries about — a right
+    with NO description, and a right whose description is an `sdd-cat` —
+    and the second is a COUNTEREXAMPLE to `●-Row★`. What makes them
+    reachable is a `+` whose branches have DISJOINT length sets: a star
+    over a FOUR-letter body (lengths {0,4,8,...}) beside a five-letter
+    concatenation ({5}) is a right with no equal-length pair, hence a
+    POSITIVE record, so no zero arm pre-empts the scans — the balance
+    (32)-(37) never arranged, because their union branches always
+    collide. Measured: `g39-inst-is ≡ 63` (all six nodes are row
+    instances); `g39-side-is ≡ 2100` = codes [4, 3, 8] (the cat IS
+    described, the `mon` over it is NOT); `g39-rec-is ≡ 66052` with
+    `g39-zrm-is ≡ 4` (a positive record, and a zero only at the `mon`);
+    `g39-cex-is ≡ 9` and `g39-stall-is ≡ 9` — the SAME two bits: at
+    `g39-L1 ● g39-S1 ` and `g39-L2 ● g39-S1 ` the row's own predicate
+    fails AND the oracle publishes NOTHING; `g39-dist-is ≡ 54`,
+    `g39-spec-is ≡ 18`, `g39-pair-is ≡ 0` name the searches that DO
+    cover the four control nodes, and `●-dist` is the one that declines at
+    the cat. THREE DOCUMENTED CLAIMS CORRECTED: (i) the no-side shape DOES
+    occur for regexes (`g39-S3`, `Sem-side ≡ nothing`), though
+    `noSide-zeroMin` disarms it at the row; (ii) the cat-under-`●` shape
+    is NOT closed by the §6.2-quinquies bridge at every tagging — (28)'s
+    four taggings all had colliding branches; (iii) the constructible
+    space is "★ over any ε-FREE body", NOT "over star-free bodies":
+    `ε∉snd` makes ` ( b ★ + c ) ● d ` ε-free, so
+    ` ( ( b ★ + c ) ● d )★ ` IS constructible (that is how `g39-S3` is
+    built) — only a body that is itself a bare star has no `ε∉` witness.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -3023,9 +3057,19 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
 --
 --   What it does NOT say is the half the row needs: that the list
 --   publishes EVERYWHERE the row applies — the converse, "all eight
---   decline ⇒ ⊥". That is the only remaining piece, and it is a
---   statement about the searches' completeness, not about this dispatch.
--- Used by: §7 (35) of `SumTests`; §8 (the chain, soundness complete).
+--   decline ⇒ ⊥". ANSWERED: the converse is FALSE, and §7 (39) pins the
+--   counterexample — at `g39-L1 ● g39-S1 ` (left ` ( a )★ `, right
+--   ` ( h ● ( ( a b c d ) ★ + ( e f g i j ) ) ) `) the node is a row
+--   INSTANCE, the rule list declines, the bridge declines and the oracle
+--   publishes nothing (`g39-inst-is ≡ 63`, `g39-cex-is ≡ 9`,
+--   `g39-stall-is ≡ 9`). What is missing is a CAT arm in the searches:
+--   the right's side IS computed (`sdd-cat`) and `●-dist` — the search
+--   that balances a left pump across the right — is exactly the one that
+--   declines there (`g39-dist-is ≡ 54` covers the four control nodes,
+--   bits 0 and 3 clear). So the converse needs that arm, or a hypothesis
+--   excluding a cat-side right; it is not a matter of the dispatch.
+-- Used by: §7 (35), (39) of `SumTests`; §8 (the chain, soundness
+--   complete, converse disproved).
 ●-goM-r0-publish : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
@@ -4258,20 +4302,32 @@ Open:
   `Semilinear.dist-ge`). (A star-free left with a BOUNDED right needs no
   such scan: the node is star-free, and the exact enumeration answers it
   — as does `mgp-●ˡ-flat` at a single-valued right.) What remains there:
-  a right whose side has no computable description at all — a shape
-  that no longer occurs for regexes: after the spine closure
-  `Sem-side` answers for every regex (the only `nothing` left is a
-  `mon` body with no positive value, and a star body is ε-free by
-  the star rule — `Semilinear` §9);
+  a right whose side has no computable description at all — which DOES
+  still occur for regexes, and is now witnessed: §7 (39)'s
+  `g39-S3 = ( ( h ● ( ( a b c d ) ★ + e f g i j ) ) )★ ` has
+  `Sem-side (lenSL g39-S3) ≡ nothing` (`g39-side-is ≡ 2100`, code 8) —
+  the `mon`-over-a-concatenation shape of `Semilinear` §9 item (ii). It
+  is harmless AT THE ROW: `noSide-zeroMin` proves that a no-side regex
+  WITH A KNOWN STATUS publishes its ZERO minimum, so the zero arm answers
+  before the description is missed, and (39) measures exactly that
+  (`g39-zrm-is ≡ 4`, bit 2 set, and `g39-stall-is` clear at both
+  `g39-S3` nodes);
    and a right whose MIXED-UNION side sits UNDER a concatenation,
    ` ((d●d)★ + eee) ● f `: the §6.3 union dispatch is keyed to the
    right BEING a `+` REGEX (`mix-union? ( s₁ + s₂ ` loc )`), so that
    arm is NOT reached there — read from the SIDE the descriptor already
-   computes it would be. It is still not an open instance: the
-   re-association/distribution bridge of §6.2-quinquies/-sexies answers
-   the node instead (`●-min-★rn-go` → `mgp-ldist`), measured at four
-   taggings of the same shape with both children publishing at positive
-   minima (§7 (28), `cgp.robust.greedyposix.SumRow`);
+   computes it would be. THE FOUR TAGGINGS OF (28) are NOT the whole
+   shape: §7 (39) builds one whose `+` branches have DISJOINT length sets
+   — `g39-S1 = ( h ● ( ( a b c d ) ★ + ( e f g i j ) ) ) `, a side that
+   IS computed and IS an `sdd-cat` (`g39-side-is`, code 4) with a
+   POSITIVE record (`g39-rec-is ≡ 66052`, first field 3) — and at
+   `g39-L1 ● g39-S1 ` and `g39-L2 ● g39-S1 ` NOTHING answers: the row's
+   own predicate fails (`g39-cex-is ≡ 9`) and the oracle publishes nothing
+   (`g39-stall-is ≡ 9`). `●-dist` is the search that covers the four
+   control nodes of that battery (`g39-dist-is ≡ 54`) and it is the one
+   that declines at the cat. THIS IS THE OPEN INSTANCE: the missing arm is
+   a cat case for `●-dist` (and for the scans), in the shape `shrink-cat`
+   already gives the window machinery;
   and a left that is neither star-free nor a bare star (a padded
   `(m ★) ● r` with `r` star-free, or a trailing `X ● (m ★)` with `X`
   star-free), for which no complete pair list exists — `allTrees` and

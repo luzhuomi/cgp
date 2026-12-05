@@ -273,14 +273,22 @@ star-core search `CT?` declines EXACTLY at a star-free regex
 So at a node whose left contains a star the spectrum rule `●-goM-★` is
 never skipped for SHAPE reasons: whatever stays open there is the right
 factor's description (`Sem-side`) and the scan (`●-mult`) — not the
-search for the core. THE CONVERSE IS NOW ASKED OF THE MACHINE, AND IT IS
-FALSE: §7 (39) pins a row instance at which the whole rule list declines,
-the bridge declines and `KnownM?` publishes NOTHING
-(`g39-cex-is ≡ 9`, `g39-stall-is ≡ 9`) — the right is a `●` whose side IS
+search for the core. THE CONVERSE WAS ASKED OF THE MACHINE AND IT FAILED
+ONCE: §7 (39) pinned a row instance at which the whole rule list declined,
+the bridge declined and `KnownM?` published NOTHING (`g39-cex` and
+`g39-stall` were BOTH `9` = bits {0,3}) — the right is a `●` whose side IS
 computed, an `sdd-cat`, with a POSITIVE record (`g39-side-is ≡ 2100`,
-`g39-rec-is ≡ 66052`). What is missing is a CAT arm in `●-dist` and the
-scans: that search covers every control node of (39) (`g39-dist-is ≡ 54`)
-and is exactly the one that declines at the cat.
+`g39-rec-is ≡ 66052`). The mask `g39-dist` (`54`) named the missing arm
+exactly: `●-dist` covered every control node and declined at the cat. THE
+ARM IS WRITTEN — `Semilinear §8 Dist?` now LIFTS a pair that lives INSIDE
+one component of a concatenation through any member of the other — and the
+same battery now measures `g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`,
+`g39-dist-is ≡ 63`: all six nodes publish, and with the TRUE minimum
+(`g39-nd-is`: every node's record minimum is `0`). THE CONVERSE ITSELF
+IS STILL OPEN: not
+having a counterexample is not having a proof, and a pair whose values sit
+in DIFFERENT components of a cat is still out of reach of the distance
+search (Semilinear §9).
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1568,6 +1576,31 @@ a theorem. The book-keeping:
     `ε∉snd` makes ` ( b ★ + c ) ● d ` ε-free, so
     ` ( ( b ★ + c ) ● d )★ ` IS constructible (that is how `g39-S3` is
     built) — only a body that is itself a bare star has no `ε∉` witness.
+  * THE CAT ARM OF THE DISTANCE SEARCH, AND THE GAP IT REMOVED (this
+    increment): the missing piece (39) named is written at its source.
+    `Semilinear §8 Dist?` at an `sdd-cat` was a hard `nothing`; it now
+    LIFTS a pair that lives INSIDE ONE component of the concatenation
+    through ANY member of the other — the component pair's gap is
+    unchanged by a fixed member, and `minVal` supplies that member. No
+    soundness argument is added: the arm returns SEM witnesses and
+    `●-pad-sem` already realises witnesses of exactly those lengths
+    (SumCompose §6.1), so `●-dist` inherits the proof it had. What the arm
+    does NOT reach is stated instead of assumed: a pair whose values sit in
+    DIFFERENT components has no common descent step, so the header of
+    `Dist?` now says a `nothing` at a cat is a DON'T-KNOW and NOT a NO —
+    the completeness claim is narrowed where it is no longer true.
+    PINNED TWICE: `dist-cat` names the pair `( 5 , 6 )` at distance 1 on
+    (39)'s own right — the union's `( 4 , 5 )`, found by the cross scan,
+    lifted through the member `h ` — and `dist-cat-2` pins that at
+    distance 2 the search declines, so the arm invents nothing.
+    RE-MEASURING (39) WITH NOTHING ELSE CHANGED moves only the two failure
+    masks and the search that was missing: `g39-cex` and `g39-stall`
+    `9 → 0`, `g39-dist` `54 → 63`; the new mask `g39-nd` records what the
+    criterion ANSWERS at the six nodes — minimum `0` at every one, and at
+    the two cat nodes `0` is the TRUE answer, since `a · h · a b c d` and
+    `h · e f g i j` both have length 6. Every other battery re-measured to
+    its committed value, so the arm is local. THE CONVERSE IS STILL OPEN:
+    no counterexample is known, and not having one is not having a proof.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -3057,19 +3090,22 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
 --
 --   What it does NOT say is the half the row needs: that the list
 --   publishes EVERYWHERE the row applies — the converse, "all eight
---   decline ⇒ ⊥". ANSWERED: the converse is FALSE, and §7 (39) pins the
---   counterexample — at `g39-L1 ● g39-S1 ` (left ` ( a )★ `, right
---   ` ( h ● ( ( a b c d ) ★ + ( e f g i j ) ) ) `) the node is a row
---   INSTANCE, the rule list declines, the bridge declines and the oracle
---   publishes nothing (`g39-inst-is ≡ 63`, `g39-cex-is ≡ 9`,
---   `g39-stall-is ≡ 9`). What is missing is a CAT arm in the searches:
---   the right's side IS computed (`sdd-cat`) and `●-dist` — the search
---   that balances a left pump across the right — is exactly the one that
---   declines there (`g39-dist-is ≡ 54` covers the four control nodes,
---   bits 0 and 3 clear). So the converse needs that arm, or a hypothesis
---   excluding a cat-side right; it is not a matter of the dispatch.
+--   decline ⇒ ⊥". ASKED OF THE MACHINE, IT FAILED ONCE, AND THAT
+--   COUNTEREXAMPLE IS GONE: §7 (39) pinned `g39-L1 ● g39-S1 ` (left
+--   ` ( a )★ `, right ` ( h ● ( ( a b c d ) ★ + ( e f g i j ) ) ) `) — a
+--   row INSTANCE at which the rule list declined, the bridge declined and
+--   the oracle published nothing (`g39-inst-is ≡ 63`; `g39-cex` and
+--   `g39-stall` were both `9`). The mask `g39-dist` (`54`) named the
+--   missing piece: the right's side IS computed (`sdd-cat`) and `●-dist`,
+--   the search that balances a left pump across the right, was exactly the
+--   one that declined there. The arm has since been added — a pair inside
+--   ONE component of a concatenation, lifted through a member of the other
+--   (Semilinear §8 `Dist?`) — and the same battery now measures
+--   `g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`, `g39-dist-is ≡ 63`. THE
+--   CONVERSE IS STILL OPEN: no counterexample is known, and pairs across
+--   the TWO components of a cat are still out of reach of the search.
 -- Used by: §7 (35), (39) of `SumTests`; §8 (the chain, soundness
---   complete, converse disproved).
+--   complete, converse open — its one counterexample closed by the arm).
 ●-goM-r0-publish : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
@@ -4321,13 +4357,22 @@ Open:
    — `g39-S1 = ( h ● ( ( a b c d ) ★ + ( e f g i j ) ) ) `, a side that
    IS computed and IS an `sdd-cat` (`g39-side-is`, code 4) with a
    POSITIVE record (`g39-rec-is ≡ 66052`, first field 3) — and at
-   `g39-L1 ● g39-S1 ` and `g39-L2 ● g39-S1 ` NOTHING answers: the row's
-   own predicate fails (`g39-cex-is ≡ 9`) and the oracle publishes nothing
-   (`g39-stall-is ≡ 9`). `●-dist` is the search that covers the four
-   control nodes of that battery (`g39-dist-is ≡ 54`) and it is the one
-   that declines at the cat. THIS IS THE OPEN INSTANCE: the missing arm is
-   a cat case for `●-dist` (and for the scans), in the shape `shrink-cat`
-   already gives the window machinery;
+   `g39-L1 ● g39-S1 ` and `g39-L2 ● g39-S1 ` NOTHING ANSWERED: the row's
+   own predicate failed (`g39-cex` was `9`) and the oracle published
+   nothing (`g39-stall` was `9`). `●-dist` covered the four control nodes
+   of that battery (`g39-dist` was `54`) and was the ONE search that
+   declined at the cat, so the missing arm was a cat case for the distance
+   search. IT IS WRITTEN — `Semilinear §8 Dist?` lifts a pair that lives
+   inside ONE component of a concatenation through a member of the other —
+   and the same battery now answers the true minimum at all six nodes
+   (`g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`, `g39-dist-is ≡ 63`, `g39-nd-is`
+   is `1` = minimum `0` everywhere). WHAT STAYS OPEN at such a right: a
+   pair whose values sit in DIFFERENT components of the cat, for which no
+   common descent step exists (`desc-cls` moves ONE value, it never
+   produces a pair — Semilinear §9), so `nothing` at a cat side is still a
+   DON'T-KNOW; and the other searches, which read the cat no better than
+   before (`g39-spec-is ≡ 18` reaches only the two bare-union nodes,
+   `g39-pair-is ≡ 0` needs a star-free left).
   and a left that is neither star-free nor a bare star (a padded
   `(m ★) ● r` with `r` star-free, or a trailing `X ● (m ★)` with `X`
   star-free), for which no complete pair list exists — `allTrees` and

@@ -4444,11 +4444,10 @@ r36-stall-is = refl
 --
 -- With (32)-(36): ONE HUNDRED AND SIXTY-SIX nodes probed, no
 -- counterexample. The converse of the dispatch chain was still open here —
--- this is evidence about the constructible space, not a proof. (39) closes
--- it, and not in the expected direction: the converse is FALSE, and the
--- counterexample is a cat-side right whose `+` branches have DISJOINT
--- length sets — a shape this grid cannot build, because its own `+`
--- branches always collide.
+-- this is evidence about the constructible space, not a proof. (39) is
+-- what THIS grid cannot build: a cat-side right whose `+` branches have
+-- DISJOINT length sets — the first shape whose nodes the rule list left
+-- unanswered, and the search it forced is what answered them.
 
 
 -- 1 = the oracle STALLS at the node: the row fails outright
@@ -5064,7 +5063,7 @@ g38-ct-is = refl
 
 
 -- ===== (39) THE CONVERSE'S TWO GAP SHAPES, BUILT ON PURPOSE: ONE OF =====
---   ===== THEM IS A COUNTEREXAMPLE TO THE ROW =====
+--   ===== THEM WAS A COUNTEREXAMPLE; THE CAT ARM CLOSED IT =====
 --
 -- §6.5 (SumDriver) leaves the dispatch's CONVERSE open: at an instance of
 --   `●-Row★`, "every rule of `●-goM` declines" is supposed to be absurd.
@@ -5097,7 +5096,7 @@ g38-ct-is = refl
 --   S3 = S1 ★ (shape (1)). The lefts are a bare star and a concatenation
 --   ending in a star, both RELATED.
 --
--- MEASURED, and the reading is not the one §8 expected:
+-- MEASURED, and the reading was not the one §8 expected:
 --   * `g39-rel-is ≡ 3` — both lefts carry a related pair;
 --   * `g39-side-is ≡ 2100` = codes [4, 3, 8] — S1's description EXISTS
 --     and IS an `sdd-cat`; S2's is an `sdd-sum`, a `∪ⁿ` spine; S3's
@@ -5110,40 +5109,56 @@ g38-ct-is = refl
 --     answered anyway. This is the balance (32)-(38) could not arrange:
 --     there, every right had a zero;
 --   * `g39-inst-is ≡ 63` — all six nodes are instances of the row;
---   * `g39-cex-is ≡ 9` = bits {0,3}: at `L1 ● S1` and `L2 ● S1` the
---     row's OWN predicate `r32-row✗?` returns TRUE. THE FIRST
---     COUNTEREXAMPLE TO `●-Row★` IN THIS FILE: an instance at which
---     `●-goM` declines AND the bridge `●-min-★rn-go` declines;
---   * `g39-stall-is ≡ 9` — the SAME two bits: the oracle `KnownM?`
---     publishes NOTHING there. So it is not a rule-order accident: at
---     those two nodes the criterion has no answer at all, while at the
---     four control nodes it answers.
+--   * `g39-cex-is ≡ 0` and `g39-stall-is ≡ 0` — nothing declines. THESE
+--     TWO MASKS WERE BOTH `9` = bits {0,3}: at `L1 ● S1` and `L2 ● S1`
+--     the row's own predicate `r32-row✗?` returned TRUE — `●-goM` declined
+--     AND the bridge `●-min-★rn-go` declined — and `KnownM?` published
+--     NOTHING there. That was THE FIRST COUNTEREXAMPLE TO `●-Row★` IN
+--     THIS FILE, and the cat arm of `Semilinear §8 Dist?` closed it;
+--   * `g39-nd-is` — what the criterion now ANSWERS at the six nodes
+--     (record minimum +1, `0` = no record): `1` at every one, i.e. the
+--     minimum `0` everywhere. At the two S1 nodes that is the TRUE answer,
+--     not just an answer: `0` is the least value a gap can take, and the
+--     pair is named below.
 --
 -- THE CONTROL THAT MAKES THE DIAGNOSIS: S1 and S2 have the SAME shape up
 --   to one constructor — a star and a concatenation with DISJOINT length
 --   sets, one under a `●`, the other bare — and records of the SAME sign
---   (both positive). S2's nodes are covered, S1's are not, and the rule
---   masks say who covers them: `g39-dist-is ≡ 54` = bits {1,2,4,5} — the
---   exact-distance search `●-dist` publishes at ALL FOUR control nodes and
---   at NEITHER S1 node; `g39-spec-is ≡ 18` = bits {1,4}, the star-record
---   spectrum lift `●-goM-★` reaches only the two S2 nodes; `g39-pair-is
---   ≡ 0`, the §6.3 pool reaches nothing (its left must be star-free). So
---   the difference between a covered node and a counterexample is which
---   side the distance search can read: a PUMP or a `∪ⁿ` spine it balances
---   against, a cat it declines (bits 0 and 3 of `g39-dist` clear).
+--   (both positive). Before the arm, S2's nodes were covered and S1's were
+--   not, and the rule masks said who covered them: `●-dist` published at
+--   ALL FOUR control nodes and at NEITHER S1 node (`g39-dist` was `54` =
+--   bits {1,2,4,5}); the star-record spectrum lift `●-goM-★` reached only
+--   the two S2 nodes (`g39-spec-is ≡ 18`, unchanged); the §6.3 pool
+--   reached nothing (`g39-pair-is ≡ 0`, its left must be star-free). So
+--   the difference between a covered node and a counterexample was WHICH
+--   SIDE the distance search can read: a PUMP or a `∪ⁿ` spine it balances
+--   against, a CAT it declined.
 --
--- THE LANGUAGE IS FINE; ONLY THE CRITERION IS BLIND. At `L1 ● S1` the two
---   words `a · h · a b c d` and `h · e f g i j` both have length 6, so
---   the true minimum gap there is 0 — a zero pair that mixes the star of
---   the LEFT with the two branches of the right's `+`. No rule sees it:
---   the right's record carries no zero (`g39-zrm-is`), the distance search
---   that would balance the left's pump declines at the cat (`g39-dist-is`,
---   bits 0 and 3 clear), the spectrum scan declines there too
---   (`g39-spec-is`), and the pair-set pool needs a star-free left
---   (`g39-pair-is ≡ 0`). So the converse of the dispatch chain is NOT a
---   theorem as stated: it needs either a hypothesis excluding a cat-side
---   right, or the missing arm — a cat case for `●-dist`, in the shape
---   `shrink-cat` already gives the window machinery.
+-- WHAT CLOSED IT — the CAT arm of `Semilinear §8 Dist?`: a pair that
+--   lives INSIDE ONE component of a concatenation, LIFTED through any
+--   member of the other (`minVal`). On S1 the pair is `( 4 , 5 )` inside
+--   the `+` — the union's cross scan finds it, one value in each branch —
+--   lifted through the member `h ` to `( 5 , 6 )`, the exact distance
+--   `●-dist` balances against the left's pump. `dist-cat` pins that pair
+--   by name and `dist-cat-2` pins that at distance 2 the search still
+--   declines, so the arm does not invent pairs. `g39-dist-is ≡ 63` is the
+--   same measurement at regex level: the exact-distance search now
+--   publishes at ALL SIX nodes, and it is the ONLY mask that moved.
+--
+-- THE LANGUAGE WAS ALWAYS FINE; ONLY THE CRITERION WAS BLIND. At `L1 ● S1`
+--   the two words `a · h · a b c d` and `h · e f g i j` both have length
+--   6, so the true minimum gap there is 0 — a zero pair that mixes the
+--   star of the LEFT with the two branches of the right's `+`. That is why
+--   this battery is kept: it is now the REGRESSION TEST for the arm.
+--
+-- STILL OPEN, and this battery does NOT close it: the converse of the
+--   dispatch chain is a theorem only if no other gap shape declines, and
+--   `Dist?` at a cat still reaches only pairs INSIDE one component — a
+--   pair whose values sit in DIFFERENT components has no common descent
+--   step (Semilinear §9), so a `nothing` at a cat is still a DON'T-KNOW,
+--   not a NO. Shape (1) is also still reached: `g39-side-is`'s code `8`
+--   says S3's description declines, and what answers the four S3 nodes is
+--   the star's own zero (`g39-zrm-is ≡ 4`), not any side data.
 --
 -- WHY THE (37) GRID MISSES IT: the grid DOES build cat sides — its
 --   `g37-S08 = ( b ★ + c ) ● b ` is the same cat-over-a-mixed-union as
@@ -5227,6 +5242,22 @@ g39-stall = r32-bit (g37-stall? g39-L1 g39-S1 2880) * 1
   + r32-bit (g37-stall? g39-L2 g39-S1 2883) * 8
   + r32-bit (g37-stall? g39-L2 g39-S2 2884) * 16
   + r32-bit (g37-stall? g39-L2 g39-S3 2885) * 32
+
+-- the NODE's own published minimum, +1 (0 = no record): what the criterion
+--   actually ANSWERS at each of the six nodes, in the bit order used by
+--   every mask in this battery.
+g39-nd? : ( l s : RE ) ( loc : ℕ ) → ℕ
+g39-nd? l s loc with mgapSC ( l ● s ` loc )
+g39-nd? l s loc | nothing = 0
+g39-nd? l s loc | just v = suc v
+
+g39-nd : List ℕ
+g39-nd = g39-nd? g39-L1 g39-S1 2880 ∷ g39-nd? g39-L1 g39-S2 2881 ∷
+  g39-nd? g39-L1 g39-S3 2882 ∷ g39-nd? g39-L2 g39-S1 2883 ∷
+  g39-nd? g39-L2 g39-S2 2884 ∷ g39-nd? g39-L2 g39-S3 2885 ∷ []
+
+g39-nd-is : g39-nd ≡ ( 1 ∷ 1 ∷ 1 ∷ 1 ∷ 1 ∷ 1 ∷ [] )
+g39-nd-is = refl
 
 -- which of the three record-level rules of (32) publish at the six nodes:
 --   `●-dist` (the exact-distance search), `●-goM-★` (the pair-set
@@ -5330,13 +5361,13 @@ g39-zrm-is = refl
 g39-inst-is : g39-inst ≡ 63
 g39-inst-is = refl
 
-g39-cex-is : g39-cex ≡ 9
+g39-cex-is : g39-cex ≡ 0
 g39-cex-is = refl
 
-g39-stall-is : g39-stall ≡ 9
+g39-stall-is : g39-stall ≡ 0
 g39-stall-is = refl
 
-g39-dist-is : g39-dist ≡ 54
+g39-dist-is : g39-dist ≡ 63
 g39-dist-is = refl
 
 g39-spec-is : g39-spec ≡ 18

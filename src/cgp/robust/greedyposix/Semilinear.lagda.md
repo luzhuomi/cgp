@@ -4301,14 +4301,17 @@ dist-ub A p p+ cl hb hA g n ma mb
   n′g = subst (Sem A) (sym eqc) (closed-*ˡ A p cl k hc hmc)
 
 -- Purpose: the pair-distance search over a description, from side
---   data (see the block header). `nothing` is a REAL NO at every
---   computable side: the bounded scan, a single pump (the scan at
---   `hb`, complete by `dist-ub`), and crosses of a union — bounded,
---   pumped, or ANY nested union spine (the scan at the merged spine
---   cap, complete by `dist-ub-∪ⁿ`). A DON'T-KNOW only survives for
---   a degenerate side a `mon` with no positive value would carry,
---   which `Sem-side` never builds. The result carries SEM
---   witnesses; `realize` turns them into trees of exactly those
+--   data (see the block header). At a BOUND, a PUMP and a union spine
+--   the search is COMPLETE, so a `nothing` there is a REAL NO: the
+--   bounded scan, the scan at `hb` (complete by `dist-ub`), and the
+--   crosses of a union — bounded, pumped, or ANY nested union spine
+--   (the scan at the merged spine cap, complete by `dist-ub-∪ⁿ`). AT A
+--   CONCATENATION the new arm LIFTS a pair of one component through a
+--   member of the other, so a `nothing` there is a DON'T-KNOW and not a
+--   NO: a pair that changes BOTH components is still not reached (the
+--   last bullet of §9). A `mon` with no positive value — the degenerate
+--   side `Sem-side` never builds — also declines. The result carries
+--   SEM witnesses; `realize` turns them into trees of exactly those
 --   lengths (SumCompose §6.1 `●-pad-sem`).
 -- Used by: SumCompose ●-try, the checks below.
 Dist? : ( A : SL ) → ( g : ℕ ) → ( sA : Side A )
@@ -4340,11 +4343,36 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
             = dist-scan (A₁ ∪ A₂) (A₁ ∪ A₂) g
                 (sp-cap (sp-∪ v₁ v₂) (sp-per (sp-∪ v₁ v₂)))
 ...       | _       | _       = nothing
---   a pair INSIDE a concatenation: a pair whose values sit in
---   DIFFERENT components has no common descent step — the honest
---   DON'T-KNOW at concatenation sides (§9): the descent datum of
---   `desc-cls` moves ONE value, it never produces a PAIR.
-Dist? A g (sdd-cat A₁ A₂ s₁ s₂) = nothing
+--   The CAT case. The descent datum of `desc-cls` moves ONE value, so it
+--   cannot reach a pair whose values sit in DIFFERENT components of a
+--   concatenation: there is no common descent step for such a pair, and
+--   the search does not pretend to see one (§9). What it DOES reach is a
+--   pair that lives INSIDE ONE component, lifted through any member of the
+--   other: the gap of that pair is unchanged by the fixed member, and
+--   `minVal` supplies a member of either component (with its SEM
+--   witness). This is the shape a `+` UNDER a `●` needs — the pair
+--   `( h · a b c d , h · e f g i j )` at distance 1, which the `●`
+--   dispatch could not see before, is a pair of the `+` lifted through the
+--   member `h `. The pair that changes BOTH components stays the
+--   don't-know it was.
+Dist? A g (sdd-cat A₁ A₂ s₁ s₂) with Dist? A₂ g s₂
+... | just ( n , ( m , m′ ) ) with minVal A₁
+...   | v , ( mv , _ )
+      = just ( v + n
+          , ( ( v , ( n , ( mv , ( m , refl ) ) ) )
+            , subst (Sem (A₁ ⊕ A₂)) (sym (+-assoc v n g))
+                (v , ( n + g , ( mv , ( m′ , refl ) ) ) ) ) )
+Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing with Dist? A₁ g s₁
+... | just ( n , ( m , m′ ) ) with minVal A₂
+...   | w , ( mw , _ )
+      = just ( n + w
+          , ( ( n , ( w , ( m , ( mw , refl ) ) ) )
+            , subst (Sem (A₁ ⊕ A₂))
+                (trans (+-assoc n g w)
+                  (trans (cong (n +_) (+-comm g w))
+                    (sym (+-assoc n w g))))
+                (n + g , ( w , ( m′ , ( mw , refl ) ) ) ) ) )
+Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing = nothing
 ```
 
 ```agda
@@ -4413,6 +4441,51 @@ dist-nst : Maybe.map ( λ s₁ → Maybe.map ( λ s₂ → Maybe.map ( λ s₃ �
                  (Sem-side (lenSL b2b))
            ≡ just (just (just true))
 dist-nst = refl
+
+-- the CAT arm, machine-checked on the right factor of §7 (39)'s
+--   counterexample: ` h ● ( ( a b c d )★ + ( e f g i j ) ) `, whose side
+--   IS an `sdd-cat`. The distance-1 pair is ( h · a b c d ,
+--   h · e f g i j ) = (5, 6): the pair (4, 5) of the `+` — found by the
+--   union's cross scan — LIFTED through the member `h `. Before the arm
+--   the map produced `nothing`, and that is why the node published
+--   nothing: `●-dist` had no right-side distance to balance the left's
+--   pump against.
+catx-b : RE
+catx-b = ( ( $ 'a' ` 300 ) ● ( ( $ 'b' ` 301 )
+  ● ( ( $ 'c' ` 302 ) ● ( $ 'd' ` 303 ) ` 304 ) ` 305 ) ` 306 )
+
+catx-s : RE
+catx-s = ( catx-b * ( ε∉fst ε∉$ ) ` 307 )
+
+catx-p : RE
+catx-p = ( ( $ 'e' ` 308 ) ● ( ( $ 'f' ` 309 )
+  ● ( ( $ 'g' ` 310 ) ● ( ( $ 'i' ` 311 ) ● ( $ 'j' ` 312 )
+  ` 313 ) ` 314 ) ` 315 ) ` 316 )
+
+catx-u : RE
+catx-u = ( catx-s + catx-p ` 317 )
+
+catx : RE
+catx = ( ( $ 'h' ` 318 ) ● catx-u ` 319 )
+
+-- the arm PUBLISHES, and the pair it publishes is the one described:
+--   first value 5, so the second is 6.
+dist-cat : Maybe.map ( λ s → Maybe.map proj₁ (Dist? (lenSL catx) (suc zero) s) )
+             (Sem-side (lenSL catx)) ≡ just (just 5)
+dist-cat = refl
+
+--   the arm does NOT invent a pair either: at distance 2 the search
+--   declines in BOTH components (`nothing` under the outer `just`, since
+--   the side itself is published), so there is no pair for the lift to
+--   lift. The lengths {1,5,9,...} ∪ {6} really carry no distance-2 pair
+--   either — their differences are the multiples of 4, plus 5 − 4k and
+--   4k − 5 — but that is arithmetic about this language, not a property
+--   of the search: at a cat a `nothing` is a DON'T-KNOW, not a NO,
+--   because a pair that changes BOTH components is out of reach (§9).
+dist-cat-2 : Maybe.map
+  ( λ s → Maybe.map proj₁ (Dist? (lenSL catx) (suc (suc zero)) s) )
+  (Sem-side (lenSL catx)) ≡ just nothing
+dist-cat-2 = refl
 
 -- helper: a number is at most every POSITIVE MULTIPLE of itself.
 -- Used by: dist-ge, SumCompose §6.3 (the pump range covers `maxLen l`).
@@ -4588,9 +4661,11 @@ Closed here:
   Checked: `win-cat-cat` (the `●`-over-mixed-union shape against
   itself: YES at k=1, the pair (32, 32) — the answer the previous
   increment could only decline) and `win-cat-cat-0` (NO at k=0).
-  `Dist?` and `mon-side` at a concatenation side stay `nothing`
-  (below): the descent datum moves ONE value, it neither builds a pair
-  inside one side nor gives a `mon` body a spine view.
+  `mon-side` at a concatenation side stays `nothing` (below): the
+  descent datum moves ONE value, it gives a `mon` body no spine view.
+  `Dist?` now reads a concatenation side PARTLY: a pair inside one
+  component lifts through a member of the other (the last bullet of §9),
+  a pair across components does not exist for it yet.
 * the REGEX-level wiring for `SumCompose` (the shape its `+` dispatch
   reaches when BOTH sides are unbounded and no zero rule fires):
   `pair₂-ub` (a cross pair at two unbounded regexes, with a
@@ -4707,10 +4782,19 @@ Open (what is honestly NOT decided):
   case (same head bound, one dispatch arm, one totality proof
   `mon-side-known`), and stand as theorems for the exact mixed
   shape.
-* the DISTANCE at PAIRED concatenations: `Dist?` still declines a
-  concatenation side — a PAIR whose values sit in different components
-  has no common descent step, and the descent datum of `desc-cls`
-  moves ONE value, it never produces a pair. The WINDOW at such a pair
+* the DISTANCE at PAIRED concatenations: `Dist?` now LIFTS a pair that
+  lives INSIDE ONE component of a concatenation through any member of the
+  other (`minVal`): the gap is unchanged, the other value is the fixed
+  member. That is the arm the `●` dispatch was missing — §7 (39)'s
+  counterexample right ` h ● ( ( a b c d )★ + ( e f g i j ) ) ` has its
+  pair INSIDE the `+`, lifted through the member `h `, and the search now
+  finds it: `dist-cat` publishes the pair with FIRST VALUE 5 at distance
+  1, i.e. ( h · a b c d , h · e f g i j ); at distance 2 nothing is found
+  in either component and the lift has nothing to lift (`dist-cat-2`).
+  What STAYS OPEN: a PAIR whose values sit in DIFFERENT components —
+  no common descent step exists for it, and the descent datum of
+  `desc-cls` moves ONE value, it never produces a pair; so a `nothing` at
+  a concatenation is a DON'T-KNOW, not a NO. The WINDOW at such a pair
   is DECIDED now (the closed bullet above): both earlier arithmetic
   obstacles dissolved — (i) the chained single-period steps no longer
   land in nested neutral `_∸_` forms because every descending argument

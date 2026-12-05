@@ -5063,6 +5063,15 @@ Open (what is honestly NOT decided):
   `dist-x-r`: mixed unions, where the search is complete), while the cat
   publishes the pair ( 0 , 7 ) = ( ε · ε , a b c d · p q r )
   (`dist-x-pair`), with `coins-7`/`coins-1` pinning the arithmetic.
+  REACHED AT REGEX LEVEL now (`SumTests` §7 (40)): over
+  ` ( ( fgh )★ + bcd ) ● ( ( pq )★ + de ) ` — periods 3 and 2, so the
+  components' own differences are multiples of 3 and even numbers — a left
+  carrying ONE pair of gap 5 = 3 · 1 + 2 · 1 makes the row's
+  exact-distance rule PUBLISH at that node and DECLINE at the node whose
+  second factor is bounded instead of pumped: `g40-dist-is ≡ 1`, with
+  `g40-dc-is` (the search run at the four length sets: neither component,
+  the cat, the bounded variant) and `g40-hnd-is` (`handle?` on the cat's
+  own side data) pinning why the two nodes differ.
   What STAYS OPEN: a pair whose gap is NOT of that two-period form, or
   whose components offer no pumpable member — for those no common descent
   step is known, the descent datum of `desc-cls` moves ONE value and never
@@ -5082,6 +5091,21 @@ Open (what is honestly NOT decided):
   node whose two child sides ARE published (as concatenation sides) —
   but the window oracle no longer declines the pair: the node
   publishes, gap `0`.
+* WHICH LEG ANSWERS. The two-period arm is reached at regex level now
+  (previous bullet), but at the shape that reaches it the ROW does not
+  use it. `SumTests §7 (40)` measures both of its nodes publishing `0`
+  (`g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )`) because the record of EACH right carries
+  a zero (`g40-zrm-is ≡ 3`) — and that zero comes with the very
+  hypothesis of the arm: two pumpable components of periods p₁ and p₂
+  split the common multiple of the periods two different ways
+  ( ` fgh fgh · ε ` and ` ε · pq pq pq `, both length 6 ), so a zero pair
+  is present and the zero arm `●-goM-0ʳ` answers before any scan is
+  consulted. `●-goM` declines at neither node (`g40-goM-is ≡ 0`), so the
+  dispatch's tail leg is not exercised there either. OPEN: whether "two
+  pumpable components force a zero record" is a theorem — and if it is,
+  whether arm (b) can then never be the leg that DECIDES a row, making it
+  a capability of the search machinery rather than a source of row
+  verdicts. Nothing measured so far separates those two readings.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

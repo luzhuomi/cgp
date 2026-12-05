@@ -291,7 +291,14 @@ reaches a pair INSIDE one component lifted through a member of the other,
 and a pair that pumps BOTH components when each side offers a pumpable
 member and the gap is `p₁ · k + p₂ · l` (Semilinear §9); a gap outside
 that form, or at a component with nothing to pump (a single letter), is
-still out of reach.
+still out of reach. REACHED AT REGEX LEVEL NOW, at a right of that shape
+(§7 (40): `g40-dist-is ≡ 1` — the exact-distance rule publishes at the
+two-pump cat and declines at its bounded-factor twin) — but at that node
+the row answers through a zero arm, because two pumpable components force
+a collision at the common multiple of their periods (`g40-zrm-is ≡ 3`,
+`g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )`). Whether that is forced in general, so
+that this arm can never be the leg that decides a row, is the open
+question (`Semilinear §9`).
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1630,9 +1637,13 @@ a theorem. The book-keeping:
     has no pumpable member, so the hypothesis of this arm is not met. The
     arm is therefore REACHED CAPABILITY at the description level, not new
     coverage at the regex level, and finding a node where it is the ONLY
-    arm that publishes (which needs a cat with two pumpable components AND
-    a right whose own record is POSITIVE, i.e. sum-unique branch lengths)
-    stays open. `mon-side` at a concatenation body — shape (1) of (39),
+    arm that publishes (which was guessed to need a cat with two pumpable
+    components AND a right whose own record is POSITIVE, i.e. sum-unique
+    branch lengths) stays open. UPDATE (next increment, §7 (40) below):
+    such a node EXISTS for the exact-distance leg, but NOT in the shape
+    guessed here — every cat that reaches the arm has a right whose record
+    carries a ZERO, and a zero arm answers the row before the scan.
+    `mon-side` at a concatenation body — shape (1) of (39),
     `g39-S3` — is unchanged and is still the next open item.
   * THE `mon` OVER A CONCATENATION BODY, ONE CASE CLOSED (this
     increment): shape (1) of (39), the regex whose `Sem-side` DECLINES —
@@ -1663,6 +1674,53 @@ a theorem. The book-keeping:
     NO-SIDE child at the (26) node (the answer there came from the star's
     own gap-0 pair, and still does), and the §8 audit names the surviving
     no-side witnesses instead of `g39-S3`.
+  * THE TWO-PERIOD CAT ARM, MEASURED AT REGEX LEVEL (this increment):
+    the open item of the entry above — a regex node where that arm is the
+    one that publishes — is BUILT, as §7 (40) of `SumTests`. Two
+    components with DIFFERENT periods,
+    `A₁ = ( ( fgh )★ + bcd )` (lengths { 3i } ∪ { 3 }) and
+    `A₂ = ( ( pq )★ + de )` (lengths { 2j } ∪ { 2 }), so the differences
+    of A₁ are multiples of 3 and those of A₂ are even; a left with
+    EXACTLY ONE related pair of gap 5 = 3 · 1 + 2 · 1
+    ( ` k ` and ` n o p q r s `, lengths 1 and 6) forces the row's
+    exact-distance search to find a right pair at distance 5 or decline;
+    and the second right `R2 = A₁ ● de` is the differential — same first
+    factor, second factor BOUNDED, so `handle?` has nothing to pump.
+    MEASURED (`SumTests §7 (40)`): `g40-dc-is ≡ 101` — the search at the
+    four length sets (A₁ no pair, A₂ no pair, the CAT publishes the pair
+    ( 0 , 5 ), the bounded variant no pair); `g40-hnd-is ≡ 7` — the arm's
+    hypothesis read off the cat's own side data (both components pumpable
+    for R1, only the first for R2); and `g40-dist-is ≡ 1` — the rule
+    `●-dist` publishes at ` L ● R1 ` and not at ` L ● R2 `, while
+    `g40-spec-is` and `g40-pair-is` stay `0` at both nodes, so among the
+    three record-level rules of (32) the exact-distance leg is the only
+    one that reaches this pair. Since `●-pad-sem` (which IS `Dist?`) runs
+    FIRST inside `●-dist`, and both cat arms other than the two-period one
+    are ruled out by the component declines, that arm is the publisher.
+    WHAT IT DOES NOT CHANGE, AND WHY — the point of the battery: the row
+    never USES it. `g40-zrm-is ≡ 3` (both rights' records carry a ZERO),
+    `g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )` (both nodes publish `0`), `g40-goM-is ≡ 0`
+    (the dispatch declines at neither node, so the tail leg is not reached
+    either), `g40-inst-is ≡ 3`, `g40-cex-is ≡ 0`, `g40-stall-is ≡ 0`. The
+    zero is part of the hypothesis, not of the example: two pumpable
+    components of periods p₁ and p₂ split the common multiple of the two
+    periods in two different ways ( ` fgh fgh · ε ` and ` ε · pq pq pq `,
+    both length 6 ), and at the shape used here excluding the target gap
+    from a component's own differences forces its word length to be a
+    multiple of its own period, which collides with the star branch as
+    well ( ` fgh ` and ` bcd `, both length 3 ). So "a cat with two
+    pumpable components AND a POSITIVE record" — the shape the entry above
+    asked for — is NOT how this arm gets reached: the reachable shape
+    carries a zero and the zero arm answers first. `Semilinear §9` now
+    states the open question that way (is the zero forced, and is arm (b)
+    therefore never the leg that decides a row?). Battery (40) also
+    corrected the design once, and that is recorded: an earlier version
+    (periods 5 and 3, a left word of length 9) reached the same
+    conclusion but did not finish the same probes — the dispatch's tail
+    leg at its node ran past 10 minutes with the heap near 6 GB, and with
+    the plain chain spelling of that 9-letter word even the
+    exact-distance call ran past 5 minutes. The committed shape computes
+    in seconds.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4447,7 +4505,15 @@ Open:
    pair, so `nothing` at a cat side is still a
    DON'T-KNOW; and the other searches, which read the cat no better than
    before (`g39-spec-is ≡ 18` reaches only the two bare-union nodes,
-   `g39-pair-is ≡ 0` needs a star-free left).
+   `g39-pair-is ≡ 0` needs a star-free left). THE TWO-PERIOD ARM DOES
+   GET REACHED, at another right: §7 (40)'s
+   `g40-R1 = ( ( fgh )★ + bcd ) ● ( ( pq )★ + de ) ` has TWO pumpable
+   components and the exact-distance rule publishes at its node and
+   declines at the bounded-factor twin (`g40-dist-is ≡ 1`, with the four
+   length-set search `g40-dc-is ≡ 101` pinning why) — but the row there
+   answers through a ZERO arm (`g40-zrm-is ≡ 3`,
+   `g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )`), a shape-dependent fact that §9 of
+   `Semilinear` now flags as the open question about WHICH leg answers.
   and a left that is neither star-free nor a bare star (a padded
   `(m ★) ● r` with `r` star-free, or a trailing `X ● (m ★)` with `X`
   star-free), for which no complete pair list exists — `allTrees` and

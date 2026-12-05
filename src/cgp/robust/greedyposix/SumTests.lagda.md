@@ -90,7 +90,7 @@ open Semilinear
   using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
         ; minDiff-ub?-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
-        ; Dist?; realize; realize-Tot; Sem-dec; minVal
+        ; Dist?; realize; realize-Tot; Sem-dec; minVal; handle?
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
@@ -5440,5 +5440,246 @@ g39-spec-is = refl
 
 g39-pair-is : g39-pair ≡ 0
 g39-pair-is = refl
+```
+
+### (40) The two-sided cat arm at regex level: the exact-distance leg,
+###     published on one right and not on the other
+
+```agda
+-- ===== (40) THE TWO-SIDED CAT ARM AT REGEX LEVEL: THE ONLY PUBLISHER =====
+--   ===== OF ITS LEG, AND STILL NOT THE ANSWER =====
+--
+-- (39) left the question open: the arm of `Semilinear §8 Dist?` that pumps
+--   BOTH components of a concatenation was pinned on SL data alone
+--   (`dist-x-pair`), and every battery re-measured UNCHANGED after it,
+--   because at each cat in that corpus one component is a single letter —
+--   nothing to pump. Here the shape is built at REGEX level with two
+--   pumpable components of DIFFERENT periods, so that the pair the arm
+--   builds cannot be built inside either component:
+--     A₁ = ( fgh )★ + bcd   lengths { 3i } ∪ { 3 },  period 3
+--     A₂ = ( pq )★ + de     lengths { 2j } ∪ { 2 },  period 2
+--     R1 = A₁ ● A₂          the arm applies
+--     R2 = A₁ ● de          the differential: the second factor is BOUNDED
+--   The left carries EXACTLY ONE related pair, ` k ` and ` n o p q r s `,
+--   a gap of 6 ∸ 1 = 5 = 3 · 1 + 2 · 1, so a distance search at the node
+--   must find a right pair at distance 5 or decline.
+--
+-- WHAT IT MEASURES:
+--   * `g40-dc-is ≡ 101` — the gap search at the four length sets, one
+--     field per 4 (0 = no description, 1 = no pair, 2 = a pair at value 0,
+--     3 = a pair elsewhere), in the order A₁, A₂, R1, R2: NEITHER
+--     component carries a pair at 5 (fields 1 and 1 — those are mixed
+--     unions of a star and a word, where the search is COMPLETE, the same
+--     shape as `dist-x-l`/`dist-x-r`, so a decline there is a NO), the CAT
+--     publishes a pair at value 0 (field 2: ( 0 , 5 ) = ( ε·ε , fgh·pq )),
+--     and the bounded variant declines (field 1). The arithmetic is the
+--     arm's own form: 5 = 3 · 1 + 2 · 1, while the differences of A₁ are
+--     multiples of 3 and those of A₂ are even.
+--   * `g40-hnd-is ≡ 7` reads the arm's HYPOTHESIS off the cat's side data
+--     (`Semilinear handle?`): R1 offers a pumpable member in BOTH
+--     components (code 3), R2 only in the first (code 1). The differential
+--     differs in the hypothesis, not in the target.
+--   * `g40-dist-is ≡ 1` — the reach. The row's exact-distance rule
+--     `●-dist` (whose description leg `●-pad-sem` is exactly `Dist?`)
+--     publishes at ` N1 = L ● R1 ` and NOT at ` N2 = L ● R2 `. Same left,
+--     same first factor; the only difference is whether the second
+--     component can be pumped. This is what the previous increment could
+--     not show outside Semilinear.
+--   * The other two record-level rules of (32) publish at NEITHER node
+--     (`g40-spec-is ≡ 0`, `g40-pair-is ≡ 0`), so among those three the
+--     exact-distance leg is the only one that reaches this pair at all.
+--
+-- WHAT IT DOES NOT CHANGE: no row answer. `g40-zrm-is ≡ 3` — the records
+--   of BOTH rights carry a ZERO minimum — and `g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )`:
+--   both nodes publish `0`, which is the zero arm answering before any scan
+--   is consulted. Nor is the dispatch short of work: `g40-goM-is ≡ 0` says
+--   `●-goM` declines at neither node, so the tail leg `●-min-★rn-go` is not
+--   exercised here either; and both nodes are row instances with an answer
+--   (`g40-inst-is ≡ 3`, `g40-cex-is ≡ 0`, `g40-stall-is ≡ 0`).
+--   The zero is not an accident of this example: the arithmetic that keeps
+--   5 out of A₁'s differences forces its word length ≡ 0 mod 3, which is
+--   exactly a length the star branch also reaches — so the two branches of
+--   the component collide (both ` fgh ` and ` bcd ` have length 3), and
+--   likewise for A₂ mod 2. Independently, a cat with two pumpable
+--   components always has two splits of the common multiple of the periods
+--   ( ` fgh fgh · ε ` and ` ε · pq pq pq `, both length 6 ). So at this
+--   shape a zero record — and with it the pre-emption of every scan — comes
+--   with the hypothesis of the arm.
+--   WHAT REMAINS, restated: the arm is REACHED (the only publisher of its
+--   leg at N1) but is never the leg that ANSWERS at these shapes. Whether
+--   that is a theorem — two pumpable components force a zero record, hence
+--   the exact-distance leg can never be the one that answers a row — is
+--   open, and it is the item §9 and the SumDriver §6.5 note now name.
+--   Labels 2871-2921.
+g40-f3 : RE
+g40-f3 = ( ( $ 'f' ` 2871 ) ● ( ( $ 'g' ` 2872 ) ● ( $ 'h' ` 2873 )
+  ` 2874 ) ` 2875 )
+
+nε-g40-f3 : ε∉ g40-f3
+nε-g40-f3 = RE.ε∉fst RE.ε∉$
+
+g40-f3★ : RE
+g40-f3★ = ( g40-f3 * nε-g40-f3 ` 2876 )
+
+g40-b3 : RE
+g40-b3 = ( ( $ 'b' ` 2877 ) ● ( ( $ 'c' ` 2878 ) ● ( $ 'd' ` 2879 )
+  ` 2880 ) ` 2881 )
+
+g40-A1 : RE
+g40-A1 = ( g40-f3★ + g40-b3 ` 2882 )
+
+g40-p2 : RE
+g40-p2 = ( ( $ 'p' ` 2883 ) ● ( $ 'q' ` 2884 ) ` 2885 )
+
+nε-g40-p2 : ε∉ g40-p2
+nε-g40-p2 = RE.ε∉fst RE.ε∉$
+
+g40-p2★ : RE
+g40-p2★ = ( g40-p2 * nε-g40-p2 ` 2886 )
+
+g40-d2 : RE
+g40-d2 = ( ( $ 'd' ` 2887 ) ● ( $ 'e' ` 2888 ) ` 2889 )
+
+g40-A2 : RE
+g40-A2 = ( g40-p2★ + g40-d2 ` 2890 )
+
+g40-R1 : RE
+g40-R1 = ( g40-A1 ● g40-A2 ` 2891 )
+
+g40-R2 : RE
+g40-R2 = ( g40-A1 ● g40-d2 ` 2892 )
+
+g40-w6 : RE
+g40-w6 = ( ( $ 'n' ` 2894 ) ● ( ( $ 'o' ` 2895 ) ● ( ( $ 'p' ` 2896 )
+  ● ( ( $ 'q' ` 2897 ) ● ( ( $ 'r' ` 2898 ) ● ( $ 's' ` 2899 )
+  ` 2900 ) ` 2901 ) ` 2902 ) ` 2903 ) ` 2904 )
+
+g40-L : RE
+g40-L = ( ( $ 'k' ` 2893 ) + g40-w6 ` 2905 )
+
+g40-N1 : RE
+g40-N1 = ( g40-L ● g40-R1 ` 2920 )
+
+g40-N2 : RE
+g40-N2 = ( g40-L ● g40-R2 ` 2921 )
+
+-- 5 = 3 · 1 + 2 · 1, the gap the arm is built for
+g40-g : ℕ
+g40-g = suc (suc (suc (suc (suc zero))))
+
+-- 0 = no description, 1 = no pair at that gap, 2 = a pair at value 0,
+--   3 = a pair elsewhere. One field per 4s: A₁, A₂, R1, R2.
+g40-dc? : ( r : RE ) → ( g : ℕ ) → ℕ
+g40-dc? r g with Sem-side (lenSL r)
+g40-dc? r g | nothing = 0
+g40-dc? r g | just sa with Dist? (lenSL r) g sa
+g40-dc? r g | just sa | nothing = 1
+g40-dc? r g | just sa | just ( zero , _ ) = 2
+g40-dc? r g | just sa | just (_ , _) = 3
+
+g40-dc : ℕ
+g40-dc = g40-dc? g40-A1 g40-g + g40-dc? g40-A2 g40-g * 4
+  + g40-dc? g40-R1 g40-g * 16 + g40-dc? g40-R2 g40-g * 64
+
+g40-dc-is : g40-dc ≡ 101
+g40-dc-is = refl
+
+-- the arm's hypothesis, read off the cat's OWN side data: bit 1 = the
+--   first component offers a pumpable member, bit 2 = the second.
+--   Concrete functions, not a parameterised helper: matching `sdd-cat
+--   A₁ A₂ sa sb` needs the INDEX `lenSL r` to REDUCE, which it only
+--   does at a closed regex (as in (39)'s `g39-side1`).
+g40-hnd1 : ℕ
+g40-hnd1 with Sem-side (lenSL g40-R1)
+g40-hnd1 | just (sdd-cat A₁ A₂ sa sb)
+  = r32-bit (is-just (handle? A₁ sa))
+  + r32-bit (is-just (handle? A₂ sb)) * 2
+g40-hnd1 | _ = 0
+
+g40-hnd2 : ℕ
+g40-hnd2 with Sem-side (lenSL g40-R2)
+g40-hnd2 | just (sdd-cat A₁ A₂ sa sb)
+  = r32-bit (is-just (handle? A₁ sa))
+  + r32-bit (is-just (handle? A₂ sb)) * 2
+g40-hnd2 | _ = 0
+
+g40-hnd : ℕ
+g40-hnd = g40-hnd1 + g40-hnd2 * 4
+
+g40-hnd-is : g40-hnd ≡ 7
+g40-hnd-is = refl
+
+-- the RIGHTS' records: minimum + 1, and whether a ZERO is carried
+g40-rec : ℕ
+g40-rec = g39-rec? g40-R1 + g39-rec? g40-R2 * 256
+
+g40-rec-is : g40-rec ≡ 257
+g40-rec-is = refl
+
+g40-zrm : ℕ
+g40-zrm = r32-bit (g39-zr? g40-R1) + r32-bit (g39-zr? g40-R2) * 2
+
+g40-zrm-is : g40-zrm ≡ 3
+g40-zrm-is = refl
+
+-- the row's rule masks at the two nodes (bit 1 = N1, bit 2 = N2)
+g40-inst : ℕ
+g40-inst = r32-bit (r32-inst? g40-L g40-R1 2920)
+  + r32-bit (r32-inst? g40-L g40-R2 2921) * 2
+
+g40-inst-is : g40-inst ≡ 3
+g40-inst-is = refl
+
+-- does the DISPATCH `●-goM` decline at the node (1 = it declines, the
+--   case that would need the tail leg `●-min-★rn-go`)
+g40-goM : ℕ
+g40-goM = r32-bit (r32-goM✗? g40-L g40-R1 2920)
+  + r32-bit (r32-goM✗? g40-L g40-R2 2921) * 2
+
+g40-goM-is : g40-goM ≡ 0
+g40-goM-is = refl
+
+g40-cex : ℕ
+g40-cex = r32-bit (r32-row✗? g40-L g40-R1 2920)
+  + r32-bit (r32-row✗? g40-L g40-R2 2921) * 2
+
+g40-cex-is : g40-cex ≡ 0
+g40-cex-is = refl
+
+g40-stall : ℕ
+g40-stall = r32-bit (g37-stall? g40-L g40-R1 2920)
+  + r32-bit (g37-stall? g40-L g40-R2 2921) * 2
+
+g40-stall-is : g40-stall ≡ 0
+g40-stall-is = refl
+
+g40-dist : ℕ
+g40-dist = r32-bit (r32-dist? g40-L g40-R1 2920)
+  + r32-bit (r32-dist? g40-L g40-R2 2921) * 2
+
+g40-dist-is : g40-dist ≡ 1
+g40-dist-is = refl
+
+g40-spec : ℕ
+g40-spec = r32-bit (r32-★? g40-L g40-R1 2920)
+  + r32-bit (r32-★? g40-L g40-R2 2921) * 2
+
+g40-spec-is : g40-spec ≡ 0
+g40-spec-is = refl
+
+g40-pair : ℕ
+g40-pair = r32-bit (r32-pair? g40-L g40-R1 2920)
+  + r32-bit (r32-pair? g40-L g40-R2 2921) * 2
+
+g40-pair-is : g40-pair ≡ 0
+g40-pair-is = refl
+
+-- what the criterion ANSWERS at the two nodes (0 = no record, else the
+--   published minimum + 1)
+g40-nd : List ℕ
+g40-nd = g39-nd? g40-L g40-R1 2920 ∷ g39-nd? g40-L g40-R2 2921 ∷ []
+
+g40-nd-is : g40-nd ≡ ( 1 ∷ 1 ∷ [] )
+g40-nd-is = refl
 ```
 

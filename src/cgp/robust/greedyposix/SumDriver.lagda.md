@@ -293,11 +293,18 @@ that form, or at a component with nothing to pump (a single letter), is
 still out of reach. REACHED AT REGEX LEVEL NOW, at a right of that shape
 (§7 (40): `g40-dist-is ≡ 1` — the exact-distance rule publishes at the
 two-pump cat and declines at its bounded-factor twin) — but at that node
-the row answers through a zero arm, because two pumpable components force
-a collision at the common multiple of their periods (`g40-zrm-is ≡ 3`,
-`g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )`). Whether that is forced in general, so
-that this arm can never be the leg that decides a row, is the open
-question (`Semilinear §9`).
+the row answers through a zero arm (`g40-zrm-is ≡ 3`,
+`g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )`). §7 (41) locates that zero: it is NOT a
+collision inside a component — at a cat whose components are both POSITIVE
+(`g41-crec-is ≡ 1027`, `g41-czrm-is ≡ 0`) the cat still answers `0`
+(`g41-rec-is ≡ 769`), and the record's own gap-0 pair splits the common
+multiple of the two periods (`g41-zsp-is`: left halves `12` and `0`), the
+pair the lemma `Semilinear ⊕-amb` constructs from the two pumps. So the
+zero is the arm's own hypothesis, not an artefact of the example. Whether
+it is forced for EVERY pair of pumpable components, so that this arm can
+never be the leg that decides a row, is the open question
+(`Semilinear §9`); at (41) the row-level masks themselves do not finish in
+the corpus budget (past 7 min at a 10 GB heap).
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1720,6 +1727,51 @@ a theorem. The book-keeping:
     the plain chain spelling of that 9-letter word even the
     exact-distance call ran past 5 minutes. The committed shape computes
     in seconds.
+  * THE ZERO AT A TWO-PUMP CAT, ITS WITNESS READ OFF THE RECORD (this
+    increment): the open item of the entry above asked whether a zero
+    record comes with the arm's hypothesis or only with the collisions of
+    that particular example. Two things settle the half of it that was
+    speculation.
+    (i) THE ARITHMETIC IS A LEMMA: `Semilinear ⊕-amb` — from a pumpable
+    member on EACH side, the common multiple `p₁ · p₂` of the periods is
+    reached by TWO splits (the left chain walked `p₂` steps, or the right
+    chain `p₁`), so `Sem (A₁ ⊕ A₂)` has two members at one length with
+    different left lengths. `amb-splits` reads the split points off side
+    data; `amb-cat3-is` pins `just ( 12 , zero )` at the (39)-era shape.
+    A duplicate LENGTH is not yet a related pair, so this is not the
+    theorem the item asked for.
+    (ii) THE COLLISION READING IS WRONG: battery `SumTests §7 (41)` runs
+    the arm at ` ( ( a b c d )★ + x y ) ● ( p q r )★ ` — one union
+    component (needed to keep the cat an `sdd-cat`: `⊕-merge` turns two
+    leaf sides into leaf data) beside a BARE star — with periods 4 and 3,
+    so the gap `7 = 4 · 1 + 3 · 1` is outside both components'
+    differences, and NO component has a duplicate length. Measured:
+    `g41-dc-is ≡ 101` and `g41-hnd-is ≡ 7` (the arm reaches the pair at
+    the cat and nowhere else, unchanged from (40)); the components are
+    POSITIVE (`g41-crec-is ≡ 1027`, minima `2` and `3`; `g41-czrm-is ≡ 0`);
+    the cat carries a zero anyway (`g41-rec-is ≡ 769`, `g41-zrm-is ≡ 1`);
+    and `g41-zsp-is` takes the record's own gap-0 pair apart at the cat —
+    its two left halves measure `12` and `0`, the split of the common
+    multiple, matching `g41-amb-is ≡ 97` computed from side data alone. A
+    pair lifted from inside one component would leave the two halves equal,
+    so the zero IS the two-period split. The remaining open half is
+    unchanged: no proof that two pumpable components ALWAYS force a zero
+    record, and no measurement of a row decided by arm (b).
+    COST, MEASURED, AND PART OF WHY (41) STOPS AT THE RIGHT: the
+    row-level masks at (41)'s nodes do not finish in the corpus budget —
+    the node-answer probe alone ran past 7 minutes and exhausted a 10 GB
+    heap; an earlier design of this battery (periods 4 and 5, gap 9, a
+    left word of length 10) exhausted 14 GB in 18 minutes. The committed
+    half of (41) checks in seconds. The row probes are heavy exactly where
+    no zero arm pre-empts them, which is the same shape the question is
+    about; that is why the (40) nodes cost nothing and these do not run.
+    TOOLCHAIN RE-MEASURED after the move to Agda 2.9.0 + stdlib 2.4.1: the
+    chain verifier's wall time on an unchanged tree went from 9-10 minutes
+    to 51 s; `Semilinear` checks in 24 s (was ~75 s); `SumTests` in ~18 s;
+    and a FRESH copy of the row-probe module (the `SumRow` content under a
+    new name, then deleted) checks in 99 s with 3.7 GB maximum residency —
+    so the "exceeds 6G, needs >20 min" budget in the chain script is stale
+    and is kept only as margin.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4513,6 +4565,15 @@ Open:
    answers through a ZERO arm (`g40-zrm-is ≡ 3`,
    `g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )`), a shape-dependent fact that §9 of
    `Semilinear` now flags as the open question about WHICH leg answers.
+   NARROWED BY §7 (41): that zero is not an artefact of (40)'s branch
+   collisions. At ` ( ( a b c d )★ + x y ) ● ( p q r )★ ` both components
+   are POSITIVE (`g41-crec-is ≡ 1027`, `g41-czrm-is ≡ 0`) and the cat
+   still answers `0` (`g41-rec-is ≡ 769`); the record's own gap-0 pair
+   splits the common multiple of 4 and 3 (`g41-zsp-is`: left halves `12`
+   and `0`), which is the pair `Semilinear ⊕-amb` constructs. Whether a
+   zero is forced for EVERY pair of pumpable components, and whether a row
+   is ever DECIDED by that arm, stay open: at (41) the node-level masks
+   exceed the build budget (past 7 min, 10 GB exhausted).
   and a left that is neither star-free nor a bare star (a padded
   `(m ★) ● r` with `r` star-free, or a trailing `X ● (m ★)` with `X`
   star-free), for which no complete pair list exists — `allTrees` and

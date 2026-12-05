@@ -4693,6 +4693,67 @@ dist-x-pair : Maybe.map ( λ s → Maybe.map proj₁ (Dist? (lenSL cat3)
   (Sem-side (lenSL cat3)) ≡ just (just zero)
 dist-x-pair = refl
 
+-- Lemma (TWO PUMPABLE COMPONENTS SPLIT ONE LENGTH TWO WAYS). Arm (b) at a
+--   cat asks EACH component for a pumpable member. What that hypothesis
+--   BUYS the length sets: at the common multiple `p₁ · p₂` of the two
+--   periods ONE total length is reached by TWO different splits — walk the
+--   left chain `p₂` steps, or walk the right chain `p₁` steps — so
+--   `Sem (A₁ ⊕ A₂)` has two members at one length with DIFFERENT left
+--   lengths. NOTE what this is NOT: at an `⊕` the split point IS the left
+--   factor's WORD length, so this is a DUPLICATE LENGTH of the
+--   concatenation's language (`realize` makes each member a tree of that
+--   length) — but a gap record is about a RELATED pair, and nothing here
+--   connects the two trees through the derivation order. The row-level
+--   zero is therefore NOT reached by this lemma; §9 "WHICH LEG ANSWERS"
+--   keeps that question open.
+-- Used by: amb-splits (the numbers at a real shape).
+⊕-amb : ( A₁ A₂ : SL ) → ( P₁ : Pump A₁ ) → ( P₂ : Pump A₂ )
+      → Σ[ n ∈ ℕ ] ( Σ[ x ∈ Sem (A₁ ⊕ A₂) n ]
+          ( Σ[ y ∈ Sem (A₁ ⊕ A₂) n ] ( ¬ ( proj₁ x ≡ proj₁ y ) ) ) )
+⊕-amb A₁ A₂ ( v₁ , ( suc p₁ , ( _ , ( m₁ , up₁ ) ) ) )
+             ( v₂ , ( suc p₂ , ( _ , ( m₂ , up₂ ) ) ) )
+    = ( ( v₁ + L ) + v₂
+      , ( ( v₁ + L , ( v₂ , ( up₁ (suc p₂) , ( m₂ , refl ) ) ) )
+        , ( ( v₁ , ( v₂ + L , ( m₁ , ( m₂L , eqY ) ) ) ) , neq ) ) )
+  where
+  L : ℕ
+  L = suc p₁ * suc p₂
+  L+ : zero < L
+  L+ = s≤s z≤n
+  m₂L : Sem A₂ (v₂ + L)
+  m₂L = subst (Sem A₂) (cong (v₂ +_) (*-comm (suc p₂) (suc p₁)))
+                (up₂ (suc p₁))
+  eqY : v₁ + (v₂ + L) ≡ (v₁ + L) + v₂
+  eqY = sym (trans (+-assoc v₁ L v₂) (cong (v₁ +_) (+-comm L v₂)))
+  neq : ¬ ( v₁ + L ≡ v₁ )
+  neq eq = <-irrefl refl (subst (λ z → zero < z) (cancel eq) L+)
+    where
+    cancel : v₁ + L ≡ v₁ → L ≡ zero
+    cancel eq = +-cancelˡ-≡ v₁ L zero (trans eq (sym (+-identityʳ v₁)))
+
+-- helper: the two split points the lemma would build, as NUMBERS, read off
+--   the side data of a concatenation: the left's pump value with the common
+--   multiple of the periods added, and that value alone. `nothing` says one
+--   component offers no pumpable member, which is exactly arm (b)'s failure.
+-- Used by: amb-cat3, SumTests §7 (41).
+amb-splits : ( A₁ A₂ : SL ) → ( s₁ : Side A₁ ) → ( s₂ : Side A₂ )
+           → Maybe ( ℕ × ℕ )
+amb-splits A₁ A₂ s₁ s₂ with handle? A₁ s₁ | handle? A₂ s₂
+...   | just ( v₁ , ( p₁ , ( _ , _ ) ) ) | just ( _ , ( p₂ , ( _ , _ ) ) )
+      = just ( v₁ + p₁ * p₂ , v₁ )
+...   | _ | _ = nothing
+
+--   the shape the arm was checked on (periods 4 and 3, both minima 0):
+--   the duplicate length is 12, split as ` ( a b c d )³ · ε ` (left length
+--   12) and ` ε · ( p q r )⁴ ` (left length 0).
+amb-cat3 : Maybe ( ℕ × ℕ )
+amb-cat3 with Sem-side (lenSL cat3-l) | Sem-side (lenSL cat3-r)
+...   | just s₁ | just s₂ = amb-splits (lenSL cat3-l) (lenSL cat3-r) s₁ s₂
+...   | _       | _       = nothing
+
+amb-cat3-is : amb-cat3 ≡ just ( 12 , zero )
+amb-cat3-is = refl
+
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
 --   code `8` at the committed state, which is the pinned BEFORE. Here the
@@ -4987,6 +5048,23 @@ Closed here:
   (`dist-ge-★`, `dist-ge-★-hb`). Consumed by `SumCompose` §6.3, where it
   replaces the length-order gate on the left's pairs.
 
+ * the LENGTH-SET cost of the cat arm's hypothesis (this increment):
+   `⊕-amb` — from a pumpable member on EACH side of a concatenation, ONE
+   length is reached by TWO splits. At the common multiple `p₁ · p₂` of the
+   two periods the left chain walked `p₂` steps and the right chain walked
+   `p₁` steps, and both totals are the same number; the two members of
+   `Sem (A₁ ⊕ A₂)` at that length have DIFFERENT left lengths, since the
+   common multiple is positive (cancelling `v₁ + L ≡ v₁` gives `L ≡ zero`).
+   `amb-splits` reads the two split points off side data as numbers;
+   `amb-cat3-is` pins `just ( 12 , zero )` at the shape of `dist-x-*`
+   (periods 4 and 3, minima 0), and `SumTests §7 (41)` pins the same at a
+   regex-level cat (periods 4 and 5). NOTE what this is: a DUPLICATE
+   LENGTH of the concatenation's language — at an `⊕` the split point IS a
+   word length, and `realize` makes each member a tree — NOT a related
+   pair. Nothing in the construction connects the two trees through the
+   derivation order, so the lemma does NOT give a zero-gap pair, and it
+   does not settle the row question below.
+
 Open (what is honestly NOT decided):
 
 * `Sem-side` declines at two shapes. (i) a `mon` whose body has NO
@@ -5095,17 +5173,33 @@ Open (what is honestly NOT decided):
   (previous bullet), but at the shape that reaches it the ROW does not
   use it. `SumTests §7 (40)` measures both of its nodes publishing `0`
   (`g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )`) because the record of EACH right carries
-  a zero (`g40-zrm-is ≡ 3`) — and that zero comes with the very
-  hypothesis of the arm: two pumpable components of periods p₁ and p₂
-  split the common multiple of the periods two different ways
-  ( ` fgh fgh · ε ` and ` ε · pq pq pq `, both length 6 ), so a zero pair
-  is present and the zero arm `●-goM-0ʳ` answers before any scan is
-  consulted. `●-goM` declines at neither node (`g40-goM-is ≡ 0`), so the
-  dispatch's tail leg is not exercised there either. OPEN: whether "two
-  pumpable components force a zero record" is a theorem — and if it is,
-  whether arm (b) can then never be the leg that DECIDES a row, making it
-  a capability of the search machinery rather than a source of row
-  verdicts. Nothing measured so far separates those two readings.
+  a zero (`g40-zrm-is ≡ 3`), and the zero arm `●-goM-0ʳ` answers before
+  any scan is consulted. `●-goM` declines at neither node
+  (`g40-goM-is ≡ 0`), so the dispatch's tail leg is not exercised there
+  either.
+  WHERE THAT ZERO COMES FROM — settled by §7 (41), and it is NOT a
+  collision inside a component. (40)'s own reading left that open, because
+  there the bounded branch length coincides with a star length ( ` fgh `
+  and ` bcd `, both 3). §7 (41) is the same arm with NO such collision: a
+  union component `( a b c d )★ + x y ` (period 4, branch length 2) beside
+  a BARE star `( p q r )★ ` (period 3). Both components are POSITIVE —
+  `g41-crec-is ≡ 1027` (minimum `2` and `3`) and `g41-czrm-is ≡ 0` (no
+  zero in either) — and the cat still answers `0` (`g41-rec-is ≡ 769`,
+  `g41-zrm-is ≡ 1`). The witness is read directly: `g41-zsp-is` takes the
+  record's own gap-0 pair apart at the cat and reports its two left-half
+  lengths, `12` and `0` — the split of the common multiple of 4 and 3, the
+  very pair `⊕-amb` builds (the side data alone gives the same numbers:
+  `g41-amb-is ≡ 97`). A pair lifted from inside one component would leave
+  the two left halves EQUAL, so this is the cross shape, not a padding.
+  What is STILL open is the general statement and the row question: that
+  ONE shape's zero is the common-multiple pair is not a proof that two
+  pumpable components ALWAYS force a zero record (`⊕-amb` gives two members
+  of the length set at one length; turning those into an `NRP` witness is
+  not done), and whether arm (b) can therefore never be the leg that
+  DECIDES a row is unmeasured — at (41) the row-level masks do not finish
+  in the corpus budget (past 7 minutes at a 10 GB heap; the earlier design
+  of that battery exhausted 14 GB in 18 minutes), while the cheap masks
+  show the same zero arm is available there.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

@@ -87,6 +87,7 @@ open Semilinear
         ; minDiff-ub?-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
         ; Dist?; realize; realize-Tot; Sem-dec; minVal; handle?
+        ; amb-splits
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
@@ -122,7 +123,7 @@ import Data.Sum as Sum
 open Sum using ( inj₁; inj₂)
 
 import Data.Product as Product
-open Product using ( _,_; proj₁; proj₂; Σ-syntax)
+open Product using ( _×_; _,_; proj₁; proj₂; Σ-syntax)
 
 import Relation.Nullary as Nullary
 open Nullary using ( Dec; yes; no)
@@ -5497,14 +5498,21 @@ g39-pair-is = refl
 --   the component collide (both ` fgh ` and ` bcd ` have length 3), and
 --   likewise for A₂ mod 2. Independently, a cat with two pumpable
 --   components always has two splits of the common multiple of the periods
---   ( ` fgh fgh · ε ` and ` ε · pq pq pq `, both length 6 ). So at this
---   shape a zero record — and with it the pre-emption of every scan — comes
---   with the hypothesis of the arm.
+--   ( ` fgh fgh · ε ` and ` ε · pq pq pq `, both length 6 ) — that is now
+--   the lemma `Semilinear ⊕-amb`, with the numbers read off side data by
+--   `amb-splits`. So at this shape a zero record — and with it the
+--   pre-emption of every scan — comes with the hypothesis of the arm.
 --   WHAT REMAINS, restated: the arm is REACHED (the only publisher of its
 --   leg at N1) but is never the leg that ANSWERS at these shapes. Whether
 --   that is a theorem — two pumpable components force a zero record, hence
 --   the exact-distance leg can never be the one that answers a row — is
 --   open, and it is the item §9 and the SumDriver §6.5 note now name.
+--   CORRECTED BY (41): the collision reading was the wrong half of this
+--   paragraph. Battery (41) runs the same arm with NO collision in either
+--   component (both positive, minima `2` and `3`, `g41-czrm-is ≡ 0`) and the
+--   cat still answers `0`; and the pair the record carries splits the common
+--   multiple (`g41-zsp-is`: left halves `12` and `0`), i.e. it is the
+--   common-multiple pair of the lemma, not a branch collision.
 --   Labels 2871-2921.
 g40-f3 : RE
 g40-f3 = ( ( $ 'f' ` 2871 ) ● ( ( $ 'g' ` 2872 ) ● ( $ 'h' ` 2873 )
@@ -5676,5 +5684,234 @@ g40-nd = g39-nd? g40-L g40-R1 2920 ∷ g39-nd? g40-L g40-R2 2921 ∷ []
 
 g40-nd-is : g40-nd ≡ ( 1 ∷ 1 ∷ [] )
 g40-nd-is = refl
+
+-- ## (41) the arm at a cat whose components carry NO duplicate length
+--
+--   (40) left its own reading ambiguous: at (40)'s shapes a zero record
+--   comes WITH the arm's hypothesis, because excluding the target gap from a
+--   component's own differences forces its bounded word to a length the star
+--   branch also reaches ( ` fgh ` and ` bcd `, both 3 ). This battery keeps
+--   the arm and removes the collision, so the two readings separate.
+--
+--   THE ARITHMETIC. A component that keeps the cat an `sdd-cat` must carry a
+--   UNION (`⊕-merge` turns two leaf sides into leaf data, so two bare stars
+--   never reach the cat arms): `A₁ = ( a b c d )★ + x y ` — period 4,
+--   bounded branch 2, so its own differences are `0`, `2` mod 4 and it has
+--   NO duplicate length (2 is not a multiple of 4). The other component is a
+--   BARE star ` ( p q r )★ ` — a pump side, `handle?` answers at it, and its
+--   differences are the multiples of 3 only. Gap `7 = 4 · 1 + 3 · 1`:
+--   `7 ≡ 3 mod 4` is out of A₁'s differences and `7 ≡ 1 mod 3` is out of
+--   the star's. With (40)'s periods (3, 2) that split was impossible — every
+--   residue mod 2 or 3 is `0`, `m` or `-m` — which is why (40) could not
+--   separate the readings; and a component that is a bare star cannot be
+--   pumped at the SAME small period, because two bare stars merge into one
+--   pump before the cat is ever reached.
+--   The left is the (40) shape one step larger: ` k + n o p q r s t u `,
+--   lengths 1 and 8, its ONLY related pair of gap 7. The differential right
+--   `R2 = A₁ ● h ` keeps the first factor and drops the pump.
+--   Labels 2930-2967, nodes 2990/2991.
+--
+--   WHAT IT SHOWS — the two readings separate, and the zero is the arm's own.
+--     * the components are POSITIVE and collision-free: `g41-crec-is ≡ 1027`
+--       (A₁ at minimum `2`, the bare star at `3`) and `g41-czrm-is ≡ 0`
+--       (neither carries a zero);
+--     * the cat nevertheless carries a zero: `g41-rec-is ≡ 769` (R1 → `0`,
+--       its bounded-factor twin → `2`) and `g41-zrm-is ≡ 1`;
+--     * and the witness of that zero IS the two-period split: `g41-zsp-is`
+--       reads the record's own gap-0 pair as left-halves `12` and `0` — the
+--       two members `Semilinear ⊕-amb` builds at the common multiple of 4 and
+--       3 — while `g41-amb-is ≡ 97` computes the same split from the SIDE
+--       data alone. So the search does read the ambiguity; what it is NOT is a
+--       padding of a pair from inside a component (that would leave the two
+--       left halves equal).
+--     * the arm's reach at the length sets is unchanged from (40):
+--       `g41-dc-is ≡ 101`, `g41-hnd-is ≡ 7` — neither component carries a
+--       distance-7 pair, the cat publishes `( 0 , 7 )`, the bounded twin has
+--       nothing to pump.
+--   So "a zero record comes with two pumpable components" is NOT an artefact
+--   of (40)'s collisions: at a shape with both components positive the cat
+--   still answers `0`, and the pair that answers it is the common-multiple
+--   split. What the row does with it cannot be measured at this shape: the
+--   node-level masks exceed the corpus budget (see the note at the end of this
+--   block), and the cheap masks say the same pre-emption is available here —
+--   R1's record carries a zero, which is exactly the bit `●-goM-0ʳ` reads.
+g41-w4 : RE
+g41-w4 = ( ( $ 'a' ` 2930 ) ● ( ( $ 'b' ` 2931 ) ● ( ( $ 'c' ` 2932 )
+  ● ( $ 'd' ` 2933 ) ` 2934 ) ` 2935 ) ` 2936 )
+
+nε-g41-w4 : ε∉ g41-w4
+nε-g41-w4 = RE.ε∉fst RE.ε∉$
+
+g41-w4★ : RE
+g41-w4★ = ( g41-w4 * nε-g41-w4 ` 2937 )
+
+g41-x2 : RE
+g41-x2 = ( ( $ 'x' ` 2938 ) ● ( $ 'y' ` 2939 ) ` 2940 )
+
+g41-A1 : RE
+g41-A1 = ( g41-w4★ + g41-x2 ` 2941 )
+
+g41-v3 : RE
+g41-v3 = ( ( $ 'p' ` 2942 ) ● ( ( $ 'q' ` 2943 ) ● ( $ 'r' ` 2944 )
+  ` 2945 ) ` 2946 )
+
+nε-g41-v3 : ε∉ g41-v3
+nε-g41-v3 = RE.ε∉fst RE.ε∉$
+
+g41-v3★ : RE
+g41-v3★ = ( g41-v3 * nε-g41-v3 ` 2947 )
+
+g41-R1 : RE
+g41-R1 = ( g41-A1 ● g41-v3★ ` 2948 )
+
+g41-h1 : RE
+g41-h1 = ( $ 'h' ` 2949 )
+
+g41-R2 : RE
+g41-R2 = ( g41-A1 ● g41-h1 ` 2950 )
+
+g41-k1 : RE
+g41-k1 = ( $ 'k' ` 2951 )
+
+g41-w8 : RE
+g41-w8 = ( ( $ 'n' ` 2952 ) ● ( ( $ 'o' ` 2953 ) ● ( ( $ 'p' ` 2954 )
+  ● ( ( $ 'q' ` 2955 ) ● ( ( $ 'r' ` 2956 ) ● ( ( $ 's' ` 2957 )
+  ● ( ( $ 't' ` 2958 ) ● ( $ 'u' ` 2959 ) ` 2960 ) ` 2961 ) ` 2962 )
+  ` 2963 ) ` 2964 ) ` 2965 ) ` 2966 )
+
+g41-L : RE
+g41-L = ( g41-k1 + g41-w8 ` 2967 )
+
+g41-N1 : RE
+g41-N1 = ( g41-L ● g41-R1 ` 2990 )
+
+g41-N2 : RE
+g41-N2 = ( g41-L ● g41-R2 ` 2991 )
+
+-- 7 = 4 · 1 + 3 · 1, the gap the arm is built for
+g41-g : ℕ
+g41-g = suc (suc (suc (suc (suc (suc (suc zero))))))
+
+-- the search run at the four length sets, same fields and codes as (40):
+--   0 = no description, 1 = no pair at that gap, 2 = a pair at value 0,
+--   3 = a pair elsewhere. One field per 4s: A₁, the bare star, R1, R2.
+g41-dc : ℕ
+g41-dc = g40-dc? g41-A1 g41-g + g40-dc? g41-v3★ g41-g * 4
+  + g40-dc? g41-R1 g41-g * 16 + g40-dc? g41-R2 g41-g * 64
+
+g41-dc-is : g41-dc ≡ 101
+g41-dc-is = refl
+
+-- the arm's hypothesis, read off the two cats' own side data, as in (40):
+--   bit 1 = the first component offers a pumpable member, bit 2 = the second.
+g41-hnd1 : ℕ
+g41-hnd1 with Sem-side (lenSL g41-R1)
+g41-hnd1 | just (sdd-cat A₁ A₂ sa sb)
+  = r32-bit (is-just (handle? A₁ sa))
+  + r32-bit (is-just (handle? A₂ sb)) * 2
+g41-hnd1 | _ = 0
+
+g41-hnd2 : ℕ
+g41-hnd2 with Sem-side (lenSL g41-R2)
+g41-hnd2 | just (sdd-cat A₁ A₂ sa sb)
+  = r32-bit (is-just (handle? A₁ sa))
+  + r32-bit (is-just (handle? A₂ sb)) * 2
+g41-hnd2 | _ = 0
+
+g41-hnd : ℕ
+g41-hnd = g41-hnd1 + g41-hnd2 * 4
+
+g41-hnd-is : g41-hnd ≡ 7
+g41-hnd-is = refl
+
+-- the COMPONENTS' own records (minimum + 1) and whether either carries a
+--   ZERO: this is what (40) could not arrange. Both are POSITIVE — A₁ at
+--   minimum `2` (its `+` cross pair ` x y ` against ` a b c d `) and the bare
+--   star at its own period `3` — and neither carries a zero, because neither
+--   has a duplicate length: 2 is not a multiple of 4, and a bare star has one
+--   word per length.
+g41-crec : ℕ
+g41-crec = g39-rec? g41-A1 + g39-rec? g41-v3★ * 256
+
+g41-crec-is : g41-crec ≡ 1027
+g41-crec-is = refl
+
+g41-czrm : ℕ
+g41-czrm = r32-bit (g39-zr? g41-A1) + r32-bit (g39-zr? g41-v3★) * 2
+
+g41-czrm-is : g41-czrm ≡ 0
+g41-czrm-is = refl
+
+-- the CATS' records and their zero bits: the cat of two pumpable components
+--   answers `0` for ITSELF (the first field, `1` = minimum `0`) while the
+--   bounded-factor twin keeps its first factor's `2`.
+g41-rec : ℕ
+g41-rec = g39-rec? g41-R1 + g39-rec? g41-R2 * 256
+
+g41-rec-is : g41-rec ≡ 769
+g41-rec-is = refl
+
+g41-zrm : ℕ
+g41-zrm = r32-bit (g39-zr? g41-R1) + r32-bit (g39-zr? g41-R2) * 2
+
+g41-zrm-is : g41-zrm ≡ 1
+g41-zrm-is = refl
+
+-- the DUPLICATE LENGTH the lemma `Semilinear ⊕-amb` builds, as its two split
+--   points (`Semilinear amb-splits`): 0 = one component offers no handle,
+--   else `suc (left-split * 8 + right-split)`. At R1 the common multiple of
+--   4 and 3 is 12: ` ( a b c d )³ · ε ` and ` ε · ( p q r )⁴ `, both 12.
+g41-ambc? : Maybe ( ℕ × ℕ ) → ℕ
+g41-ambc? nothing = 0
+g41-ambc? (just ( a , b )) = suc (a * 8 + b)
+
+g41-amb1 : Maybe ( ℕ × ℕ )
+g41-amb1 with Sem-side (lenSL g41-R1)
+g41-amb1 | just (sdd-cat A₁ A₂ sa sb) = amb-splits A₁ A₂ sa sb
+g41-amb1 | _ = nothing
+
+g41-amb2 : Maybe ( ℕ × ℕ )
+g41-amb2 with Sem-side (lenSL g41-R2)
+g41-amb2 | just (sdd-cat A₁ A₂ sa sb) = amb-splits A₁ A₂ sa sb
+g41-amb2 | _ = nothing
+
+g41-amb : ℕ
+g41-amb = g41-ambc? g41-amb1 + g41-ambc? g41-amb2 * 4096
+
+g41-amb-is : g41-amb ≡ 97
+g41-amb-is = refl
+
+-- AND THE RECORD'S OWN WITNESS: `zeroMin?` at R1 returns a related pair of
+--   gap `0`; every tree of the cat is a `PairU`, so the two numbers below are
+--   the lengths of its two LEFT halves. `12` and `0`: the pair the record
+--   carries is the SPLIT OF THE COMMON MULTIPLE — the same two members
+--   `⊕-amb` constructs — not a padding of a pair that lives inside one
+--   component (that would give equal left halves).
+g41-zsp : Maybe ( ℕ × ℕ )
+g41-zsp with KnownM? g41-R1
+g41-zsp | just ks with zeroMin? ks
+g41-zsp | just ks | just ( q , _ ) with proj₁ q | proj₁ (proj₂ q)
+...   | PairU u₁ w₁ | PairU u₂ w₂
+    = just ( List.length (proj₁ (flat u₁)) , List.length (proj₁ (flat u₂)) )
+g41-zsp | just ks | nothing = nothing
+g41-zsp | nothing = nothing
+
+g41-zsp-is : g41-zsp ≡ just ( 12 , zero )
+g41-zsp-is = refl
+
+-- NOT MEASURED, and that is reported rather than hidden: the ROW-LEVEL masks
+--   at these nodes (`r32-inst?`, `r32-goM✗?`, `r32-row✗?`, `g37-stall?`,
+--   `r32-dist?`, `r32-★?`, `r32-pair?`, and the node answer `g39-nd?`) do not
+--   finish in the corpus budget at this shape. Measured: the node-answer
+--   probe alone ran past 7 minutes and exhausted a 10 GB heap; the same set at
+--   the earlier design of this battery (periods 4 and 5, gap 9, a left word of
+--   length 10) exhausted 14 GB in 18 minutes. The (40) nodes answer in seconds
+--   because their rights carry a zero, and every leg of the `●` chain that
+--   costs real work is behind that answer. What the cheap masks above DO pin
+--   is the fact the row would rest on: R1's record carries a zero, so at
+--   ` N1 = L ● R1 ` the zero arm `●-goM-0ʳ` (MinGap `mgp-●-0ʳ`, which reads
+--   exactly that bit) answers before any scan — the same pre-emption (40)
+--   measured, now at a shape where the zero is NOT a collision inside a
+--   component.
 ```
 

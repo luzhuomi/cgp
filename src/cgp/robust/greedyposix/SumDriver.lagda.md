@@ -286,9 +286,12 @@ same battery now measures `g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`,
 `g39-dist-is ≡ 63`: all six nodes publish, and with the TRUE minimum
 (`g39-nd-is`: every node's record minimum is `0`). THE CONVERSE ITSELF
 IS STILL OPEN: not
-having a counterexample is not having a proof, and a pair whose values sit
-in DIFFERENT components of a cat is still out of reach of the distance
-search (Semilinear §9).
+having a counterexample is not having a proof. The search at a cat now
+reaches a pair INSIDE one component lifted through a member of the other,
+and a pair that pumps BOTH components when each side offers a pumpable
+member and the gap is `p₁ · k + p₂ · l` (Semilinear §9); a gap outside
+that form, or at a component with nothing to pump (a single letter), is
+still out of reach.
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1601,6 +1604,36 @@ a theorem. The book-keeping:
     `h · e f g i j` both have length 6. Every other battery re-measured to
     its committed value, so the arm is local. THE CONVERSE IS STILL OPEN:
     no counterexample is known, and not having one is not having a proof.
+  * THE SECOND CAT ARM: PUMPING BOTH COMPONENTS (this increment). The
+    first arm leaves a gap that no component alone can produce. The
+    obstacle to a two-sided pair is that `⊕-merge` ALREADY merges leaf
+    data into leaf data, so an `sdd-cat` from `Sem-side` always has a
+    UNION on one side — and the union of a pumped branch with a bounded
+    one is closed under NO positive period. The right notion is therefore
+    weaker than `Closed`: `Pump A` is one PUMPABLE MEMBER of the described
+    set — a value, a member, a positive period, and the chain
+    `v + p · k` — and `handle?` reads it out of side data: a pump side at
+    its own minimum, a UNION side from either branch, injected (the
+    branch, not the union, carries the period); a bounded side offers
+    nothing. The gap is then decided by `coins?` — is `g ≡ p₁ · k + p₂ · l`?
+    — COMPLETE for that form: a solution with minimal `k` has `k ≤ p₂`
+    (lower `k` by `p₂`, raise `l` by `p₁`), so a bounded scan decides it.
+    Checked on ` ( ( a b c d )★ + x y ) ● ( ( p q r )★ + z ) `: the two
+    SIDES carry no distance-7 pair and both declines are REAL NOs
+    (`dist-x-l`, `dist-x-r` — mixed unions, where the search is complete),
+    while the cat publishes `( 0 , 7 )` = ( ε · ε , a b c d · p q r )
+    through the new arm (`dist-x-pair`), with `coins-7`/`coins-1` pinning
+    the arithmetic. MEASURED, AND NEGATIVE: re-running `SumTests` moves
+    NOTHING — every battery, (32) through (39), re-measures to its
+    committed value. That is expected and it is recorded: at every cat in
+    that corpus one component is a single letter or a bounded branch, which
+    has no pumpable member, so the hypothesis of this arm is not met. The
+    arm is therefore REACHED CAPABILITY at the description level, not new
+    coverage at the regex level, and finding a node where it is the ONLY
+    arm that publishes (which needs a cat with two pumpable components AND
+    a right whose own record is POSITIVE, i.e. sum-unique branch lengths)
+    stays open. `mon-side` at a concatenation body — shape (1) of (39),
+    `g39-S3` — is unchanged and is still the next open item.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -3102,8 +3135,12 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
 --   ONE component of a concatenation, lifted through a member of the other
 --   (Semilinear §8 `Dist?`) — and the same battery now measures
 --   `g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`, `g39-dist-is ≡ 63`. THE
---   CONVERSE IS STILL OPEN: no counterexample is known, and pairs across
---   the TWO components of a cat are still out of reach of the search.
+--   CONVERSE IS STILL OPEN: no counterexample is known. A pair that pumps
+--   BOTH components of a cat is now built when each side offers a pumpable
+--   member and the gap is `p₁ · k + p₂ · l` (Semilinear §9, `coins?`);
+--   other gaps at a cat are still out of reach of the search — including
+--   every shape whose component has nothing to pump, which is what (39)'s
+--   right is: its first component is the single letter `h `.
 -- Used by: §7 (35), (39) of `SumTests`; §8 (the chain, soundness
 --   complete, converse open — its one counterexample closed by the arm).
 ●-goM-r0-publish : ∀ { l s : RE } { loc : ℕ }
@@ -4367,9 +4404,12 @@ Open:
    and the same battery now answers the true minimum at all six nodes
    (`g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`, `g39-dist-is ≡ 63`, `g39-nd-is`
    is `1` = minimum `0` everywhere). WHAT STAYS OPEN at such a right: a
-   pair whose values sit in DIFFERENT components of the cat, for which no
-   common descent step exists (`desc-cls` moves ONE value, it never
-   produces a pair — Semilinear §9), so `nothing` at a cat side is still a
+   pair whose values sit in DIFFERENT components of the cat — and no
+   two-sided lift applies to THIS right, because its first component is the
+   single letter `h `: a bounded component has no pumpable member to move,
+   which is exactly the hypothesis the two-sided arm of §9 needs. The
+   descent datum of `desc-cls` still moves ONE value and never produces a
+   pair, so `nothing` at a cat side is still a
    DON'T-KNOW; and the other searches, which read the cat no better than
    before (`g39-spec-is ≡ 18` reaches only the two bare-union nodes,
    `g39-pair-is ≡ 0` needs a star-free left).

@@ -5153,12 +5153,15 @@ g38-ct-is = refl
 --
 -- STILL OPEN, and this battery does NOT close it: the converse of the
 --   dispatch chain is a theorem only if no other gap shape declines, and
---   `Dist?` at a cat still reaches only pairs INSIDE one component — a
---   pair whose values sit in DIFFERENT components has no common descent
---   step (Semilinear §9), so a `nothing` at a cat is still a DON'T-KNOW,
---   not a NO. Shape (1) is also still reached: `g39-side-is`'s code `8`
---   says S3's description declines, and what answers the four S3 nodes is
---   the star's own zero (`g39-zrm-is ≡ 4`), not any side data.
+--   `Dist?` at a cat reaches a pair INSIDE one component (lifted through a
+--   member of the other) and a pair that pumps BOTH components when each
+--   side offers a PUMPABLE member and the gap is `p₁ · k + p₂ · l`
+--   (Semilinear §9). Neither applies to S1: its first component is the
+--   single letter `h `, and a bounded component has nothing to pump. So a
+--   `nothing` at a cat is still a DON'T-KNOW, not a NO. Shape (1) is also
+--   still reached: `g39-side-is`'s code `8` says S3's description declines,
+--   and what answers the four S3 nodes is the star's own zero
+--   (`g39-zrm-is ≡ 4`), not any side data.
 --
 -- WHY THE (37) GRID MISSES IT: the grid DOES build cat sides — its
 --   `g37-S08 = ( b ★ + c ) ● b ` is the same cat-over-a-mixed-union as

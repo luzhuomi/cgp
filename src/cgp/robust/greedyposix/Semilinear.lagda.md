@@ -4300,6 +4300,76 @@ dist-ub A p p+ cl hb hA g n ma mb
   n′g : Sem A (ha + g)
   n′g = subst (Sem A) (sym eqc) (closed-*ˡ A p cl k hc hmc)
 
+-- helper: the two-modulus scan, `k ≤ k≤`. Only the SECOND period needs a
+--   positivity proof: the search divides by it.
+coins-scan : ( g p₁ p₂ : ℕ ) → ( p₂+ : zero < p₂ )
+  → ( k≤ : ℕ ) → Maybe ( Σ[ k ∈ ℕ ] ( Σ[ l ∈ ℕ ] ( p₁ * k + p₂ * l ≡ g ) ) )
+coins-scan g p₁ p₂ p₂+ zero with mult? p₂ p₂+ g g
+...   | nothing = nothing
+...   | just ( l , _ ) with (p₁ * zero + p₂ * l) ≟ g
+...     | no ¬eq = nothing
+...     | yes eq = just ( zero , ( l , eq ) )
+coins-scan g p₁ p₂ p₂+ (suc k≤)
+    with mult? p₂ p₂+ (g ∸ (p₁ * suc k≤)) g
+...   | nothing = coins-scan g p₁ p₂ p₂+ k≤
+...   | just ( l , _ ) with (p₁ * suc k≤ + p₂ * l) ≟ g
+...     | no ¬eq = coins-scan g p₁ p₂ p₂+ k≤
+...     | yes eq = just ( suc k≤ , ( l , eq ) )
+
+-- helper: the TWO-MODULUS step search: is g of the form p₁ · k + p₂ · l?
+--   COMPLETE: take a solution with MINIMAL k — then k ≤ p₂, because
+--   lowering k by p₂ and raising l by p₁ preserves the sum, so the scan
+--   of k = p₂ … 0 decides. The residual test is exact: at a true k the
+--   residual IS p₂ · l, and a multiple of a positive number is unique; at
+--   a false k the sum is checked and the scan continues.
+-- Used by: Dist? (the cat case, both sides pumped).
+coins? : ( g p₁ p₂ : ℕ ) → ( p₂+ : zero < p₂ )
+  → Maybe ( Σ[ k ∈ ℕ ] ( Σ[ l ∈ ℕ ] ( p₁ * k + p₂ * l ≡ g ) ) )
+coins? g p₁ p₂ p₂+ = coins-scan g p₁ p₂ p₂+ p₂
+
+-- Purpose: a PUMPABLE MEMBER of a described set: a value, a member at
+--   that value, a positive period, and the chain of members at
+--   v + p · k. This is WEAKER than a `Closed` of the whole set — the
+--   union of a pumped branch and a bounded one is closed under NO
+--   positive period, yet the members of its pumped branch still form such
+--   a chain — and the weaker form is exactly what the two-sided lift of
+--   `Dist?` consumes.
+-- Used by: handle?, Dist? (the cat case).
+Pump : ( A : SL ) → Set
+Pump A = Σ[ v ∈ ℕ ] ( Σ[ p ∈ ℕ ] ( zero < p
+            × Σ[ m ∈ Sem A v ] ( ( k : ℕ ) → Sem A ( v + p * k ) ) ) )
+
+-- helper: a pumpable member, from side data. A pump side supplies its own
+--   period at the minimum. A UNION side supplies the handle of either
+--   branch, injected — the branch, not the union, carries the period. A
+--   concatenation has no handle here: its two components are pumped
+--   SEPARATELY, which is the caller's case.
+-- Used by: Dist? (the cat case).
+handle? : ( A : SL ) → ( sA : Side A ) → Maybe ( Pump A )
+handle? A ( sdd-bdd u _ ) = nothing
+handle? A ( sdd-pmp p ( p+ , cl ) _ _ ) with minVal A
+...   | v , ( m , _ )
+      = just ( v , ( p , ( p+ , ( m , λ k → closed-*ˡ A p cl k v m ) ) ) )
+handle? A ( sdd-sum A₁ A₂ s₁ s₂) with handle? A₁ s₁
+...   | just ( v , ( p , ( p+ , ( m , up ) ) ) )
+      = just ( v , ( p , ( p+ , ( inj₁ m , λ k → inj₁ (up k) ) ) ) )
+...   | nothing with handle? A₂ s₂
+...     | just ( v , ( p , ( p+ , ( m , up ) ) ) )
+          = just ( v , ( p , ( p+ , ( inj₂ m , λ k → inj₂ (up k) ) ) ) )
+...     | nothing = nothing
+handle? A ( sdd-cat A₁ A₂ s₁ s₂) = nothing
+
+-- helper: the exchange the four-term step needs, and the four-term
+--   exchange the two-sided lift uses.
+-- Used by: Dist? (the cat case, both sides pumpable).
+swp3 : ( x y z : ℕ ) → x + (y + z) ≡ y + (x + z)
+swp3 x y z = trans (+-comm x (y + z))
+  (trans (+-assoc y z x) (cong (y +_) (+-comm z x)))
+
+swp4 : ( a b c d : ℕ ) → (a + b) + (c + d) ≡ (a + c) + (b + d)
+swp4 a b c d = trans (+-assoc a b (c + d))
+  (trans (cong (a +_) (swp3 b c d)) (sym (+-assoc a c (b + d))))
+
 -- Purpose: the pair-distance search over a description, from side
 --   data (see the block header). At a BOUND, a PUMP and a union spine
 --   the search is COMPLETE, so a `nothing` there is a REAL NO: the
@@ -4344,17 +4414,23 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
                 (sp-cap (sp-∪ v₁ v₂) (sp-per (sp-∪ v₁ v₂)))
 ...       | _       | _       = nothing
 --   The CAT case. The descent datum of `desc-cls` moves ONE value, so it
---   cannot reach a pair whose values sit in DIFFERENT components of a
---   concatenation: there is no common descent step for such a pair, and
---   the search does not pretend to see one (§9). What it DOES reach is a
---   pair that lives INSIDE ONE component, lifted through any member of the
---   other: the gap of that pair is unchanged by the fixed member, and
---   `minVal` supplies a member of either component (with its SEM
---   witness). This is the shape a `+` UNDER a `●` needs — the pair
---   `( h · a b c d , h · e f g i j )` at distance 1, which the `●`
+--   has no common step for a pair whose values sit in DIFFERENT
+--   components of a concatenation, and the search does not pretend to see
+--   one (§9). What it DOES reach is (a) a pair that lives INSIDE ONE
+--   component, lifted through any member of the other: the gap of that
+--   pair is unchanged by a fixed member, and `minVal` supplies a member of
+--   either component (with its SEM witness); and (b) a pair that moves
+--   BOTH components, each pumped its own share: the gap is written
+--   `p₁ · k + p₂ · l` (`coins?`, complete for THAT form) and each
+--   component supplies a PUMPABLE member (`handle?` — a pump leaf, or the
+--   pumped branch of a union, since `⊕-merge` already merges leaf data
+--   into leaf data and an `sdd-cat` from `Sem-side` therefore carries a
+--   union on one side). This is the shape a `+` UNDER a `●` needs — the
+--   pair `( h · a b c d , h · e f g i j )` at distance 1, which the `●`
 --   dispatch could not see before, is a pair of the `+` lifted through the
---   member `h `. The pair that changes BOTH components stays the
---   don't-know it was.
+--   member `h `. What stays out of reach, and the search says so: a gap
+--   outside the two components' period semigroups, and any component that
+--   offers no pumpable member.
 Dist? A g (sdd-cat A₁ A₂ s₁ s₂) with Dist? A₂ g s₂
 ... | just ( n , ( m , m′ ) ) with minVal A₁
 ...   | v , ( mv , _ )
@@ -4372,7 +4448,23 @@ Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing with Dist? A₁ g s₁
                   (trans (cong (n +_) (+-comm g w))
                     (sym (+-assoc n w g))))
                 (n + g , ( w , ( m′ , ( mw , refl ) ) ) ) ) )
-Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing = nothing
+Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing
+    with handle? A₁ s₁ | handle? A₂ s₂
+...   | just ( v₁ , ( p₁ , ( _ , ( m₁ , up₁ ) ) ) )
+        | just ( v₂ , ( p₂ , ( p₂+ , ( m₂ , up₂ ) ) ) )
+        with coins? g p₁ p₂ p₂+
+...     | nothing = nothing
+...     | just ( k , ( l , eq★ ) )
+          = let m₁k = up₁ k
+                m₂l = up₂ l
+            in just ( v₁ + v₂
+                , ( ( v₁ , ( v₂ , ( m₁ , ( m₂ , refl ) ) ) )
+                  , subst (Sem (A₁ ⊕ A₂))
+                      (trans (sym (swp4 v₁ v₂ (p₁ * k) (p₂ * l)))
+                        (cong (v₁ + v₂ +_) eq★))
+                      ( v₁ + p₁ * k , ( v₂ + p₂ * l
+                        , ( m₁k , ( m₂l , refl ) ) ) ) ) )
+Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing | _ | _ = nothing
 ```
 
 ```agda
@@ -4486,6 +4578,77 @@ dist-cat-2 : Maybe.map
   ( λ s → Maybe.map proj₁ (Dist? (lenSL catx) (suc (suc zero)) s) )
   (Sem-side (lenSL catx)) ≡ just nothing
 dist-cat-2 = refl
+
+-- THE TWO-SIDED ARM, machine-checked on a cat whose two sides each carry
+--   a pumped UNION branch:
+--     ( ( a b c d )★ + ( x y ) ) ● ( ( p q r)★ + z )
+--   left lengths { 0,4,8,… } ∪ { 2 }, right lengths { 0,3,6,… } ∪ { 1 }.
+--   At distance 7 NEITHER side has a pair — the left's differences are the
+--   multiples of 4 and the offsets 2 − 4·a, the right's the multiples of 3
+--   and 3·a − 1 — and both sides are mixed unions, where the search is
+--   COMPLETE, so those two declines are real NOs (machine-pinned below).
+--   The lifts of the first two arms therefore have nothing to lift, and
+--   the pair is built by pumping each component its own share:
+--   7 = 4 · 1 + 3 · 1, from the two minima 0 and 0 — the pair ( 0 , 7 ),
+--   which is ( ε · ε , a b c d · p q r ): both are members.
+cat3-lb : RE
+cat3-lb = ( ( $ 'a' ` 320 ) ● ( ( $ 'b' ` 321 )
+  ● ( ( $ 'c' ` 322 ) ● ( $ 'd' ` 323 ) ` 324 ) ` 325 ) ` 326 )
+
+cat3-ls : RE
+cat3-ls = ( cat3-lb * ( ε∉fst ε∉$ ) ` 327 )
+
+cat3-lp : RE
+cat3-lp = ( ( $ 'x' ` 328 ) ● ( $ 'y' ` 329 ) ` 330 )
+
+cat3-l : RE
+cat3-l = ( cat3-ls + cat3-lp ` 331 )
+
+cat3-rb : RE
+cat3-rb = ( ( $ 'p' ` 332 ) ● ( ( $ 'q' ` 333 ) ● ( $ 'r' ` 334 )
+  ` 335 ) ` 336 )
+
+cat3-rs : RE
+cat3-rs = ( cat3-rb * ( ε∉fst ε∉$ ) ` 337 )
+
+cat3-rp : RE
+cat3-rp = ( $ 'z' ` 338 )
+
+cat3-r : RE
+cat3-r = ( cat3-rs + cat3-rp ` 339 )
+
+cat3 : RE
+cat3 = ( cat3-l ● cat3-r ` 340 )
+
+-- the two-modulus search at those moduli: 7 = 4 · 1 + 3 · 1 (the scan
+--   starts at k = 3 and reports the LARGEST k that works), and 1 has no
+--   such form.
+coins-7 : coins? (suc (suc (suc (suc (suc (suc (suc zero)))))))
+  (suc (suc (suc (suc zero)))) (suc (suc (suc zero))) (s≤s z≤n)
+  ≡ just ( suc zero , ( suc zero , refl ) )
+coins-7 = refl
+
+coins-1 : Maybe.is-nothing (coins? (suc zero)
+  (suc (suc (suc (suc zero)))) (suc (suc (suc zero))) (s≤s z≤n)) ≡ true
+coins-1 = refl
+
+--   neither SIDE carries the distance (each is a mixed union, so a
+--   decline there is a NO, not a don't-know).
+dist-x-l : Maybe.map ( λ s → Maybe.map proj₁ (Dist? (lenSL cat3-l)
+  (suc (suc (suc (suc (suc (suc (suc zero))))))) s) )
+  (Sem-side (lenSL cat3-l)) ≡ just nothing
+dist-x-l = refl
+
+dist-x-r : Maybe.map ( λ s → Maybe.map proj₁ (Dist? (lenSL cat3-r)
+  (suc (suc (suc (suc (suc (suc (suc zero))))))) s) )
+  (Sem-side (lenSL cat3-r)) ≡ just nothing
+dist-x-r = refl
+
+--   the cat publishes, at first value 0: the pair ( 0 , 7 ).
+dist-x-pair : Maybe.map ( λ s → Maybe.map proj₁ (Dist? (lenSL cat3)
+  (suc (suc (suc (suc (suc (suc (suc zero))))))) s) )
+  (Sem-side (lenSL cat3)) ≡ just (just zero)
+dist-x-pair = refl
 
 -- helper: a number is at most every POSITIVE MULTIPLE of itself.
 -- Used by: dist-ge, SumCompose §6.3 (the pump range covers `maxLen l`).
@@ -4663,9 +4826,11 @@ Closed here:
   increment could only decline) and `win-cat-cat-0` (NO at k=0).
   `mon-side` at a concatenation side stays `nothing` (below): the
   descent datum moves ONE value, it gives a `mon` body no spine view.
-  `Dist?` now reads a concatenation side PARTLY: a pair inside one
-  component lifts through a member of the other (the last bullet of §9),
-  a pair across components does not exist for it yet.
+  `Dist?` now reads a concatenation side PARTLY: a pair inside one component
+  lifts through a member of the other, and a pair that moves BOTH
+  components is built when each side carries a pumpable member and the gap
+  is `p₁ · k + p₂ · l` (the last bullet of §9). Other gaps at a cat are
+  not reached yet.
 * the REGEX-level wiring for `SumCompose` (the shape its `+` dispatch
   reaches when BOTH sides are unbounded and no zero rule fires):
   `pair₂-ub` (a cross pair at two unbounded regexes, with a
@@ -4782,20 +4947,32 @@ Open (what is honestly NOT decided):
   case (same head bound, one dispatch arm, one totality proof
   `mon-side-known`), and stand as theorems for the exact mixed
   shape.
-* the DISTANCE at PAIRED concatenations: `Dist?` now LIFTS a pair that
-  lives INSIDE ONE component of a concatenation through any member of the
-  other (`minVal`): the gap is unchanged, the other value is the fixed
-  member. That is the arm the `●` dispatch was missing — §7 (39)'s
-  counterexample right ` h ● ( ( a b c d )★ + ( e f g i j ) ) ` has its
-  pair INSIDE the `+`, lifted through the member `h `, and the search now
-  finds it: `dist-cat` publishes the pair with FIRST VALUE 5 at distance
-  1, i.e. ( h · a b c d , h · e f g i j ); at distance 2 nothing is found
-  in either component and the lift has nothing to lift (`dist-cat-2`).
-  What STAYS OPEN: a PAIR whose values sit in DIFFERENT components —
-  no common descent step exists for it, and the descent datum of
-  `desc-cls` moves ONE value, it never produces a pair; so a `nothing` at
-  a concatenation is a DON'T-KNOW, not a NO. The WINDOW at such a pair
-  is DECIDED now (the closed bullet above): both earlier arithmetic
+* the DISTANCE at PAIRED concatenations: `Dist?` reads a concatenation in
+  TWO ways now. (a) It LIFTS a pair that lives INSIDE ONE component through
+  any member of the other (`minVal`): the gap is unchanged, the other value
+  is the fixed member. That is the arm the `●` dispatch was missing — §7
+  (39)'s counterexample right ` h ● ( ( a b c d )★ + ( e f g i j ) ) ` has
+  its pair INSIDE the `+`, lifted through the member `h `, and the search
+  now finds it: `dist-cat` publishes the pair with FIRST VALUE 5 at
+  distance 1, i.e. ( h · a b c d , h · e f g i j ); at distance 2 nothing
+  is found in either component and the lift has nothing to lift
+  (`dist-cat-2`). (b) It pumps BOTH components at once when each side
+  carries a pumpable member (`Pump`/`handle?`: a pump leaf, or the pumped
+  branch of a union — `⊕-merge` merges leaf data, so a side that survives
+  as `sdd-cat` has a union on one side): the gap must be
+  `p₁ · k + p₂ · l`, decided by `coins?` (complete for that form), and
+  each component is pumped its own share. Checked on
+  ` ( ( a b c d )★ + x y ) ● ( ( p q r )★ + z ) `: neither side carries a
+  pair at distance 7 and both declines are real NOs (`dist-x-l`,
+  `dist-x-r`: mixed unions, where the search is complete), while the cat
+  publishes the pair ( 0 , 7 ) = ( ε · ε , a b c d · p q r )
+  (`dist-x-pair`), with `coins-7`/`coins-1` pinning the arithmetic.
+  What STAYS OPEN: a pair whose gap is NOT of that two-period form, or
+  whose components offer no pumpable member — for those no common descent
+  step is known, the descent datum of `desc-cls` moves ONE value and never
+  produces a pair; so a `nothing` at a concatenation is a DON'T-KNOW, not
+  a NO. The WINDOW at such a pair is DECIDED now (the closed bullet
+  above): both earlier arithmetic
   obstacles dissolved — (i) the chained single-period steps no longer
   land in nested neutral `_∸_` forms because every descending argument
   builds the descended value EXPLICITLY (`iter-mult` carries the bound

@@ -101,7 +101,8 @@ open Semilinear
         ; mix-●; mix-+; mix-★; mix-zero; cat-zero-arms
         ; ★-mix-zero; pump-★-zero; Closed; closed-mon
         ; ★-neq-len; ★-nozero; ★-★-zero
-        ; ★-zero-if; ★-zero-cases)
+        ; ★-zero-if; ★-zero-cases
+        ; ★-gap-sem; ★-zero-none)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7688,4 +7689,58 @@ g59-k with ★-zero-cases g59-nopair g59-lb
 
 g59-k-is : g59-k ≡ 6
 g59-k-is = refl
+```
+
+```agda
+-- ## (60) THE RIGID-RIGHT NO SIDE, GENERALIZED — AND THE STAR-SPECTRUM
+--   BRIDGE. (57) refuted zeros at ONE node with hand-proved hypotheses;
+--   `Semilinear ★-zero-none` makes the shape a theorem: a star-left cat
+--   over a right whose members ALL weigh the same (a letter —
+--   `flatLen-$`) and which has no pair of its own has NO zero pair —
+--   the mixed arm's length equation cancels to an equal-length pair of
+--   the left star (`★-neq-len` refutes), the right-zero arm dies at the
+--   right's pair-freeness. And `★-gap-sem` is the ⟸ star-spectrum
+--   bridge as a theorem: a realized length `k ≥ 1` of the star's own
+--   description IS a star pair's gap (realize-Tot → non-empty forest →
+--   star-cons-nil), so with (59)'s `★-forest` the star side is settled
+--   BOTH ways, and `Sem-dec` decides the hypothesis. Measured at a
+--   FRESH node `c★ ● d`:
+--     * `g60-min-is`: the search publishes `just 1` (probed first) —
+--       consistent with, and predicted by, the no-side theorem;
+--     * `g60-nozero`: NO zero pair — a THEOREM from four descriptor-
+--       level hypotheses (two are `noPair-$`, one `flatLen-$`, one
+--       `s≤s z≤n`), not a search verdict;
+--     * `g60-gap3`/`g60-sk3`: the bridge run — one `Sem-dec` bit
+--       produces a star NRP pair of gap 3, computed by the theorem.
+--   What remains undecided at a general right: the member-difference
+--   meet (rigid rights now settle the NO side outright).
+g60-lc : RE
+g60-lc = $ 'c' ` 3123
+
+g60-l★ : RE
+g60-l★ = g60-lc * RE.ε∉$ ` 3124
+
+g60-rb : RE
+g60-rb = $ 'd' ` 3125
+
+g60-nd : RE
+g60-nd = g60-l★ ● g60-rb ` 3126
+
+g60-min-is : mgapSC g60-nd ≡ just 1
+g60-min-is = refl
+
+g60-nopair : ( u v : U g60-lc ) → ¬ ( g60-lc GreedyOrder.⊢ u > v )
+g60-nopair = noPair-$
+
+g60-lb : ( t : U g60-lc ) → suc zero Nat.≤ LenSearch.lenU t
+g60-lb ( LetterU c ) = s≤s z≤n
+
+g60-nozero : ¬ ( Σ[ q ∈ NRP g60-nd ] ( keyN { g60-nd } q ≡ zero ) )
+g60-nozero = ★-zero-none g60-nopair g60-lb flatLen-$ noPair-$
+
+g60-sk3 : Sem (lenSL g60-l★) 3
+g60-sk3 = MinGap.from-yes (Sem-dec (lenSL g60-l★) 3) refl
+
+g60-gap3 : Σ[ q ∈ NRP g60-l★ ] ( keyN { g60-l★ } q ≡ 3 )
+g60-gap3 = ★-gap-sem 3 (s≤s z≤n) g60-sk3
 ```

@@ -402,7 +402,13 @@ by both stars — measured at a fresh node with search agreement
 pair-free body are now proved in BOTH directions — `★-zero-cases`
 (zero ⟹ right-zero ∨ meet) and `★-zero-if` (meet ⟹ zero) — and
 measured at the (58) node, the gap computing to the predicted `6`
-(`SumTests §7 (59)`). Deciding the arms at arbitrary described cats —
+(`SumTests §7 (59)`). The star side of the meet is settled BOTH ways
+as theorems (`★-gap-sem` + `★-forest`, `Sem-dec`-decidable), and the
+RIGID-RIGHT no side is generalized (`★-zero-none`: a right whose
+members all weigh the same and which has no pair forces NO zero at a
+star-left cat) — measured at a fresh `c★ ● d` where the theorem and
+the search's `just 1` agree (`SumTests §7 (60)`). Deciding the arms
+at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
 decision — stays open. What
 stays open besides is the search's own totality at a given cat, a factor whose
@@ -2501,6 +2507,36 @@ a theorem. The book-keeping:
     checkable. Unsolved metas at an application HEAD (not the
     arguments) after a refactor mean a pinned-implicit mismatch —
     re-pin at the call site.
+  * THE STAR SIDE SETTLED BOTH WAYS, AND THE RIGID-RIGHT NO SIDE
+    (this increment, `Semilinear ★-gap-sem`/`★-zero-none`, measured at
+    `SumTests §7 (60)`). `★-gap-sem`: a realized length `k ≥ 1` of a
+    star's own description IS a star pair's gap — `realize-Tot` turns
+    the monoid witness into a forest, `k ≥ 1` keeps it non-empty,
+    `star-cons-nil` pairs it against the empty one, and the gap is the
+    forest weight (`Tot-unique` vs `Tot-wlen`, then `m∸0≡m`; note
+    `keyN q ≡ lenU t₁ ∸ lenU t₂` holds by `refl` — `lenU` IS
+    `length ∘ flat`). With (59)'s `★-forest` (⟹) the star-gap side of
+    the meet is now theorem-shaped in BOTH directions and `Sem-dec`
+    decides it. `★-zero-none`: the (57) shape as a theorem — a right
+    whose members ALL weigh the same (`eqmem`) and which has no pair of
+    its own forces NO zero at a star-left cat: the mixed arm cancels to
+    an equal-length pair of the left star (`★-neq-len`), the
+    right-zero arm dies at pair-freeness. MEASURED at a fresh node
+    `c★ ● d`: `g60-min-is` — the search publishes `just 1` (probed
+    first); `g60-nozero` — the theorem, from four descriptor-level
+    hypotheses (two `noPair-$`, one `flatLen-$`, one `s≤s z≤n`);
+    `g60-gap3` — the bridge run on one `Sem-dec` bit. NOT YET
+    OPENED: the member-difference meet at a GENERAL (non-rigid,
+    non-pump) right — rigid rights now settle the NO side outright —
+    and engine totality.
+    COST: two definitions and seven battery terms, one new small
+    search (probed first): `SumTests` ~29 s incremental, `Semilinear`
+    ~25 s.
+    TOOLCHAIN NOTE: a `¬ (Σ ...)` conclusion takes ONE clause argument
+    — pattern `( q , k0 )` in the LHS, then `with`; the (57) curried
+    shape is a different signature. And `Sem (mon A)` destructures
+    directly as `( xs , ( ap , tot ) )` — `lenSL`'s star clause is
+    definitional, no transport needed.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

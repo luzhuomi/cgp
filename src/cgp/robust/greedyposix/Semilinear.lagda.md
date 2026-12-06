@@ -6480,6 +6480,101 @@ meet-from-arm {r} {s} {nε} {loc} {loc₂} nopair lb u₁ v₁ der w₁ w₀ eq
 ... | inj₂ ( u₁ , ( v₁ , ( w₁ , ( w₀ , ( der , eq ) ) ) ) )
   = inj₂ ( meet-from-arm { r } { s } { nε } { loc }
              { loc₂ } nopair lb u₁ v₁ der w₁ w₀ eq )
+
+-- THE STAR-SPECTRUM BRIDGE, ⟸ DIRECTION AS A THEOREM: a REALIZED
+--   length `k ≥ 1` of a star's OWN description is a star PAIR's gap —
+--   `realize-Tot` turns the monoid witness into a forest of body trees,
+--   `k ≥ 1` keeps the forest NON-EMPTY, and `star-cons-nil` against the
+--   empty one is the pair; its gap is the forest weight (`Tot-unique`
+--   against `Tot-wlen`, then `m∸0≡m`). With (59)'s `★-forest` (⟹: every
+--   star pair's gap IS a realized length) the star side of the
+--   zero-cases characterization is settled IN BOTH DIRECTIONS as
+--   theorems — and `Sem-dec` DECIDES the hypothesis at every node.
+★-gap-sem : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( k : ℕ )
+  → ( k<1 : suc zero ≤ k )
+  → ( sk : Sem (lenSL (r * nε ` loc)) k )
+  → Σ[ q ∈ NRP ( r * nε ` loc ) ]
+      ( keyN { r * nε ` loc } q ≡ k )
+★-gap-sem {r} {nε} {loc} k k<1 ( xs , ( ap , tot ) )
+  with realize-Tot r (realize r) xs ap tot
+... | ( [] , tot′ )
+  = ⊥-elim ( ¬1≤0
+      ( subst ( suc zero ≤_ )
+          (Tot-unique tot′ (Tot-wlen { r } [])) k<1 ) )
+... | ( (v ∷ ws) , tot′ )
+  = ( q , keyN≡ )
+  where
+  q : NRP ( r * nε ` loc )
+  q = ( ListU {r} {nε} {loc} (v ∷ ws) ,
+      ( ListU {r} {nε} {loc} [] ,
+      ( ( GreedyOrder.sub
+          ( GreedyOrder.star-cons-nil {r} {loc} {nε} {v} {ws} ) ) ,
+        m≤m+n zero _ ) ) )
+  step0 : keyN { r * nε ` loc } q
+       ≡ lenU { r * nε ` loc } (ListU {r} {nε} {loc} (v ∷ ws))
+       ∸ lenU { r * nε ` loc } (ListU {r} {nε} {loc} [])
+  step0 = refl
+  step1 : lenU { r * nε ` loc } (ListU {r} {nε} {loc} (v ∷ ws))
+       ∸ lenU { r * nε ` loc } (ListU {r} {nε} {loc} [])
+     ≡ wlen { r } (v ∷ ws) ∸ wlen { r } []
+  step1 = cong₂ _∸_ (len-ListU {r} {nε} {loc} (v ∷ ws))
+                     (len-ListU {r} {nε} {loc} [])
+  keyN≡ : keyN { r * nε ` loc } q ≡ k
+  keyN≡ = trans step0
+        (trans step1
+          (trans (m∸0≡m (wlen { r } (v ∷ ws)))
+            (sym (Tot-unique tot′ (Tot-wlen { r } (v ∷ ws))))))
+
+-- THE RIGID-RIGHT NO SIDE, GENERALIZING (57): when every member of the
+--   right weighs the SAME (a letter does — `flatLen-$`), the mixed arm
+--   of `cat-zero-arms` dies: its length equation cancels to an
+--   EQUAL-LENGTH pair of the left star, and `★-neq-len` (pair-free
+--   body, members ≥ 1) refutes those; the right-zero arm dies at the
+--   right's own pair-freeness. So a star-left cat over a rigid,
+--   pair-free right has NO zero pair — a theorem at every such node,
+--   from four descriptor-level hypotheses. (57) was this shape at one
+--   node with hand-proved hypotheses; here they are the arguments.
+★-zero-none : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( eqmem : ( w₁ w₀ : U s ) → lenU { s } w₁ ≡ lenU { s } w₀ )
+  → ( nopair-s : ( u v : U s ) → ¬ ( s GreedyOrder.⊢ u > v ) )
+  → ¬ ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+       ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
+★-zero-none {r} {s} {nε} {loc} {loc₂} nopair lb eqmem nopair-s
+  ( q , k0 )
+  with cat-zero-arms { r * nε ` loc } { s } { loc₂ } q k0
+... | inj₁ ( ( u , ( v , ( (GreedyOrder.sub d) , le ) ) ) , k1 )
+  = nopair-s u v ( GreedyOrder.sub d )
+... | inj₂ ( u₁ , ( v₁ , ( w₁ , ( w₀ , ( der , eq ) ) ) ) )
+  = ★-neq-len nopair lb u₁ v₁ der eq₁
+  where
+  fw : lenU { s } w₁ ≡ lenU { s } w₀
+  fw = eqmem w₁ w₀
+  r1 : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+       ( PairU {r * nε ` loc} {s} {loc₂} u₁ w₁ )
+     ≡ lenU { r * nε ` loc } u₁ + lenU { s } w₁
+  r1 = flat-PairU-len {r * nε ` loc} {s} {loc₂} {u₁} {w₁}
+  r2 : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+       ( PairU {r * nε ` loc} {s} {loc₂} v₁ w₀ )
+     ≡ lenU { r * nε ` loc } v₁ + lenU { s } w₀
+  r2 = flat-PairU-len {r * nε ` loc} {s} {loc₂} {v₁} {w₀}
+  step : lenU { r * nε ` loc } u₁ + lenU { s } w₁
+       ≡ lenU { r * nε ` loc } v₁ + lenU { s } w₁
+  step = trans (sym r1)
+         (trans eq (trans r2 (cong ( λ z → lenU { r * nε ` loc } v₁
+                            + z ) (sym fw))))
+  eq₁ : lenU { r * nε ` loc } u₁ ≡ lenU { r * nε ` loc } v₁
+  eq₁ = +-cancelˡ-≡ ( lenU { s } w₁ )
+          ( lenU { r * nε ` loc } u₁ )
+          ( lenU { r * nε ` loc } v₁ )
+          ( trans (trans (sym ( +-comm ( lenU { r * nε ` loc } u₁ )
+                            ( lenU { s } w₁ ) ))
+                       step)
+              (+-comm ( lenU { r * nε ` loc } v₁ )
+                      ( lenU { s } w₁ ) ))
+
 mc-lb : RE
 mc-lb = ( ( $ 'a' ` 341 ) ● ( $ 'b' ` 342 ) ` 343 )
 
@@ -7229,6 +7324,25 @@ Open (what is honestly NOT decided):
   as the meet (`g59-k`), the gap computing to the predicted product
   `2 * 3 = 6` by `refl` (`g59-k-is`) — the characterization is
   measured where both directions are decidable inputs.
+  THE STAR SIDE, SETTLED BOTH WAYS + THE RIGID-RIGHT NO SIDE (same
+  increment): `★-gap-sem` is the ⟸ bridge as a theorem — a realized
+  length `k ≥ 1` of a star's own description IS a star pair's gap
+  (`realize-Tot` → non-empty forest via `k ≥ 1` → `star-cons-nil`;
+  the gap is the forest weight by `Tot-unique` + `m∸0≡m`) — so with
+  (59)'s `★-forest` (⟹) the star-gap side of the meet is a DECIDABLE
+  hypothesis (`Sem-dec`), both directions theorem-shaped.
+  `★-zero-none` generalizes (57) to every RIGID right: when all
+  members of `s` weigh the same (`eqmem`; a letter does,
+  `flatLen-$`) and `s` has no pair of its own, the mixed arm's length
+  equation cancels to an equal-length pair of the left star
+  (`★-neq-len` refutes) and the right-zero arm dies at pair-freeness —
+  NO zero pair, a theorem from four descriptor-level hypotheses.
+  MEASURED at a fresh node `c★ ● d` (`SumTests §7 (60)`): the search
+  publishes `just 1` (`g60-min-is`, probed first), the no-side theorem
+  predicts and proves `¬ zero` (`g60-nozero` — not a verdict), and the
+  bridge runs on one `Sem-dec` bit (`g60-gap3`: a star pair of gap 3).
+  What remains undecided at a GENERAL right: the member-difference
+  meet — rigid rights now settle the NO side outright.
   WHAT IS STILL NOT REACHED, narrower again: the inversion is
   constructor-complete and the zero case is criterion-shaped, so what
   remains is ARITHMETIC: the full SPECTRUM at a mixed cat (a minimum

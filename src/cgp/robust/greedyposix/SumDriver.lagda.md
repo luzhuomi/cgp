@@ -391,7 +391,11 @@ lengths of the right — and at (39)'s cat its inputs are exactly the
 second witness, so the inputs shrink to two `Sem-dec` bits; at a fresh
 node `a★ ● (b c d e)★`, where NEITHER side carries a zero inside, the
 search publishes and the record is built descriptor-only
-(`SumTests §7 (56)`). Deciding the arms at arbitrary described cats —
+(`SumTests §7 (56)`). The NO SIDE has its first instance:
+`★-neq-len`/`★-nozero` — no order pair of a pair-free-body star
+relates equal-length trees — refutes BOTH arms of a hypothetical zero
+at `g50-l` without the search (`SumTests §7 (57)`), meeting the
+measured minimum `2` at the same node. Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
 decision — stays open. What
 stays open besides is the search's own totality at a given cat, a factor whose
@@ -2403,6 +2407,35 @@ a theorem. The book-keeping:
     component; a chain per `●` is a type error, not redundancy. And
     `suc zero ≤ suc n` chains are `s≤s z≤n` (ONE successor), not one
     `s≤s` per unit — the expected type drives the metas.
+  * THE NO SIDE, FIRST INSTANCE (this increment, `Semilinear
+    ★-neq-len`/`★-nozero`, measured at `SumTests §7 (57)`). (56) said
+    WHEN a zero exists at a star-left cat; this says when one CANNOT.
+    `★-neq-len`: at a star over a body with NO ordered pair and
+    members of weight ≥ 1, no ORDER pair relates equal-length trees —
+    `nil`'s gap is the forest weight (≥ 1 against the empty forest's
+    0), `head` would BE a body pair, equal `tail` heads cancel
+    (`+-cancelˡ-≡` after `len-ListU`) and the claim recurses on the
+    DERIVATION (termination structural, the (53) pattern); `★-nozero`
+    is the NRP form (zero gap = equal lengths, `cat-zero-arms`' own
+    `≤-antisym`/`m∸n≡0⇒m≤n` trick). MEASURED: at `g50-l =
+    ( a b ) ★ ● c` the (54) completeness theorem refutes BOTH arms of
+    a hypothetical zero — the right-zero arm needs a pair at a letter
+    (`noPair-$`), the mixed arm needs an order pair of `( a b ) ★`
+    whose lengths two letter members cancel (`flatLen-$`: every letter
+    member weighs 1), and `★-neq-len` says none exists — with its
+    hypotheses discharged by `g57-ab-nopair` (both `seq` arms die at
+    letters) and `g57-ab-lb`. `g57-nozero`/`g57-snz` are theorems,
+    not search verdicts, and they AGREE with the measured minimum `2`
+    (`g51-lmin-is`): the yes-side and the no-side of the criterion now
+    meet at the same node. NOT YET OPENED: the periodic-right NO side
+    — "no pump hits any left gap" has no bounded argument — and hence
+    no `Dec` for the arm.
+    COST: two definitions and five battery terms, no new search runs:
+    `SumTests` ~25 s incremental, `Semilinear` ~25 s.
+    TOOLCHAIN NOTE: a curried hypothesis list `(q : A) → B q → C` is
+    NOT a Σ-tuple pattern — write the clause `f q q0`, not `f (q ,
+    q0)`; and `+-comm _ _` under `trans` leaves unsolvable metas — pin
+    both numerals.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

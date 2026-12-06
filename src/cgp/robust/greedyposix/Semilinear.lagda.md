@@ -6147,6 +6147,60 @@ pump-★-zero {r} {s} {nε} {loc} {loc₂} q B q<0
   eD : lenU { s } w₀ ≡ B + q
   eD = proj₂ rc
 
+-- THE NO SIDE, LENGTH FORM. At a star over a body with NO ordered pair
+--   (a single letter is the standing example) and members of weight
+--   ≥ 1, no ORDER pair relates trees of equal length: the `nil` arm's
+--   gap is the forest's weight (`lb` gives ≥ 1 against the empty
+--   forest's 0); the `head` arm would BE a body pair (absurd); equal
+--   `tail` heads cancel (`+-cancelˡ-≡`) and the claim recurses on the
+--   derivation. This is what refutes the mixed arm of `cat-zero-arms`
+--   when the right side contributes equal-length members only — a
+--   letter does — and it is the first NO-side result of the criterion
+--   line: (56) said WHEN a zero exists; this says WHEN ONE CANNOT.
+★-neq-len : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( u v : U ( r * nε ` loc ) )
+  → ( d : ( r * nε ` loc ) GreedyOrder.⊢ u > v )
+  → lenU { r * nε ` loc } u ≡ lenU { r * nε ` loc } v → ⊥
+★-neq-len {r} {nε} {loc} nopair lb
+  ( ListU {r} {nε} {loc} [] ) v ( GreedyOrder.sub () )
+★-neq-len {r} {nε} {loc} nopair lb
+  ( ListU {r} {nε} {loc} ( x ∷ xs ) ) ( ListU {r} {nε} {loc} [] )
+  ( GreedyOrder.sub ( GreedyOrder.star-cons-nil {r} {loc} {nε} {x} {xs} ) )
+  = λ eq → ¬1≤0
+      ( subst ( suc zero ≤_ )
+          (trans (sym (len-ListU {r} {nε} {loc} (x ∷ xs)))
+             (trans eq refl))
+          (≤-trans (lb x) (m≤m+n (lenU { r } x) (wlen { r } xs))) )
+★-neq-len {r} {nε} {loc} nopair lb
+  ( ListU {r} {nε} {loc} ( x₁ ∷ xs ) ) ( ListU {r} {nε} {loc} ( x₂ ∷ ys ) )
+  ( GreedyOrder.sub ( GreedyOrder.star-head d₀ ) )
+  = λ _ → nopair x₁ x₂ d₀
+★-neq-len {r} {nε} {loc} nopair lb
+  ( ListU {r} {nε} {loc} ( x ∷ xs ) ) ( ListU {r} {nε} {loc} ( x ∷ ys ) )
+  ( GreedyOrder.sub ( GreedyOrder.star-tail refl d₂ ) )
+  = λ eq → ★-neq-len nopair lb
+      ( ListU {r} {nε} {loc} xs ) ( ListU {r} {nε} {loc} ys ) d₂
+      ( trans (len-ListU {r} {nε} {loc} xs)
+          (trans ( +-cancelˡ-≡ (lenU { r } x) (wlen { r } xs) (wlen { r } ys)
+                   (subst₂ ( λ p q → p ≡ q )
+                      (len-ListU {r} {nε} {loc} (x ∷ xs))
+                      (len-ListU {r} {nε} {loc} (x ∷ ys)) eq ))
+            (sym (len-ListU {r} {nε} {loc} ys))) )
+
+-- and the NRP form: a zero GAP is an equal-length pair (the record's
+--   own inequality plus `m∸n≡0⇒m≤n`, as in `cat-zero-arms`).
+★-nozero : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ¬ ( Σ[ q ∈ NRP ( r * nε ` loc ) ] ( keyN { r * nε ` loc } q ≡ zero ) )
+★-nozero {r} {nε} {loc} nopair lb
+  ( ( ListU u₁ , ( ListU u₂ , ( (GreedyOrder.sub d) , le ) ) ) , q0 )
+  = ★-neq-len nopair lb ( ListU u₁ ) ( ListU u₂ )
+      ( GreedyOrder.sub d )
+      ( sym ( ≤-antisym le (m∸n≡0⇒m≤n q0) ) )
+
 
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
@@ -6859,8 +6913,21 @@ Open (what is honestly NOT decided):
   search publishes (`g56-min-is`: `just 0`, probed first) and the
   record is built descriptor-only (`g56-MGP`/`g56-min0` — three
   `from-yes` bits and one `closed-mon` certificate, no named trees).
-  The NO side is what remains open: no pump hits any left gap, and no
-  bounded argument says so yet.
+  THE NO SIDE, FIRST INSTANCE (same increment): `★-neq-len` — at a star
+  over a body with NO ordered pair (nopair) and members of weight ≥ 1
+  (lb), no ORDER pair relates equal-length trees: `nil`'s gap is the
+  forest weight (≥ 1 against the empty forest's 0), `head` would BE a
+  body pair, equal `tail` heads cancel and the claim recurses on the
+  derivation; `★-nozero` is the NRP form. MEASURED as the first NO-side
+  theorem of the criterion line (`SumTests §7 (57)`): at
+  `g50-l = ( a b ) ★ ● c` the (54) completeness theorem refutes BOTH
+  arms of a hypothetical zero — the right needs a pair at a letter
+  (`noPair-$`), the mixed arm needs an order pair of `( a b ) ★` whose
+  lengths two equal-length letter members cancel, and `★-neq-len` says
+  no such pair exists. The NO side and the YES side now meet at the
+  same node, both provable without the search (agreeing with the
+  measured minimum `2`). What remains open: the periodic-right NO side
+  — "no pump hits any left gap" — still has no bounded argument.
   WHAT IS STILL NOT REACHED, narrower again: the inversion is
   constructor-complete and the zero case is criterion-shaped, so what
   remains is ARITHMETIC: the full SPECTRUM at a mixed cat (a minimum

@@ -99,7 +99,8 @@ open Semilinear
         ; Ctx; idy; ●ˡ; ●ʳ; +ˡ; +ʳ; pump-cat-zero; pump-cat-MGP
         ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$
         ; mix-●; mix-+; mix-★; mix-zero; cat-zero-arms
-        ; ★-mix-zero; pump-★-zero; Closed; closed-mon)
+        ; ★-mix-zero; pump-★-zero; Closed; closed-mon
+        ; ★-neq-len; ★-nozero)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -122,6 +123,7 @@ open NatProperties
         ; n∸n≡0
         ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0; m≤n⇒m≤n+o; m≤m+n; m≤n+m; m≤n+m∸n
         ; +-comm; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; [m+n]∸[m+o]≡n∸o
+        ; +-cancelˡ-≡
         ; +-assoc; +-suc; +-identityʳ; +-cancelˡ-≤; +-cancelˡ-<
         ; m∸n+n≡m; m+n∸n≡m
         ; m+n∸m≡n; m+[n∸m]≡n; ∸-+-assoc
@@ -135,10 +137,10 @@ import Data.Product as Product
 open Product using ( _×_; _,_; proj₁; proj₂; Σ-syntax)
 
 import Relation.Nullary as Nullary
-open Nullary using ( Dec; yes; no)
+open Nullary using ( Dec; yes; no; ¬_)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; subst)
+open Eq using (_≡_; refl; trans; subst; sym; cong)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
@@ -7523,4 +7525,73 @@ g56-MGP = pump-★-zero 4 0 (s≤s z≤n) g56-sk g56-sB g56-cq
 
 g56-min0 : keyN { g56-nd } (proj₁ g56-MGP) ≡ zero
 g56-min0 = refl
+```
+
+```agda
+-- ## (57) THE NO SIDE, FIRST INSTANCE: NO ZERO AT `g50-l`, PROVED
+--   WITHOUT THE SEARCH. (56) said WHEN a zero exists at a star-left
+--   cat; this says when one CANNOT. `Semilinear ★-neq-len`: at a star
+--   over a body with NO ordered pair (a letter — or here `a b`, whose
+--   branches both die at letters) and members of weight ≥ 1, no ORDER
+--   pair relates equal-length trees: `nil`'s gap is the forest weight
+--   (≥ 1 against the empty forest's 0), `head` would BE a body pair
+--   (absurd), equal `tail` heads cancel (`+-cancelˡ-≡`) and the claim
+--   recurses on the derivation. `★-nozero` is the NRP form (zero gap =
+--   equal lengths, `cat-zero-arms`' own trick). Then, at
+--   `g50-l = (a b)★ ● c`, the (54) completeness theorem refutes BOTH
+--   arms of a hypothetical zero:
+--     * the right-zero arm needs a pair at a LETTER — `noPair-$`;
+--     * the mixed arm needs an order pair of `(a b)★` whose lengths are
+--       cancelled by two letter members — but every letter member
+--       weighs 1 (`flatLen-$`), so the pair would relate EQUAL-length
+--       trees, and `★-neq-len` says none does (`g57-ab-nopair`,
+--       `g57-ab-lb` discharge its hypotheses).
+--   `g57-nozero`/`g57-snz` are therefore theorems, not search
+--   verdicts — and they AGREE with the measured minimum `2` at
+--   `g50-l` (`g51-lmin-is`) and `g50-ab★`'s record: the no-side and
+--   the yes-side of the criterion now meet at the same node. The
+--   periodic-right no-side ("no pump hits any left gap") remains open.
+g57-ab-nopair : ( u v : U g50-ab ) → ¬ ( g50-ab GreedyOrder.⊢ u > v )
+g57-ab-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₁ d₁ ) ) = noPair-$ a₁ a₂ d₁
+g57-ab-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₂ e d₂ ) ) = noPair-$ b₁ b₂ d₂
+
+g57-ab-lb : ( t : U g50-ab ) → suc zero Nat.≤ LenSearch.lenU t
+g57-ab-lb ( PairU ( LetterU c ) ( LetterU d ) ) = s≤s z≤n
+
+g57-snz : ( q : NRP g50-ab★ ) → keyN { g50-ab★ } q ≡ zero → ⊥
+g57-snz q q0 = ★-nozero g57-ab-nopair g57-ab-lb ( q , q0 )
+
+g57-nozero : ( q : NRP g50-l ) → keyN { g50-l } q ≡ zero → ⊥
+g57-nozero q q0
+  with cat-zero-arms { g50-ab★ } { g50-c } { 3086 } q q0
+... | inj₁ ( ( u , ( v , ( (GreedyOrder.sub d) , le ) ) ) , k0 )
+  = noPair-$ u v ( GreedyOrder.sub d )
+... | inj₂ ( u₁ , ( v₁ , ( w₁ , ( w₀ , ( der , eq ) ) ) ) )
+  = ★-neq-len g57-ab-nopair g57-ab-lb u₁ v₁ der eq₁
+  where
+  fw : LenSearch.lenU { g50-c } w₁ ≡ LenSearch.lenU { g50-c } w₀
+  fw = flatLen-$ w₁ w₀
+  r1 : LenSearch.lenU { g50-l }
+       ( PairU { g50-ab★ } { g50-c } { 3086 } u₁ w₁ )
+     ≡ LenSearch.lenU { g50-ab★ } u₁ + LenSearch.lenU { g50-c } w₁
+  r1 = flat-PairU-len { g50-ab★ } { g50-c } { 3086 } { u₁ } { w₁ }
+  r2 : LenSearch.lenU { g50-l }
+       ( PairU { g50-ab★ } { g50-c } { 3086 } v₁ w₀ )
+     ≡ LenSearch.lenU { g50-ab★ } v₁ + LenSearch.lenU { g50-c } w₀
+  r2 = flat-PairU-len { g50-ab★ } { g50-c } { 3086 } { v₁ } { w₀ }
+  step : LenSearch.lenU { g50-ab★ } u₁ + LenSearch.lenU { g50-c } w₁
+       ≡ LenSearch.lenU { g50-ab★ } v₁ + LenSearch.lenU { g50-c } w₁
+  step = trans (sym r1)
+         (trans eq (trans r2 (cong ( λ z → LenSearch.lenU { g50-ab★ } v₁
+                            + z ) (sym fw))))
+  eq₁ : LenSearch.lenU { g50-ab★ } u₁ ≡ LenSearch.lenU { g50-ab★ } v₁
+  eq₁ = +-cancelˡ-≡ ( LenSearch.lenU { g50-c } w₁ )
+          ( LenSearch.lenU { g50-ab★ } u₁ ) ( LenSearch.lenU { g50-ab★ } v₁ )
+          ( trans (trans (sym ( +-comm ( LenSearch.lenU { g50-ab★ } u₁ )
+                            ( LenSearch.lenU { g50-c } w₁ ) ))
+                       step)
+              (+-comm ( LenSearch.lenU { g50-ab★ } v₁ )
+                      ( LenSearch.lenU { g50-c } w₁ )) )
 ```

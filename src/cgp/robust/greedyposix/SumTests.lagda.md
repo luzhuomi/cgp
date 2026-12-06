@@ -99,7 +99,7 @@ open Semilinear
         ; Ctx; idy; ●ˡ; ●ʳ; +ˡ; +ʳ; pump-cat-zero; pump-cat-MGP
         ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$
         ; mix-●; mix-+; mix-★; mix-zero; cat-zero-arms
-        ; ★-mix-zero)
+        ; ★-mix-zero; pump-★-zero; Closed; closed-mon)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -112,6 +112,7 @@ open Maybe using (Maybe; just; nothing; is-just)
 
 import Data.Nat as Nat
 open Nat using (ℕ; _+_; _*_; suc; zero; _≟_)
+open Nat._≤_ using (z≤n; s≤s)
 
 import Data.Nat.Properties as NatProperties
 open NatProperties
@@ -7459,4 +7460,67 @@ g55-MGP = ★-mix-zero 1 5 6
 
 g55-min0 : keyN { g52-nd } (proj₁ g55-MGP) ≡ zero
 g55-min0 = refl
+```
+
+```agda
+-- ## (56) THE PUMP FEEDS THE CRITERION AUTOMATICALLY — AND THE SEARCH
+--   AGREES AT A NEW STAR ● STAR NODE. `Semilinear pump-★-zero`: when
+--   the right side CLOSED-SHIFTS by `q` (`Closed`, supplied for a star
+--   body by `closed-mon`), it supplies its own second witness — any
+--   member `B` pumps to `B + q` — so the criterion's equation is `refl`
+--   and the only real inputs are two `Sem` decisions: `q` realized by
+--   the LEFT STAR's own description and `B` by the right. Every input
+--   is a total `Sem-dec` bit — no named trees, no search — and the right
+--   needs NO zero pair of its own. Measured at a node where neither side
+--   carries a zero:
+--     * `g56-nd = a★ ● (b c d e)★`: the right's lengths {0,4,8,...} have
+--       NO equal-length pair derivable inside (the body has no pairs),
+--       and the left's zero would need the right's members to differ by
+--       a left gap — which they do: 4 = the pump, and 4 ∈ Gaps(a★);
+--     * `g56-min-is`: the SEARCH publishes `just 0` here (probed first);
+--     * `g56-MGP`/`g56-min0`: `pump-★-zero 4 0` on three `Sem-dec` bits
+--       (`q-sk`, `q-sB`, `q-hp`) and one `closed-mon` certificate
+--       (`q-cq`) — the record EXISTS and IS `0`, descriptor-only.
+--   The criterion is still SUFFICIENT, not a decision: the NO side (no
+--   pump hits any left gap) has no bounded argument yet — named, not
+--   papered over.
+g56-lb : RE
+g56-lb = $ 'a' ` 3101
+
+g56-l★ : RE
+g56-l★ = g56-lb * RE.ε∉$ ` 3102
+
+g56-rb : RE
+g56-rb = ( $ 'b' ` 3103 ) ● ( ( $ 'c' ` 3104 )
+  ● ( ( $ 'd' ` 3105 ) ● ( $ 'e' ` 3106 ) ` 3109 ) ` 3108 ) ` 3107
+
+g56-rnε : RE.ε∉ g56-rb
+g56-rnε = RE.ε∉fst RE.ε∉$
+
+g56-r★ : RE
+g56-r★ = g56-rb * g56-rnε ` 3110
+
+g56-nd : RE
+g56-nd = g56-l★ ● g56-r★ ` 3111
+
+g56-min-is : mgapSC g56-nd ≡ just 0
+g56-min-is = refl
+
+g56-sk : Sem (lenSL g56-l★) 4
+g56-sk = MinGap.from-yes (Sem-dec (lenSL g56-l★) 4) refl
+
+g56-sB : Sem (lenSL g56-r★) 0
+g56-sB = MinGap.from-yes (Sem-dec (lenSL g56-r★) 0) refl
+
+g56-hp : Sem (lenSL g56-rb) 4
+g56-hp = MinGap.from-yes (Sem-dec (lenSL g56-rb) 4) refl
+
+g56-cq : Closed (lenSL g56-r★) 4
+g56-cq = closed-mon (lenSL g56-rb) 4 g56-hp
+
+g56-MGP : MGP g56-nd
+g56-MGP = pump-★-zero 4 0 (s≤s z≤n) g56-sk g56-sB g56-cq
+
+g56-min0 : keyN { g56-nd } (proj₁ g56-MGP) ≡ zero
+g56-min0 = refl
 ```

@@ -6067,6 +6067,86 @@ cat-zero-arms {l} {s} {loc}
   q0 : keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero
   q0 = mix-zero-key {r * nε ` loc} {s} {loc₂} t₁ t₂ w₁ w₀ der eq′
 
+-- THE PUMP FEEDS THE CRITERION AUTOMATICALLY: a right that CLOSED-SHIFTS
+--   by `q` supplies its own second witness — `sB` pumps to `B + q` via
+--   `cq` — so the equation `B + q ≡ B + q` is `refl` and the only real
+--   inputs are: `q` a realized length of the LEFT STAR's own description
+--   (a `Sem-dec` bit) and any single member `B` of the right. At a
+--   periodic right — a star body, with its pump certificate via
+--   `closed-mon` — every input is a descriptor decision: no named trees,
+--   no search, and the right need not have a zero pair of its own.
+pump-step : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( q B : ℕ )
+  → ( v : U r ) ( ws : List ( U r ) )
+  → ( tq : Tot (map (lenU {r}) (v ∷ ws)) q )
+  → ( w₁ w₀ : U s )
+  → ( eB : lenU { s } w₁ ≡ B )
+  → ( eD : lenU { s } w₀ ≡ B + q )
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+pump-step {r} {s} {nε} {loc} {loc₂} q B v ws tq w₁ w₀ eB eD
+  = zero-MGP qpair qkey
+  where
+  cat : RE
+  cat = ( r * nε ` loc ) ● s ` loc₂
+  t₁ : U ( r * nε ` loc )
+  t₁ = ListU {r} {nε} {loc} (v ∷ ws)
+  t₂ : U ( r * nε ` loc )
+  t₂ = ListU {r} {nε} {loc} []
+  der : ( r * nε ` loc ) GreedyOrder.⊢ t₁ > t₂
+  der = GreedyOrder.sub (GreedyOrder.star-cons-nil {r} {loc} {nε} {v} {ws})
+  ewlen : wlen { r } (v ∷ ws) ≡ q
+  ewlen = sym (Tot-unique tq (Tot-wlen { r } (v ∷ ws)))
+  eL : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₁ w₁) ≡ q + B
+  eL = trans (trans (trans (flat-PairU-len {r * nε ` loc} {s} {loc₂}
+                                      {t₁} {w₁})
+             (cong ( λ z → z + lenU { s } w₁ )
+                   (len-ListU {r} {nε} {loc} (v ∷ ws))))
+             (cong ( λ z → z + lenU { s } w₁ ) ewlen))
+       (cong ( λ z → q + z ) eB)
+  eR : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₂ w₀) ≡ B + q
+  eR = trans (trans (trans (flat-PairU-len {r * nε ` loc} {s} {loc₂}
+                                      {t₂} {w₀})
+             (cong ( λ z → z + lenU { s } w₀ )
+                   (len-ListU {r} {nε} {loc} [])))
+             (cong ( λ z → wlen { r } [] + z ) eD))
+       (trans (+-comm zero (B + q)) (+-identityʳ (B + q)))
+  eq′ : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₁ w₁)
+      ≡ lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₂ w₀)
+  eq′ = trans eL (trans (+-comm q B) (sym eR))
+  qpair : NRP ( ( r * nε ` loc ) ● s ` loc₂ )
+  qpair = mix-zero t₁ t₂ w₁ w₀ der eq′
+  qkey : keyN { ( r * nε ` loc ) ● s ` loc₂ } qpair ≡ zero
+  qkey = mix-zero-key {r * nε ` loc} {s} {loc₂} t₁ t₂ w₁ w₀ der eq′
+
+pump-★-zero : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( q B : ℕ )
+  → ( q<0 : suc zero ≤ q )
+  → ( sk : Sem (lenSL (r * nε ` loc)) q )
+  → ( sB : Sem (lenSL s) B )
+  → ( cq : Closed (lenSL s) q )
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+pump-★-zero {r} {s} {nε} {loc} {loc₂} q B q<0
+  ( xs , ( ap , tot ) ) sB cq
+  with realize-Tot r (realize r) xs ap tot
+... | ( [] , tot′ )
+  = ⊥-elim (¬1≤0 (subst ( suc zero ≤_ )
+             (Tot-unique tot′ (Tot-wlen { r } [])) q<0))
+... | ( (v ∷ ws) , tot′ )
+  = pump-step q B v ws tot′ w₁ w₀ eB eD
+  where
+  rb : Σ[ u ∈ U s ] ( lenU {s} u ≡ B )
+  rb = realize s B sB
+  w₁ : U s
+  w₁ = proj₁ rb
+  eB : lenU { s } w₁ ≡ B
+  eB = proj₂ rb
+  rc : Σ[ u ∈ U s ] ( lenU {s} u ≡ B + q )
+  rc = realize s (B + q) (cq B sB)
+  w₀ : U s
+  w₀ = proj₁ rc
+  eD : lenU { s } w₀ ≡ B + q
+  eD = proj₂ rc
+
 
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
@@ -6767,6 +6847,20 @@ Open (what is honestly NOT decided):
   spectrum (settled for stars in both directions, open in general) and
   the member-DIFFERENCE meet as a decision, not a construction — the
   arithmetic remainder named below.
+  THE PUMP FEEDS THE CRITERION AUTOMATICALLY (same increment):
+  `pump-★-zero` — when the right side CLOSED-SHIFTS by `q` (`Closed`,
+  supplied for a star body by `closed-mon`), it supplies its own
+  second witness — any member `B` pumps to `B + q` — so the equation
+  is `refl` and the only real inputs are two `Sem` decisions: `q`
+  realized by the LEFT STAR's own description, `B` by the right. Every
+  input is a total `Sem-dec` bit, and the right needs no zero pair of
+  its own: MEASURED at a fresh node `a★ ● (b c d e)★` where NEITHER
+  side carries a zero derivable inside (`SumTests §7 (56)`): the
+  search publishes (`g56-min-is`: `just 0`, probed first) and the
+  record is built descriptor-only (`g56-MGP`/`g56-min0` — three
+  `from-yes` bits and one `closed-mon` certificate, no named trees).
+  The NO side is what remains open: no pump hits any left gap, and no
+  bounded argument says so yet.
   WHAT IS STILL NOT REACHED, narrower again: the inversion is
   constructor-complete and the zero case is criterion-shaped, so what
   remains is ARITHMETIC: the full SPECTRUM at a mixed cat (a minimum

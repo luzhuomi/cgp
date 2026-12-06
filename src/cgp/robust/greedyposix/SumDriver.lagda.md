@@ -386,7 +386,12 @@ DESCRIPTOR-DRIVEN: `★-mix-zero` consumes only `Sem` bits — `k` a
 realized length of the left star's body, `B + k ≡ D` realized member
 lengths of the right — and at (39)'s cat its inputs are exactly the
 (52) bits via `from-yes`, re-deriving the same `0` by a third route
-(`SumTests §7 (55)`). Deciding the arms at arbitrary described cats —
+(`SumTests §7 (55)`). A PUMP feeds the criterion automatically:
+`pump-★-zero` — a right that closed-shifts by `q` supplies its own
+second witness, so the inputs shrink to two `Sem-dec` bits; at a fresh
+node `a★ ● (b c d e)★`, where NEITHER side carries a zero inside, the
+search publishes and the record is built descriptor-only
+(`SumTests §7 (56)`). Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
 decision — stays open. What
 stays open besides is the search's own totality at a given cat, a factor whose
@@ -2374,6 +2379,30 @@ a theorem. The book-keeping:
     `proj₁`/`proj₂` under signatures. And a long `trans`/`cong` chain
     is far safer flattened into named `where` steps — the monster form
     fought parentheses, not mathematics.
+  * THE PUMP FEEDS THE CRITERION (this increment, `Semilinear
+    pump-step`/`pump-★-zero`, measured at `SumTests §7 (56)`). A
+    right that CLOSED-SHIFTS by `q` (`Closed (lenSL s) q`, supplied
+    for a star body by `closed-mon` from one `Sem-dec` bit) supplies
+    its own SECOND witness — `sB` pumps to `B + q` — so the criterion's
+    length equation is `refl` and the inputs shrink to two `Sem`
+    decisions: `q` realized by the left star's own description (a
+    `mon`-witness, forest via `realize-Tot`, pair via `star-cons-nil`)
+    and any single member `B` of the right. MEASURED at a fresh node
+    `a★ ● (b c d e)★` where neither side carries a zero pair inside
+    (the 4-letter body has no pairs; the star's own gaps are the pump
+    multiples): `g56-min-is` — the search publishes `just 0` (probed
+    first); `g56-MGP`/`g56-min0` — the record EXISTS and IS `0` from
+    three `from-yes` bits and one `closed-mon` certificate, no named
+    trees. NOT YET OPENED: the NO side — "no pump hits any left gap"
+    has no bounded argument yet — and hence no `Dec` for the arm.
+    COST: two definitions and eleven battery terms, one new small
+    search (probed first): `SumTests` ~30 s incremental, `Semilinear`
+    ~25 s.
+    TOOLCHAIN NOTE: `ε∉` for a concatenation is ONE `ε∉fst` of the
+    leftmost letter's `ε∉$` — the constructor only inspects the left
+    component; a chain per `●` is a type error, not redundancy. And
+    `suc zero ≤ suc n` chains are `s≤s z≤n` (ONE successor), not one
+    `s≤s` per unit — the expected type drives the metas.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

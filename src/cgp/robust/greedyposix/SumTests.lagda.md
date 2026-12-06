@@ -100,7 +100,8 @@ open Semilinear
         ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$
         ; mix-●; mix-+; mix-★; mix-zero; cat-zero-arms
         ; ★-mix-zero; pump-★-zero; Closed; closed-mon
-        ; ★-neq-len; ★-nozero; ★-★-zero)
+        ; ★-neq-len; ★-nozero; ★-★-zero
+        ; ★-zero-if; ★-zero-cases)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7648,4 +7649,43 @@ g58-MGP = ★-★-zero g58-rb g58-sb 2 3 6 g58-sk g58-sy (s≤s z≤n) refl
 
 g58-min0 : keyN { g58-nd } (proj₁ g58-MGP) ≡ zero
 g58-min0 = refl
+```
+
+```agda
+-- ## (59) THE EXACT ZERO-CASES, RUN: THE (58) PAIR CLASSIFIES AS THE
+--   MEET, AT k = 6. `Semilinear ★-zero-cases` (under nopair + lb) is
+--   the (⟹) half of the characterization: every zero pair of `r★ ● s`
+--   is EITHER a zero pair of the right OR yields `k ≥ 1`, a star pair
+--   of gap `k` and two right members differing by `k` — and `★-zero-if`
+--   is the (⟸) half, those exact data rebuilding the record through
+--   `pump-step`. The (⟹) direction is (54)'s case tree refined by the
+--   (57) length analysis: `★-ge-len` (the loser is not longer),
+--   `nz⇒1≤` + `★-neq-len` (the gap is ≥ 1), `cat-eq` (the length
+--   equation, solved for the right member's length). Battery at
+--   `( a b ) ★ ● ( c d e ) ★` — the (58) node, whose published pair
+--   `g58-MGP` is concrete data:
+--     * `g59-k`: `★-zero-cases` run on it, reading off the `k` of the
+--       arm it lands in (0 would mean the right-zero arm);
+--     * `g59-k-is ≡ 6`: the pair CLASSIFIES as the meet — the right
+--       `( c d e ) ★` has no zero pair of its own — and the gap is the
+--       product `2 * 3 = 6` that (58) predicted, computed, not stated.
+--   The characterization is now proved in BOTH directions and measured
+--   at a node where both halves are decidable inputs.
+g59-nopair : ( u v : U g58-rb ) → ¬ ( g58-rb GreedyOrder.⊢ u > v )
+g59-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₁ d₁ ) ) = noPair-$ a₁ a₂ d₁
+g59-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₂ e d₂ ) ) = noPair-$ b₁ b₂ d₂
+
+g59-lb : ( t : U g58-rb ) → suc zero Nat.≤ LenSearch.lenU t
+g59-lb ( PairU ( LetterU c ) ( LetterU d ) ) = s≤s z≤n
+
+g59-k : ℕ
+g59-k with ★-zero-cases g59-nopair g59-lb
+          ( proj₁ g58-MGP ) g58-min0
+... | inj₁ _ = 0
+... | inj₂ ( k , _ ) = k
+
+g59-k-is : g59-k ≡ 6
+g59-k-is = refl
 ```

@@ -398,7 +398,11 @@ at `g50-l` without the search (`SumTests §7 (57)`), meeting the
 measured minimum `2` at the same node. And the NO side can never fire
 at a star ● star: `★-★-zero` — the universal YES, `k = x·y` realized
 by both stars — measured at a fresh node with search agreement
-(`SumTests §7 (58)`). Deciding the arms at arbitrary described cats —
+(`SumTests §7 (58)`). The EXACT zero-cases at a star-left cat with a
+pair-free body are now proved in BOTH directions — `★-zero-cases`
+(zero ⟹ right-zero ∨ meet) and `★-zero-if` (meet ⟹ zero) — and
+measured at the (58) node, the gap computing to the predicted `6`
+(`SumTests §7 (59)`). Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
 decision — stays open. What
 stays open besides is the search's own totality at a given cat, a factor whose
@@ -2467,6 +2471,36 @@ a theorem. The book-keeping:
     binder ORDER (`f {r} zero v`, never `f zero {r} v` after
     reordering). `zero + k ≡ k` is not `+-identityʳ` — that is
     `k + zero ≡ k`; derive via `+-comm`.
+  * THE EXACT ZERO-CASES, BOTH DIRECTIONS (this increment, `Semilinear
+    ★-ge-len`/`m∸0≡m`/`nz⇒1≤`/`★-forest`/`★-zero-if`/`cat-eq`/
+    `meet-from-arm`/`★-zero-cases`, measured at `SumTests §7 (59)`).
+    At a star-left cat `r★ ● s` with a pair-free body and members of
+    weight ≥ 1: (⟹) `★-zero-cases` — (54)'s case tree refined by the
+    (57) length analysis: a zero pair is a right-zero pair, or gives
+    `k ≥ 1` (`nz⇒1≤` refuting `k ≡ 0` via `★-neq-len`), a star pair of
+    gap `k` whose loser is not longer (`★-ge-len` — `nil` is `0 ≤ _`,
+    `head` absurd, equal `tail` heads cancel and recurse), and two
+    right members differing by `k` (`cat-eq`: `D ≡ (C+D)∸C ≡
+    (B+A)∸C ≡ (B+(A∸C)+C)∸C ≡ B+(A∸C)`, one transport chain; note
+    `m∸n+n≡m` takes its `n ≤ m` proof EXPLICITLY in this stdlib);
+    (⟸) `★-zero-if` — `★-forest` turns an NRP star pair into forest
+    form (nopair bottoms every derivation in `nil`, equal heads cancel
+    via `[m+n]∸[m+o]≡n∸o`) and `pump-step` rebuilds the record. The
+    equivalence ZERO ⟺ right-zero ∨ meet is the shape the decision
+    procedure will consume. MEASURED: `★-zero-cases` run on the (58)
+    node's published pair classifies it as the meet (`g59-k`), the gap
+    computing to the predicted product `6` by `refl` (`g59-k-is`).
+    NOT YET OPENED: the DECISION of the meet as a bounded check, and
+    engine totality.
+    COST: eight definitions and three battery terms, no new search
+    runs: `SumTests` ~45 s incremental, `Semilinear` ~25 s.
+    TOOLCHAIN NOTE: with-on-a-Σ-pattern (`... | ws , (ne , tq0) with
+    ws | ne`) mis-parses; split into one-scrutinee nested `with`s. A
+    transport monster of twelve nested `trans`s fought parentheses
+    again — extracting it into a named lemma (`cat-eq`) made it
+    checkable. Unsolved metas at an application HEAD (not the
+    arguments) after a refactor mean a pinned-implicit mismatch —
+    re-pin at the call site.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

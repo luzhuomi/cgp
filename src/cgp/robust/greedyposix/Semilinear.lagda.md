@@ -6290,15 +6290,196 @@ rep-Tot-f { r } ( suc n ) v
              (trans (sym eq) (*-zeroʳ x)) k<0))
 ... | suc m = ★-★-zero-suc r s x m k sk sy eq
 
+-- THE EXACT ZERO-CASES AT A STAR-LEFT CAT. (54) classified a zero pair
+--   of `l ● s` into the two arms; under a PAIR-FREE body (nopair) the
+--   left arm refines to arithmetic: every order pair of the star has
+--   its loser no longer (`★-ge-len` — `nil` is `0 ≤ _`, `head` is
+--   absurd, equal `tail` heads cancel and recurse), and its gap is
+--   NON-NEGATIVE and NON-ZERO (`★-neq-len`), so a zero pair of the cat
+--   yields `k ≥ 1`, a star pair of gap `k`, and two right members whose
+--   lengths differ by `k` — exactly the data `pump-step` consumes
+--   (`★-zero-if` turns an NRP star pair into the forest form via
+--   `★-forest`: with nopair, every derivation bottoms in `nil`, equal
+--   heads cancel, and the bottom forest carries the gap). Read together:
+--   ZERO at `r★ ● s` ⟺ (right has a zero pair) ∨ (a star gap meets a
+--   right member-difference) — the characterization the decision
+--   procedure will consume.
+★-ge-len : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( u v : U ( r * nε ` loc ) )
+  → ( d : ( r * nε ` loc ) GreedyOrder.⊢ u > v )
+  → lenU { r * nε ` loc } v ≤ lenU { r * nε ` loc } u
+★-ge-len nopair ( ListU [] ) v ( GreedyOrder.sub () )
+★-ge-len nopair ( ListU ( x ∷ xs ) ) ( ListU [] )
+  ( GreedyOrder.sub ( GreedyOrder.star-cons-nil {r} {loc} {nε} {x} {xs} ) )
+  = z≤n
+★-ge-len nopair ( ListU ( x₁ ∷ xs ) ) ( ListU ( x₂ ∷ ys ) )
+  ( GreedyOrder.sub ( GreedyOrder.star-head d₀ ) )
+  = ⊥-elim ( nopair x₁ x₂ d₀ )
+★-ge-len {r} {nε} {loc} nopair
+  ( ListU ( x ∷ xs ) ) ( ListU ( x ∷ ys ) )
+  ( GreedyOrder.sub ( GreedyOrder.star-tail refl d₂ ) )
+  = subst₂ ( λ p q → p ≤ q )
+      ( sym ( len-ListU {r} {nε} {loc} (x ∷ ys) ) )
+      ( sym ( len-ListU {r} {nε} {loc} (x ∷ xs) ) )
+      ( +-monoʳ-≤ ( lenU { r } x )
+          ( subst₂ ( λ p q → p ≤ q )
+              ( len-ListU {r} {nε} {loc} ys )
+              ( len-ListU {r} {nε} {loc} xs )
+              ( ★-ge-len nopair ( ListU xs ) ( ListU ys ) d₂ ) ) )
 
--- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
---   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
---   code `8` at the committed state, which is the pinned BEFORE. Here the
---   body is ` ( ( a b )★ + c ) ● d `: a `sdd-cat` (a union on one side,
---   so `⊕-merge` keeps it), and it REACHES 1 — the word `d `. Its star is
---   therefore all of ℕ, and the new arm describes it as period 1 at head
---   bound 0: the search publishes the pair ( 0 , 5 ) — `ε` and five copies
---   of `d ` — where before there was no description to search at all.
+m∸0≡m : ( m : ℕ ) → m ∸ zero ≡ m
+m∸0≡m zero     = refl
+m∸0≡m ( suc m ) = refl
+
+cons≢[] : ∀ { A : Set } ( x : A ) ( xs : List A )
+  → ( x ∷ xs ≡ [] → ⊥ )
+cons≢[] x xs ()
+
+nz⇒1≤ : ∀ { n : ℕ } → ( n ≡ zero → ⊥ ) → suc zero ≤ n
+nz⇒1≤ { zero }  h = ⊥-elim (h refl)
+nz⇒1≤ { suc _ } _ = s≤s z≤n
+
+★-forest : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( xs ys : List ( U r ) )
+  → ( d : ( r * nε ` loc ) GreedyOrder.⊢ ListU {r} {nε} {loc} xs
+                          > ListU {r} {nε} {loc} ys )
+  → Σ[ ws ∈ List ( U r ) ]
+      ( ( ws ≡ [] → ⊥ ) ×
+        Tot ( map (lenU { r }) ws ) ( wlen { r } xs ∸ wlen { r } ys ) )
+★-forest nopair [] ys ( GreedyOrder.sub () )
+★-forest nopair ( x ∷ xs ) []
+  ( GreedyOrder.sub ( GreedyOrder.star-cons-nil {r} {loc} {nε} {x} {xs} ) )
+  = ( x ∷ xs , ( cons≢[] x xs ,
+      subst ( λ z → Tot ( map (lenU { r }) (x ∷ xs) ) z )
+        (sym (m∸0≡m (wlen {r} (x ∷ xs)))) (Tot-wlen {r} (x ∷ xs)) ) )
+★-forest nopair ( x₁ ∷ xs ) ( x₂ ∷ ys )
+  ( GreedyOrder.sub ( GreedyOrder.star-head d₀ ) )
+  = ⊥-elim ( nopair x₁ x₂ d₀ )
+★-forest {r} {nε} {loc} nopair ( x ∷ xs ) ( x ∷ ys )
+  ( GreedyOrder.sub ( GreedyOrder.star-tail refl d₂ ) )
+  with ★-forest nopair xs ys d₂
+... | ws , ( ne , tq )
+  = ws , ( ne , subst ( λ z → Tot ( map (lenU {r}) ws ) z )
+        (sym ([m+n]∸[m+o]≡n∸o (lenU { r } x) (wlen { r } xs)
+                             (wlen { r } ys))) tq )
+
+-- (⟸) THE MEET BUILDS THE ZERO: an NRP star pair of gap `k` (its forest
+--   form via `★-forest` — nopair makes every derivation bottom in
+--   `nil`, equal heads cancel) plus two right members differing by `k`
+--   is exactly `pump-step`'s input.
+★-zero-if : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( k : ℕ )
+  → ( q₂ : NRP ( r * nε ` loc ) )
+  → ( k0 : keyN { r * nε ` loc } q₂ ≡ k )
+  → ( w₁ w₀ : U s )
+  → ( eD : lenU { s } w₀ ≡ lenU { s } w₁ + k )
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+★-zero-if {r} {s} {nε} {loc} {loc₂} nopair k
+  ( ( ListU {r} {nε} {loc} xs ,
+      ( ListU {r} {nε} {loc} ys ,
+      ( (GreedyOrder.sub d) , le ) ) ) ) k0 w₁ w₀ eD
+  with ★-forest nopair xs ys ( GreedyOrder.sub d )
+... | ws , ( ne , tq0 ) with ws
+... | ( v ∷ ws′ )
+  = pump-step { r = r } { s = s } { nε = nε } { loc = loc }
+      { loc₂ = loc₂ } k ( lenU { s } w₁ ) v ws′
+      ( subst ( λ z → Tot ( map (lenU { r }) ( v ∷ ws′ ) ) z )
+          ( trans (sym (cong₂ _∸_ ( len-ListU {r} {nε} {loc} xs )
+                               ( len-ListU {r} {nε} {loc} ys )))
+              k0 )
+          tq0 )
+      w₁ w₀ refl eD
+... | []
+  = ⊥-elim ( ne refl )
+
+-- the transport chain of (⟹), on its own: the length equation of a
+--   cat pair, solved for the right member's length:
+--   D ≡ (C+D)∸C ≡ (A+B)∸C ≡ (B+A)∸C ≡ (B+(A∸C)+C)∸C ≡ B+(A∸C).
+cat-eq : ∀ { l s : RE } { loc : ℕ }
+  → ( u₁ v₁ : U l ) ( w₁ w₀ : U s )
+  → ( le : lenU { l } v₁ ≤ lenU { l } u₁ )
+  → ( eq : lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ w₁)
+          ≡ lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ w₀) )
+  → lenU { s } w₀ ≡ lenU { s } w₁ + ( lenU { l } u₁ ∸ lenU { l } v₁ )
+cat-eq {l} {s} {loc} u₁ v₁ w₁ w₀ le eq
+  = trans (sym (m+n∸m≡n (lenU { l } v₁) (lenU { s } w₀)))
+    ( trans (cong ( λ z → z ∸ lenU { l } v₁ )
+              ( sym (trans (sym (flat-PairU-len {l} {s} {loc}
+                                        {u₁} {w₁}))
+                     (trans eq (flat-PairU-len {l} {s} {loc}
+                                       {v₁} {w₀})))))
+      ( trans (cong ( λ z → z ∸ lenU { l } v₁ )
+                (+-comm ( lenU { l } u₁ ) ( lenU { s } w₁ )))
+        ( trans (cong ( λ z → ( lenU { s } w₁ + z ) ∸ lenU { l } v₁ )
+                  ( sym (m∸n+n≡m le) ))
+          ( trans (cong ( λ z → z ∸ lenU { l } v₁ )
+                    ( sym (+-assoc ( lenU { s } w₁ )
+                          ( lenU { l } u₁ ∸ lenU { l } v₁ )
+                          ( lenU { l } v₁ ))))
+            ( m+n∸n≡m ( lenU { s } w₁
+                 + ( lenU { l } u₁ ∸ lenU { l } v₁ ) )
+                 ( lenU { l } v₁ ) ) ) ) ) )
+
+-- (⟹) EVERY ZERO PAIR MEETS: under nopair + lb, a zero pair of the cat
+--   is either a zero pair of the right, or gives `k ≥ 1`, a star pair of
+--   gap `k` (the order pair's own trees — its loser is not longer, by
+--   `★-ge-len`), and two right members whose lengths differ by `k`. The
+--   arithmetic is one transport chain on the length equation:
+--   D ≡ (C+D)∸C ≡ (A+B)∸C ≡ (B+A)∸C ≡ (B+(A∸C)+C)∸C ≡ B+(A∸C).
+★-zero-cases : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( q : NRP ( ( r * nε ` loc ) ● s ` loc₂ ) )
+  → keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero
+  → ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) )
+  ⊎ ( Σ[ k ∈ ℕ ] ( suc zero ≤ k ×
+        Σ[ q₂ ∈ NRP ( r * nε ` loc ) ]
+          ( keyN { r * nε ` loc } q₂ ≡ k ×
+            Σ[ w₁ ∈ U s ] Σ[ w₀ ∈ U s ]
+              ( lenU { s } w₀ ≡ lenU { s } w₁ + k ) ) ) )
+meet-from-arm : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( u₁ v₁ : U ( r * nε ` loc ) )
+  → ( der : ( r * nε ` loc ) GreedyOrder.⊢ u₁ > v₁ )
+  → ( w₁ w₀ : U s )
+  → ( eq : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+             (PairU {r * nε ` loc} {s} {loc₂} u₁ w₁)
+          ≡ lenU { ( r * nε ` loc ) ● s ` loc₂ }
+             (PairU {r * nε ` loc} {s} {loc₂} v₁ w₀) )
+  → ( Σ[ k ∈ ℕ ] ( suc zero ≤ k ×
+      Σ[ q₂ ∈ NRP ( r * nε ` loc ) ]
+        ( keyN { r * nε ` loc } q₂ ≡ k ×
+          Σ[ w₁′ ∈ U s ] Σ[ w₀′ ∈ U s ]
+            ( lenU { s } w₀′ ≡ lenU { s } w₁′ + k ) ) ) )
+meet-from-arm {r} {s} {nε} {loc} {loc₂} nopair lb u₁ v₁ der w₁ w₀ eq
+  = ( lenU { r * nε ` loc } u₁ ∸ lenU { r * nε ` loc } v₁ ,
+      ( nz⇒1≤ nz ,
+      ( ( u₁ , ( v₁ , ( der , ge ) ) ) ,
+        ( keyN≡ , ( w₁ , ( w₀ ,
+            cat-eq { r * nε ` loc } { s } { loc₂ }
+                   u₁ v₁ w₁ w₀ ge eq ) ) ) ) ) )
+  where
+  ge : lenU { r * nε ` loc } v₁ ≤ lenU { r * nε ` loc } u₁
+  ge = ★-ge-len nopair u₁ v₁ der
+  nz : ( lenU { r * nε ` loc } u₁
+        ∸ lenU { r * nε ` loc } v₁ ≡ zero → ⊥ )
+  nz eq0 = ★-neq-len nopair lb u₁ v₁ der
+             ( sym ( ≤-antisym ge (m∸n≡0⇒m≤n eq0)) )
+  keyN≡ : keyN { r * nε ` loc }
+            ( u₁ , ( v₁ , ( der , ge ) ) )
+       ≡ lenU { r * nε ` loc } u₁ ∸ lenU { r * nε ` loc } v₁
+  keyN≡ = refl
+
+★-zero-cases {r} {s} {nε} {loc} {loc₂} nopair lb q k0
+  with cat-zero-arms { r * nε ` loc } { s } { loc₂ } q k0
+... | inj₁ ( q′ , k0′ ) = inj₁ ( q′ , k0′ )
+... | inj₂ ( u₁ , ( v₁ , ( w₁ , ( w₀ , ( der , eq ) ) ) ) )
+  = inj₂ ( meet-from-arm { r } { s } { nε } { loc }
+             { loc₂ } nopair lb u₁ v₁ der w₁ w₀ eq )
 mc-lb : RE
 mc-lb = ( ( $ 'a' ` 341 ) ● ( $ 'b' ` 342 ) ` 343 )
 
@@ -7030,8 +7211,24 @@ Open (what is honestly NOT decided):
   (`SumTests §7 (58)`, `( a b ) ★ ● ( c d e ) ★`): the search publishes
   `just 0` (`g58-min-is`, probed first) and the descriptor-only record
   agrees (`g58-MGP`/`g58-min0` at `k = 6`). The criterion now brackets
-  the node class from BOTH sides; the exact zero-cases characterization
-  at star-left cats is the next open piece.
+  the node class from BOTH sides.
+  THE EXACT ZERO-CASES (same increment), in BOTH directions at a
+  star-left cat with a pair-free body: (⟹) `★-zero-cases` — every zero
+  pair of `r★ ● s` is a zero pair of the right OR yields `k ≥ 1`
+  (`nz⇒1≤` + `★-neq-len`), a star pair of gap `k` (its loser not longer
+  by `★-ge-len`) and two right members whose lengths differ by `k`
+  (`cat-eq`: the length equation solved for the right member — one
+  transport chain `D ≡ (C+D)∸C ≡ (B+A)∸C ≡ B+(A∸C)`); (⟸)
+  `★-zero-if` — an NRP star pair of gap `k` (forest form via
+  `★-forest`: nopair bottoms every derivation in `nil`, equal heads
+  cancel) plus such a member difference IS `pump-step`'s input and
+  rebuilds the record. Read together: ZERO at `r★ ● s` ⟺ (right-zero)
+  ∨ (a star gap meets a right member-difference) — the equivalence the
+  decision procedure will consume. MEASURED (`SumTests §7 (59)`):
+  `★-zero-cases` run on the (58) node's published pair CLASSIFIES it
+  as the meet (`g59-k`), the gap computing to the predicted product
+  `2 * 3 = 6` by `refl` (`g59-k-is`) — the characterization is
+  measured where both directions are decidable inputs.
   WHAT IS STILL NOT REACHED, narrower again: the inversion is
   constructor-complete and the zero case is criterion-shaped, so what
   remains is ARITHMETIC: the full SPECTRUM at a mixed cat (a minimum

@@ -5989,6 +5989,84 @@ cat-zero-arms {l} {s} {loc}
                      Nat.∸ ( z + lenU { s } v₂ ) ≡ zero ) fe
            (subst ( λ w → w ≡ zero ) (cong₂ _∸_ raw₂ raw₁) k0))
 
+-- THE CRITERION, DESCRIPTOR-DRIVEN: the mixed zero at a cat whose left
+--   side is a STAR. The inputs are exactly the facts the corpus computes
+--   about the two sides: `k` a realized length of the body — giving the
+--   star pair `[ w ]` vs `[]` at gap `k` through `realize` and
+--   `star-cons-nil` — and `B`, `D` realized member lengths of the right
+--   with `B + k ≡ D`. The length equation `mix-zero` needs is then pure
+--   arithmetic on realized lengths. At (39)'s counterexample cat the
+--   inputs ARE the (52) descriptor bits, turned into witnesses by
+--   `MinGap.from-yes` (`SumTests §7 (55)`).
+★-mix-zero : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( k B D : ℕ )
+  → ( sk : Sem (lenSL r) k )
+  → ( sB : Sem (lenSL s) B )
+  → ( sD : Sem (lenSL s) D )
+  → ( eq : B + k ≡ D )
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+★-mix-zero {r} {s} {nε} {loc} {loc₂} k B D sk sB sD eq
+  = zero-MGP q q0
+  where
+  cat : RE
+  cat = ( r * nε ` loc ) ● s ` loc₂
+  rw : Σ[ u ∈ U r ] ( lenU {r} u ≡ k )
+  rw = realize r k sk
+  w : U r
+  w = proj₁ rw
+  ew : lenU { r } w ≡ k
+  ew = proj₂ rw
+  rb : Σ[ u ∈ U s ] ( lenU {s} u ≡ B )
+  rb = realize s B sB
+  w₁ : U s
+  w₁ = proj₁ rb
+  eB : lenU { s } w₁ ≡ B
+  eB = proj₂ rb
+  rd : Σ[ u ∈ U s ] ( lenU {s} u ≡ D )
+  rd = realize s D sD
+  w₀ : U s
+  w₀ = proj₁ rd
+  eD : lenU { s } w₀ ≡ D
+  eD = proj₂ rd
+  t₁ : U ( r * nε ` loc )
+  t₁ = ListU {r} {nε} {loc} (w ∷ [])
+  t₂ : U ( r * nε ` loc )
+  t₂ = ListU {r} {nε} {loc} []
+  der : ( r * nε ` loc ) GreedyOrder.⊢ t₁ > t₂
+  der = GreedyOrder.sub
+          (GreedyOrder.star-cons-nil {r} {loc} {nε} {w} {[]})
+  l1 : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₁ w₁)
+     ≡ lenU { r * nε ` loc } t₁ + lenU { s } w₁
+  l1 = flat-PairU-len {r * nε ` loc} {s} {loc₂} {t₁} {w₁}
+  l2 : lenU { r * nε ` loc } t₁ ≡ lenU { r } w + zero
+  l2 = len-ListU {r} {nε} {loc} (w ∷ [])
+  l3 : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₂ w₀)
+     ≡ lenU { r * nε ` loc } t₂ + lenU { s } w₀
+  l3 = flat-PairU-len {r * nε ` loc} {s} {loc₂} {t₂} {w₀}
+  eL : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₁ w₁)
+     ≡ ( k + zero ) + B
+  eL = trans (trans (trans l1
+           (cong ( λ z → z + lenU { s } w₁ ) l2))
+           (cong ( λ z → ( z + zero ) + lenU { s } w₁ ) ew))
+       (cong ( λ z → ( k + zero ) + z ) eB)
+  eR : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₂ w₀)
+     ≡ lenU { s } w₀
+  eR = trans l3
+       (cong ( λ z → z + lenU { s } w₀ )
+             (len-ListU {r} {nε} {loc} []))
+  ar : ( k + zero ) + B ≡ lenU { s } w₀
+  ar = trans (trans (trans (cong ( λ z → z + B ) (+-identityʳ k))
+                            (+-comm k B))
+                    eq)
+             (sym eD)
+  eq′ : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₁ w₁)
+      ≡ lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₂ w₀)
+  eq′ = trans eL (trans ar (sym eR))
+  q : NRP ( ( r * nε ` loc ) ● s ` loc₂ )
+  q = mix-zero t₁ t₂ w₁ w₀ der eq′
+  q0 : keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero
+  q0 = mix-zero-key {r * nε ` loc} {s} {loc₂} t₁ t₂ w₁ w₀ der eq′
+
 
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
@@ -6675,10 +6753,20 @@ Open (what is honestly NOT decided):
   0 + 6` by `refl` — give the cat's record UNCONDITIONALLY (`zero-MGP`
   on the constructed pair: the record exists and IS `0`, no engine
   run), and `cat-zero-arms` applied to that very pair CLASSIFIES it
-  computably as the mixed arm. What DECIDING the arms needs, still
-  open: membership in the left's PAIR spectrum (settled for stars in
-  both directions, open in general) and the member-DIFFERENCE meet —
-  the arithmetic remainder named below.
+  computably as the mixed arm. And the criterion is DESCRIPTOR-DRIVEN
+  (same increment): `★-mix-zero` takes `k` a realized length of the
+  left star's BODY, `B` and `D` realized member lengths of the right
+  with `B + k ≡ D`, and builds the record from `realize` +
+  `star-cons-nil` + `mix-zero` alone — no named trees. At (39)'s cat
+  its three inputs ARE the (52) bits via `MinGap.from-yes`, so the
+  same `0` arrives by a third route (`SumTests §7 (55)`: `g55-MGP`,
+  agreeing with `g52-min-is` and `g54-min0`), and where it does not
+  fire — `g50-l`: the letter's only length `1` forces `k ≡ 0`, no
+  witness — there is indeed no zero (measured minimum `2`). What
+  DECIDING the arms still needs: membership in the left's PAIR
+  spectrum (settled for stars in both directions, open in general) and
+  the member-DIFFERENCE meet as a decision, not a construction — the
+  arithmetic remainder named below.
   WHAT IS STILL NOT REACHED, narrower again: the inversion is
   constructor-complete and the zero case is criterion-shaped, so what
   remains is ARITHMETIC: the full SPECTRUM at a mixed cat (a minimum

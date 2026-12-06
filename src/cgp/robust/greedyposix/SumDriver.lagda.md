@@ -381,9 +381,14 @@ equation between a left ORDER pair and two right MEMBERS, and
 witnesses are built from the (52) descriptor bits (`1 + 5 ≡ 0 + 6`,
 `refl`), the record exists and IS `0` unconditionally (`zero-MGP`, no
 engine run), and the constructed pair classifies computably as the
-mixed arm (`SumTests §7 (54)`). Deciding the arms at arbitrary
-described cats — membership in a left pair spectrum, the member-
-difference meet — stays open. What
+mixed arm (`SumTests §7 (54)`). The criterion is now
+DESCRIPTOR-DRIVEN: `★-mix-zero` consumes only `Sem` bits — `k` a
+realized length of the left star's body, `B + k ≡ D` realized member
+lengths of the right — and at (39)'s cat its inputs are exactly the
+(52) bits via `from-yes`, re-deriving the same `0` by a third route
+(`SumTests §7 (55)`). Deciding the arms at arbitrary described cats —
+membership in a left pair spectrum, the member-difference meet as a
+decision — stays open. What
 stays open besides is the search's own totality at a given cat, a factor whose
 pump is not a star at all, and the reason the general `Pump`-side
 statement is not simply a corollary of the semantics: lengths give
@@ -2343,6 +2348,32 @@ a theorem. The book-keeping:
     to the two-arm completeness proof; and `cong` on a motive returning
     a PROPOSITION needs `subst` instead when the goal is the transport
     itself.
+  * THE CRITERION, DESCRIPTOR-DRIVEN (this increment, `Semilinear
+    ★-mix-zero`, measured at `SumTests §7 (55)`). (54)'s hand-built
+    witnesses are now a FUNCTION OF THE DESCRIPTORS: `★-mix-zero` takes
+    `k` a realized length of the left star's body, `B` and `D` realized
+    member lengths of the right with `B + k ≡ D`, and builds the cat's
+    zero pair from `realize` + `star-cons-nil` + `mix-zero` alone — no
+    named trees anywhere. MEASURED at (39)'s counterexample cat: the
+    three inputs are exactly the (52) bits, extracted by
+    `MinGap.from-yes` (`g55-MGP`), and `g55-min0` — the key computes to
+    `0`, so the search (`g52-min-is`), the hand construction
+    (`g54-min0`) and the criterion agree: three routes, one number.
+    The non-firing side is honest too: at `g50-l` (star ● letter) the
+    letter's only length `1` forces `k ≡ 0` — no witness exists — and
+    there is indeed no zero (measured minimum `2`).
+    NOT YET OPENED: the DECISION procedure (the criterion is
+    SUFFICIENT, not complete: the right-zero arm and the general left
+    pair spectrum stay open), and the member-difference meet as a
+    decision over two `lenSL` sets.
+    COST: one definition and two battery terms, no new search runs
+    (the witnesses compute by `refl`): `SumTests` ~48 s, `Semilinear`
+    ~27 s.
+    TOOLCHAIN NOTE: a nested `where` entry cannot pattern-bind a Σ
+    (`w , ew = ...` is a parse error); bind the pair, then
+    `proj₁`/`proj₂` under signatures. And a long `trans`/`cong` chain
+    is far safer flattened into named `where` steps — the monster form
+    fought parentheses, not mathematics.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

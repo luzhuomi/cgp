@@ -98,7 +98,8 @@ open Semilinear
         ; zero-MGP; two★-MGP; two∪-MGP; MGP-uniq
         ; Ctx; idy; ●ˡ; ●ʳ; +ˡ; +ʳ; pump-cat-zero; pump-cat-MGP
         ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$
-        ; mix-●; mix-+; mix-★; mix-zero; cat-zero-arms)
+        ; mix-●; mix-+; mix-★; mix-zero; cat-zero-arms
+        ; ★-mix-zero)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7426,4 +7427,36 @@ g54-arms-code with cat-zero-arms g54-Z g54-zero
 
 g54-arms-is : g54-arms-code ≡ 1
 g54-arms-is = refl
+```
+
+```agda
+-- ## (55) THE CRITERION, DESCRIPTOR-DRIVEN — REBUILT AT (39)'S CAT.
+--   (54) BUILT the mixed zero at (39)'s counterexample cat by hand:
+--   named trees, `1 + 5 ≡ 0 + 6` by refl. `Semilinear ★-mix-zero` now
+--   makes that construction a FUNCTION OF THE DESCRIPTORS: the inputs
+--   are `k` a realized length of the left star's BODY, `B` and `D`
+--   realized member lengths of the right with `B + k ≡ D` — nothing else
+--   — and the witnesses are extracted by `MinGap.from-yes` from exactly
+--   the bits (52) computed: `g52-sem1`/`g52-sem5`/`g52-sem6`. So
+--     * `g55-MGP` re-derives the cat's record from those three bits —
+--       the same `0`, by a route that never mentions a tree;
+--     * `g55-min0` — its key computes to `0`, agreeing with the (52)
+--       search (`g52-min-is`) and with the (54) construction —
+--       three routes, one number.
+--   At a cat where the criterion does NOT fire — say `g50-l` (a star
+--   ● a letter): the letter's only length is `1`, so `B + k ≡ D` forces
+--   `k ≡ 0`, and no witness for that exists — there is no zero to be
+--   had, consistent with the measured minimum `2`. The criterion is
+--   SUFFICIENT, not yet complete (the right-zero arm and the general
+--   left-pair spectrum stay open), but every input it consumes is a
+--   corpus descriptor.
+g55-MGP : MGP g52-nd
+g55-MGP = ★-mix-zero 1 5 6
+    (MinGap.from-yes (Sem-dec (lenSL ( $ 'a' ` 2830 )) 1) refl)
+    (MinGap.from-yes (Sem-dec (lenSL g39-S1) 5) g52-sem5)
+    (MinGap.from-yes (Sem-dec (lenSL g39-S1) 6) g52-sem6)
+    refl
+
+g55-min0 : keyN { g52-nd } (proj₁ g55-MGP) ≡ zero
+g55-min0 = refl
 ```

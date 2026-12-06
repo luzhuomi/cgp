@@ -407,8 +407,12 @@ as theorems (`★-gap-sem` + `★-forest`, `Sem-dec`-decidable), and the
 RIGID-RIGHT no side is generalized (`★-zero-none`: a right whose
 members all weigh the same and which has no pair forces NO zero at a
 star-left cat) — measured at a fresh `c★ ● d` where the theorem and
-the search's `just 1` agree (`SumTests §7 (60)`). Deciding the arms
-at arbitrary described cats —
+the search's `just 1` agree (`SumTests §7 (60)`). And at BOUNDED
+rights the meet is now DECIDED — `meet-bdd-dec` scans finite `Sem-dec`
+bits under a bound certificate, `no` as a computation — with
+`meet-MGP` turning YES into the record: both outcomes measured at
+fresh nodes, agreeing with the search (`SumTests §7 (61)`). Deciding
+the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
 decision — stays open. What
 stays open besides is the search's own totality at a given cat, a factor whose
@@ -2537,6 +2541,33 @@ a theorem. The book-keeping:
     shape is a different signature. And `Sem (mon A)` destructures
     directly as `( xs , ( ap , tot ) )` — `lenSL`'s star clause is
     definitional, no transport needed.
+  * THE MEET, DECIDED AT BOUNDED RIGHTS (this increment, `Semilinear
+    Cat-Meet`/`find≤`/`meet-step?`/`meet-bdd-dec`/`meet-MGP`, measured
+    at `SumTests §7 (61)`). Under a bound certificate
+    `bdd : Sem A n → n ≤ p`, every meet witness is `≤ p`, so a finite
+    scan over total `Sem-dec` bits decides `Cat-Meet` — the criterion
+    line's first genuine NO-side DECISION (a `refl` bit at
+    `( p q ) ★ ● ( r + ( s t ) )`: left gaps even, right differences
+    1; the search publishes `just 1` — no zero, and NOTE the minimum
+    1 sits BELOW the star's own gap 2, mixed pairs shift parity
+    (`[ p q ] · r` vs `· s t` totals 3 vs 2)). YES is constructive
+    twice over: the scan returns the witness, and `meet-MGP` runs
+    `★-gap-sem` → `★-zero-if` to the record at `u★ ● ( r + ( s t ) )`
+    (`g61b-MGP`, `g61b-min0`, search `just 0` agreeing). NOT YET
+    OPENED: unbounded rights (stars, pumps) for the DECISION —
+    the YES constructions cover them, a bounded NO does not — and
+    engine totality.
+    COST: five definitions and thirteen battery terms, two new small
+    searches (probed first): `SumTests` ~34 s incremental,
+    `Semilinear` ~33 s.
+    TOOLCHAIN NOTE: a signature's bound names (`n : ℕ` in the type)
+    are NOT in scope in a clause — a dot `.n` cannot reference them;
+    bind plainly and let `refl` patterns force. A `where` under a
+    NESTED `with` attaches at the wrong depth silently — lift to a
+    top-level helper. `dec-×` already existed in `WindowDecide`.
+    And: numeric witnesses consumed by a builder must be DATA, not
+    projections of an unevaluated `Dec` — normalization blocks behind
+    the decision, the literal computes by `refl`.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

@@ -102,7 +102,8 @@ open Semilinear
         ; ★-mix-zero; pump-★-zero; Closed; closed-mon
         ; ★-neq-len; ★-nozero; ★-★-zero
         ; ★-zero-if; ★-zero-cases
-        ; ★-gap-sem; ★-zero-none)
+        ; ★-gap-sem; ★-zero-none
+        ; Cat-Meet; meet-bdd-dec; meet-MGP)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7743,4 +7744,102 @@ g60-sk3 = MinGap.from-yes (Sem-dec (lenSL g60-l★) 3) refl
 
 g60-gap3 : Σ[ q ∈ NRP g60-l★ ] ( keyN { g60-l★ } q ≡ 3 )
 g60-gap3 = ★-gap-sem 3 (s≤s z≤n) g60-sk3
+```
+
+```agda
+-- ## (61) THE MEET DECIDED AT BOUNDED RIGHTS — NO IS A COMPUTATION,
+--   AND YES BUILDS THE RECORD. (60) left exactly one open half of the
+--   zero-cases meet: the member-difference at a general right. When
+--   the right's member set is BOUNDED (`bdd : Sem A n → n ≤ p` — the
+--   `Sem-side` shape), witnesses and difference are `≤ p`, and
+--   `Semilinear meet-bdd-dec` DECIDES the meet by a finite scan of
+--   total `Sem-dec` bits. `meet-MGP` consumes the YES answer: one
+--   application runs the whole descriptor pipeline (decision →
+--   `★-gap-sem` star pair → `★-zero-if` cat pair → record). Measured
+--   at TWO fresh nodes sharing the bounded right `r + (s t)` — member
+--   lengths exactly {1, 2}:
+--     * `( p q ) ★ ● ( r + ( s t ) )`: the left gaps are EVEN (body
+--       length 2), the right differences are `1` —
+--       `g61-meet-no`: the DECISION says no (`refl` bit) — the
+--       criterion's NO side as a computation, for the first time;
+--       `g61-min-is`: the search publishes `just 1` — no zero, and
+--       interestingly the minimum is BELOW the star's own gap 2: a
+--       mixed pair `([ p q ] · r , · s t)` totals 3 vs 2 — mixed
+--       arithmetic shifts parity; the theorem and the engine agree
+--       there is no zero;
+--     * `u★ ● ( r + ( s t ) )`: every `k ≥ 1` is a left gap, `1 + 1
+--       = 2` witnesses the meet — `g61b-meet-yes` (the decision,
+--       `refl`), `g61b-MGP`/`g61b-min0` (the record BUILT from the
+--       decision's own witness), `g61b-min-is` (the search publishes
+--       `just 0`) — YES and search agreeing, built by the pipeline.
+--   At bounded rights the zero-cases disjunction now has DECIDABLE
+--   meet arms at every node of this class; unbounded rights (stars,
+--   pumps) stay the named open half.
+g61-lb : RE
+g61-lb = ( $ 'p' ` 3127 ) ● ( $ 'q' ` 3128 ) ` 3129
+
+g61-l★ : RE
+g61-l★ = g61-lb * (RE.ε∉fst RE.ε∉$) ` 3130
+
+g61-rs : RE
+g61-rs = $ 'r' ` 3131
+
+g61-rt : RE
+g61-rt = ( $ 's' ` 3132 ) ● ( $ 't' ` 3133 ) ` 3134
+
+g61-r : RE
+g61-r = g61-rs + g61-rt ` 3135
+
+g61-nd : RE
+g61-nd = g61-l★ ● g61-r ` 3136
+
+g61-bdd : ( n : ℕ ) → Sem (lenSL g61-r) n → n Nat.≤ suc (suc zero)
+g61-bdd n (inj₁ refl) = s≤s z≤n
+g61-bdd n (inj₂ ( p , ( q , ( refl , ( refl , refl ) ) ) ))
+  = s≤s (s≤s z≤n)
+
+g61-meet-no : is-yes? (meet-bdd-dec { g61-lb } { RE.ε∉fst RE.ε∉$ }
+    { 3130 } (lenSL g61-r) 2 g61-bdd) ≡ false
+g61-meet-no = refl
+
+g61-min-is : mgapSC g61-nd ≡ just 1
+g61-min-is = refl
+
+g61b-lb : RE
+g61b-lb = $ 'u' ` 3137
+
+g61b-l★ : RE
+g61b-l★ = g61b-lb * RE.ε∉$ ` 3138
+
+g61b-nd : RE
+g61b-nd = g61b-l★ ● g61-r ` 3139
+
+g61b-meet-yes : is-yes? (meet-bdd-dec { g61b-lb } { RE.ε∉$ }
+    { 3138 } (lenSL g61-r) 2 g61-bdd) ≡ true
+g61b-meet-yes = refl
+
+-- the YES the decision proves, spelled out as data: k = 1, B = 1,
+--   members 1 + 1. (The bit above says a witness EXISTS; this is one
+--   such witness — the builder below consumes witnesses, not bits.)
+g61b-sk1 : Sem (lenSL g61b-l★) 1
+g61b-sk1 = MinGap.from-yes (Sem-dec (lenSL g61b-l★) 1) refl
+
+g61b-sB : Sem (lenSL g61-r) 1
+g61b-sB = MinGap.from-yes (Sem-dec (lenSL g61-r) 1) refl
+
+g61b-sD : Sem (lenSL g61-r) 2
+g61b-sD = MinGap.from-yes (Sem-dec (lenSL g61-r) 2) refl
+
+g61b-meet : Cat-Meet g61b-lb RE.ε∉$ 3138 (lenSL g61-r)
+g61b-meet = ( 1 , ( s≤s z≤n , g61b-sk1 , ( 1 , ( g61b-sB , g61b-sD ) ) ) )
+
+g61b-MGP : MGP g61b-nd
+g61b-MGP = meet-MGP { g61b-lb } { g61-r } { RE.ε∉$ } { 3138 } { 3139 }
+             noPair-$ g61b-meet
+
+g61b-min0 : keyN { g61b-nd } (proj₁ g61b-MGP) ≡ zero
+g61b-min0 = refl
+
+g61b-min-is : mgapSC g61b-nd ≡ just 0
+g61b-min-is = refl
 ```

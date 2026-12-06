@@ -148,7 +148,7 @@ open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-p
               ; ≤-antisym; ∸-mono; +-∸-assoc; ∸-+-assoc; m∸n+n≡m
               ; m∸n≡0⇒m≤n; m≤n⇒m∸n≡0
               ; [m+n]∸[m+o]≡n∸o
-              ; +-mono-<-≤; m+n≤o⇒m≤o; <-irrefl)
+              ; +-mono-<-≤; m+n≤o⇒m≤o; <-irrefl; ≰⇒>)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
@@ -6575,6 +6575,104 @@ meet-from-arm {r} {s} {nε} {loc} {loc₂} nopair lb u₁ v₁ der w₁ w₀ eq
               (+-comm ( lenU { r * nε ` loc } v₁ )
                       ( lenU { s } w₁ ) ))
 
+-- THE MEET AS A DECISION, WHEN THE RIGHT IS BOUNDED. (59) reduced a
+--   cat's zero to right-zero ∨ meet; (60) settled the star half
+--   both ways and rigid rights outright. The scan below is the
+--   general statement for a BOUNDED right: when every member of the
+--   described set is `≤ p`, both witnesses and the difference are
+--   `≤ p`, so a finite scan over total `Sem-dec` bits DECIDES the
+--   meet. This is the criterion line's first genuine decision of the
+--   NO side: `no` is now a computation at every node of the class,
+--   not a missing proof. `meet-MGP` consumes the YES answer — the
+--   full descriptor pipeline (decision → `★-gap-sem` → `★-zero-if`)
+--   in one application.
+Cat-Meet : ( r : RE ) → ( nε : ε∉ r ) → ( loc : ℕ ) → ( A : SL ) → Set
+Cat-Meet r nε loc A = Σ[ k ∈ ℕ ]
+  ( suc zero ≤ k × Sem (lenSL (r * nε ` loc)) k
+  × Σ[ B ∈ ℕ ] ( Sem A B × Sem A (B + k) ) )
+
+nosuc-¬ : { P : ℕ → Set } ( q : ℕ )
+  → ( ¬q : ( Σ[ n ∈ ℕ ] ( n ≤ q × P n ) ) → ⊥ )
+  → ( ¬p : P ( suc q ) → ⊥ )
+  → ( Σ[ n ∈ ℕ ] ( n ≤ suc q × P n ) ) → ⊥
+nosuc-¬ {P} q ¬q ¬p ( n , ( n≤1+q , p ) ) with n ≤? q
+... | yes n≤q = ¬q ( n , ( n≤q , p ) )
+... | no ¬n≤q = ¬p (subst P (≤-antisym n≤1+q (≰⇒> ¬n≤q)) p)
+
+find≤ : ( q : ℕ ) { P : ℕ → Set }
+  → ( P? : ( n : ℕ ) → Dec (P n) )
+  → Dec ( Σ[ n ∈ ℕ ] ( n ≤ q × P n ) )
+find≤ zero P? with P? zero
+... | yes p = yes ( zero , ( z≤n , p ) )
+... | no ¬p = no ( λ { ( zero , ( _ , p ) ) → ¬p p
+                     ; ( suc n , () ) } )
+find≤ ( suc q ) P? with find≤ q P?
+... | yes ( n , ( n≤q , p ) ) = yes ( n , ( m≤n⇒m≤1+n n≤q , p ) )
+... | no ¬q with P? ( suc q )
+...   | yes p = yes ( suc q , ( ≤-refl {x = suc q} , p ) )
+...   | no ¬p = no ( nosuc-¬ q ¬q ¬p )
+
+meet-step? : ( r : RE ) → ( nε : ε∉ r ) → ( loc : ℕ )
+  → ( A : SL ) → ( p : ℕ )
+  → ( bdd : ( n : ℕ ) → Sem A n → n ≤ p )
+  → ( k : ℕ )
+  → Dec ( suc zero ≤ k
+    × Sem (lenSL (r * nε ` loc)) k
+    × Σ[ B ∈ ℕ ] ( Sem A B × Sem A (B + k) ) )
+meet-step? r nε loc A p bdd zero = no ( λ { ( () , _ ) } )
+meet-step? r nε loc A p bdd ( suc k )
+  with Sem-dec (lenSL (r * nε ` loc)) ( suc k )
+... | no ¬g = no ( λ { ( _ , ( g , _ ) ) → ¬g g } )
+... | yes g with find≤ ( p ∸ suc k )
+        ( λ B → dec-× (Sem-dec A B) (Sem-dec A ( B + suc k )) )
+...   | yes ( B , ( _ , ( b₁ , b₂ ) ) )
+  = yes ( s≤s z≤n , g , ( B , ( b₁ , b₂ ) ) )
+...   | no ¬b = no ( λ { ( _ , ( _ , ( B , ( b₁ , b₂ ) ) ) ) →
+      ¬b ( B , ( subst₂ ( _≤_ ) (m+n∸n≡m B (suc k)) refl
+              (∸-mono (bdd (B + suc k) b₂) (≤-refl {x = suc k}))
+            , ( b₁ , b₂ ) ) ) } )
+
+meet-bdd-dec : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( A : SL ) → ( p : ℕ )
+  → ( bdd : ( n : ℕ ) → Sem A n → n ≤ p )
+  → Dec ( Cat-Meet r nε loc A )
+meet-bdd-dec {r} {nε} {loc} A p bdd
+  with find≤ p ( meet-step? r nε loc A p bdd )
+... | yes ( k , ( _ , ( k<1 , gk , ( B , ( b₁ , b₂ ) ) ) ) )
+  = yes ( k , ( k<1 , gk , ( B , ( b₁ , b₂ ) ) ) )
+... | no ¬m = no ( λ { ( k , ( k<1 , gk , ( B , ( b₁ , b₂ ) ) ) ) →
+    ¬m ( k , ( ≤-trans (m≤n+m k B) (bdd (B + k) b₂)
+            , ( k<1 , gk , ( B , ( b₁ , b₂ ) ) ) ) ) } )
+
+meet-MGP : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → Cat-Meet r nε loc (lenSL s)
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+meet-MGP {r} {s} {nε} {loc} {loc₂} nopair
+  ( k , ( k<1 , gk , ( B , ( sB , sD ) ) ) )
+  = ★-zero-if nopair k q₂ k0 w₁ w₀ eD
+  where
+  g : Σ[ q ∈ NRP ( r * nε ` loc ) ] ( keyN { r * nε ` loc } q ≡ k )
+  g = ★-gap-sem k k<1 gk
+  q₂ : NRP ( r * nε ` loc )
+  q₂ = proj₁ g
+  k0 : keyN { r * nε ` loc } q₂ ≡ k
+  k0 = proj₂ g
+  rb : Σ[ u ∈ U s ] ( lenU {s} u ≡ B )
+  rb = realize s B sB
+  w₁ : U s
+  w₁ = proj₁ rb
+  eB : lenU { s } w₁ ≡ B
+  eB = proj₂ rb
+  rd : Σ[ u ∈ U s ] ( lenU {s} u ≡ B + k )
+  rd = realize s (B + k) sD
+  w₀ : U s
+  w₀ = proj₁ rd
+  eD₀ : lenU { s } w₀ ≡ B + k
+  eD₀ = proj₂ rd
+  eD : lenU { s } w₀ ≡ lenU { s } w₁ + k
+  eD = trans eD₀ (cong ( λ z → z + k ) (sym eB))
+
 mc-lb : RE
 mc-lb = ( ( $ 'a' ` 341 ) ● ( $ 'b' ` 342 ) ` 343 )
 
@@ -7343,6 +7441,28 @@ Open (what is honestly NOT decided):
   bridge runs on one `Sem-dec` bit (`g60-gap3`: a star pair of gap 3).
   What remains undecided at a GENERAL right: the member-difference
   meet — rigid rights now settle the NO side outright.
+  THE MEET, DECIDED AT BOUNDED RIGHTS (same increment): with a bound
+  certificate `bdd : Sem A n → n ≤ p` (the `Sem-side` shape), every
+  witness and the difference are `≤ p`, and `meet-bdd-dec` DECIDES
+  `Cat-Meet` — the meet predicate `∃ k ≥ 1: Sem (lenSL r★) k ∧ Sem A
+  B ∧ Sem A (B + k)` — by a finite scan (`find≤` + total `Sem-dec`
+  bits). This is the criterion line's first genuine decision of the
+  NO side — `no` as a computation, not a missing proof. `meet-MGP`
+  consumes the YES answer: decision data → `★-gap-sem` star pair →
+  `★-zero-if` cat pair → record, one application. MEASURED at two
+  fresh nodes sharing the bounded right `r + ( s t )` (member lengths
+  exactly {1,2}) — `SumTests §7 (61)`: at `( p q ) ★ ● ( r + ( s t ) )`
+  the scan says NO (`g61-meet-no`, a `refl` bit — left gaps are even,
+  right differences are 1) and the search publishes `just 1`
+  (`g61-min-is`) — no zero, and the minimum sits BELOW the star's own
+  gap 2: the mixed pair `([ p q ] · r , · s t)` totals 3 vs 2, mixed
+  arithmetic shifts parity, the theorem and the engine agree there is
+  no zero; at `u★ ● ( r + ( s t ) )` the scan says YES (`g61b-meet-yes`
+  — `1 + 1 = 2`), the record is BUILT from the spelled-out witness
+  (`g61b-MGP`/`g61b-min0`) and the search publishes `just 0`
+  (`g61b-min-is`). Note: the record builds from WITNESSES, not from
+  the bit — projections of an unevaluated `Dec` block the
+  normalisation (measured, not guessed).
   WHAT IS STILL NOT REACHED, narrower again: the inversion is
   constructor-complete and the zero case is criterion-shaped, so what
   remains is ARITHMETIC: the full SPECTRUM at a mixed cat (a minimum

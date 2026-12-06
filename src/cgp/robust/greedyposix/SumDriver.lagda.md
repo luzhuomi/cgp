@@ -312,8 +312,24 @@ via `seq₁` over the derivation-free `choice-lr`, the second tree ending in
 the empty forest. What stays open is the RECORD half — that such a cat's
 `KnownM?` publishes the zero, for every pair of pumpable components and any
 left shape — and whether arm (b) is therefore never the leg that decides a
-row; at (41) the row-level masks themselves do not finish in the corpus
-budget (past 7 min at a 10 GB heap).
+row. The row half has now been measured as far as a sample measures
+anything (`SumTests §7 (42)`, `(43)`): four two-pump cats, their components
+chosen zero-free and the target gap chosen so no component can supply it
+alone, all publish a KNOWN record with minimum `0` while every component
+publishes a positive one; the shape that would let the arm decide — a
+two-pump cat whose record the search leaves UNKNOWN — was built on purpose
+at (43) and publishes `0` as well. Since the dispatch tries the right's
+zero arm before `●-dist`, at every shape reached here the zero arm's
+hypothesis holds wherever the arm's does, and no row is known where arm (b)
+decides. The LEG is a different matter and is measured: `g42-rul1-is ≡ 3`
+shows `●-dist` deciding one of these cats' own records, through the
+single-component lift (arm (a)) rather than the two-pump arm — the arm in
+question lives inside `Dist?` at a concatenation, one level below where that
+record is decided. The general statement — that such a cat's `KnownM?`
+publishes the
+zero for EVERY pair of pumpable components and any left shape — is still
+open, and so is the row-level mask measurement at these cats, which exceeds
+the build budget (past 7 min at a 10 GB heap at (41)'s node).
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1848,6 +1864,59 @@ a theorem. The book-keeping:
     agree: (41)'s two components have gaps `2` and `3` (`g41-crec-is ≡
     1027`, the packed successors), the cat has `0` (`g41-rec-is ≡ 769`).
     The zero is a property of the CROSS shape, not of either component.
+  * THE ROW QUESTION, MEASURED OVER A SAMPLE (this increment): the item the
+    last two entries keep open — "is arm (b), the two-pump arm, ever the leg
+    that DECIDES a row?" — was answered with shapes rather than argument,
+    because the pre-emption it hinges on is a property of the record, not of
+    the node. The `●` dispatch tries the right's zero arm (`●-goM-0ʳ`,
+    MinGap `mgp-●-0ʳ`) BEFORE `●-goM-d` (`●-dist`, whose right-factor search
+    is `Dist?`), so arm (b) can decide a node only if the right factor
+    `S = A₁ ● A₂` (i) offers both pumps, (ii) keeps the target gap out of
+    each component's OWN differences (else the single-component lift answers
+    first), and (iii) carries no zero of its own — including the case where
+    the search leaves its record UNKNOWN. `SumTests §7 (42)` builds (i) and
+    (ii) deliberately: (41)'s ` A₁ = ( ( a b c d )★ + x y ) ` against
+    (41)'s ` A₁ = ( ( a b c d )★ + x y ) ` against ` D1 = A₁ ● ( ( p q r )★
+    + t ) `, a MIXED UNION at gap 7 = 4·1 + 3·1, and ` D2 = A₁ ● ( m n o p
+    q )★ `, a bare period-5 star at gap 9 = 4·1 + 5·1, each gap provably
+    outside both components' differences and with a UNIQUE split in the
+    Minkowski sum. Measured: `g42-hnd-is ≡ 15` (both pumps at both cats),
+    `g42-dc1-is ≡ g42-dc2-is ≡ 37` (no pair at the target in EITHER
+    component, a pair at value `0` at the cat — only the two-pump arm
+    reaches it), `g42-crec-is ≡ 1539` with `g42-czrm-is ≡ 0` (the
+    components are positive and zero-free), and `g42-rec-is ≡ 257` with
+    `g42-zrm-is ≡ 3`: BOTH cats publish a KNOWN record with minimum `0`.
+    §7 (43) then hunts (iii): a cat of two MIXED UNIONS
+    ` ( ( a b )★ + c d e ) ● ( ( p q r )★ + s t ) `, the one shape with no
+    star-shaped factor for a record leg to read, so a `nothing` there would
+    let the dispatch through to `●-dist`. It publishes `0` too
+    (`g42-rec3-is ≡ 1`, `g42-zrm3-is ≡ 1`); at that shape condition (ii)
+    fails (`g42-dc3-is ≡ 55`, the first factor has its own gap-5 pair), so
+    it is reported as a record test only.
+    WHAT THAT SETTLES AND WHAT IT DOES NOT: over four two-pump cats — (41)'s
+    and these three — the zero is made AT the cat by the two pumps while
+    every component stays zero-free, so at every shape where arm (b) applies
+    the zero arm's hypothesis holds too and is tried first, and NO row is
+    known where arm (b) decides. THE LEG AND THE ARM ARE DIFFERENT THINGS,
+    and that is measured too: `g42-rul1-is ≡ 3` at the node ` A₁ ● ( ( p q r
+    )★ + t ) ` — both `●-dist` and the star-record lift reach that cat's
+    record, where at (41)'s cat `●-dist` DECLINED (`g41-rul-is ≡ 2`). No
+    zero arm applies at that node and its right has related pairs, so the
+    exact-distance LEG does decide a two-pump cat's own record — through the
+    single-component lift, arm (a), balancing the two factors' own minimum
+    pairs (`2` and `2`, read from `g42-crec-is`). Arm (b) is the part never
+    observed in that role, and §9 now states why structurally: it lives
+    inside `Dist?` at a concatenation, so it is consulted one level above —
+    at a node whose right is itself a two-pump cat — and there the right's
+    record carries the zero the dispatch reads first.
+    "Two pumpable components force a zero
+    record" is still not a theorem (Semilinear §9 keeps it as the open
+    statement); the row-level masks at these cats are still unrun, the (41)
+    entry records their cost.
+    COST: the two batteries are description-level (`Sem-side`, `handle?`,
+    `Dist?`, `mgapSC`), and they are cheap — `SumTests` checks in ~19 s at
+    a 14 GB heap tier and well inside the 6 GB tier. Nothing here approaches
+    the row-level masks that made (41) stop.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4651,9 +4720,16 @@ Open:
    lift — `g41-rul-is ≡ 2`, with the exact-distance leg declining there and
    the three legs silent at the twin (`g41-rul2-is ≡ 0`). The pair itself is
    now BUILT, not just measured: `Semilinear cross-NRP` makes it an `NRP`
-   with `keyN ≡ zero` at a top-`+` left over a bare star. Whether a
-   zero is forced for EVERY pair of pumpable components, and whether a row
-   is ever DECIDED by that arm, stay open: at (41) the node-level masks
+   with `keyN ≡ zero` at a top-`+` left over a bare star. The row half was
+   then MEASURED (§7 (42), (43)): four two-pump cats, zero-free components,
+   gaps no component reaches alone, every cat publishing a KNOWN `0`
+   — so at every shape the arm applies at, the zero arm applies too and is
+   tried first, and no row is known where arm (b) decides. The LEG, though,
+   does decide at one of them: `g42-rul1-is ≡ 3` at ` A₁ ● ( ( p q r )★ + t
+   ) ` — `●-dist` reaches that record where at (41)'s cat it declined, using
+   the two factors' own minimum pairs (arm (a)). Whether a
+   zero is forced for EVERY pair of pumpable components stays open, as does
+   the row-level mask measurement itself: at (41) the node-level masks
    exceed the build budget (past 7 min, 10 GB exhausted).
   and a left that is neither star-free nor a bare star (a padded
   `(m ★) ● r` with `r` star-free, or a trailing `X ● (m ★)` with `X`

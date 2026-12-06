@@ -5398,16 +5398,42 @@ Open (what is honestly NOT decided):
   answer being the first factor's own minimum. So even at the cat the arm's
   own leg is not what answers: what the record carries is reached by the
   star leg.
-  What is STILL open is the general statement and the row question: that
-  ONE shape's zero is the common-multiple pair is not a proof that two
-  pumpable components ALWAYS force a zero RECORD — `cross-NRP` proves the
-  zero-gap PAIR exists at a top-`+` left over a bare star, and `⊕-amb`
-  gives the duplicate length in general, but neither says what the
-  search's `KnownM?` publishes. And whether arm (b) can therefore never be
-  the leg that DECIDES a row is unmeasured — at (41) the row-level masks
-  do not finish in the corpus budget (past 7 minutes at a 10 GB heap; the
-  earlier design of that battery exhausted 14 GB in 18 minutes), while the
-  cheap masks show the same zero arm is available there.
+  What is STILL open is the general statement, and the row question has been
+  MEASURED AS FAR AS A SAMPLE CAN MEASURE IT: that ONE shape's zero is the
+  common-multiple pair is not a proof that two pumpable components ALWAYS
+  force a zero RECORD — `cross-NRP` proves the zero-gap PAIR exists at a
+  top-`+` left over a bare star, and `⊕-amb` gives the duplicate length in
+  general, but neither says what the search's `KnownM?` publishes.
+  `SumTests §7 (42)` and `(43)` put four two-pump cats beside that question,
+  with the components chosen to be ZERO-FREE and the target gap chosen so
+  that NEITHER component can supply it alone (`g42-dc1-is`, `g42-dc2-is` =
+  `37`: neither component has a pair at the target, the cat has one at value
+  `0`; `g42-hnd-is` = `15`: both components offer a pump at both cats). At
+  every one of them the cat publishes a KNOWN record with minimum `0`
+  (`g42-rec-is ≡ 257`, `g42-zrm-is ≡ 3`, `g42-rec3-is ≡ 1`,
+  `g42-zrm3-is ≡ 1`) while its components publish POSITIVE ones with no
+  zero (`g42-crec-is ≡ 1539`, `g42-czrm-is ≡ 0`, `g42-crec3-is ≡ 514`,
+  `g42-czrm3-is ≡ 0`). So the zero is made at the cat by the two pumps, and
+  since the dispatch tries the right's zero arm `●-goM-0ʳ` BEFORE
+  `●-goM-d` (`●-dist`), at every shape where arm (b) applies the zero arm's
+  hypothesis holds too and is tried first. NO row is known where arm (b)
+  decides one; the shape that would need it — a two-pump cat whose record
+  the search leaves UNKNOWN — was built on purpose at (43) (a cat of two
+  MIXED UNIONS, with no star-shaped factor for a record leg to read) and it
+  publishes `0` like the rest.
+  THE LEG AND THE ARM ARE NOT THE SAME THING, and the difference is
+  measured: at the node ` A₁ ● ( ( p q r )★ + t ) ` — a two-pump cat, one of
+  the (42) shapes — `g42-rul1-is ≡ 3` says BOTH `●-dist` and the star-record
+  lift reach its record, where at (41)'s cat the exact-distance leg DECLINED
+  (`g41-rul-is ≡ 2`). Neither zero arm applies there and the right has
+  related pairs, so `●-dist` is the leg that DECIDES that node — by the
+  single-component lift, arm (a), balancing the two factors' own minimum
+  pairs. What stays unobserved is arm (b) in that role: it lives inside
+  `Dist?` at a concatenation, so it is reached only at a node whose right is
+  itself a two-pump cat, and at those the right's record carries the zero
+  that the dispatch reads first. What remains open is the general statement,
+  not the sample: `KnownM?`'s record being a zero for EVERY pair of
+  pumpable components is still unproved.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

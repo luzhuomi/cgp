@@ -5961,3 +5961,346 @@ g41-rul2-is = refl
 --   component.
 ```
 
+
+```agda
+-- ## (42) can a TWO-PUMP cat keep its record clear of ZERO? Two cats built
+--   for the question, and the answer the machine gives at both is the same:
+--   no. The third candidate — the one shape that could still let the arm
+--   decide — is §7 (43) below.
+--
+--   (41) ended on a fact and a gap. The fact: at a two-pump cat the record
+--   carries a zero, and the `●` dispatch tries the zero arm `●-goM-0ʳ`
+--   (MinGap `mgp-●-0ʳ`, which reads exactly that bit) BEFORE `●-goM-d`,
+--   whose first leg is `●-dist` — the leg whose right-factor search is
+--   `Semilinear Dist?`, whose two-pump arm is the one reached here. So at
+--   that shape the arm cannot be the leg that answers. The gap: whether that
+--   is a law or an accident of one shape. For arm (b) to DECIDE a row the
+--   right factor `S = A₁ ● A₂` must
+--     (i) offer BOTH pumps — `handle?` answers at each side, the arm's own
+--         hypothesis;
+--     (ii) keep the target gap out of each component's OWN differences, so
+--         that only the two-pump arm reaches it (otherwise the single-
+--         component lift answers first and the row proves nothing about (b));
+--     (iii) carry NO zero of its own. A known record with a zero turns the
+--         zero arm on; a record the search leaves unknown (`nothing`) would
+--         let the dispatch through to `●-dist`, so the mask reads both: `0`
+--         in the record field below means UNKNOWN, `1` means a zero, `≥ 2`
+--         means a positive minimum.
+--   This battery builds (i) and (ii) deliberately and measures (iii).
+--
+--   THE SAMPLE. (41)'s ` A₁ = ( ( a b c d )★ + x y ) ` is kept — period 4,
+--   bounded branch `2`, differences `0`, `± 2` mod 4, one word per length,
+--   so no zero of its own (`g41-crec-is`) — against two second factors:
+--     D1 = ` A₁ ● ( ( p q r )★ + t ) `. The second component is a MIXED
+--       UNION — a period-3 star beside the single letter `t ` — whose side
+--       IS a pump, so `handle?` answers at it; its lengths are
+--       {0,1,3,6,9,…}, one word per length, so no zero either. Target gap
+--       `7 = 4 · 1 + 3 · 1`: out of A₁ (`7 ≡ 3 mod 4`), and out of the
+--       union — a length `n ≡ 0 mod 3` forces `n + 7 ≡ 1 mod 3`, and the
+--       only length `≡ 1 mod 3` is `1 < 7`. In the Minkowski sum `7` has
+--       exactly ONE split, `4 + 3`: `0 + 7`, `2 + 5`, `6 + 1` all miss.
+--     D2 = ` A₁ ● ( m n o p q )★ `. A BARE star, period 5. Target gap
+--       `9 = 4 · 1 + 5 · 1`: out of A₁ (`9 ≡ 1 mod 4`), out of the star
+--       (not a multiple of 5), and again the split is unique, `4 + 5`.
+--   In both, the pair at the target is `( 0 , g )`: both factors take their
+--   empty forest at `0`, and `g` is reached only by walking one period of
+--   EACH — which is exactly the two-pump arm's shape, and neither component
+--   can supply it alone.
+--   The CONTROL is (41)'s twin ` A₁ ● h ` (already pinned there): the second
+--   component is a single letter, `handle?` declines, and the record is
+--   POSITIVE. That is the one configuration in which the record stays clear
+--   of a zero, and it is reached by taking a pump AWAY.
+--
+--   MEASURED: at both shapes the arm's hypothesis holds and the zero is
+--   there anyway.
+--     * `g42-hnd-is ≡ 15` = bits {1,2} at EACH cat: both components offer a
+--       pumpable member, which is (i);
+--     * `g42-dc1-is` / `g42-dc2-is` are the `Dist?` run at the three length
+--       sets with (40)'s codes (`0` no description, `1` no pair at the gap,
+--       `2` a pair at value `0`, `3` a pair elsewhere), fields A₁, the second
+--       factor, the cat: `37` at both, i.e. NEITHER component has a pair at
+--       the target and the cat has one at value `0` — which is (ii): the
+--       single-component lift has nothing to lift, so the answer can only
+--       come from pumping both;
+--     * the components themselves stay clean: `g42-crec-is ≡ 1539` (the
+--       mixed union at its minimum `2`, the bare star at its period `5`) and
+--       `g42-czrm-is ≡ 0` — neither carries a zero;
+--     * and the cats do not: `g42-rec-is ≡ 257` (BOTH records are KNOWN and
+--       publish the minimum `0`) and `g42-zrm-is ≡ 3`.
+--   So in this sample a two-pump cat never keeps its record clear: the zero
+--   is in the cat's own language, by the two pumps, from components that
+--   have none. Read against the dispatch order, that is why no row was found
+--   where arm (b) decides one — at any node whose right is such a cat, the
+--   pre-empting zero arm's hypothesis is satisfied, and it is tried before
+--   the leg that would run the arm.
+--   WHICH LEG COMPUTES THESE CATS' OWN RECORDS is measured at D1 and not at
+--   the others: `g42-rul1-is ≡ 3` — at the node ` A₁ ● ( ( p q r )★ + t ) `
+--   BOTH `●-dist` and the star-record lift reach it, where at (41)'s cat the
+--   exact-distance leg declined (`g41-rul-is ≡ 2`). The reading and its
+--   limit are spelled out at that definition; the short version is that the
+--   exact-distance LEG decides that node, using the right's own minimum pair
+--   — the single-component lift, arm (a). That is not a counterexample to
+--   what this battery is about: the two-pump ARM (b) lives inside `Dist?` at
+--   a CONCATENATION, so it is consulted only at a node whose right factor is
+--   itself a two-pump cat, and at such a node the measured fact is the one
+--   above — the right's record carries a zero, which the dispatch reads
+--   first.
+--   COST OF THIS ONE MASK, recorded: with the description-level masks alone
+--   this battery checks in seconds (the module was at ~19 s); adding the
+--   (41) leg idiom at one node takes this module to ~60 s, the same figure
+--   (41) reports for that idiom. It stays inside the 6 GB tier the chain
+--   uses, so it is kept; D2 and D₃ are left without it.
+--
+--   WHAT THIS DOES NOT SETTLE, stated exactly. The four cats here and in
+--   (43), counting (41)'s, are a SAMPLE, not a proof: "two pumpable
+--   components force a zero RECORD" is still the
+--   open statement of Semilinear §9, and `cross-NRP` proves only the zero
+--   PAIR at the top-`+`-over-a-bare-star shape. The one behaviour that
+--   WOULD let the arm decide a row — a two-pump cat whose record the search
+--   leaves UNKNOWN (`0` in the record field) — was looked for and is
+--   reported at (43): a cat of two MIXED UNIONS, the shape with no
+--   star-shaped factor for any record leg to read, publishes `0` as well.
+--   The row-level masks at these cats are NOT run here: the (41) entry
+--   records what they cost at the same shape family (past 7 min, 10 GB).
+g42-t1 : RE
+g42-t1 = ( $ 't' ` 2995 )
+
+g42-B1 : RE
+g42-B1 = ( g41-v3★ + g42-t1 ` 2996 )
+
+g42-D1 : RE
+g42-D1 = ( g41-A1 ● g42-B1 ` 2997 )
+
+g42-w5 : RE
+g42-w5 = ( ( $ 'm' ` 2998 ) ● ( ( $ 'n' ` 2999 )
+  ● ( ( $ 'o' ` 3000 ) ● ( ( $ 'p' ` 3001 ) ● ( $ 'q' ` 3002 )
+  ` 3003 ) ` 3004 ) ` 3005 ) ` 3006 )
+
+nε-g42-w5 : ε∉ g42-w5
+nε-g42-w5 = RE.ε∉fst RE.ε∉$
+
+g42-w5★ : RE
+g42-w5★ = ( g42-w5 * nε-g42-w5 ` 3007 )
+
+g42-D2 : RE
+g42-D2 = ( g41-A1 ● g42-w5★ ` 3008 )
+
+-- 7 = 4 · 1 + 3 · 1 and 9 = 4 · 1 + 5 · 1, the two-pump gaps
+g42-g1 : ℕ
+g42-g1 = suc (suc (suc (suc (suc (suc (suc zero))))))
+
+g42-g2 : ℕ
+g42-g2 = suc (suc (suc (suc (suc (suc (suc (suc (suc zero))))))))
+
+-- `Dist?` at the three length sets, (40)'s codes, fields A₁ / second factor
+--   / cat. The prediction the design was built for is `37`: no pair in
+--   either component, a pair at value 0 at the cat.
+g42-dc1 : ℕ
+g42-dc1 = g40-dc? g41-A1 g42-g1 + g40-dc? g42-B1 g42-g1 * 4
+  + g40-dc? g42-D1 g42-g1 * 16
+
+g42-dc1-is : g42-dc1 ≡ 37
+g42-dc1-is = refl
+
+g42-dc2 : ℕ
+g42-dc2 = g40-dc? g41-A1 g42-g2 + g40-dc? g42-w5★ g42-g2 * 4
+  + g40-dc? g42-D2 g42-g2 * 16
+
+g42-dc2-is : g42-dc2 ≡ 37
+g42-dc2-is = refl
+
+-- the arm's hypothesis at the two cats: bit 1 = the first component offers a
+--   pumpable member, bit 2 = the second
+g42-hnd1 : ℕ
+g42-hnd1 with Sem-side (lenSL g42-D1)
+g42-hnd1 | just (sdd-cat A₁ A₂ sa sb)
+  = r32-bit (is-just (handle? A₁ sa))
+  + r32-bit (is-just (handle? A₂ sb)) * 2
+g42-hnd1 | _ = 0
+
+g42-hnd2 : ℕ
+g42-hnd2 with Sem-side (lenSL g42-D2)
+g42-hnd2 | just (sdd-cat A₁ A₂ sa sb)
+  = r32-bit (is-just (handle? A₁ sa))
+  + r32-bit (is-just (handle? A₂ sb)) * 2
+g42-hnd2 | _ = 0
+
+g42-hnd : ℕ
+g42-hnd = g42-hnd1 + g42-hnd2 * 4
+
+g42-hnd-is : g42-hnd ≡ 15
+g42-hnd-is = refl
+
+-- the COMPONENTS' records and zero bits: both positive, neither carries a
+--   zero — the mixed union at minimum `2` (its word ` p q r `, length 3,
+--   against its bounded branch ` t `, length 1: the cross pair runs the star
+--   ABOVE the letter, since `choice-lr` orders a left injection over a right
+--   one, never the reverse), the bare star at its period `5`
+g42-crec : ℕ
+g42-crec = g39-rec? g42-B1 + g39-rec? g42-w5★ * 256
+
+g42-crec-is : g42-crec ≡ 1539
+g42-crec-is = refl
+
+g42-czrm : ℕ
+g42-czrm = r32-bit (g39-zr? g42-B1) + r32-bit (g39-zr? g42-w5★) * 2
+
+g42-czrm-is : g42-czrm ≡ 0
+g42-czrm-is = refl
+
+-- THE QUESTION: do the two-pump cats keep their records clear? `0` would be
+--   UNKNOWN (the one behaviour that would let `●-dist` through), `1` a zero.
+g42-rec : ℕ
+g42-rec = g39-rec? g42-D1 + g39-rec? g42-D2 * 256
+
+g42-rec-is : g42-rec ≡ 257
+g42-rec-is = refl
+
+g42-zrm : ℕ
+g42-zrm = r32-bit (g39-zr? g42-D1) + r32-bit (g39-zr? g42-D2) * 2
+
+g42-zrm-is : g42-zrm ≡ 3
+g42-zrm-is = refl
+```
+
+```agda
+-- ## (43) THE ESCAPE HATCH FOR ARM (b): A TWO-PUMP CAT WHOSE TWO FACTORS
+--   ARE BOTH MIXED UNIONS — so no record leg has a star-shaped factor to
+--   read, and the hope is that the cat leaves its record UNKNOWN. If it
+--   did, the zero arm `●-goM-0ʳ` would have nothing to read, `●-goM-d`
+--   would run, and the leg whose right-side search is `Dist?` would be the
+--   one publishing. Measured: it does not.
+--
+--   THE SHAPE. Both factors are a star beside a bounded branch, at
+--   DIFFERENT periods, with disjoint branch lengths so neither factor has a
+--   duplicate length:
+--     A₃ = ` ( ( a b )★ + c d e ) ` — period 2, bounded 3;
+--     B₃ = ` ( ( p q r )★ + s t ) ` — period 3, bounded 2;
+--     D₃ = ` A₃ ● B₃ `, target gap `5 = 2 · 1 + 3 · 1`.
+--
+--   MEASURED.
+--     * `g42-hnd3-is ≡ 3` — both factors offer a pumpable member: the
+--       two-pump arm's hypothesis holds here too;
+--     * `g42-crec3-is ≡ 514` and `g42-czrm3-is ≡ 0` — both FACTORS publish
+--       positive records (each at minimum `1`, its star step against its own
+--       bounded branch through `choice-lr`) and neither carries a zero;
+--     * `g42-rec3-is ≡ 1` — the CAT publishes the minimum `0`, and
+--       `g42-zrm3-is ≡ 1`. The record is not left unknown: the escape hatch
+--       does not appear at this shape.
+--   So across (41)'s cat, (42)'s two cats and this one — a union-over-a-
+--   star, a union-over-a-bare-star-of-another-period, and a
+--   mixed-union-over-a-mixed-union — every cat whose two components are
+--   pumpable publishes a zero, from components that carry none.
+--
+--   WHERE THIS SHAPE IS WEAKER THAN (42), stated so the sample is not
+--   over-read: condition (ii) of the (42) header FAILS here. `g42-dc3-is ≡
+--   55` reads A₃ = `3`, B₃ = `1`, D₃ = `3`: A₃ already has a pair at gap 5
+--   (`3 → 8`, its bounded branch against four star steps), so the
+--   single-component lift reaches the cat's gap and the two-pump arm is NOT
+--   singled out; at the cat the answer comes back with a NON-zero first
+--   value, so the pair the cat arm builds first is not the value-`0` split,
+--   which does exist by arithmetic (` 2 + 3 ` and ` 3 + 2 `, one period of
+--   each factor, and both factors also have their empty forest at `0`).
+--   (42) is the battery that isolates the arm; this one only asks about the
+--   record. (A₃'s minimum `1` is its own cross pair — the
+--   letter `c d e ` measured 3 against a star step measured 4, through
+--   `choice-lr` — not the gap-5 pair; neither number is what the escape
+--   hatch would turn on.)
+g42-w2 : RE
+g42-w2 = ( ( $ 'a' ` 3009 ) ● ( $ 'b' ` 3010 ) ` 3011 )
+
+nε-g42-w2 : ε∉ g42-w2
+nε-g42-w2 = RE.ε∉fst RE.ε∉$
+
+g42-w2★ : RE
+g42-w2★ = ( g42-w2 * nε-g42-w2 ` 3012 )
+
+g42-c3 : RE
+g42-c3 = ( ( $ 'c' ` 3013 ) ● ( ( $ 'd' ` 3014 ) ● ( $ 'e' ` 3015 )
+  ` 3016 ) ` 3017 )
+
+g42-A3 : RE
+g42-A3 = ( g42-w2★ + g42-c3 ` 3018 )
+
+g42-f2 : RE
+g42-f2 = ( ( $ 's' ` 3019 ) ● ( $ 't' ` 3020 ) ` 3021 )
+
+g42-B3 : RE
+g42-B3 = ( g41-v3★ + g42-f2 ` 3022 )
+
+g42-D3 : RE
+g42-D3 = ( g42-A3 ● g42-B3 ` 3023 )
+
+-- 5 = 2 · 1 + 3 · 1
+g42-g3 : ℕ
+g42-g3 = suc (suc (suc (suc (suc zero))))
+
+g42-dc3 : ℕ
+g42-dc3 = g40-dc? g42-A3 g42-g3 + g40-dc? g42-B3 g42-g3 * 4
+  + g40-dc? g42-D3 g42-g3 * 16
+
+g42-dc3-is : g42-dc3 ≡ 55
+g42-dc3-is = refl
+
+g42-hnd3 : ℕ
+g42-hnd3 with Sem-side (lenSL g42-D3)
+g42-hnd3 | just (sdd-cat A₁ A₂ sa sb)
+  = r32-bit (is-just (handle? A₁ sa))
+  + r32-bit (is-just (handle? A₂ sb)) * 2
+g42-hnd3 | _ = 0
+
+g42-hnd3-is : g42-hnd3 ≡ 3
+g42-hnd3-is = refl
+
+-- the FACTORS' records first: both are mixed unions, both must be positive
+g42-crec3 : ℕ
+g42-crec3 = g39-rec? g42-A3 + g39-rec? g42-B3 * 256
+
+g42-crec3-is : g42-crec3 ≡ 514
+g42-crec3-is = refl
+
+g42-czrm3 : ℕ
+g42-czrm3 = r32-bit (g39-zr? g42-A3) + r32-bit (g39-zr? g42-B3) * 2
+
+g42-czrm3-is : g42-czrm3 ≡ 0
+g42-czrm3-is = refl
+
+-- THE QUESTION: the cat's own record. `0` would be the escape hatch.
+g42-rec3 : ℕ
+g42-rec3 = g39-rec? g42-D3
+
+g42-rec3-is : g42-rec3 ≡ 1
+g42-rec3-is = refl
+
+g42-zrm3 : ℕ
+g42-zrm3 = r32-bit (g39-zr? g42-D3)
+
+g42-zrm3-is : g42-zrm3 ≡ 1
+g42-zrm3-is = refl
+
+-- WHICH LEG REACHES THE CAT'S OWN RECORD, measured at D1 with the (41)
+--   idiom: bits 1 = `●-dist`, 2 = `●-goM-★`, 4 = `●-min-pair-go`, 8 = the
+--   dispatch DECLINES. The left is (41)'s A₁ at the node ` A₁ ● ( ( p q r )★
+--   + t ) `, so this is the cat's own node. Measured `3`: at THIS cat both
+--   `●-dist` and the star-record lift reach it, where at (41)'s cat the
+--   exact-distance leg DECLINED and only the lift answered (`g41-rul-is ≡
+--   2`). The difference is the right factor: (41)'s is a bare star whose
+--   differences are multiples of `3`, which do not balance A₁'s own minimum
+--   pair `2`; this one is the mixed union, whose minimum pair IS `2`
+--   (`g42-crec-is`), and balance is all `●-dist` asks for. Read against the
+--   dispatch order — the left's zero, the exact single-valued lift, then
+--   `●-dist`, then the lift — neither zero arm applies here (`g42-czrm-is`:
+--   both factors zero-free) and the right HAS related pairs, so the exact
+--   lift is out: at this node `●-dist` is the leg that decides. Which is
+--   arm (a), the single-component lift, not arm (b): the gap it balances is
+--   the right's OWN minimum pair. Not measured at D2 or D₃.
+g42-rul1 : ℕ
+g42-rul1 = r32-bit (r32-dist? g41-A1 g42-B1 2997)
+  + r32-bit (r32-★? g41-A1 g42-B1 2997) * 2
+  + r32-bit (r32-pair? g41-A1 g42-B1 2997) * 4
+  + r32-bit (r32-goM✗? g41-A1 g42-B1 2997) * 8
+
+g42-rul1-is : g42-rul1 ≡ 3
+g42-rul1-is = refl
+
+```

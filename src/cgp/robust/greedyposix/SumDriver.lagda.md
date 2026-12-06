@@ -343,12 +343,20 @@ refuted at those regexes, since `MGP r → NRP r`. The shared gap itself
 is no longer a syntactic artifact either: `★-pair-len`/`two★-zero-at` take
 ANY value the length description realises (`Sem-dec` decides it, `SumTests
 §7 (48)` runs the decision and builds the pair at `12`, not at the product
-`6`), so the least common value is in reach of the same machinery. What stays
-open is exactly that — the search's own totality at such a cat — plus a union
-whose star is the right branch and a pump deeper than one injection; and the
-reason the general `Pump`-side statement is not simply a corollary of the
-semantics is that lengths give MEMBERS while pairs need a DERIVATION at a
-pump position (`Semilinear §9`). The row-level mask measurement at these cats also stays out of
+`6`), so the least common value is in reach of the same machinery. The
+SHAPES are no longer restricted to the factor named at the cat either:
+`Semilinear Ctx`/`lift`/`pump-cat-zero`/`pump-cat-MGP` close pairs and
+gaps under any finite wrapping by concatenations and unions — at a cat of
+two factors that are stars over ε-free bodies UNDER SUCH A CONTEXT, the
+minimum exists and is `0`; `SumTests §7 (50)` measures it at a cat whose
+BOTH factors are concatenations with buried stars, where the search agrees
+(`g50-status-is`: `mgapSC ≡ just 0`), and at a mixed union whose star is
+the right branch — the two shape items (47) left open are closed. What
+stays open is the search's own totality at a given cat, a factor whose
+pump is not a star at all, and the reason the general `Pump`-side
+statement is not simply a corollary of the semantics: lengths give
+MEMBERS while pairs need a DERIVATION at a pump position
+(`Semilinear §9`). The row-level mask measurement at these cats also stays out of
 reach — it exceeds the build budget (past 7 min at a 10 GB heap at (41)'s
 node).
 
@@ -2148,6 +2156,44 @@ a theorem. The book-keeping:
     COST: four small lemmas and six instances: `SumTests` ~23 s incremental at
     the 6 GB tier (the (49) terms are proof-relevant only, no search runs);
     `Semilinear` ~25 s; chain-rn.sh CHAIN-OK (1m43s).
+  * THE PUMP MAY BE BURIED — PAIRS ARE CONTEXT-CLOSED (this increment,
+    `Semilinear Ctx`/`fill`/`fill-len`/`lift`/`pump-cat-zero`/`pump-cat-MGP`,
+    measured at `SumTests §7 (50)`). (46)–(49) all required the pump to sit
+    at a pump position of the factor NAMED at the cat: a star factor, a
+    mixed-union factor. The corpus's pumpable regexes are usually WRAPPED —
+    a star under concatenations, a star on a union branch. This is now closed
+    in general: `Ctx h o` is a finite wrapping of `h` into `o` by `●`/`+` on
+    either side; `fill` fills it with `anyTree` on the free sides and
+    `fill-len` says the two trees grow by ONE number `ctx-len`; `lift`
+    carries any `NRP` through with `keyN` UNCHANGED, clause by clause
+    `seq₁`/`seq₂`/`choice-ll`/`choice-rr` (the `keyN` step needs cancelling
+    a common addend: `+-monoˡ-≤`/`+-monoʳ-≤` for the order side,
+    `[m+n]∸[m+o]≡n∸o` for the value side). Composed with `★-pair-len` and
+    `zero-MGP`, `pump-cat-zero`/`pump-cat-MGP` prove: two factors, EACH a
+    star over an ε-free body under ANY context, at any common realised value
+    ⇒ `MGP` of the cat exists and is `0`.
+    MEASURED at shapes the previous theorems cannot state: `g50-cat` has BOTH
+    factors as concatenations with the stars buried inside — `g50-MGP`/
+    `g50-min` give its minimum `0`, and the SEARCH agrees there:
+    `g50-status-is` (measured in a scratch probe first: `just 0`, 2 s) — the
+    first two-pump-adjacent cat where theorem and engine are checked to
+    coincide rather than diverge. `g50-D4-MGP` covers the shape (47) named
+    as uncovered: a MIXED UNION whose star is the RIGHT branch — the
+    `choice-rr` pair is now a clause of `lift`, not a missing lemma.
+    WHAT REMAINS OPEN: a factor whose pump is not a star at all (the
+    members-versus-derivations boundary, `Semilinear §9`), and the search's
+    own publishing at any given node — `pump-cat-MGP` CONSTRUCTS `MGP`, it
+    does not say `KnownM?` finds it.
+    COST: five new lemmas (`Ctx`, `fill`, `fill-len`, `lift`, two composed)
+    and nine battery terms: `SumTests` 23–48 s across the increment (compile
+    order; the extra instances are proof-relevant, the only evaluation added
+    is the one 2 s `mgapSC` refl); `Semilinear` ~25 s.
+    TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
+    implicit `s`/`l` with the explicit argument of the same name, leaving an
+    INVISIBLE unsolved metavariable at every use site — Agda compiles the
+    shadowed declaration happily; an `UnsolvedMetaVariables` reported at a
+    constructor's name position, with the index pinned, means "an implicit
+    binder is unreachable in the telescope".
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

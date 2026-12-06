@@ -95,7 +95,8 @@ open Semilinear
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
         ; cat-zeroˡ; ★-pair-at; cat-min-zero; two★-min-zero; ∪-pairˡ
         ; two∪-zero-pair; two∪-min-zero; ★-pair-len; two★-zero-at
-        ; zero-MGP; two★-MGP; two∪-MGP; MGP-uniq)
+        ; zero-MGP; two★-MGP; two∪-MGP; MGP-uniq
+        ; Ctx; idy; ●ˡ; ●ʳ; +ˡ; +ʳ; pump-cat-zero; pump-cat-MGP)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -6819,10 +6820,12 @@ g46-mz = two★-min-zero {g46-ab} {g46-pqr} {RE.ε∉fst RE.ε∉$}
 --   (43) measured stays what it measured — the search publishes the zero and
 --   the escape hatch never appears; what is new is that no search is needed
 --   to know the answer at that shape.
---   NOT COVERED: a union whose STAR IS THE RIGHT BRANCH (the same proof
+--   NOT COVERED (both closed by §7 (50), `Semilinear lift`/`pump-cat-MGP`):
+--   a union whose STAR IS THE RIGHT BRANCH (the same proof
 --   through `choice-rr`, not written), and any factor whose pump sits deeper
 --   than one injection. As at (46), the theorem constrains a published
---   minimum; it never says one is published.
+--   minimum; it never says one is published — `zero-MGP` (§7 (49)) closes
+--   that for these shapes.
 g47-abc : RE
 g47-abc = ( ( $ 'a' ` 3057 ) ● ( ( $ 'b' ` 3058 ) ● ( $ 'c' ` 3059 )
   ` 3060 ) ` 3061 )
@@ -6988,4 +6991,110 @@ g49-D3-zero = cat-min-zero {g42-A3} {g42-B3} {3023}
 g49-D3-uniq : ( m₂ : MGP g42-D3 )
   → keyN { g42-D3 } (proj₁ g49-D3-MGP) ≡ keyN { g42-D3 } (proj₁ m₂)
 g49-D3-uniq = MGP-uniq g49-D3-MGP
+```
+
+```agda
+-- ## (50) A STAR BURIED INSIDE A FACTOR: PAIRS SURVIVE CONTEXTS.
+--   Every pair built so far sat at a pump position of the factor NAMED at the
+--   cat: (46) needs a star factor, (47) a mixed-union factor, (48) a star
+--   factor whose NUMBER is decided. The corpus's pumpable regexes are usually
+--   wrapped — a star under concatenations (` ( ( a b )★ ● c ) `, (39)'s
+--   star-then-letter). `Semilinear` now closes pairs under contexts:
+--   `Ctx h o` describes wrapping `h` into `o` by concatenations and union
+--   branches, `lift` carries a pair through it with `keyN` UNCHANGED (each
+--   rule at `●`/`+` takes the other halves free — `seq₁` — equal — `seq₂` —
+--   or absent, so both lengths grow by the SAME `ctx-len` and the difference
+--   is untouched), and `pump-cat-zero` composes `lift` with `★-pair-len` and
+--   `cat-zeroˡ`: two factors, EACH a star over an ε-free body under an
+--   arbitrary context, at any common realised value. Measured at a shape
+--   neither (46) nor (47) can state — BOTH factors are concatenations, the
+--   stars buried inside:
+--     * `g50-zero`: the pair of the wrapped cat at gap `0`, built from the
+--       decided value `12` of §7 (48) carried through the two contexts;
+--     * `g50-MGP`/`g50-min`: the minimum of that cat EXISTS and IS `0`
+--       (`pump-cat-MGP` = `zero-MGP ∘ pump-cat-zero`);
+--     * `g50-status-is`: the SEARCH agrees — `mgapSC` publishes `just 0` at
+--       this wrapped cat too (measured first in a scratch probe: 2 s), so
+--       unlike (43)'s cats no gap between theorem and engine appears HERE.
+g50-ab : RE
+g50-ab = ( ( $ 'a' ` 3074 ) ● ( $ 'b' ` 3075 ) ` 3076 )
+
+g50-ab★ : RE
+g50-ab★ = ( g50-ab * ( RE.ε∉fst RE.ε∉$ ) ` 3077 )
+
+g50-pqr : RE
+g50-pqr = ( ( $ 'p' ` 3078 ) ● ( ( $ 'q' ` 3079 ) ● ( $ 'r' ` 3080 )
+  ` 3081 ) ` 3082 )
+
+g50-pqr★ : RE
+g50-pqr★ = ( g50-pqr * ( RE.ε∉fst RE.ε∉$ ) ` 3083 )
+
+g50-c : RE
+g50-c = $ 'c' ` 3084
+
+g50-d : RE
+g50-d = $ 'd' ` 3085
+
+-- the wrapped factors: each a star under ONE concatenation.
+g50-l : RE
+g50-l = ( g50-ab★ ● g50-c ` 3086 )
+
+g50-r : RE
+g50-r = ( g50-d ● g50-pqr★ ` 3087 )
+
+g50-cat : RE
+g50-cat = ( g50-l ● g50-r ` 3088 )
+
+g50-cl : Ctx g50-ab★ g50-l
+g50-cl = ●ˡ {o = g50-ab★} {loc = 3086} idy g50-c
+
+g50-cr : Ctx g50-pqr★ g50-r
+g50-cr = ●ʳ {o = g50-pqr★} {loc = 3087} g50-d idy
+
+g50-l12? : MinGap.is-yes (Sem-dec (lenSL g50-ab★) 12) ≡ true
+g50-l12? = refl
+
+g50-r12? : MinGap.is-yes (Sem-dec (lenSL g50-pqr★) 12) ≡ true
+g50-r12? = refl
+
+g50-l12 : Sem (lenSL g50-ab★) 12
+g50-l12 = MinGap.from-yes (Sem-dec (lenSL g50-ab★) 12) g50-l12?
+
+g50-r12 : Sem (lenSL g50-pqr★) 12
+g50-r12 = MinGap.from-yes (Sem-dec (lenSL g50-pqr★) 12) g50-r12?
+
+-- the zero pair of the WRAPPED cat, from the decided value `12`.
+g50-zero : Σ[ q ∈ NRP g50-cat ] ( keyN { g50-cat } q ≡ zero )
+g50-zero = pump-cat-zero {g50-ab} {g50-pqr} {RE.ε∉fst RE.ε∉$}
+                         {RE.ε∉fst RE.ε∉$} {3077} {3083} {3088}
+                         g50-cl g50-cr g50-l12 (m≤m+n (suc zero) 11)
+                         g50-r12
+
+g50-MGP : MGP g50-cat
+g50-MGP = pump-cat-MGP {g50-ab} {g50-pqr} {RE.ε∉fst RE.ε∉$}
+                       {RE.ε∉fst RE.ε∉$} {3077} {3083} {3088}
+                       g50-cl g50-cr g50-l12 (m≤m+n (suc zero) 11)
+                       g50-r12
+
+g50-min : keyN { g50-cat } (proj₁ g50-MGP) ≡ zero
+g50-min = proj₂ g50-zero
+
+g50-status-is : mgapSC g50-cat ≡ just 0
+g50-status-is = refl
+
+-- (47) left one shape uncovered: a MIXED UNION whose star is the RIGHT
+-- branch (`choice-rr` was never written). `lift` carries the star's pair
+-- through `+ʳ`, so `pump-cat-zero` covers it. This cat's left factor is
+-- ` ( c + ( a b )★ ) ` — a star on the right branch of a union.
+g50-D4 : RE
+g50-D4 = ( ( g50-c + g50-ab★ ` 3089 ) ● g50-pqr★ ` 3090 )
+
+g50-cl4 : Ctx g50-ab★ ( g50-c + g50-ab★ ` 3089 )
+g50-cl4 = +ʳ {o = g50-ab★} {loc = 3089} g50-c idy
+
+g50-D4-MGP : MGP g50-D4
+g50-D4-MGP = pump-cat-MGP {g50-ab} {g50-pqr} {RE.ε∉fst RE.ε∉$}
+                           {RE.ε∉fst RE.ε∉$} {3077} {3083} {3090}
+                           g50-cl4 idy g50-l12 (m≤m+n (suc zero) 11)
+                           g50-r12
 ```

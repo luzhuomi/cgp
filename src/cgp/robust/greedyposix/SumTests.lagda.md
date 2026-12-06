@@ -36,7 +36,8 @@ import cgp.robust.greedyposix.Iso as IsoMod
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
-        ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
+        ; bounds; minTree; bigTree; b2b; mb2; star-b2b; nε-b2b
+        ; anyTree; wlen; len-ListU; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; NormShort; NormLong; short-★-normalize; long-★-normalize
         ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
@@ -6518,4 +6519,145 @@ g44-nd = g39-rec? g44-N1 + g39-rec? g44-N2 * 16 + g39-rec? g44-N3 * 256
 
 g44-nd-is : g44-nd ≡ 1118481
 g44-nd-is = refl
+```
+
+```agda
+-- ## (45) THE LAST `Sem-side` GAP, LOOKED AT FROM A NODE.
+--
+--   Semilinear §9 lists two shapes whose SIDE the descriptor declines, and
+--   one of them is PINNED BUT NEVER USED: a `mon` whose BODY's side is a
+--   concatenation — `mon-side`/`spine-of?` refuse an `sdd-cat`, no single
+--   spine view walks it — at
+--   ` ( ( ( b ● b + b ) + ( b ● b )★ ) ● ( b ● b ) )★ ` (`sd-⊕∪★`). The
+--   audit's claim is that a declined side is HARMLESS, because
+--   `noSide-zeroPair` builds a gap-0 pair for ANY no-side regex and
+--   `noSide-zeroMin` then makes a zero arm answer — but that was measured
+--   only at (26)/(27)'s own witness and at (39)'s `mon` nodes. Here the §9
+--   witness goes INTO nodes: as a `●` right with a star-free left (N1), as
+--   a `●` left (N2), as a `●` right with (33)'s star-containing left (N3,
+--   a row instance by shape), and as a `+` branch (N4).
+--
+--   MEASURED.
+--     * `g45-side-is ≡ 132` — the decline, at THESE labels: the body's
+--       side IS in hand (code 4 = `sdd-cat`), the star over it is
+--       `nothing` (code 8). The gap is exactly the `mon` clause;
+--     * `g45-ns-rec-is ≡ 1` and `g45-ns-zrm-is ≡ 1` — the no-side regex
+--       still carries a record, and its minimum is `0`, the pair
+--       `noSide-zeroPair` builds; the ZERO BIT that the arms read is set;
+--     * `g45-stall-is ≡ 0` — no node stalls; `g45-nd-is ≡ 4369` = fields
+--       [1,1,1,1] — every one of the four answers with minimum `0`;
+--       `g45-zrm-is ≡ 15` — and each node's own record carries the zero
+--       bit. Since the factor that carries it is `g45-ns` itself
+--       (`g45-ns-zrm`), the arm that is available at each node is the one
+--       that reads its side: `●-goM-0ʳ` at N1 and N3, `●-goM-0ˡ` at N2,
+--       `mgp-+ˡ0` at N4 — the dispatch order of §6.5, not a separate
+--       measurement per arm;
+--     * `g45-rn-is ≡ 1` and `g45-resid-is ≡ 0` — at the row instance N3
+--       the bridge publishes too, and the residual conjunction is FALSE.
+--   So the last standing description gap does not produce a residual
+--   instance: it produces a regex whose record is a ZERO, which is exactly
+--   the shape the zero arms are keyed to.
+--
+--   A READING THE MACHINE CORRECTED. The body ` ( ( b ● b + b ) + ( b ● b
+--   )★ ) ● ( b ● b ) ` was expected to carry a POSITIVE record (the inner
+--   union's `choice-lr` pair, ` b●b ` length 2 over ` b ` length 1). It
+--   carries a ZERO: `g39-rec? g45-body` is `1`, i.e. minimum `0` — the
+--   outer union has an EQUAL-length pair, ` LeftU (b●b) ` (length 2) above
+--   ` RightU ` of one star copy of ` b●b ` (also 2). Harmless here, and it
+--   says something about the witness: its star inherits the zero honestly,
+--   but the body alone would already have armed the zero path. What the
+--   example still demonstrates is the point of the battery — a DECLINED
+--   SIDE, which no record leg can describe, and a node that answers `0`
+--   anyway.
+g45-body : RE
+g45-body = ( ( mb2 + star-b2b ` 3043 ) ● b2b ` 3044 )
+
+g45-ns : RE
+g45-ns = ( g45-body * ( RE.ε∉snd nε-b2b ) ` 3045 )
+
+g45-N1 : RE
+g45-N1 = ( sf29-L ● g45-ns ` 3046 )
+
+g45-N2 : RE
+g45-N2 = ( g45-ns ● sf29-R2 ` 3047 )
+
+g45-N3 : RE
+g45-N3 = ( r33-L1 ● g45-ns ` 3048 )
+
+g45-N4 : RE
+g45-N4 = ( g45-ns + sf29-R2 ` 3049 )
+
+-- the decline, at THIS label: the body's side IS in hand (code 4 =
+--   `sdd-cat`), the star over it is `nothing` (code 8).
+g45-side1 : ℕ
+g45-side1 with Sem-side (lenSL g45-body)
+g45-side1 | just (sdd-cat _ _ _ _) = 4
+g45-side1 | _ = 0
+
+g45-side2 : ℕ
+g45-side2 with Sem-side (lenSL g45-ns)
+g45-side2 | nothing = 8
+g45-side2 | _ = 0
+
+g45-side : ℕ
+g45-side = g45-side1 + g45-side2 * 16
+
+g45-side-is : g45-side ≡ 132
+g45-side-is = refl
+
+-- the no-side regex's OWN record: expected `1`, i.e. the minimum is `0` —
+--   the pair `noSide-zeroPair` builds for any declined side.
+g45-ns-rec : ℕ
+g45-ns-rec = g39-rec? g45-ns
+
+g45-ns-rec-is : g45-ns-rec ≡ 1
+g45-ns-rec-is = refl
+
+-- and the zero bit of that record, which is what the arms read:
+g45-ns-zrm : ℕ
+g45-ns-zrm = r32-bit (g39-zr? g45-ns)
+
+g45-ns-zrm-is : g45-ns-zrm ≡ 1
+g45-ns-zrm-is = refl
+
+-- the four nodes: publish (bit set = STALL), their records, and the zero
+--   bit of each.
+g45-stall : ℕ
+g45-stall = r32-bit (Bool.not (is-just (KnownM? g45-N1))) * 1
+  + r32-bit (Bool.not (is-just (KnownM? g45-N2))) * 2
+  + r32-bit (Bool.not (is-just (KnownM? g45-N3))) * 4
+  + r32-bit (Bool.not (is-just (KnownM? g45-N4))) * 8
+
+g45-stall-is : g45-stall ≡ 0
+g45-stall-is = refl
+
+g45-nd : ℕ
+g45-nd = g39-rec? g45-N1 + g39-rec? g45-N2 * 16 + g39-rec? g45-N3 * 256
+  + g39-rec? g45-N4 * 4096
+
+g45-nd-is : g45-nd ≡ 4369
+g45-nd-is = refl
+
+g45-zrm : ℕ
+g45-zrm = r32-bit (g39-zr? g45-N1) + r32-bit (g39-zr? g45-N2) * 2
+  + r32-bit (g39-zr? g45-N3) * 4 + r32-bit (g39-zr? g45-N4) * 8
+
+g45-zrm-is : g45-zrm ≡ 15
+g45-zrm-is = refl
+
+-- N3 is a row instance by shape: a RELATED left (`r33-L1`, (33)'s own
+--   check `r33-rp₁`) over a star-CONTAINING node. Is it a residual — every
+--   record-level rule AND the bridge declining? Expected NO: the right's
+--   zero answers before any of them.
+g45-rn : ℕ
+g45-rn = r32-bit (r33-rn? r33-L1 g45-ns 3048)
+
+g45-resid : ℕ
+g45-resid = r32-bit (r34-resid? r33-L1 g45-ns 3048)
+
+g45-rn-is : g45-rn ≡ 1
+g45-rn-is = refl
+
+g45-resid-is : g45-resid ≡ 0
+g45-resid-is = refl
 ```

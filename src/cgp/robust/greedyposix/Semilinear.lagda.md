@@ -5273,7 +5273,18 @@ Open (what is honestly NOT decided):
   no single spine view walks it. `lenSL` BUILDS such bodies — the star
   over `((b●b + b) + (b●b)★) ● (b●b)` is pinned by `sd-⊕∪★`: its
   `posVal` succeeds (the VALUES exist), but the body's SHAPE is a
-  concatenation and the `mon` clause asks for both. The `⊕` clause
+  concatenation and the `mon` clause asks for both. WHAT THAT COSTS AT A
+  NODE is now MEASURED (`SumTests §7 (45)`): the same regex, re-labelled,
+  placed as a `●` right, a `●` left, a `+` branch and the right of a row
+  instance — `g45-side-is ≡ 132` (the body's side in hand, the star's
+  `nothing`); the no-side regex still carries a record whose minimum is
+  `0` (`g45-ns-rec-is ≡ 1`) with the zero bit set (`g45-ns-zrm-is ≡ 1`),
+  the pair `noSide-zeroPair` builds for any declined side; no node stalls
+  (`g45-stall-is ≡ 0`), all four answer `0` (`g45-nd-is ≡ 4369`), and the
+  row instance over it is NOT a residual (`g45-resid-is ≡ 0`, bridge
+  available at `g45-rn-is ≡ 1`). A declined side is a gap in the
+  DESCRIPTOR, not a gap in the record: it leaves the zero exactly where the
+  zero arms read it. The `⊕` clause
   itself no longer declines: it keeps BOTH sides (`sdd-cat`), and
   `sd-⊕∪` PUBLISHES (the previous increment's stall).
   Everything else is total on sides in hand: `spine-of?-known` walks

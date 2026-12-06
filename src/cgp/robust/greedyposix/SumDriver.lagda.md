@@ -1956,6 +1956,37 @@ a theorem. The book-keeping:
     ~23 s at the 6 GB tier. A caution for whoever measures this next: the
     SAME masks written as one packed tuple in a scratch probe ran past
     15 minutes — that was the probe's shape, not the corpus's.
+  * THE LAST `Sem-side` GAP, MEASURED FROM A NODE (this increment,
+    §7 (45)). Semilinear §9 keeps two shapes whose side the descriptor
+    declines. One is a dead end for `lenSL` (`posVal-lenSL-known`); the
+    other — a `mon` over a body whose side is an `sdd-cat` — is PINNED at
+    the description level (`sd-⊕∪★`) and had never been used. The claim
+    that it is harmless (`noSide-zeroPair` builds a gap-0 pair for ANY
+    no-side regex; `noSide-zeroMin` makes a zero arm answer) had been
+    measured only at (26)/(27)'s witness and (39)'s `mon` nodes. The §9
+    witness, re-labelled, now sits as a `●` right under a star-free left,
+    as a `●` left, as a `●` right under (33)'s star-containing left (a row
+    instance by shape), and as a `+` branch. Measured: the decline holds at
+    these labels (`g45-side-is ≡ 132` — the body's side IS in hand, code
+    4; the star's is `nothing`, code 8); the no-side regex still publishes
+    a record at minimum `0` with the zero bit set (`g45-ns-rec-is ≡ 1`,
+    `g45-ns-zrm-is ≡ 1`); no node stalls (`g45-stall-is ≡ 0`) and every
+    one answers `0` (`g45-nd-is ≡ 4369`), each node's own record carrying
+    the zero bit (`g45-zrm-is ≡ 15`); the row instance is not a residual
+    (`g45-resid-is ≡ 0`) and the bridge is available there too
+    (`g45-rn-is ≡ 1`). Which arm speaks is read from the dispatch order
+    plus the factor that carries the zero — `●-goM-0ʳ`, `●-goM-0ˡ`,
+    `mgp-+ˡ0` in the four cases — not measured per arm. A description gap
+    is not a record gap: a declined side leaves its zero exactly where the
+    arms read it.
+    A READING CORRECTED: the star's BODY was expected to carry a POSITIVE
+    record; it carries a ZERO (`g39-rec? g45-body ≡ 1` = minimum `0`) —
+    the outer union has an EQUAL-length pair, ` LeftU (b●b) ` above one
+    star copy of ` b●b `. The battery's point survives (a declined side,
+    which no record leg can describe, and nodes that answer anyway), but
+    the zero path would have been armed by the body alone.
+    COST: description-level throughout (`Sem-side`, `mgapSC`, `zeroMin?`,
+    one bridge and one residual probe): `SumTests` still checks in ~23 s.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4702,7 +4733,16 @@ Open:
   concatenation shape of `Semilinear` §9 item (ii) survives at
   `SumTests §7 (27)`'s `ns-star = ( ( ( a b )★ + c ) ● ( d e f ) )★ `
   (`ns-noside`), whose body has NO member at 1 (`ns-min3`), and at the
-  description level in `Semilinear mc2-none`. NARROWED THIS INCREMENT: the
+  description level in `Semilinear mc2-none`. The SECOND witness of that
+  item — the star over ` ( ( b ● b + b ) + ( b ● b )★ ) ● ( b ● b ) `,
+  §9 (ii)'s pinned `sd-⊕∪★` — had never been put into a node; §7 (45)
+  does that, and the outcome is the one the theorem predicts: the side is
+  `nothing` (`g45-side-is ≡ 132`, its body's side in hand), the regex
+  still publishes a record at minimum `0` with the zero bit set
+  (`g45-ns-rec-is ≡ 1`, `g45-ns-zrm-is ≡ 1`), and as a `●` right, a `●`
+  left and a `+` branch it stalls nothing (`g45-stall-is ≡ 0`), answers
+  `0` at all four nodes (`g45-nd-is ≡ 4369`) and is not a residual
+  instance (`g45-resid-is ≡ 0`). NARROWED THIS INCREMENT: the
   former witness §7 (39)'s `g39-S3 = ( ( h ● ( ( a b c d ) ★
   + e f g i j ) ) )★ ` is DESCRIBED now — its body reaches 1 (the letter
   `h `), so `mon-cat-1` gives period 1 at head bound 0 (`g39-side-is`

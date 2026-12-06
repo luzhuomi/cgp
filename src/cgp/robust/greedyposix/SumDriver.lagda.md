@@ -335,10 +335,16 @@ gap `0`. That is the pair half, and
 the record half read backwards — `MGP`'s minimality quantified over all
 ordered pairs makes a built zero pin the number — but it is CONDITIONAL: it
 needs the record to be there (`MGP r`, not `KnownM? r ≢ nothing`), which is
-what the measurements keep showing and no proof gives. What stays open is
-exactly that — the search's own totality at such a cat — plus a union whose
-star is the right branch and a pump deeper than one injection. The
-row-level mask measurement at these cats also stays out of
+what the measurements keep showing and no proof gives. The shared gap itself
+is no longer a syntactic artifact either: `★-pair-len`/`two★-zero-at` take
+ANY value the length description realises (`Sem-dec` decides it, `SumTests
+§7 (48)` runs the decision and builds the pair at `12`, not at the product
+`6`), so the least common value is in reach of the same machinery. What stays
+open is exactly that — the search's own totality at such a cat — plus a union
+whose star is the right branch and a pump deeper than one injection; and the
+reason the general `Pump`-side statement is not simply a corollary of the
+semantics is that lengths give MEMBERS while pairs need a DERIVATION at a
+pump position (`Semilinear §9`). The row-level mask measurement at these cats also stays out of
 reach — it exceeds the build budget (past 7 min at a 10 GB heap at (41)'s
 node).
 
@@ -2071,6 +2077,41 @@ a theorem. The book-keeping:
     COST: four lemmas and two theorem instances: `SumTests` ~43 s at the 6 GB
     tier (up from ~23 s — the (47) regexes are larger than (46)'s; still
     description-level, no node-level scanning added).
+  * THE SHARED GAP IS A DECIDED NUMBER, NOT A PIECE OF SYNTAX (this
+    increment, `Semilinear ★-pair-len`/`two★-zero-at`, measured at
+    `SumTests §7 (48)`). The two entries above hand-pick the gap as the
+    product of the two BODY lengths — the first value the syntactic
+    ingredients are sure to share — which leaves the obvious question open:
+    is the zero tied to THAT number? No. `★-pair-len` consumes any proof
+    `Sem (lenSL (m ★)) k`, i.e. any value the length description realises,
+    and returns an ordered pair of the star at `keyN ≡ k`: `realize-Tot`
+    turns the description proof into a forest of that total, `Tot-unique`
+    identifies the total with `k`, and a non-empty forest against the empty
+    one is a pair (`star-cons-nil`); the positivity hypothesis only excludes
+    the empty forest, which at an ε-free body is the only tree of length 0.
+    It is the constructive direction of `SumCompose ●-mult`, which proves the
+    same equation the other way round. `two★-zero-at` composes it through
+    `cat-zeroˡ` at any COMMON realised value.
+    MEASURED end to end at (46)'s cat: the decision is run first —
+    `g48-l12?-is`/`g48-r12?-is` (`yes` at `12` for both factors),
+    `g48-r7?-is` (`no` at `7` at the period-3 factor) — and the pair is
+    built FROM the witness: `g48-pair`/`g48-key` give a pair of the left
+    factor at gap `12`, which is not the product `2 · 3 = 6`; `g48-zero`
+    closes the cat at it; `g48-mz` reaches the record conclusion through
+    THAT pair, so the conclusion does not depend on which common value is
+    found. Since `Sem-dec` is a decision, the LEAST common value is in reach
+    of the same machinery — the syntactic product is only an upper bound.
+    THE BOUNDARY OF THE SEMANTIC ROUTE, recorded because it is the reason the
+    general claim is still open: lengths give MEMBERS exactly (`realize`,
+    `len∈`), but a PAIR needs a derivation `r ⊢ u > v`, and no length datum
+    supplies one. Every pair in this chain comes from a rule AT A PUMP
+    POSITION (`star-cons-nil` in a star, `choice-ll` at a union branch);
+    `two★-zero-at` takes the NUMBER from the description and still needs the
+    star SHAPE. A `Pump`-side statement would have to recover a rule of the
+    regex from side data — the syntax the descriptor forgets.
+    COST: two lemmas, four `Sem-dec`/`from-yes` computations and two theorem
+    instances: `SumTests` ~44 s at the 6 GB tier (the descriptor runs are the
+    new cost, ~20 s; no node-level search added).
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

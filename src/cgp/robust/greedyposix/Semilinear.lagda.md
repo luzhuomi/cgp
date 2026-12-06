@@ -5140,6 +5140,71 @@ two★-min-zero {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃} m
   zp0 : keyN { cat } zp ≡ zero
   zp0 = proj₂ (two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃})
 
+-- A LENGTH SUPPLIES A PAIR. `two★-zero-pair` chose the gap to be the PRODUCT
+--   of two body lengths because that is the first value its ingredients were
+--   certain to share. It is not the only one: at a STAR, ANY value the
+--   description realises is the gap of an ordered pair. `realize-Tot` turns
+--   the description proof (`Sem (lenSL (m ★)) n`, which `Sem-dec` decides)
+--   into a FOREST of body trees with that total, `Tot-unique` says the total
+--   IS the number, and a non-empty forest against the empty one is a pair by
+--   `star-cons-nil` — the positivity hypothesis only rules out the empty
+--   forest, which at an ε-free body is the only tree of length 0. This is the
+--   constructive mate of `SumCompose ●-mult` (which characterises a star's
+--   pair differences as its lengths); here the length is the INPUT.
+★-pair-len : ∀ { m : RE } { nε : ε∉ m } { loc n : ℕ }
+  → ( sv : Sem (lenSL ( m * nε ` loc )) n )
+  → ( n≥1 : suc zero ≤ n )
+  → Σ[ q ∈ NRP ( m * nε ` loc ) ] ( keyN { m * nε ` loc } q ≡ n )
+★-pair-len {m} {nε} {loc} {n} (xs , ( ap , tot )) n≥1
+    with ( realize-Tot m (realize m) xs ap tot )
+... | ( [] , tot′ )
+    = ⊥-elim (¬1≤0 (subst (suc zero ≤_)
+                          (Tot-unique tot′ (Tot-wlen {m} [])) n≥1))
+... | ( (v ∷ ws) , tot′ )
+    = ( proj₁ (★-pair-at {m} {nε} {loc} v ws)
+      , trans (proj₂ (★-pair-at {m} {nε} {loc} v ws))
+              (sym (Tot-unique tot′ (Tot-wlen {m} (v ∷ ws)))) )
+
+-- THE TWO-PUMP ZERO AT ANY COMMON REALISED VALUE. Same construction as
+--   (46), with the gap supplied by the two DESCRIPTIONS instead of by the
+--   body lengths: `k` is any value the left star realises (as a non-empty
+--   forest, so a pair) and the right star realises (as a member beside its
+--   empty forest, so two members `k` apart). The product `|v| · |w|` is one
+--   such `k`, and it is the least the syntactic argument can promise — the
+--   real minimum is a common multiple, and any larger common value works too.
+two★-zero-at : ∀ { m n : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ k : ℕ }
+  → ( sl : Sem (lenSL ( m * nεm ` loc₁ )) k )
+  → ( k≥1 : suc zero ≤ k )
+  → ( sr : Sem (lenSL ( n * nεn ` loc₂ )) k )
+  → Σ[ q ∈ NRP ( ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ ) ]
+       ( keyN { ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ } q
+         ≡ zero )
+two★-zero-at {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {k} sl k≥1 sr
+    = cat-zeroˡ { m * nεm ` loc₁ } { n * nεn ` loc₂ } {loc₃}
+        (proj₁ (★-pair-len {m} {nεm} {loc₁} {k} sl k≥1)) k
+        (proj₂ (★-pair-len {m} {nεm} {loc₁} {k} sl k≥1))
+        zero-tree k-tree apart
+  where
+  ★n : RE
+  ★n = n * nεn ` loc₂
+  zero-sem : Sem (lenSL ★n) zero
+  zero-sem = ( [] , ( [] , nil ) )
+  r₀ : Σ[ u ∈ U ★n ] ( lenU { ★n } u ≡ zero )
+  r₀ = realize ★n zero zero-sem
+  rₖ : Σ[ u ∈ U ★n ] ( lenU { ★n } u ≡ k )
+  rₖ = realize ★n k sr
+  zero-tree : U ★n
+  zero-tree = proj₁ r₀
+  k-tree : U ★n
+  k-tree = proj₁ rₖ
+  e₀ : lenU { ★n } zero-tree ≡ zero
+  e₀ = proj₂ r₀
+  eₖ : lenU { ★n } k-tree ≡ k
+  eₖ = proj₂ rₖ
+  apart : lenU { ★n } k-tree ≡ lenU { ★n } zero-tree + k
+  apart = trans eₖ (sym (cong ( λ x → x + k ) e₀))
+
 -- THE OTHER PUMPABLE FACTOR: A UNION WITH A STAR BRANCH. `handle?` calls a
 --   factor pumpable when it offers a pump — a star, or the pumped branch of
 --   a union — so the general claim fails at the second of those. The order
@@ -5827,6 +5892,36 @@ Open (what is honestly NOT decided):
   puts the theorem on that regex (`g47-D3-mz`) beside a fresh one with the
   bounded branch SHORTER than the period (`g47-mz`, factors at minimum `1`,
   cat at `0`).
+  THE GAP IS A NUMBER THE DESCRIPTION DECIDES, NOT A PIECE OF SYNTAX (same
+  increment). The constructions above pick the shared gap as the product of
+  two BODY lengths because that is the first value the syntactic ingredients
+  are certain to share. It is not the only one, and finding it is a DECISION:
+  `★-pair-len` turns any proof `Sem (lenSL (m ★)) k` — the very predicate
+  `Sem-dec` decides — into an ordered pair of the star with `keyN ≡ k`:
+  `realize-Tot` converts the description proof into a forest of that total,
+  `Tot-unique` says the total IS `k`, and a non-empty forest against the empty
+  one is a pair; positivity only excludes the empty forest, which at an ε-free
+  body is the unique tree of length 0. This is the constructive mate of
+  `SumCompose ●-mult` (which characterises a star's pair differences as its
+  lengths): there the length is the OUTPUT, here it is the INPUT.
+  `two★-zero-at` is the two-pump zero at any COMMON realised value.
+  `SumTests §7 (48)` runs that path end to end at (46)'s cat: `Sem-dec`
+  answers `yes` at `12` for both factors and `no` at `7` for the period-3
+  one; the pair at gap `12` — NOT the product `6` — is built from the
+  decision's witness (`g48-pair`, `g48-key`), the cat is closed at it
+  (`g48-zero`), and the record conclusion `g48-mz` is reached from THAT pair
+  rather than the product pair. The common gap is therefore not a
+  construction: it is a value the length machinery already decides, and the
+  least such value is in reach of the same decision.
+  WHY THE GENERAL CLAIM RESISTS A PURELY SEMANTIC PROOF — stated as a fact,
+  not a wish. Lengths give MEMBERS, exactly (`realize`, `len∈`), but a PAIR
+  needs a DERIVATION `r ⊢ u > v`, and no length datum supplies one: two trees
+  at lengths `m` and `m + k` are unrelated unless a rule connects them. Every
+  pair built here comes from a rule at a PUMP POSITION — `star-cons-nil`
+  inside a star, `choice-ll` at a union branch — and `two★-zero-at` still
+  asks for the star SHAPE while taking the NUMBER from the description. A
+  general `Pump`-side statement would have to recover, from side data, a rule
+  of the regex — the syntax the descriptor forgets.
   WHAT IS STILL NOT REACHED, now narrower: a union whose star is the RIGHT
   branch (the same proof through `choice-rr`, not written), a factor whose
   pump sits deeper than one injection, and the existence of `MGP` — no lemma

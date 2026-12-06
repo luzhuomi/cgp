@@ -94,7 +94,7 @@ open Semilinear
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
         ; cat-zeroˡ; ★-pair-at; cat-min-zero; two★-min-zero; ∪-pairˡ
-        ; two∪-zero-pair; two∪-min-zero)
+        ; two∪-zero-pair; two∪-min-zero; ★-pair-len; two★-zero-at)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -6875,4 +6875,58 @@ g47-D3-mz : ( mgp : MGP g42-D3 ) → keyN { g42-D3 } (proj₁ mgp) ≡ zero
 g47-D3-mz = two∪-min-zero {g42-w2} {g42-c3} {g41-v3} {g42-f2}
                          {nε-g42-w2} {nε-g41-v3}
                          {3012} {3018} {2947} {3022} {3023}
+```
+
+```agda
+-- ## (48) THE GAP IS SUPPLIED BY THE DESCRIPTION, NOT BY THE PARSE.
+--   (46) and (47) chose the shared gap to be the PRODUCT of two body
+--   lengths, because that is the first value the syntactic ingredients were
+--   certain to share. `Semilinear ★-pair-len` removes that choice: at a star
+--   ANY value the description realises is the gap of an ordered pair
+--   (`realize-Tot` turns `Sem (lenSL (m ★)) k` into a forest of that total,
+--   `Tot-unique` says the total IS `k`, and a non-empty forest against the
+--   empty one is a pair). `two★-zero-at` then gives the two-pump zero at ANY
+--   common realised value. Two things follow, and both are checked here at
+--   (46)'s cat ` ( ( a b )★ ) ● ( ( p q r )★ ) `.
+--     * the value is FOUND, not guessed: `Sem-dec` answers `yes` at `12` for
+--       both factors (`g48-l12?-is`, `g48-r12?-is`) and `no` at `7` for the
+--       period-3 one (`g48-r7?-is`) — so the common gap is a decision, and
+--       `12` is not the product `2 · 3 = 6`: `g48-pair` builds the left
+--       pair at gap `12` (`keyN ≡ 12`, six copies of ` a b `) and
+--       `g48-zero` closes the cat at it;
+--     * the RECORD half does not depend on which value is found: `g48-mz`
+--       reaches the same conclusion as `g46-mz` from a different pair, via
+--       `cat-min-zero` at the `12`-pair.
+g48-l12?-is : MinGap.is-yes (Sem-dec (lenSL g46-ab★) 12) ≡ true
+g48-l12?-is = refl
+
+g48-r12?-is : MinGap.is-yes (Sem-dec (lenSL g46-pqr★) 12) ≡ true
+g48-r12?-is = refl
+
+g48-r7?-is : MinGap.is-yes (Sem-dec (lenSL g46-pqr★) 7) ≡ false
+g48-r7?-is = refl
+
+g48-l12 : Sem (lenSL g46-ab★) 12
+g48-l12 = MinGap.from-yes (Sem-dec (lenSL g46-ab★) 12) g48-l12?-is
+
+g48-r12 : Sem (lenSL g46-pqr★) 12
+g48-r12 = MinGap.from-yes (Sem-dec (lenSL g46-pqr★) 12) g48-r12?-is
+
+-- the pair the description supplies: gap `12`, not `6`.
+g48-pair : Σ[ q ∈ NRP g46-ab★ ] ( keyN { g46-ab★ } q ≡ 12 )
+g48-pair = ★-pair-len {g46-ab} {RE.ε∉fst RE.ε∉$} {3049} {12} g48-l12
+                       (m≤m+n (suc zero) 11)
+
+g48-key : keyN { g46-ab★ } (proj₁ g48-pair) ≡ 12
+g48-key = proj₂ g48-pair
+
+g48-zero : Σ[ p ∈ NRP g46-cat ] ( keyN { g46-cat } p ≡ zero )
+g48-zero = two★-zero-at {g46-ab} {g46-pqr} {RE.ε∉fst RE.ε∉$}
+                        {RE.ε∉fst RE.ε∉$} {3049} {3055} {3056} {12}
+                        g48-l12 (m≤m+n (suc zero) 11) g48-r12
+
+-- the record half, reached through the `12` pair.
+g48-mz : ( mgp : MGP g46-cat ) → keyN { g46-cat } (proj₁ mgp) ≡ zero
+g48-mz = cat-min-zero {g46-ab★} {g46-pqr★} {3056} (proj₁ g48-zero)
+                       (proj₂ g48-zero)
 ```

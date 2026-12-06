@@ -92,7 +92,8 @@ open Semilinear
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
-        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d)
+        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
+        ; cat-zeroˡ; ★-pair-at; cat-min-zero; two★-min-zero)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -6661,3 +6662,117 @@ g45-rn-is = refl
 g45-resid-is : g45-resid ≡ 0
 g45-resid-is = refl
 ```
+
+```agda
+-- ## (46) THE GENERAL THEOREM, AND A CAT WITH NO `+` IN IT AT ALL.
+--   Every cat in (40)–(45) had a `+` somewhere, and its zero pair came from
+--   `choice-lr` — the rule at a union that relates two trees with NO
+--   derivation between them. `Semilinear cat-zeroˡ` says the pair does not
+--   need one: at `l ● r` the rule `seq₁` leaves the right halves FREE, so
+--   the concatenation is zero when the LEFT factor has a pair at gap `g` and
+--   the RIGHT has two MEMBERS `g` apart. With that, the two-pump case is
+--   proved in general (`Semilinear two★-zero-pair`, `two★-min-zero`): at a
+--   cat of two stars over ε-free bodies, a pair of gap `|v| · |w|` — the
+--   common multiple of the two periods — is BUILT, and a minimal pair there
+--   is at gap `0`. Here the theorem at a shape no battery in this file has
+--   used, periods 2 and 3: `( ( a b )★ ) ● ( ( p q r )★ )`, no union, no
+--   bounded branch, nothing for a record leg to compare.
+--
+--   MEASURED, and the theorem agrees with the engine.
+--     * the two factors are ZERO-FREE and their records are POSITIVE:
+--       `mgapSC g46-ab★ ≡ just 2` and `mgapSC g46-pqr★ ≡ just 3` — each
+--       factor's own minimum is its period — and neither zero bit is set
+--       (`g46-ab-zb-is`, `g46-pqr-zb-is` = `0`);
+--     * the cat publishes a record at minimum `0` (`g46-min-is ≡ just 0`)
+--       and its record carries the zero bit (`g46-zrm-is ≡ 3` = record
+--       present, bit set). So the zero IS made at the cat, as at (42),
+--       and this time by the two stars alone;
+--     * the pair is BUILT before the search runs: `g46-zero`, three copies
+--       of ` a b ` over the empty forest in the left (`★-pair-at`, gap 6),
+--       the empty forest and two copies of ` p q r ` in the right
+--       (`g46-apart`);
+--     * and the general statement instantiated here: `g46-mz` — EVERY
+--       minimal pair at this cat has gap `0`. Unlike `g46-min-is` that is not
+--       a computation of the search: it is `MGP`'s minimality read against
+--       the built pair (`Semilinear cat-min-zero`).
+--   WHAT (46) DOES NOT SETTLE. The theorem needs each factor's pair to come
+--   from a STAR constructor. A pumpable factor that is not a star — a mixed
+--   union, the (42)/(43) shape — is outside it: the rule that would supply
+--   such a pair is `choice-ll`, which lifts a branch pair through an
+--   injection, and it is not used here. Nor does the theorem say the search
+--   PUBLISHES anything: it says what a published minimum must be.
+g46-ab : RE
+g46-ab = ( ( $ 'a' ` 3046 ) ● ( $ 'b' ` 3047 ) ` 3048 )
+
+g46-ab★ : RE
+g46-ab★ = ( g46-ab * ( RE.ε∉fst RE.ε∉$ ) ` 3049 )
+
+g46-pqr : RE
+g46-pqr = ( ( $ 'p' ` 3050 ) ● ( ( $ 'q' ` 3051 ) ● ( $ 'r' ` 3052 )
+  ` 3053 ) ` 3054 )
+
+g46-pqr★ : RE
+g46-pqr★ = ( g46-pqr * ( RE.ε∉fst RE.ε∉$ ) ` 3055 )
+
+g46-cat : RE
+g46-cat = ( g46-ab★ ● g46-pqr★ ` 3056 )
+
+-- the factors, on their own: a POSITIVE minimum each, no zero bit.
+g46-ab-min : mgapSC g46-ab★ ≡ just 2
+g46-ab-min = refl
+
+g46-pqr-min : mgapSC g46-pqr★ ≡ just 3
+g46-pqr-min = refl
+
+g46-ab-zb : r32-bit (g39-zr? g46-ab★) ≡ 0
+g46-ab-zb = refl
+
+g46-pqr-zb : r32-bit (g39-zr? g46-pqr★) ≡ 0
+g46-pqr-zb = refl
+
+-- the left pair: three copies of ` a b ` above the EMPTY forest, at gap 6.
+g46-u : U g46-ab
+g46-u = PairU (LetterU 'a') (LetterU 'b')
+
+g46-starpair : Σ[ q ∈ NRP g46-ab★ ]
+  ( keyN { g46-ab★ } q ≡ wlen (g46-u ∷ g46-u ∷ g46-u ∷ []) )
+g46-starpair = ★-pair-at g46-u (g46-u ∷ g46-u ∷ [])
+
+g46-q : NRP g46-ab★
+g46-q = proj₁ g46-starpair
+
+g46-gap : keyN { g46-ab★ } g46-q ≡ 6
+g46-gap = proj₂ g46-starpair
+
+-- the right members, 6 apart: the empty forest, and two copies of ` p q r `.
+g46-w₀ : U g46-pqr★
+g46-w₀ = ListU []
+
+g46-w₆ : U g46-pqr★
+g46-w₆ = ListU (PairU (LetterU 'p') (PairU (LetterU 'q') (LetterU 'r'))
+             ∷ PairU (LetterU 'p') (PairU (LetterU 'q') (LetterU 'r'))
+             ∷ [])
+
+g46-apart : LenSearch.lenU { g46-pqr★ } g46-w₆
+  ≡ LenSearch.lenU { g46-pqr★ } g46-w₀ + 6
+g46-apart = refl
+
+-- THE PAIR, with no `+` anywhere in the regex.
+g46-zero : Σ[ p ∈ NRP g46-cat ] ( keyN { g46-cat } p ≡ zero )
+g46-zero = cat-zeroˡ {g46-ab★} {g46-pqr★} {3056} g46-q 6 g46-gap
+             g46-w₀ g46-w₆ g46-apart
+
+-- the engine at the same node: KNOWN record, minimum `0`, zero bit set.
+g46-min-is : mgapSC g46-cat ≡ just 0
+g46-min-is = refl
+
+g46-zrm : ℕ
+g46-zrm = r32-bit (g39-zr? g46-cat) + g39-rec? g46-cat * 2
+
+g46-zrm-is : g46-zrm ≡ 3
+g46-zrm-is = refl
+
+-- the general statement, at this regex: any minimal pair here is a zero.
+g46-mz : ( m : MGP g46-cat ) → keyN { g46-cat } (proj₁ m) ≡ zero
+g46-mz = two★-min-zero {g46-ab} {g46-pqr} {RE.ε∉fst RE.ε∉$}
+                        {RE.ε∉fst RE.ε∉$} {3049} {3055} {3056}

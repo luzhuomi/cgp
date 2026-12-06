@@ -93,7 +93,7 @@ open ParseTree
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
-  using ( wlen; len-ListU; NRP
+  using ( wlen; len-ListU; len-replicate; len≥1; NRP
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; Unbounded; bigTree; anyTree
         ; b2b; mb2; nε-mb2; nε-b2b; star-b2b; star-★-mb2; star-●-b1)
@@ -109,7 +109,7 @@ open WindowDecide
         ; win-↑ⁿ; win-of-pair)
 
 import cgp.robust.greedyposix.MinGap as MinGap
-open MinGap using (is-yes; is-no)
+open MinGap using (is-yes; is-no; MGP; gapP)
 
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder using (sub; seq₁; choice-lr)
@@ -4906,6 +4906,240 @@ cross-NRP {l₁} {l₂} {m} {nε} n p₁ v₂ p₂ m₁ up₁ m₂ up₂ = ( pai
   key-zero : keyN {cat} pair ≡ zero
   key-zero = trans (trans key₀ key₁) (∸-self (n + (v₂ + p₂ * p₁)))
 
+-- THE GENERAL PRICE OF A ZERO PAIR AT A CONCATENATION. The corpus uses the
+--   asymmetry of `seq₁` in five batteries without ever stating it: that
+--   rule's RIGHT halves are INDEPENDENT variables, so a related pair in the
+--   LEFT factor lifts through ANY two trees of the right factor, and the two
+--   totals can then be BALANCED by choosing those trees. Read backwards,
+--   that is what a zero at `l ● r` COSTS: a pair at gap `g` on the left,
+--   and TWO MEMBERS of the right `g` apart. The other rule says the rest:
+--   `seq₂` REQUIRES equal left halves, so a pair living in the RIGHT factor
+--   keeps its gap — the same fact `★-der-diff` states at a star, where a
+--   pair's difference is pinned to a non-empty forest weight. So a
+--   concatenation can only be zero through its LEFT factor's pairs; the
+--   right contributes members. That is exactly the pattern §7 (41)–(45)
+--   measure over and over — the left pump supplies the pair, the right pump
+--   supplies the two members, and the gap is a multiple of both periods —
+--   and `cross-NRP` above is this lemma at one shape (its `choice-lr` pair,
+--   its balance length). Stated here, the arithmetic is the whole content:
+--   `keyN ≡ (|u| ∸ |u′|) ∸ (|w′| ∸ |w|)` and both halves are `g`.
+cat-zeroˡ : ∀ { l r : RE } { loc : ℕ }
+  → ( q : NRP l )
+  → ( g : ℕ ) → ( hg : keyN { l } q ≡ g )
+  → ( w w′ : U r )
+  → ( hw : lenU { r } w′ ≡ lenU { r } w + g )
+  → Σ[ p ∈ NRP ( l ● r ` loc ) ]
+       ( keyN { l ● r ` loc } p ≡ zero )
+cat-zeroˡ {l} {r} {loc} q g hg w w′ hw = ( pair , key-zero )
+  where
+  cat : RE
+  cat = l ● r ` loc
+  u : U l
+  u = proj₁ q
+  u′ : U l
+  u′ = proj₁ (proj₂ q)
+  der : l GreedyOrder.⊢ u > u′
+  der = proj₁ (proj₂ (proj₂ q))
+  le₀ : lenU { l } u′ ≤ lenU { l } u
+  le₀ = proj₂ (proj₂ (proj₂ q))
+  t₁ : U cat
+  t₁ = PairU {l} {r} {loc} u w
+  t₂ : U cat
+  t₂ = PairU {l} {r} {loc} u′ w′
+  -- `lenU` IS the flat length `keyN` reads (LenSearch §1), so the two
+  --   spellings meet at `refl`; the explicit steps are kept because on this
+  --   build they are what makes the arithmetic move.
+  raw₁ : lenU { l } u ≡ length (proj₁ (flat { l } u))
+  raw₁ = refl
+  raw₂ : lenU { l } u′ ≡ length (proj₁ (flat { l } u′))
+  raw₂ = refl
+  gap₁ : lenU { l } u ∸ lenU { l } u′ ≡ g
+  gap₁ = trans (cong₂ _∸_ (sym raw₁) (sym raw₂)) hg
+  -- the left pair's two trees, at distance exactly `g`.
+  u≡ : lenU { l } u ≡ lenU { l } u′ + g
+  u≡ = trans (sym (m∸n+n≡m {lenU { l } u} {lenU { l } u′} le₀))
+       (trans (cong ( _+ lenU { l } u′ ) gap₁)
+              (+-comm g (lenU { l } u′)))
+  tot₁ : lenU { cat } t₁ ≡ lenU { l } u + lenU { r } w
+  tot₁ = trans (flat-PairU-len {l} {r} {loc} {u} {w})
+           (cong₂ _+_ raw₁ refl)
+  tot₂ : lenU { cat } t₂ ≡ lenU { l } u′ + lenU { r } w′
+  tot₂ = trans (flat-PairU-len {l} {r} {loc} {u′} {w′})
+           (cong₂ _+_ raw₂ refl)
+  X : ℕ
+  X = lenU { l } u′ + (lenU { r } w + g)
+  t₁≡ : lenU { cat } t₁ ≡ X
+  t₁≡ = trans (trans tot₁ (cong₂ _+_ u≡ refl))
+        (trans (+-assoc (lenU { l } u′) g (lenU { r } w))
+               (cong ( λ x → lenU { l } u′ + x )
+                     (+-comm g (lenU { r } w))))
+  t₂≡ : lenU { cat } t₂ ≡ X
+  t₂≡ = trans tot₂ (cong₂ _+_ refl hw)
+  -- the two trees have the SAME length, so this is a zero-gap pair and the
+  --   `NRP` side condition is `≤` through equality.
+  le₂ : lenU { cat } t₂ ≤ lenU { cat } t₁
+  le₂ = subst₂ _≤_ (sym t₂≡) (sym t₁≡) ≤-refl
+  pair : NRP cat
+  pair = t₁ , ( t₂ , ( GreedyOrder.sub (GreedyOrder.seq₁
+              {l} {r} {loc} {u} {u′} der) , le₂ ) )
+  ∸-self : ( x : ℕ ) → x ∸ x ≡ zero
+  ∸-self zero    = refl
+  ∸-self (suc x) = ∸-self x
+  key₀ : keyN { cat } pair ≡ lenU { cat } t₁ ∸ lenU { cat } t₂
+  key₀ = refl
+  key₁ : lenU { cat } t₁ ∸ lenU { cat } t₂ ≡ X ∸ X
+  key₁ = cong₂ _∸_ t₁≡ t₂≡
+  key-zero : keyN { cat } pair ≡ zero
+  key-zero = trans (trans key₀ key₁) (∸-self X)
+
+-- THE LEFT SIDE OF THE HYPOTHESIS, DISCHARGED AT A STAR. A star needs no
+--   pump record to supply a pair: ANY non-empty forest gives one through
+--   `star-cons-nil`, its gap the forest's WEIGHT. So the lemma's first
+--   hypothesis is available at `m ★` for every weight the monoid realises —
+--   the reading the (41)–(45) cats exhibit, where the pair's left halves
+--   measure `p · k` and `0`.
+★-pair-at : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( v : U m ) ( vs : List (U m) )
+  → Σ[ q ∈ NRP ( m * nε ` loc ) ]
+       ( keyN { m * nε ` loc } q ≡ wlen (v ∷ vs) )
+★-pair-at {m} {nε} {loc} v vs = ( pair , key≡ )
+  where
+  ★ : RE
+  ★ = m * nε ` loc
+  t₁ : U ★
+  t₁ = ListU {m} {nε} {loc} (v ∷ vs)
+  t₂ : U ★
+  t₂ = ListU {m} {nε} {loc} []
+  der : ★ GreedyOrder.⊢ t₁ > t₂
+  der = GreedyOrder.sub (GreedyOrder.star-cons-nil {m} {loc} {nε} {v} {vs})
+  -- the EMPTY forest is the empty word, so this is `zero ≤ _` by reduction.
+  le : lenU { ★ } t₂ ≤ lenU { ★ } t₁
+  le = m≤m+n zero _
+  pair : NRP ★
+  pair = t₁ , ( t₂ , ( der , le ) )
+  -- the forest's weight, read through `len-ListU` (`wlen` computes on the
+  --   list; `flat` at a neutral tree does not).
+  key≡ : keyN { ★ } pair ≡ wlen (v ∷ vs)
+  key≡ with len-ListU {m} {nε} {loc} (v ∷ vs)
+        | len-ListU {m} {nε} {loc} []
+  ... | e₁ | e₂ rewrite e₁ | e₂ = refl
+
+-- THE GENERAL ZERO AT A CAT OF TWO STARS. `cat-zeroˡ` reduces a zero at a
+--   concatenation to two ingredients; both are available at any pair of
+--   STARS over ε-free bodies, with no computation and no case split: every
+--   regex has a tree (`anyTree`), an ε-free body's tree has length ≥ 1
+--   (`len≥1`), and a replicated forest weighs the product (`len-replicate`).
+--   The gap is then the PRODUCT of the two body lengths — the common
+--   multiple of the two periods, supplied to the left as a PAIR (forest
+--   against the empty one) and to the right as two MEMBERS (empty forest
+--   against a forest). This is the general form of what §7 (41)–(46) measure.
+two★-body-len : ( r : RE ) → ℕ
+two★-body-len r = lenU { r } (anyTree r)
+
+-- the arithmetic of the left ingredient: one tree plus `b ∸ 1` copies is
+--   `b` copies, GIVEN `b` is positive. Induction on `b`; the zero case is
+--   absurd at `len≥1`.
++-*-∸¹ : ( a b : ℕ ) → suc zero ≤ b → a + a * (b ∸ suc zero) ≡ a * b
++-*-∸¹ a zero ()
++-*-∸¹ a (suc b) _ = sym (*-suc a b)
+
+two★-zero-pair : ∀ { l r : RE } { nεl : ε∉ l } { nεr : ε∉ r }
+  { loc₁ loc₂ loc₃ : ℕ }
+  → Σ[ p ∈ NRP ( ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃ ) ]
+       ( keyN
+         { ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃ } p ≡ zero )
+two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃} =
+    cat-zeroˡ {★l} {★r} {loc₃} left-pair (a * b) gap-l empty-forest big-forest
+              apart
+  where
+  ★l : RE
+  ★l = l * nεl ` loc₁
+  ★r : RE
+  ★r = r * nεr ` loc₂
+  v : U l
+  v = anyTree l
+  w : U r
+  w = anyTree r
+  a : ℕ
+  a = two★-body-len l
+  b : ℕ
+  b = two★-body-len r
+  -- `a` and `b` ARE `lenU v` and `lenU w` (both sides unfold to the same
+  --   term), so the length facts below need no transport.
+  b≥1 : suc zero ≤ b
+  b≥1 = len≥1 nεr w
+  -- left: the star pair, `b` copies of `v` above the empty forest.
+  left-star : Σ[ q ∈ NRP ★l ]
+    ( keyN { ★l } q ≡ wlen (v ∷ List.replicate (b ∸ suc zero) v) )
+  left-star = ★-pair-at {l} {nεl} {loc₁} v (List.replicate (b ∸ suc zero) v)
+  left-pair : NRP ★l
+  left-pair = proj₁ left-star
+  gap-l : keyN { ★l } left-pair ≡ a * b
+  gap-l = trans (proj₂ left-star)
+          (trans (cong ( lenU { l } v +_ ) (len-replicate (b ∸ suc zero) v))
+                 (+-*-∸¹ a b b≥1))
+  -- right: the two members `a * b` apart.
+  empty-forest : U ★r
+  empty-forest = ListU []
+  big-forest : U ★r
+  big-forest = ListU (List.replicate a w)
+  apart : lenU { ★r } big-forest ≡ lenU { ★r } empty-forest + a * b
+  apart = trans (trans (len-ListU (List.replicate a w)) (len-replicate a w))
+                (*-comm b a)
+
+-- THE RECORD HALF, IN TWO STEPS. (1) A zero PAIR forces the RECORD to a
+--   zero: `MGP`'s minimality is quantified over ALL ordered pairs (MinGap
+--   §1), so at a concatenation that carries a pair of gap `0`, ANY minimal
+--   pair has gap `≤ 0`. Stated with the pair as an argument, the trees stay
+--   rigid and `keyN` (SumCompose §2) and `gapP` (MinGap §1) meet at `refl`
+--   — spelling them at a concrete pair instead leaves the unifier with
+--   `length (x ++ y)` against `length x + length y` and no way back. (2) The
+--   two-star shape supplies such a pair unconditionally, which is the general
+--   statement §9 lists as open — the record being a zero for EVERY pair of
+--   pumpable components — proved at the shape where pumpability is a
+--   constructor: a star over an ε-free body. It says nothing about what the
+--   SEARCH publishes: `KnownM?` returning `nothing` at such a cat is not
+--   ruled out here; §7 (42)–(46) are the measurements that say it does not
+--   happen on the sampled shapes.
+cat-min-zero : ∀ { l r : RE } { loc : ℕ }
+  → ( q : NRP ( l ● r ` loc ) )
+  → ( q0 : keyN { l ● r ` loc } q ≡ zero )
+  → ( m : MGP ( l ● r ` loc ) )
+  → keyN { l ● r ` loc } (proj₁ m) ≡ zero
+cat-min-zero {l} {r} {loc} q q0 m = ≤-antisym lb-0 z≤n
+  where
+  cat : RE
+  cat = l ● r ` loc
+  gb-0 : gapP cat ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero
+  gb-0 = q0
+  min-≤ : gapP cat ( proj₁ (proj₁ m) , proj₁ (proj₂ (proj₁ m)) )
+       ≤ gapP cat ( proj₁ q , proj₁ (proj₂ q) )
+  min-≤ = proj₂ m q
+  lb-0 : gapP cat ( proj₁ (proj₁ m) , proj₁ (proj₂ (proj₁ m)) ) ≤ zero
+  lb-0 = subst ( gapP cat ( proj₁ (proj₁ m)
+                        , proj₁ (proj₂ (proj₁ m)) ) ≤_ )
+               gb-0 min-≤
+
+two★-min-zero : ∀ { l r : RE } { nεl : ε∉ l } { nεr : ε∉ r }
+  { loc₁ loc₂ loc₃ : ℕ }
+  → ( m : MGP ( ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃ ) )
+  → keyN
+      { ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃ } (proj₁ m) ≡ zero
+two★-min-zero {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃} m
+  = cat-min-zero { l * nεl ` loc₁ } { r * nεr ` loc₂ } {loc₃} zp zp0 m
+  where
+  cat : RE
+  cat = ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃
+  -- the implicits of `cat-min-zero` are given by hand: `NRP` is a SIGMA over
+  --   trees, so its regex argument cannot be recovered by unification.
+  -- every implicit of `two★-zero-pair` is pinned: its regex arguments cannot
+  --   be recovered from `NRP cat` (a sigma over trees), so a bare reference
+  --   leaves them as blocked metas.
+  zp : NRP cat
+  zp = proj₁ (two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃})
+  zp0 : keyN { cat } zp ≡ zero
+  zp0 = proj₂ (two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃})
+
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
 --   code `8` at the committed state, which is the pinned BEFORE. Here the
@@ -5432,6 +5666,40 @@ Open (what is honestly NOT decided):
   the search leaves UNKNOWN — was built on purpose at (43) (a cat of two
   MIXED UNIONS, with no star-shaped factor for a record leg to read) and it
   publishes `0` like the rest.
+  THE GENERAL STATEMENT IS NOW A THEOREM AT THE SHAPE WHERE PUMPABILITY IS
+  A CONSTRUCTOR (this increment). `cat-zeroˡ` states what a zero at a
+  concatenation COSTS and what BUYS it: `seq₁`'s right halves are
+  independent variables, so a pair of gap `g` in the LEFT factor lifts
+  through ANY two trees of the right, and choosing two trees `g` apart
+  balances the totals — the pair exists. The other rule, `seq₂`, requires
+  equal left halves, so a pair in the RIGHT factor keeps its gap: a
+  concatenation goes to zero through its left's pairs and its right's
+  MEMBERS. `★-pair-at` supplies the left ingredient at a star (a non-empty
+  forest against the empty one, gap the forest's weight), and `two★-zero-pair`
+  combines them at a cat of two stars over ε-free bodies: `anyTree` gives a
+  member of each body, `len≥1` makes both lengths positive, `len-replicate`
+  makes a replicated forest weigh the PRODUCT, and the common multiple
+  `|v| · |w|` is handed to the left as a pair and to the right as two
+  members. No computation, no case split, no hypothesis about periods.
+  `cat-min-zero` is the record half: `MGP`'s minimality is quantified over
+  ALL ordered pairs, so a zero pair makes any minimal pair a zero — hence
+  `two★-min-zero`, the general claim for this shape. Its hypothesis is an
+  `MGP`, so it does NOT say the search publishes: at such a cat the record
+  could still be `nothing`, and no theorem here rules that out.
+  `SumTests §7 (46)` puts the shape where no battery in that file had been:
+  ` ( ( a b )★ ) ● ( ( p q r )★ ) ` — TWO BARE STARS, no `+` anywhere, so
+  no `choice-lr` pair and no bounded branch. The factors are zero-free with
+  positive records (their periods: `g46-ab-min ≡ just 2`, `g46-pqr-min ≡
+  just 3`, zero bits `g46-ab-zb-is`/`g46-pqr-zb-is ≡ 0`); the cat publishes
+  `just 0` with the zero bit set (`g46-min-is`, `g46-zrm-is ≡ 3`); the pair
+  is built at gap `6 = 3 · 2 = 2 · 3` (`g46-zero`); and `g46-mz` is
+  `two★-min-zero` at that regex. So the engine agrees with the theorem at
+  the new shape — the search is not what the theorem relies on.
+  WHAT THE THEOREM DOES NOT REACH: a pumpable factor that is NOT a star.
+  The (42)/(43) cats have MIXED UNIONS, and their zero pair would have to
+  come from `choice-ll` (the rule lifting a branch's pair through an
+  injection), which no lemma here uses. The general claim for arbitrary
+  pumpable components is open in exactly that direction.
   THE LEG AND THE ARM ARE NOT THE SAME THING, and the difference is
   measured: at the node ` A₁ ● ( ( p q r )★ + t ) ` — a two-pump cat, one of
   the (42) shapes — `g42-rul1-is ≡ 3` says BOTH `●-dist` and the star-record
@@ -5442,9 +5710,9 @@ Open (what is honestly NOT decided):
   pairs. What stays unobserved is arm (b) in that role: it lives inside
   `Dist?` at a concatenation, so it is reached only at a node whose right is
   itself a two-pump cat, and at those the right's record carries the zero
-  that the dispatch reads first. What remains open is the general statement,
-  not the sample: `KnownM?`'s record being a zero for EVERY pair of
-  pumpable components is still unproved.
+  that the dispatch reads first. The general statement is proved for a PAIR
+  OF STARS (the bullet above, `two★-zero-pair`/`two★-min-zero`); for pumpable
+  components that are not stars it is still unproved.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

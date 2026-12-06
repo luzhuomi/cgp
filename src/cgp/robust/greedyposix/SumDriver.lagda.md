@@ -325,11 +325,20 @@ decides. The LEG is a different matter and is measured: `g42-rul1-is ≡ 3`
 shows `●-dist` deciding one of these cats' own records, through the
 single-component lift (arm (a)) rather than the two-pump arm — the arm in
 question lives inside `Dist?` at a concatenation, one level below where that
-record is decided. The general statement — that such a cat's `KnownM?`
-publishes the
-zero for EVERY pair of pumpable components and any left shape — is still
-open, and so is the row-level mask measurement at these cats, which exceeds
-the build budget (past 7 min at a 10 GB heap at (41)'s node).
+record is decided. PARTS OF THE GENERAL STATEMENT ARE THEOREMS NOW
+(`Semilinear cat-zeroˡ`/`★-pair-at`/`two★-zero-pair`/`cat-min-zero`/
+`two★-min-zero`): at a cat of two STARS over ε-free bodies a zero-gap
+ordered pair of the cat EXISTS, built at the product of the two body
+lengths, and any minimal pair there has gap `0`. That is the pair half, and
+the record half read backwards — `MGP`'s minimality quantified over all
+ordered pairs makes a built zero pin the number — but it is CONDITIONAL: it
+needs the record to be there (`MGP r`, not `KnownM? r ≢ nothing`), which is
+what the measurements keep showing and no proof gives. Two directions stay
+open: pumpable factors that are not stars (a mixed union's pair would come
+from `choice-ll`, unused anywhere here), and the search's own totality at
+such a cat. The row-level mask measurement at these cats also stays out of
+reach — it exceeds the build budget (past 7 min at a 10 GB heap at (41)'s
+node).
 
 At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
 `LongPair-+→` and the converse embeddings) and the cross question is
@@ -1987,6 +1996,47 @@ a theorem. The book-keeping:
     the zero path would have been armed by the body alone.
     COST: description-level throughout (`Sem-side`, `mgapSC`, `zeroMin?`,
     one bridge and one residual probe): `SumTests` still checks in ~23 s.
+  * THE TWO-PUMP ZERO IS PROVED FOR STARS (this increment, `Semilinear
+    cat-zeroˡ`/`★-pair-at`/`two★-zero-pair`/`cat-min-zero`/`two★-min-zero`,
+    measured at `SumTests §7 (46)`). Fourteen batteries established by
+    example that a cat of two pumpable factors publishes a zero; none of
+    them said WHY, and the shape recurs because of one rule: `seq₁`'s right
+    halves are INDEPENDENT variables, so a pair in the LEFT factor lifts
+    through ANY two trees of the right. `cat-zeroˡ` turns that into the
+    cost-and-price statement (a pair at gap `g` on the left, two members `g`
+    apart on the right, the pair exists); `seq₂` is read the other way in
+    the same comment — equal left halves, so a right pair KEEPS its gap,
+    which is what `★-der-diff` already says at a star. `★-pair-at` supplies
+    the left ingredient at any star (a non-empty forest against the empty
+    one, gap the forest's weight), and combining them needs no computation:
+    `anyTree` picks a member of each body, `len≥1` makes both lengths
+    positive, `len-replicate` makes a replicated forest weigh the PRODUCT —
+    so `|v| · |w|`, the common multiple, is a pair on the left and two
+    members on the right. `cat-min-zero` then does the record half, using
+    nothing but `MGP`'s minimality being quantified over ALL ordered pairs:
+    a built zero pair forces any minimal pair to `0`. It is CONDITIONAL on
+    the record existing, and it says nothing about the search.
+    MEASURED at a shape no battery in the corpus has used — ` ( ( a b )★ )
+    ● ( ( p q r )★ ) `, TWO BARE STARS, no `+`, so no `choice-lr` pair and
+    nothing bounded for a record leg to compare: factors zero-free at their
+    own periods (`g46-ab-min ≡ just 2`, `g46-pqr-min ≡ just 3`, both zero
+    bits `0`), cat publishing `just 0` with the zero bit set (`g46-min-is`,
+    `g46-zrm-is ≡ 3`), the built pair at gap `6 = 3 · 2 = 2 · 3`
+    (`g46-zero`), and `g46-mz` — the general statement at that regex. The
+    search agrees; the proof does not use it.
+    WHAT REMAINS OPEN is now narrower and stated in one place: a pumpable
+    factor that is NOT a star (the (42)/(43) mixed unions — their pair
+    would come from `choice-ll`, which nothing here uses), and the search's
+    totality at such a cat (`MGP` existence). TWO TOOLCHAIN FACTS cost
+    time and are recorded: `NRP` is a SIGMA over trees, so a helper's regex
+    implicits cannot be recovered by unification — every use of
+    `two★-zero-pair` pins them by hand; and comparing a `keyN` spelling with
+    a `gapP` spelling at a CONCRETE pair leaves the unifier with
+    `length (x ++ y)` against `length x + length y`, so `cat-min-zero` takes
+    the pair as an argument and stays rigid.
+    COST: five new lemmas plus one small battery (four `mgapSC`/zero-bit
+    probes, one built pair, one theorem instance): `SumTests` still checks
+    in ~23 s; `Semilinear` ~25 s.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

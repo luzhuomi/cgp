@@ -327,16 +327,18 @@ single-component lift (arm (a)) rather than the two-pump arm — the arm in
 question lives inside `Dist?` at a concatenation, one level below where that
 record is decided. PARTS OF THE GENERAL STATEMENT ARE THEOREMS NOW
 (`Semilinear cat-zeroˡ`/`★-pair-at`/`two★-zero-pair`/`cat-min-zero`/
-`two★-min-zero`): at a cat of two STARS over ε-free bodies a zero-gap
-ordered pair of the cat EXISTS, built at the product of the two body
-lengths, and any minimal pair there has gap `0`. That is the pair half, and
+`two★-min-zero`, with `∪-pairˡ`/`two∪-zero-pair`/`two∪-min-zero` for unions):
+at a cat of two factors that are stars over ε-free bodies, OR unions whose
+left branch is such a star, a zero-gap ordered pair of the cat EXISTS, built
+at the product of the two body lengths, and any minimal pair there has
+gap `0`. That is the pair half, and
 the record half read backwards — `MGP`'s minimality quantified over all
 ordered pairs makes a built zero pin the number — but it is CONDITIONAL: it
 needs the record to be there (`MGP r`, not `KnownM? r ≢ nothing`), which is
-what the measurements keep showing and no proof gives. Two directions stay
-open: pumpable factors that are not stars (a mixed union's pair would come
-from `choice-ll`, unused anywhere here), and the search's own totality at
-such a cat. The row-level mask measurement at these cats also stays out of
+what the measurements keep showing and no proof gives. What stays open is
+exactly that — the search's own totality at such a cat — plus a union whose
+star is the right branch and a pump deeper than one injection. The
+row-level mask measurement at these cats also stays out of
 reach — it exceeds the build budget (past 7 min at a 10 GB heap at (41)'s
 node).
 
@@ -2024,10 +2026,11 @@ a theorem. The book-keeping:
     `g46-zrm-is ≡ 3`), the built pair at gap `6 = 3 · 2 = 2 · 3`
     (`g46-zero`), and `g46-mz` — the general statement at that regex. The
     search agrees; the proof does not use it.
-    WHAT REMAINS OPEN is now narrower and stated in one place: a pumpable
-    factor that is NOT a star (the (42)/(43) mixed unions — their pair
-    would come from `choice-ll`, which nothing here uses), and the search's
-    totality at such a cat (`MGP` existence). TWO TOOLCHAIN FACTS cost
+    WHAT REMAINS OPEN is now narrower and stated in one place: the search's
+    totality at such a cat (`MGP` existence), a union whose star is the RIGHT
+    branch, and a factor whose pump sits deeper than one injection — the
+    MIXED-UNION case that entry left open is closed by the next one. TWO
+    TOOLCHAIN FACTS cost
     time and are recorded: `NRP` is a SIGMA over trees, so a helper's regex
     implicits cannot be recovered by unification — every use of
     `two★-zero-pair` pins them by hand; and comparing a `keyN` spelling with
@@ -2037,6 +2040,37 @@ a theorem. The book-keeping:
     COST: five new lemmas plus one small battery (four `mgapSC`/zero-bit
     probes, one built pair, one theorem instance): `SumTests` still checks
     in ~23 s; `Semilinear` ~25 s.
+  * THE THEOREM PAST THE STAR CONSTRUCTOR, AND AT (43)'S OWN CAT (this
+    increment, `Semilinear ∪-pairˡ`/`∪-mem-len`/`two∪-zero-pair`/
+    `two∪-min-zero`, measured at `SumTests §7 (47)`). The entry above stops
+    at stars, and the corpus's hardest witness is NOT a pair of stars: (43)
+    built ` ( ( a b )★ + c d e ) ● ( ( p q r )★ + s t ) ` — two MIXED
+    UNIONS — on purpose, so that no record leg would find a star-shaped
+    factor and the escape hatch (an UNKNOWN record, arm (b) forced to decide)
+    could appear. It did not appear, and there is now a lemma for why:
+    `choice-ll` relates two LEFT injections with NO condition on the other
+    branch, so a pair of a star branch is a pair of the union at the SAME gap
+    (`∪-pairˡ`, lengths untouched by the injection), members move the same way
+    (`∪-mem-len`), and the construction of (46) goes through unchanged at a
+    cat of two such factors (`two∪-zero-pair`, pair at the product of the two
+    body lengths; `two∪-min-zero` for the record half).
+    MEASURED at a fresh instance as well — ` ( ( a b c )★ + d e ) ● ( ( p q
+    )★ + f ) `, bounded branches SHORTER than the periods, so each factor's
+    own minimum is its cross-branch pair `1` and neither carries a zero
+    (`g47-lstatus-is ≡ 4`, `g47-rstatus-is ≡ 4`: zero bit `0`, record present
+    at `1`) while the cat publishes `0` with the zero bit set
+    (`g47-status-is ≡ 3`). The theorem is instantiated at that regex
+    (`g47-mz`) and at (43)'s `g42-D3` (`g47-D3-mz`). Every two-pump witness
+    this file contains is now inside a theorem. What (43) measured stands: the
+    search publishes the zero and the escape hatch is absent — none of which
+    the proof needs.
+    NOT COVERED, stated rather than papered over: a union whose star is the
+    RIGHT branch (same proof through `choice-rr`, not written), a factor whose
+    pump sits deeper than one injection, and `MGP`'s existence: no lemma here
+    makes the search publish.
+    COST: four lemmas and two theorem instances: `SumTests` ~43 s at the 6 GB
+    tier (up from ~23 s — the (47) regexes are larger than (46)'s; still
+    description-level, no node-level scanning added).
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

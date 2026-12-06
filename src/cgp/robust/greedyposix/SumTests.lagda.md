@@ -93,7 +93,8 @@ open Semilinear
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
-        ; cat-zeroˡ; ★-pair-at; cat-min-zero; two★-min-zero)
+        ; cat-zeroˡ; ★-pair-at; cat-min-zero; two★-min-zero; ∪-pairˡ
+        ; two∪-zero-pair; two∪-min-zero)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -6172,6 +6173,12 @@ g42-zrm-is = refl
 --   did, the zero arm `●-goM-0ʳ` would have nothing to read, `●-goM-d`
 --   would run, and the leg whose right-side search is `Dist?` would be the
 --   one publishing. Measured: it does not.
+--   STATUS SINCE (47): this shape is inside a THEOREM. `choice-ll` lifts a
+--   star branch's pair into the union, so `Semilinear two∪-zero-pair` builds
+--   the zero pair of `g42-D3` at the product of the two body lengths and
+--   `g47-D3-mz` states the record half there. The measurements below are
+--   unchanged and are still what shows the SEARCH publishing; the answer at
+--   this shape no longer depends on this sample.
 --
 --   THE SHAPE. Both factors are a star beside a bounded branch, at
 --   DIFFERENT periods, with disjoint branch lengths so neither factor has a
@@ -6776,3 +6783,96 @@ g46-zrm-is = refl
 g46-mz : ( m : MGP g46-cat ) → keyN { g46-cat } (proj₁ m) ≡ zero
 g46-mz = two★-min-zero {g46-ab} {g46-pqr} {RE.ε∉fst RE.ε∉$}
                         {RE.ε∉fst RE.ε∉$} {3049} {3055} {3056}
+```
+
+```agda
+-- ## (47) THE GENERAL THEOREM PAST STARS: A CAT OF TWO MIXED UNIONS.
+--   `two★-zero-pair` needs each factor's pair to come from a STAR
+--   constructor, so it stops at the (46) shape. The order has the rule for
+--   the other pumpable factor: `choice-ll` relates two LEFT injections with
+--   NO condition on the other branch, so a pair of a branch is a pair of the
+--   union at the same gap (`Semilinear ∪-pairˡ`); members move the same way
+--   (`∪-mem-len`). With those, the theorem reaches the shape (43) built on
+--   purpose as the hardest one it could find: a cat of two MIXED UNIONS,
+--   neither factor star-shaped, so no record leg of §6.5 has a star factor
+--   to read. Here, with the bounded branches chosen to keep the factors
+--   ZERO-FREE (` 2 ` beside {0,3,6,…}, ` 1 ` beside {0,2,4,…}):
+--
+--     * both factors are zero-free with POSITIVE records — `g47-lstatus-is
+--       ≡ 4` and `g47-rstatus-is ≡ 4`: zero bit `0`, record present with
+--       minimum `1` (each factor's own cross-branch pair, a star tree one
+--       letter longer than the bounded branch);
+--     * the cat publishes minimum `0` — `g47-status-is ≡ 3`: record present,
+--       zero bit set. (43) measured this for four such cats; what is new is
+--       that the zero is now BUILT, by `two∪-zero-pair`, at the product of
+--       the two body lengths `3 · 2 = 6`;
+--     * and the general statement holds at this regex: `g47-mz` — every
+--       minimal pair of ` ( ( a b c )★ + d e ) ● ( ( p q )★ + f ) ` is at
+--       gap `0`. That is `two∪-min-zero`, not a computation: it reads
+--       `MGP`'s minimality against the built pair.
+--   THE THEOREM AT (43)'S OWN CAT. `g42-D3 = ( ( ( a b )★ + c d e )
+--   ● ( ( p q r )★ + s t ) ) ` is the escape-hatch witness of §7 (43) — the
+--   shape built to leave its record UNKNOWN so that arm (b) would have to
+--   decide it. It is in this theorem's class, so the measurement acquires a
+--   proof: `g47-D3-mz`, every minimal pair of `g42-D3` is at gap `0`. What
+--   (43) measured stays what it measured — the search publishes the zero and
+--   the escape hatch never appears; what is new is that no search is needed
+--   to know the answer at that shape.
+--   NOT COVERED: a union whose STAR IS THE RIGHT BRANCH (the same proof
+--   through `choice-rr`, not written), and any factor whose pump sits deeper
+--   than one injection. As at (46), the theorem constrains a published
+--   minimum; it never says one is published.
+g47-abc : RE
+g47-abc = ( ( $ 'a' ` 3057 ) ● ( ( $ 'b' ` 3058 ) ● ( $ 'c' ` 3059 )
+  ` 3060 ) ` 3061 )
+
+g47-de : RE
+g47-de = ( ( $ 'd' ` 3062 ) ● ( $ 'e' ` 3063 ) ` 3064 )
+
+g47-pq : RE
+g47-pq = ( ( $ 'p' ` 3065 ) ● ( $ 'q' ` 3066 ) ` 3067 )
+
+g47-f : RE
+g47-f = ( $ 'f' ` 3068 )
+
+g47-★de : RE
+g47-★de = ( ( g47-abc * ( RE.ε∉fst RE.ε∉$ ) ` 3069 ) + g47-de ` 3070 )
+
+g47-★f : RE
+g47-★f = ( ( g47-pq * ( RE.ε∉fst RE.ε∉$ ) ` 3071 ) + g47-f ` 3072 )
+
+g47-cat : RE
+g47-cat = ( g47-★de ● g47-★f ` 3073 )
+
+-- the factors, packed the way (42) packs them: zero bit + record code.
+g47-lstatus : ℕ
+g47-lstatus = r32-bit (g39-zr? g47-★de) + g39-rec? g47-★de * 2
+
+g47-rstatus : ℕ
+g47-rstatus = r32-bit (g39-zr? g47-★f) + g39-rec? g47-★f * 2
+
+g47-lstatus-is : g47-lstatus ≡ 4
+g47-lstatus-is = refl
+
+g47-rstatus-is : g47-rstatus ≡ 4
+g47-rstatus-is = refl
+
+g47-status : ℕ
+g47-status = r32-bit (g39-zr? g47-cat) + g39-rec? g47-cat * 2
+
+g47-status-is : g47-status ≡ 3
+g47-status-is = refl
+
+-- the general statement, at this regex: any minimal pair here is a zero.
+g47-mz : ( mgp : MGP g47-cat ) → keyN { g47-cat } (proj₁ mgp) ≡ zero
+g47-mz = two∪-min-zero {g47-abc} {g47-de} {g47-pq} {g47-f}
+                        {RE.ε∉fst RE.ε∉$} {RE.ε∉fst RE.ε∉$}
+                        {3069} {3070} {3071} {3072} {3073}
+
+
+-- (43)'s escape-hatch cat, under the same theorem.
+g47-D3-mz : ( mgp : MGP g42-D3 ) → keyN { g42-D3 } (proj₁ mgp) ≡ zero
+g47-D3-mz = two∪-min-zero {g42-w2} {g42-c3} {g41-v3} {g42-f2}
+                         {nε-g42-w2} {nε-g41-v3}
+                         {3012} {3018} {2947} {3022} {3023}
+```

@@ -5140,6 +5140,124 @@ two★-min-zero {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃} m
   zp0 : keyN { cat } zp ≡ zero
   zp0 = proj₂ (two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃})
 
+-- THE OTHER PUMPABLE FACTOR: A UNION WITH A STAR BRANCH. `handle?` calls a
+--   factor pumpable when it offers a pump — a star, or the pumped branch of
+--   a union — so the general claim fails at the second of those. The order
+--   has the rule for it: `choice-ll` relates two LEFT injections with NO
+--   condition on the other branch, so a pair in a branch stays a pair of the
+--   union, at the same gap. `two∪-zero-pair` is `two★-zero-pair` at that
+--   shape: the (43) witness class, a cat of two MIXED UNIONS.
+∪-pairˡ : ∀ { l s : RE } { loc : ℕ }
+  → ( q : NRP l )
+  → Σ[ p ∈ NRP ( l + s ` loc ) ] ( keyN { l + s ` loc } p ≡ keyN { l } q )
+∪-pairˡ {l} {s} {loc} q = ( pair , cong₂ _∸_ raw₁ raw₂ )
+  where
+  u : U l
+  u = proj₁ q
+  u′ : U l
+  u′ = proj₁ (proj₂ q)
+  raw₁ : length (proj₁ (flat { l + s ` loc } (LeftU {l} {s} {loc} u)))
+      ≡ length (proj₁ (flat { l } u))
+  raw₁ = flat-LeftU-len {l} {s} {loc} {u}
+  raw₂ : length (proj₁ (flat { l + s ` loc } (LeftU {l} {s} {loc} u′)))
+      ≡ length (proj₁ (flat { l } u′))
+  raw₂ = flat-LeftU-len {l} {s} {loc} {u′}
+  le : length (proj₁ (flat { l + s ` loc } (LeftU {l} {s} {loc} u′)))
+    ≤ length (proj₁ (flat { l + s ` loc } (LeftU {l} {s} {loc} u)))
+  le = subst₂ _≤_ (sym raw₂) (sym raw₁) (proj₂ (proj₂ (proj₂ q)))
+  pair : NRP ( l + s ` loc )
+  pair = LeftU {l} {s} {loc} u ,
+           ( LeftU {l} {s} {loc} u′ ,
+           ( GreedyOrder.sub (GreedyOrder.choice-ll {l} {s} {loc}
+               (proj₁ (proj₂ (proj₂ q))))
+           , le ) )
+
+-- the same transport for MEMBERS, which is all the right factor of a
+--   concatenation is asked for.
+∪-mem-len : ∀ { l s : RE } { loc : ℕ } ( t : U l )
+  → lenU { l + s ` loc } (LeftU {l} {s} {loc} t) ≡ lenU { l } t
+∪-mem-len {l} {s} {loc} t = flat-LeftU-len {l} {s} {loc} {t}
+
+two∪-zero-pair : ∀ { m u n v : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ loc₄ loc₅ : ℕ }
+  → Σ[ p ∈ NRP
+         ( ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+         ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ ) ]
+       ( keyN
+         { ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+         ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ } p ≡ zero )
+two∪-zero-pair {m} {u} {n} {v} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+  = cat-zeroˡ {∪m} {∪n} {loc₅} left-pair (a * b) gap-l empty-forest
+                big-forest apart
+  where
+  ∪m : RE
+  ∪m = ( m * nεm ` loc₁ ) + u ` loc₂
+  ∪n : RE
+  ∪n = ( n * nεn ` loc₃ ) + v ` loc₄
+  v̂ : U m
+  v̂ = anyTree m
+  ŵ : U n
+  ŵ = anyTree n
+  a : ℕ
+  a = two★-body-len m
+  b : ℕ
+  b = two★-body-len n
+  b≥1 : suc zero ≤ b
+  b≥1 = len≥1 nεn ŵ
+  -- left: a pair of the STAR BRANCH, lifted into the union.
+  star-left : Σ[ q ∈ NRP ( ( m * nεm ` loc₁ ) ) ]
+    ( keyN { ( m * nεm ` loc₁ ) } q ≡ wlen (v̂ ∷ List.replicate (b ∸ suc zero) v̂) )
+  star-left = ★-pair-at {m} {nεm} {loc₁} v̂ (List.replicate (b ∸ suc zero) v̂)
+  up : Σ[ q ∈ NRP ∪m ] ( keyN { ∪m } q ≡ keyN { ( m * nεm ` loc₁ ) }
+                                                  (proj₁ star-left) )
+  up = ∪-pairˡ { ( m * nεm ` loc₁ ) } {u} {loc₂} (proj₁ star-left)
+  left-pair : NRP ∪m
+  left-pair = proj₁ up
+  gap-l : keyN { ∪m } left-pair ≡ a * b
+  gap-l = trans (proj₂ up)
+          (trans (proj₂ star-left)
+            (trans (cong ( lenU { m } v̂ +_ )
+                          (len-replicate (b ∸ suc zero) v̂))
+                   (+-*-∸¹ a b b≥1)))
+  -- right: two members of the union's STAR BRANCH, `a * b` apart.
+  empty-forest : U ∪n
+  empty-forest = LeftU { ( n * nεn ` loc₃ ) } {v} {loc₄} (ListU [])
+  big-forest : U ∪n
+  big-forest = LeftU { ( n * nεn ` loc₃ ) } {v} {loc₄}
+                 (ListU (List.replicate a ŵ))
+  apart : lenU { ∪n } big-forest ≡ lenU { ∪n } empty-forest + a * b
+  -- the empty forest's length computes to `0` — both injections reduce — so
+  --   the goal's right-hand side IS `a * b`.
+  apart = trans (∪-mem-len { ( n * nεn ` loc₃ ) } {v} {loc₄}
+                   (ListU (List.replicate a ŵ)))
+            (trans (trans (len-ListU (List.replicate a ŵ))
+                          (len-replicate a ŵ))
+                   (*-comm b a))
+
+-- the record half at that shape, for the same price.
+two∪-min-zero : ∀ { m u n v : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ loc₄ loc₅ : ℕ }
+  → ( mgp : MGP
+            ( ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+            ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ ) )
+  → keyN
+      { ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+      ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ } (proj₁ mgp) ≡ zero
+two∪-min-zero {m} {u} {n} {v} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    mgp
+  = cat-min-zero { ( m * nεm ` loc₁ ) + u ` loc₂ }
+                 { ( n * nεn ` loc₃ ) + v ` loc₄ } {loc₅} zp zp0 mgp
+  where
+  cat : RE
+  cat = ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+      ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅
+  zp : NRP cat
+  zp = proj₁ (two∪-zero-pair {m} {u} {n} {v} {nεm} {nεn}
+                           {loc₁} {loc₂} {loc₃} {loc₄} {loc₅})
+  zp0 : keyN { cat } zp ≡ zero
+  zp0 = proj₂ (two∪-zero-pair {m} {u} {n} {v} {nεm} {nεn}
+                            {loc₁} {loc₂} {loc₃} {loc₄} {loc₅})
+
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
 --   code `8` at the committed state, which is the pinned BEFORE. Here the
@@ -5695,11 +5813,24 @@ Open (what is honestly NOT decided):
   is built at gap `6 = 3 · 2 = 2 · 3` (`g46-zero`); and `g46-mz` is
   `two★-min-zero` at that regex. So the engine agrees with the theorem at
   the new shape — the search is not what the theorem relies on.
-  WHAT THE THEOREM DOES NOT REACH: a pumpable factor that is NOT a star.
-  The (42)/(43) cats have MIXED UNIONS, and their zero pair would have to
-  come from `choice-ll` (the rule lifting a branch's pair through an
-  injection), which no lemma here uses. The general claim for arbitrary
-  pumpable components is open in exactly that direction.
+  THE SAME ARGUMENT PAST THE STAR CONSTRUCTOR (same increment). `handle?`
+  calls a factor pumpable when it offers a pump — a star, or the pumped
+  branch of a UNION — and the order has the matching rule: `choice-ll`
+  relates two LEFT injections with NO condition on the other branch, so a
+  pair of a branch is a pair of the union at the SAME gap (`∪-pairˡ`; the
+  injections preserve word length, `flat-LeftU-len`). That lifts the whole
+  construction to `two∪-zero-pair`: at a cat whose factors are each a union
+  with a star over an ε-free body as its LEFT branch, the pair at the product
+  of the two body lengths exists, and `two∪-min-zero` carries the record half
+  there. This is exactly the shape §7 (43) built as its hardest case —
+  ` ( ( a b )★ + c d e ) ● ( ( p q r )★ + s t ) ` — and `SumTests §7 (47)`
+  puts the theorem on that regex (`g47-D3-mz`) beside a fresh one with the
+  bounded branch SHORTER than the period (`g47-mz`, factors at minimum `1`,
+  cat at `0`).
+  WHAT IS STILL NOT REACHED, now narrower: a union whose star is the RIGHT
+  branch (the same proof through `choice-rr`, not written), a factor whose
+  pump sits deeper than one injection, and the existence of `MGP` — no lemma
+  here makes the search publish.
   THE LEG AND THE ARM ARE NOT THE SAME THING, and the difference is
   measured: at the node ` A₁ ● ( ( p q r )★ + t ) ` — a two-pump cat, one of
   the (42) shapes — `g42-rul1-is ≡ 3` says BOTH `●-dist` and the star-record
@@ -5711,8 +5842,10 @@ Open (what is honestly NOT decided):
   `Dist?` at a concatenation, so it is reached only at a node whose right is
   itself a two-pump cat, and at those the right's record carries the zero
   that the dispatch reads first. The general statement is proved for a PAIR
-  OF STARS (the bullet above, `two★-zero-pair`/`two★-min-zero`); for pumpable
-  components that are not stars it is still unproved.
+  OF STARS and for a cat of two MIXED UNIONS with the star on the left branch
+  (the bullet above, `two★-zero-pair`/`∪-pairˡ`/`two∪-zero-pair` and the
+  record halves) — which covers every witness in §7 (41)–(47); for a pump
+  deeper than one injection it is still unproved.
 * scan COST: the two-pumped scan runs `upto M` with an inner scan
   (`M = hbA + pA·pB + hbB + pB·pA + k`), so deciding a window is
   about `M²` membership tests — each one now cheap (previous bullet),

@@ -333,9 +333,13 @@ left branch is such a star, a zero-gap ordered pair of the cat EXISTS, built
 at the product of the two body lengths, and any minimal pair there has
 gap `0`. That is the pair half, and
 the record half read backwards — `MGP`'s minimality quantified over all
-ordered pairs makes a built zero pin the number — but it is CONDITIONAL: it
-needs the record to be there (`MGP r`, not `KnownM? r ≢ nothing`), which is
-what the measurements keep showing and no proof gives. The shared gap itself
+ordered pairs makes a built zero pin the number, and `zero-MGP` removes that
+hypothesis: an `NRP`'s own side condition makes every gap `≥ 0`, so a pair at
+`0` is minimal by `z≤n`, and `two★-MGP`/`two∪-MGP` supply `MGP` at those
+shapes (`MGP-uniq` fixes its number). The minimum of those regexes IS `0`,
+with no search in the statement. What no proof gives is still the same thing:
+that `KnownM? r` publishes — the `inj₂` no-pair verdict, by contrast, is now
+refuted at those regexes, since `MGP r → NRP r`. The shared gap itself
 is no longer a syntactic artifact either: `★-pair-len`/`two★-zero-at` take
 ANY value the length description realises (`Sem-dec` decides it, `SumTests
 §7 (48)` runs the decision and builds the pair at `12`, not at the product
@@ -2110,8 +2114,40 @@ a theorem. The book-keeping:
     star SHAPE. A `Pump`-side statement would have to recover a rule of the
     regex from side data — the syntax the descriptor forgets.
     COST: two lemmas, four `Sem-dec`/`from-yes` computations and two theorem
-    instances: `SumTests` ~44 s at the 6 GB tier (the descriptor runs are the
-    new cost, ~20 s; no node-level search added).
+    instances. Incremental checks of `SumTests` measured 22–44 s at the 6 GB
+    tier across this increment; the spread is compile order, not the descriptor
+    runs — the whole-chain gate stayed at ~1m45, and no node-level search was
+    added.
+  * THE RECORD IS NOT CONDITIONAL — THE MINIMUM EXISTS AND IS `0` (this
+    increment, `Semilinear zero-MGP`/`MGP-uniq`/`two★-MGP`/`two∪-MGP`,
+    checked at `SumTests §7 (49)`). Everything in the three entries above was
+    phrased with a hypothesis: `cat-min-zero` reads an EXISTING `MGP`
+    backwards, so each conclusion read "IF the record is published, its number
+    is `0`". The hypothesis was never checked — it is exactly what the
+    measurements of §7 (41)–(45) kept observing and no proof supplied. It is
+    not needed in the other direction. An `NRP` carries its own side condition
+    `len v ≤ len u`, so its gap is a truncated difference and every gap is
+    `≥ 0`: a pair at `0` is a MINIMAL pair by `z≤n` alone (`zero-MGP`), and
+    `MGP-uniq` (each minimal pair bounds the other) fixes the number. So the
+    pair constructions in (46)–(48) are constructions of `MGP`, not of a
+    witness inside it.
+    CHECKED at the two hardest regexes in the corpus: `g49-MGP` is an `MGP` of
+    ` ( ( a b )★ ) ● ( ( p q r )★ ) `, built from the DECIDED common value
+    `12` of (48), with `g49-zero-min` its number and `g49-uniq` the value's
+    independence of the pair; `g49-D3-MGP`/`g49-D3-zero`/`g49-D3-uniq` do the
+    same at (43)'s escape-hatch cat `g42-D3`, a cat of two MIXED UNIONS. Its
+    minimum exists, is unique, and equals the `0` that (43) measured the
+    search publishing — so (43)'s question is settled for the MATHEMATICAL
+    record and remains open only for the search.
+    WHAT THAT CHANGES IN THE AUDIT, and what it does not: the `inj₂` (no
+    ordered pair) branch of `KGap` is refuted at those regexes outright,
+    because `MGP r → NRP r`. `KnownM? r ≡ nothing` is still possible and is
+    now clearly a failure to FIND rather than a statement about the record —
+    which is exactly the gap `●-Row★` and the headline `dec-Iso?` still sit
+    on.
+    COST: four small lemmas and six instances: `SumTests` ~23 s incremental at
+    the 6 GB tier (the (49) terms are proof-relevant only, no search runs);
+    `Semilinear` ~25 s; chain-rn.sh CHAIN-OK (1m43s).
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

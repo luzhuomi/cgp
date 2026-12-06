@@ -94,7 +94,8 @@ open Semilinear
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
         ; cat-zeroˡ; ★-pair-at; cat-min-zero; two★-min-zero; ∪-pairˡ
-        ; two∪-zero-pair; two∪-min-zero; ★-pair-len; two★-zero-at)
+        ; two∪-zero-pair; two∪-min-zero; ★-pair-len; two★-zero-at
+        ; zero-MGP; two★-MGP; two∪-MGP; MGP-uniq)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -6929,4 +6930,62 @@ g48-zero = two★-zero-at {g46-ab} {g46-pqr} {RE.ε∉fst RE.ε∉$}
 g48-mz : ( mgp : MGP g46-cat ) → keyN { g46-cat } (proj₁ mgp) ≡ zero
 g48-mz = cat-min-zero {g46-ab★} {g46-pqr★} {3056} (proj₁ g48-zero)
                        (proj₂ g48-zero)
+```
+
+```agda
+-- ## (49) THE RECORD IS NOT CONDITIONAL: THE MINIMUM EXISTS AND IS `0`.
+--   (46)–(48) were phrased with a hypothesis — `cat-min-zero` reads an
+--   EXISTING `MGP` backwards, so every conclusion was "IF the record is
+--   published, its number is `0`". The hypothesis is not needed in the other
+--   direction: an `NRP`'s side condition makes its gap a truncated
+--   difference, so every gap is `≥ 0`, and a pair at `0` is minimal by `z≤n`
+--   (`Semilinear zero-MGP`). The pair constructions therefore supply `MGP`
+--   itself, and `MGP-uniq` says its number is determined. Checked at the two
+--   hardest regexes in this file:
+--     * `g49-MGP` is an `MGP` of ` ( ( a b )★ ) ● ( ( p q r )★ ) ` — built
+--       from the DECIDED common value `12` of §7 (48) — and `g49-zero-min`
+--       is its number, `0`;
+--     * `g49-D3-MGP` is an `MGP` of (43)'s escape-hatch cat `g42-D3`, a cat
+--       of two MIXED UNIONS. So its minimum exists, is unique
+--       (`g49-D3-uniq`), and equals the `0` that (43) measured the search
+--       publishing.
+--   What is STILL the search's alone: that `KnownM?` FINDS this pair. An
+--   `MGP` now exists at these regexes, so the no-pair verdict (`inj₂` of
+--   `KGap`) is refuted there outright; `nothing` would be a failure to find.
+g49-MGP : MGP g46-cat
+g49-MGP = two★-MGP {g46-ab} {g46-pqr} {RE.ε∉fst RE.ε∉$}
+                     {RE.ε∉fst RE.ε∉$} {3049} {3055} {3056} {12}
+                     g48-l12 (m≤m+n (suc zero) 11) g48-r12
+
+g49-zero-min : keyN { g46-cat } (proj₁ g49-MGP) ≡ zero
+g49-zero-min = cat-min-zero {g46-ab★} {g46-pqr★} {3056} (proj₁ g48-zero)
+                              (proj₂ g48-zero) g49-MGP
+
+g49-uniq : ( m₂ : MGP g46-cat )
+  → keyN { g46-cat } (proj₁ g49-MGP) ≡ keyN { g46-cat } (proj₁ m₂)
+g49-uniq = MGP-uniq g49-MGP
+
+-- (43)'s cat of two mixed unions, under the same three steps.
+g49-D3-MGP : MGP g42-D3
+g49-D3-MGP = two∪-MGP {g42-w2} {g42-c3} {g41-v3} {g42-f2}
+                          {nε-g42-w2} {nε-g41-v3}
+                          {3012} {3018} {2947} {3022} {3023}
+
+g49-D3-zero : keyN { g42-D3 } (proj₁ g49-D3-MGP) ≡ zero
+g49-D3-zero = cat-min-zero {g42-A3} {g42-B3} {3023}
+                            (proj₁ (two∪-zero-pair {g42-w2} {g42-c3}
+                                                    {g41-v3} {g42-f2}
+                                                    {nε-g42-w2} {nε-g41-v3}
+                                                    {3012} {3018} {2947}
+                                                    {3022} {3023}))
+                            (proj₂ (two∪-zero-pair {g42-w2} {g42-c3}
+                                                   {g41-v3} {g42-f2}
+                                                   {nε-g42-w2} {nε-g41-v3}
+                                                   {3012} {3018} {2947}
+                                                   {3022} {3023}))
+                            g49-D3-MGP
+
+g49-D3-uniq : ( m₂ : MGP g42-D3 )
+  → keyN { g42-D3 } (proj₁ g49-D3-MGP) ≡ keyN { g42-D3 } (proj₁ m₂)
+g49-D3-uniq = MGP-uniq g49-D3-MGP
 ```

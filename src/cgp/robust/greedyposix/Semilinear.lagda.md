@@ -5323,6 +5323,72 @@ two∪-min-zero {m} {u} {n} {v} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {loc₄
   zp0 = proj₂ (two∪-zero-pair {m} {u} {n} {v} {nεm} {nεn}
                             {loc₁} {loc₂} {loc₃} {loc₄} {loc₅})
 
+-- A ZERO PAIR IS A MINIMAL PAIR, SO THE RECORD IS UNCONDITIONAL. `cat-min-zero`
+--   reads an EXISTING `MGP` backwards. The other direction needs no
+--   hypothesis at all: an `NRP`'s own side condition makes its gap a
+--   truncated difference of ordered lengths, so every gap is `≥ 0`, and a pair
+--   at `0` is therefore minimal by `z≤n` alone. With it, the pair constructions
+--   above supply `MGP` itself — the minimum of those regexes EXISTS and IS `0`,
+--   with no search and no hypothesis. What that does NOT buy is the search's
+--   verdict: `KnownM? r ≡ nothing` is a failure to FIND, not a statement about
+--   the record, and at these shapes it is now refuted in its `inj₂` form (the
+--   no-pair verdict), since `MGP r → NRP r`.
+zero-MGP : ∀ { r : RE } → ( q : NRP r )
+  → ( q0 : keyN { r } q ≡ zero )
+  → MGP r
+zero-MGP {r} q q0 = q , mk
+  where
+  mk : ( q′ : NRP r )
+    → gapP r ( proj₁ q , proj₁ (proj₂ q) )
+      ≤ gapP r ( proj₁ q′ , proj₁ (proj₂ q′) )
+  -- `gapP` and `keyN` unfold to the same functional; the `sym` goes from the
+  --   `zero` the pair was proved to sit at back to the pair's own gap.
+  mk q′ = subst ( λ z → z ≤ gapP r ( proj₁ q′ , proj₁ (proj₂ q′) ) )
+                (sym q0) z≤n
+
+-- The VALUE of a minimum is determined, not just the pair: two minimal pairs
+--   bound each other. So once `zero-MGP` supplies one at `0`, the minimum of
+--   that regex IS `0` — a statement about the regex, with no search in it.
+MGP-uniq : ∀ { r : RE } → ( m₁ m₂ : MGP r )
+  → keyN { r } (proj₁ m₁) ≡ keyN { r } (proj₁ m₂)
+MGP-uniq {r} m₁ m₂ = ≤-antisym b₁₂ b₂₁
+  where
+  b₁₂ : gapP r ( proj₁ (proj₁ m₁) , proj₁ (proj₂ (proj₁ m₁)) )
+      ≤ gapP r ( proj₁ (proj₁ m₂) , proj₁ (proj₂ (proj₁ m₂)) )
+  b₁₂ = proj₂ m₁ (proj₁ m₂)
+  b₂₁ : gapP r ( proj₁ (proj₁ m₂) , proj₁ (proj₂ (proj₁ m₂)) )
+      ≤ gapP r ( proj₁ (proj₁ m₁) , proj₁ (proj₂ (proj₁ m₁)) )
+  b₂₁ = proj₂ m₂ (proj₁ m₁)
+
+two★-MGP : ∀ { m n : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ k : ℕ }
+  → ( sl : Sem (lenSL ( m * nεm ` loc₁ )) k )
+  → ( k≥1 : suc zero ≤ k )
+  → ( sr : Sem (lenSL ( n * nεn ` loc₂ )) k )
+  → MGP ( ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ )
+two★-MGP {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {k} sl k≥1 sr
+  = zero-MGP (proj₁ zp) (proj₂ zp)
+  where
+  zp : Σ[ q ∈ NRP ( ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ ) ]
+         ( keyN { ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ } q ≡ zero )
+  zp = two★-zero-at {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {k} sl k≥1 sr
+
+two∪-MGP : ∀ { m u n v : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ loc₄ loc₅ : ℕ }
+  → MGP ( ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+        ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ )
+two∪-MGP {m} {u} {n} {v} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+  = zero-MGP (proj₁ zp) (proj₂ zp)
+  where
+  zp : Σ[ q ∈ NRP
+         ( ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+         ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ ) ]
+         ( keyN
+           { ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+           ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ } q ≡ zero )
+  zp = two∪-zero-pair {m} {u} {n} {v} {nεm} {nεn}
+                      {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
 --   code `8` at the committed state, which is the pinned BEFORE. Here the
@@ -5864,11 +5930,16 @@ Open (what is honestly NOT decided):
   makes a replicated forest weigh the PRODUCT, and the common multiple
   `|v| · |w|` is handed to the left as a pair and to the right as two
   members. No computation, no case split, no hypothesis about periods.
-  `cat-min-zero` is the record half: `MGP`'s minimality is quantified over
-  ALL ordered pairs, so a zero pair makes any minimal pair a zero — hence
-  `two★-min-zero`, the general claim for this shape. Its hypothesis is an
-  `MGP`, so it does NOT say the search publishes: at such a cat the record
-  could still be `nothing`, and no theorem here rules that out.
+  `cat-min-zero` reads the record half backwards — `MGP`'s minimality is
+  quantified over ALL ordered pairs, so a zero pair makes any minimal pair a
+  zero — and `zero-MGP` reads it forwards with NO hypothesis: an `NRP`'s side
+  condition makes every gap a truncated difference, hence `≥ 0`, so a pair at
+  `0` is minimal by `z≤n`. `two★-MGP`/`two∪-MGP` therefore supply `MGP` at
+  those shapes, `MGP-uniq` fixes its number, and the minimum of such a regex
+  IS `0` — a statement about the regex, no search inside. What no theorem here
+  supplies is the SEARCH publishing: `KnownM? r ≡ nothing` at such a node is a
+  failure to find, and the `inj₂` (no-pair) verdict is the one that is now
+  outright refuted there, since `MGP r` gives `NRP r`.
   `SumTests §7 (46)` puts the shape where no battery in that file had been:
   ` ( ( a b )★ ) ● ( ( p q r )★ ) ` — TWO BARE STARS, no `+` anywhere, so
   no `choice-lr` pair and no bounded branch. The factors are zero-free with

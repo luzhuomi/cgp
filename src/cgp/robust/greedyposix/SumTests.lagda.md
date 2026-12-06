@@ -6304,3 +6304,218 @@ g42-rul1-is : g42-rul1 ≡ 3
 g42-rul1-is = refl
 
 ```
+
+```agda
+-- ## (44) A MIXED UNION UNDER A CONCATENATION: THE ARM THAT IS NOT
+--   REACHED, AND WHAT ANSWERS AT THOSE NODES ANYWAY.
+--
+--   THE CLAIM BEING TESTED. §6.3's union dispatch is keyed to the RIGHT
+--   BEING a `+` REGEX: `●-min-pair-∪?` runs `mix-union? s`, and that
+--   function only walks a TOP-LEVEL `+` spine (`mix-union? ( s₁ + s₂ ` loc )`).
+--   The audit records the consequence as an UN-MEASURED shape: a right
+--   whose mixed union sits UNDER a concatenation,
+--   ` ( ( d ● d )★ + e e e ) ● f `, with the note "read from the SIDE the
+--   descriptor already computes it would be".
+--
+--   THE SHAPE. Rights:
+--     S₁ = ` ( ( d ● d )★ + e e e ) ● f ` — the audit's shape;
+--     S₂ = ` ( ( d ● d ) + b b c ) ● f ` — the same shape with every
+--          branch bounded;
+--     S₃ = ` ( ( d ● d )★ + e e e ) ` — the IDENTICAL union as a top-level
+--          right, the control that isolates the one difference: depth.
+--   Lefts: the star-free ` ( b ● b ) + b ` (the (29) left, minimum `1`) —
+--   the left this arm serves — and (33)'s star-containing `+` left, with
+--   (32)'s `r32-L1` at the top-level control. N1–N6 pair them off.
+--
+--   MEASURED.
+--     * `g44-mu-is ≡ 4` — `mix-union?` recognises S₃ and declines on S₁
+--       and S₂. The blindness is the DEPTH, not the union;
+--     * `g44-pair-is ≡ 4` — the same contrast at the scan itself: with the
+--       star-free left and the union one `●` deep (N2) `●-min-pair-go`
+--       DECLINES; with the identical union at top level (N6) it PUBLISHES.
+--       Bit 2 (N3) is the second, unrelated reason the arm is out of reach
+--       at the nodes this row asks about: it sits under `●-min-pair`, which
+--       asks `sf? l`, so at a star-containing left the whole §6.3 scan
+--       declines whatever the right is;
+--     * and the missing arm costs nothing here: `g44-rule-is ≡ 0` — at ALL
+--       SIX nodes the first record-level rule to publish is `●-dist`, the
+--       exact-distance rule; `g44-rn-is ≡ 7` — the re-association bridge
+--       publishes at each of the three star-left nodes as well;
+--       `g44-resid-is ≡ 0` — the residual conjunction (record-level list
+--       AND bridge both declining), the shape the row still asks about, is
+--       FALSE at every one; `g44-stall-is ≡ 0` and `g44-nd-is ≡ 1118481` —
+--       all six publish, every one at minimum `0`.
+--   So the audit's sentence is measured rather than read off the code: at
+--   six nodes of this right shape the arm is not reached, something else
+--   answers, and not one of the nodes is a residual instance.
+--
+--   WHAT THE DESIGN GOT WRONG, recorded. S₂ was built as the control with a
+--   POSITIVE record — a real positive minimum, no zero, so a scan would be
+--   forced. It has NO ordered pair at all. `g44-rec-is ≡ 2` reads S₁ = `2`
+--   (minimum `1`: the union's `choice-lr` pair runs the star's two-step
+--   tree, length 4, above ` e e e `, length 3) and S₂ = `0`. And
+--   `mgapSC ≡ nothing` is ambiguous — a don't-know, or the EMPTY record —
+--   so `g44-s2-pub`/`g44-s2-empty` pin which one: `KnownM?` PUBLISHES at
+--   S₂ (it is star-free, exactly as `KnownM?-sf` says) while `mgapSC` says
+--   nothing, i.e. the record is PUBLISHED and EMPTY (`¬ NRP`). No branch of
+--   S₂ carries an ordered pair: ` d ● d ` has none (the order is
+--   irreflexive — `seq₁` and `choice-ll` both recurse on something
+--   smaller), and the union's `choice-lr` pair puts the SHORTER tree first,
+--   which `NRP` refuses. S₂ is kept as the pair-free member of the family;
+--   the "positive record, no zero arm" case is (42)/(43)'s.
+--
+--   COST. With all six nodes this battery is cheap: `SumTests` checks in
+--   ~23 s. One caution learned while measuring it: the SAME masks written
+--   as one packed ill-typed tuple in a scratch probe ran past 15 minutes
+--   without finishing, so an unaffordable-looking number there was the
+--   probe's shape, not the corpus's.
+g44-b : RE
+g44-b = $ 'b' ` 3024
+
+g44-b2 : RE
+g44-b2 = ( g44-b ● g44-b ` 3025 )
+
+g44-c3 : RE
+g44-c3 = ( g44-b2 ● r32-c ` 3030 )
+
+g44-L : RE
+g44-L = g44-b2 + g44-b ` 3041
+
+g44-S1 : RE
+g44-S1 = ( r32-d2★ + sf29-e3 ` 3031 ) ● r32-f ` 3032
+
+g44-S2 : RE
+g44-S2 = ( r32-d2 + g44-c3 ` 3033 ) ● r32-f ` 3034
+
+g44-S3 : RE
+g44-S3 = r32-d2★ + sf29-e3 ` 3035
+
+-- the CONTROL for the shape: the SAME left, the IDENTICAL union as a
+--   top-level right. Read with the bit at N2, this isolates the one
+--   difference the audit names — the union being one `●` deep.
+g44-N6 : RE
+g44-N6 = ( g44-L ● g44-S3 ` 3042 )
+
+g44-N1 : RE
+g44-N1 = ( r33-L1 ● g44-S1 ` 3036 )
+
+g44-N2 : RE
+g44-N2 = ( g44-L ● g44-S1 ` 3037 )
+
+g44-N3 : RE
+g44-N3 = ( r33-L1 ● g44-S2 ` 3038 )
+
+g44-N4 : RE
+g44-N4 = ( g44-L ● g44-S2 ` 3039 )
+
+g44-N5 : RE
+g44-N5 = ( r32-L1 ● g44-S3 ` 3040 )
+
+-- `mix-union?` is a function of the right regex ALONE: bits 1 = S₁ (the
+--   shape, one `●` deep), 2 = S₂ (bounded twin), 4 = S₃ (the same union
+--   at top level).
+g44-mu : ℕ
+g44-mu = r32-bit (is-just (mix-union? g44-S1))
+  + r32-bit (is-just (mix-union? g44-S2)) * 2
+  + r32-bit (is-just (mix-union? g44-S3)) * 4
+
+g44-mu-is : g44-mu ≡ 4
+g44-mu-is = refl
+
+-- the records of the two rights: fields are `suc (minimum)` where an
+--   ORDERED pair exists, 0 where `mgapSC` says nothing. Measured: S₁ =
+--   `2`, its minimum is `1` — the union's `choice-lr` pair runs the star's
+--   two-step tree (length 4) above ` e e e ` (length 3), the deficit pair
+--   the record reads; S₂ = `0`, and `g44-s2-empty` below says WHICH `0`
+--   this is: the record is PUBLISHED and EMPTY (`¬ NRP`), not missing.
+--   Every branch of S₂ is bounded and self-pair-free (` d ● d ` carries no
+--   ordered pair — the order is irreflexive — and the union's `choice-lr`
+--   pair has the shorter tree FIRST, which `NRP` refuses), so no ordered
+--   pair exists. This is the shape the header guessed WRONG: it asked for a
+--   POSITIVE record and got the empty one.
+g44-rec : ℕ
+g44-rec = g39-rec? g44-S1 + g39-rec? g44-S2 * 256
+
+g44-rec-is : g44-rec ≡ 2
+g44-rec-is = refl
+
+-- which of the two `0`s S₂ is: `KnownM?` PUBLISHES at it (star-free, as
+--   `KnownM?-sf` says) while `mgapSC` returns nothing — an EMPTY record,
+--   not a don't-know.
+g44-s2-pub : is-just (KnownM? g44-S2) ≡ true
+g44-s2-pub = refl
+
+g44-s2-empty : mgapSC g44-S2 ≡ nothing
+g44-s2-empty = refl
+
+-- the §6.3 pair-set scan. Bit 1 = the audit's node N2: star-free LEFT
+--   (the left that arm serves), right a mixed union ONE `●` DEEP. Bit 2 =
+--   the same right shape under a star-containing left: out of the scan by
+--   its own `sf?` hypothesis, a second and unrelated reason. Bit 4 = the
+--   CONTROL, the same left with the identical union as a TOP-LEVEL right:
+--   the only difference is the depth, so bit 4 against bit 1 IS the audit's
+--   claim.
+g44-pair : ℕ
+g44-pair = r32-bit (r32-pair? g44-L g44-S1 3037)
+  + r32-bit (r32-pair? r33-L1 g44-S2 3038) * 2
+  + r32-bit (r32-pair? g44-L g44-S3 3042) * 4
+
+g44-pair-is : g44-pair ≡ 4
+g44-pair-is = refl
+
+-- which record-level rule answers at each node, with the (34) idiom, one
+--   octal digit per node: 0 = `●-dist`, 1 = `●-goM-★`, 2..6 = a star scan,
+--   3 = the §6.3 pair-set scan, 7 = NO record-level rule. Node order: N1,
+--   N2, N3, N4, N5, N6.
+g44-rule : ℕ
+g44-rule = r34-rule r33-L1 g44-S1 3036 + r34-rule g44-L g44-S1 3037 * 8
+  + r34-rule r33-L1 g44-S2 3038 * 64 + r34-rule g44-L g44-S2 3039 * 512
+  + r34-rule r32-L1 g44-S3 3040 * 4096 + r34-rule g44-L g44-S3 3042 * 32768
+
+g44-rule-is : g44-rule ≡ 0
+g44-rule-is = refl
+
+-- the bridge, and the residual conjunction (record-level list declines AND
+--   the bridge declines) — the shape the row still asks about. Only the
+--   star-containing nodes: the bridge runs where `●-goM` declines and the
+--   star-free nodes are settled by `KnownM?-sf`.
+g44-rn : ℕ
+g44-rn = r32-bit (r33-rn? r33-L1 g44-S1 3036) * 1
+  + r32-bit (r33-rn? r33-L1 g44-S2 3038) * 2
+  + r32-bit (r33-rn? r32-L1 g44-S3 3040) * 4
+
+g44-rn-is : g44-rn ≡ 7
+g44-rn-is = refl
+
+g44-resid : ℕ
+g44-resid = r32-bit (r34-resid? r33-L1 g44-S1 3036) * 1
+  + r32-bit (r34-resid? r33-L1 g44-S2 3038) * 2
+  + r32-bit (r34-resid? r32-L1 g44-S3 3040) * 4
+
+g44-resid-is : g44-resid ≡ 0
+g44-resid-is = refl
+
+-- the nodes publish (0 = every one publishes, 1 = some stall):
+g44-stall : ℕ
+g44-stall = r32-bit (Bool.not (is-just (KnownM? g44-N1))) * 1
+  + r32-bit (Bool.not (is-just (KnownM? g44-N2))) * 2
+  + r32-bit (Bool.not (is-just (KnownM? g44-N3))) * 4
+  + r32-bit (Bool.not (is-just (KnownM? g44-N4))) * 8
+  + r32-bit (Bool.not (is-just (KnownM? g44-N5))) * 16
+  + r32-bit (Bool.not (is-just (KnownM? g44-N6))) * 32
+
+g44-stall-is : g44-stall ≡ 0
+g44-stall-is = refl
+
+-- and what the criterion ANSWERS at each node (packed record fields, base
+--   16: `suc (minimum)` where an ordered pair exists, 0 where `mgapSC`
+--   says nothing — read with `g44-stall`, which separates an EMPTY record
+--   from a don't-know). Node order: N1, N2, N3, N4, N5, N6.
+g44-nd : ℕ
+g44-nd = g39-rec? g44-N1 + g39-rec? g44-N2 * 16 + g39-rec? g44-N3 * 256
+  + g39-rec? g44-N4 * 4096 + g39-rec? g44-N5 * 65536
+  + g39-rec? g44-N6 * 1048576
+
+g44-nd-is : g44-nd ≡ 1118481
+g44-nd-is = refl
+```

@@ -1917,6 +1917,45 @@ a theorem. The book-keeping:
     `Dist?`, `mgapSC`), and they are cheap — `SumTests` checks in ~19 s at
     a 14 GB heap tier and well inside the 6 GB tier. Nothing here approaches
     the row-level masks that made (41) stop.
+  * THE UNION ARM'S UN-MEASURED SHAPE, MEASURED (this increment, §7 (44)).
+    The audit has carried one entry about the §6.3 MIXED-UNION arm that was
+    read off the CODE rather than measured: the dispatch is keyed to the
+    right BEING a `+` regex (`mix-union? ( s₁ + s₂ ` loc )`), so a right
+    whose mixed union sits one `●` deeper — ` ((d●d)★ + eee) ● f ` — is not
+    seen by it, "read from the SIDE the descriptor already computes it
+    would be". Six nodes of that shape now say what happens instead. The
+    blindness is confirmed and ISOLATED: `g44-mu-is ≡ 4` — the same regex
+    as a top-level right IS recognised, one `●` deep it is not; and
+    `g44-pair-is ≡ 4` — at the star-free left the arm serves,
+    `●-min-pair-go` declines at the `●`-deep right (N2) and PUBLISHES at
+    the identical top-level union (N6), so depth is the whole difference.
+    A SECOND, unrelated reason the arm is out of reach at the nodes the row
+    asks about is pinned at the same mask (bit 2): it sits under
+    `●-min-pair`, which asks `sf? l`, so under a star-containing left the
+    whole §6.3 scan declines whatever the right is.
+    WHAT ANSWERS, and whether the gap matters: `g44-rule-is ≡ 0` — at all
+    six nodes the first record-level rule to publish is `●-dist`;
+    `g44-rn-is ≡ 7` — the re-association bridge publishes at each
+    star-left node as well; `g44-resid-is ≡ 0` — the residual conjunction
+    the row still asks about is FALSE at every one; `g44-stall-is ≡ 0` and
+    `g44-nd-is ≡ 1118481` — all six publish, every one at minimum `0`. So
+    the arm's blind spot is real, narrow, and paid for by another rule at
+    every node probed.
+    A CONTROL THAT FAILED BY CONSTRUCTION, reported as such: the bounded
+    twin ` ((d●d) + bbc) ● f ` was built to carry a POSITIVE record so a
+    scan would be forced. It carries NO ordered pair: ` d ● d ` has none
+    (the order is irreflexive) and the union's `choice-lr` pair puts the
+    SHORTER tree first, which `NRP` refuses. Since `mgapSC ≡ nothing` is
+    ambiguous — a don't-know or the EMPTY record — `g44-s2-pub` and
+    `g44-s2-empty` pin which: `KnownM?` publishes (star-free, as
+    `KnownM?-sf` says) and `mgapSC` says nothing, i.e. a PUBLISHED, EMPTY
+    status. Worth keeping in mind for any later reading of a `0` in a record
+    field of these batteries.
+    COST: six nodes of leg-attribution (`r34-rule`), bridge and residual
+    probes at the star-left nodes, three scan probes: `SumTests` checks in
+    ~23 s at the 6 GB tier. A caution for whoever measures this next: the
+    SAME masks written as one packed tuple in a scratch probe ran past
+    15 minutes — that was the probe's shape, not the corpus's.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4678,8 +4717,24 @@ Open:
    ` ((d●d)★ + eee) ● f `: the §6.3 union dispatch is keyed to the
    right BEING a `+` REGEX (`mix-union? ( s₁ + s₂ ` loc )`), so that
    arm is NOT reached there — read from the SIDE the descriptor already
-   computes it would be. THE FOUR TAGGINGS OF (28) are NOT the whole
-   shape: §7 (39) builds one whose `+` branches have DISJOINT length sets
+   computes it would be. MEASURED NOW, §7 (44), at six nodes of that
+   right shape with the star-free left the arm serves and a star left:
+   `g44-mu-is ≡ 4` (`mix-union?` recognises the union as a TOP-LEVEL
+   right and declines on the same one `●` deep — the blindness is the
+   depth, not the union), `g44-pair-is ≡ 4` (the scan itself: DECLINES
+   at the `●`-deep right, PUBLISHES at the top-level control, same left),
+   and the gap costs nothing — `g44-rule-is ≡ 0`: at ALL SIX nodes the
+   first record-level rule to publish is `●-dist`; the bridge publishes
+   at each star-left node too (`g44-rn-is ≡ 7`); the residual
+   conjunction is FALSE at every one (`g44-resid-is ≡ 0`); and all six
+   publish at minimum `0` (`g44-stall-is ≡ 0`, `g44-nd-is ≡ 1118481`).
+   That entry also records the control that was designed WRONG: the
+   bounded twin ` ((d●d) + bbc) ● f ` carries NO ordered pair, and
+   `g44-s2-pub`/`g44-s2-empty` pin the status as PUBLISHED-AND-EMPTY
+   (`¬ NRP`) rather than a don't-know — ` d ● d ` has no ordered pair
+   (irreflexivity), and the union's `choice-lr` pair puts the SHORTER
+   tree first, which `NRP` refuses. THE FOUR TAGGINGS OF (28) are NOT the
+   whole shape: §7 (39) builds one whose `+` branches have DISJOINT length sets
    — `g39-S1 = ( h ● ( ( a b c d ) ★ + ( e f g i j ) ) ) `, a side that
    IS computed and IS an `sdd-cat` (`g39-side-is`, code 4) with a
    POSITIVE record (`g39-rec-is ≡ 66052`, first field 3) — and at

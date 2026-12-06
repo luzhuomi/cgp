@@ -7464,7 +7464,15 @@ mix-union? _ = nothing
 --   ` ( (b●b) + b ) ● ( ((d●d)★ + eee) ● f ) `, whose children both
 --   publish with POSITIVE minima, answers through the
 --   re-association/distribution bridge instead, at four different
---   taggings — §7 (28), `cgp.robust.greedyposix.SumRow`); an
+--   taggings — §7 (28), `cgp.robust.greedyposix.SumRow`; MEASURED at
+--   six nodes of that right shape, §7 (44): `mix-union?` recognises the
+--   union at TOP level and declines on the identical one `●` deep
+--   (`g44-mu-is ≡ 4`), the scan follows suit (`g44-pair-is ≡ 4`, the
+--   top-level control PUBLISHING where the `●`-deep right declines it),
+--   and the gap leaves nothing open — `●-dist` is the first rule to
+--   publish at all six (`g44-rule-is ≡ 0`), the bridge publishes at the
+--   star-left ones as well (`g44-rn-is ≡ 7`), and the residual
+--   conjunction is false everywhere (`g44-resid-is ≡ 0`)); an
 --   unknown right
 --   status at ● with no balance rule.  A ● over a right factor that is
 --   SINGLE-VALUED (every tree has one flat length) and has NO related

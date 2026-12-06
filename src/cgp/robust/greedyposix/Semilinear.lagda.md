@@ -5810,6 +5810,57 @@ inv-+-der {l} {s} {loc} (LeftU {l} {s} {loc} u₁) (RightU {l} {s} {loc} v₂)
 inv-+-der {l} {s} {loc} (RightU {l} {s} {loc} u₂) (LeftU {l} {s} {loc} v₁)
   (GreedyOrder.sub ())
 
+--   ... and at `★` every pair is `star-cons-nil` (a NON-EMPTY forest
+--   against the empty one — this is the arm `★-der-diff` collapses),
+--   `star-head` (a real pair of the BODY at the first position, forests
+--   free), or `star-tail` (equal heads, the pair lives in the tail).
+--   `MinGap ★-der-diff` needs `¬ RP m` exactly to refute `star-head`;
+--   the case tree below is UNCONDITIONAL, and `SumTests §7 (53)` shows a
+--   body with pairs whose star gap does NOT collapse — the hypothesis is
+--   tight, not convenience.
+data Inv-★ : ( m : RE ) { nε : ε∉ m } { loc : ℕ }
+  → ( Q : NRP ( m * nε ` loc ) ) → Set where
+  nil : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : U m ) ( vs : List ( U m ) )
+    → ( le : lenU { m * nε ` loc } (ListU {m} {nε} {loc} [])
+           ≤ lenU { m * nε ` loc } (ListU {m} {nε} {loc} (v ∷ vs)) )
+    → Inv-★ m ( ( ListU {m} {nε} {loc} (v ∷ vs) ,
+        ( ListU {m} {nε} {loc} [] ,
+        ( GreedyOrder.sub GreedyOrder.star-cons-nil , le ) ) ) )
+  head : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v₁ v₂ : U m )
+    → ( der : m GreedyOrder.⊢ v₁ > v₂ )
+    → ( xs ys : List ( U m ) )
+    → ( le : lenU { m * nε ` loc } (ListU {m} {nε} {loc} (v₂ ∷ ys))
+           ≤ lenU { m * nε ` loc } (ListU {m} {nε} {loc} (v₁ ∷ xs)) )
+    → Inv-★ m ( ( ListU {m} {nε} {loc} (v₁ ∷ xs) ,
+        ( ListU {m} {nε} {loc} (v₂ ∷ ys) ,
+        ( GreedyOrder.sub (GreedyOrder.star-head der) , le ) ) ) )
+  tail : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : U m )
+    → ( xs ys : List ( U m ) )
+    → ( der : ( m * nε ` loc ) GreedyOrder.⊢ ListU {m} {nε} {loc} xs
+            > ListU {m} {nε} {loc} ys )
+    → ( le : lenU { m * nε ` loc } (ListU {m} {nε} {loc} (v ∷ ys))
+           ≤ lenU { m * nε ` loc } (ListU {m} {nε} {loc} (v ∷ xs)) )
+    → Inv-★ m ( ( ListU {m} {nε} {loc} (v ∷ xs) ,
+        ( ListU {m} {nε} {loc} (v ∷ ys) ,
+        ( GreedyOrder.sub (GreedyOrder.star-tail refl der) , le ) ) ) )
+
+inv-★-der : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( Q : NRP ( m * nε ` loc ) ) → Inv-★ m Q
+inv-★-der ( ( ListU {m} {nε} {loc} [] ,
+    ( ListU {m} {nε} {loc} ys , ( GreedyOrder.sub () , le ) ) ) )
+inv-★-der ( ( ListU {m} {nε} {loc} (v ∷ xs) ,
+    ( ListU {m} {nε} {loc} (v ∷ ys) ,
+    ( GreedyOrder.sub (GreedyOrder.star-tail refl d₂) , le ) ) ) )
+  = tail v xs ys d₂ le
+inv-★-der ( ( ListU {m} {nε} {loc} (v₁ ∷ xs) ,
+    ( ListU {m} {nε} {loc} (v₂ ∷ ys) ,
+    ( GreedyOrder.sub (GreedyOrder.star-head der) , le ) ) ) )
+  = head v₁ v₂ der xs ys le
+inv-★-der ( ( ListU {m} {nε} {loc} (v ∷ xs) ,
+    ( ListU {m} {nε} {loc} [] ,
+    ( GreedyOrder.sub GreedyOrder.star-cons-nil , le ) ) ) )
+  = nil v xs le
+
 -- THE DESCENT CODE: WHAT THE FULL INVERSION MEANS ARITHMETICALLY. At a
 --   concatenation, a `seq₁` pair splits into TWO ONE-DIMENSIONAL PIECES —
 --   the gap of its left pair and the length difference of its right
@@ -5831,6 +5882,29 @@ mix-+ l s u v der with inv-+-der u v der
 ... | ll u₁ v₁ der′ = just 0
 ... | rr u₂ v₂ der′ = just 1
 ... | lr u₁ v₂ = nothing
+
+--   `arm-★` reads a star pair's DERIVATION SPINE directly: `0` when it
+--   ends in the collapsing `star-cons-nil` arm (a pure non-empty forest —
+--   the `★-der-diff` shape), `1` when a real pair of the BODY is needed
+--   at some head; equal-head `star-tail` steps just recurse. `mix-★`
+--   applies it to the derivation slot of a published record.
+arm-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → { xs ys : List ( U m ) }
+  → ( d : ( m * nε ` loc ) GreedyOrder.⊢ ListU {m} {nε} {loc} xs
+        > ListU {m} {nε} {loc} ys )
+  → Maybe ℕ
+arm-★ {xs = []} {ys = (w ∷ ys₂)} (GreedyOrder.sub ())
+arm-★ {xs = (v ∷ xs₂)} {ys = (v ∷ ys₂)}
+  (GreedyOrder.sub (GreedyOrder.star-tail refl d₂)) = arm-★ d₂
+arm-★ {xs = (v₁ ∷ xs₂)} {ys = (v₂ ∷ ys₂)}
+  (GreedyOrder.sub (GreedyOrder.star-head der)) = just 1
+arm-★ {xs = (v ∷ xs₂)} {ys = []}
+  (GreedyOrder.sub GreedyOrder.star-cons-nil) = just 0
+
+mix-★ : ( m : RE ) { nε : ε∉ m } { loc : ℕ }
+  → ( Q : NRP ( m * nε ` loc ) ) → Maybe ℕ
+mix-★ m {nε} {loc} ( ( ListU {m} {nε} {loc} xs ,
+    ( ListU {m} {nε} {loc} ys , ( d , le ) ) ) ) = arm-★ d
 
 
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
@@ -6487,11 +6561,28 @@ Open (what is honestly NOT decided):
   sets, described so far only component-wise (`Sem-dec` decides each
   component YES) — and the cross pairs of a union, which descend nowhere
   and are bounded only by the §6.3 pools.
-  WHAT IS STILL NOT REACHED, narrower again: for a factor that is NOT a star
-  under a context — a pump of some other kind — the members-versus-derivations
-  boundary above still applies; and no lemma here makes the SEARCH publish at
-  a given node: `pump-cat-MGP` constructs `MGP`, it does not say `KnownM?`
-  finds it.
+  THE CASE TREE IS NOW COMPLETE (same increment): `Inv-★`/`inv-★-der`
+  run the star's own case split — every pair of `m ★ loc` is `nil` (a
+  non-empty forest against the empty one), `head` (a REAL pair of the
+  body at the first position, forests free), or `tail` (equal heads, the
+  pair in the tail) — and `arm-★`/`mix-★` read a published record's
+  spine: `0` = it collapses into one non-empty forest, `1` = a body pair
+  is needed. This settles the standing "partial" honestly, in BOTH
+  directions: at a `¬ RP` body the search's own published pair READS `0`
+  (`SumTests §7 (53)`, the star `( a b ) ★` of (49)-(50)) — the
+  collapsing shape `MinGap ★-der-diff` proves; and at the body
+  `( c c + d d )` the search publishes `just 0` at its star, the pair is
+  read `1`, and NO forest witnesses that gap (every member weighs ≥ 2,
+  `g53-noforest`) — a closed counterexample to the collapse WITHOUT the
+  hypothesis. `★-der-diff`'s `¬ RP m` is load-bearing, not convenience;
+  and `★-pair-len` (forward, no hypothesis) stands on the other side.
+  WHAT IS STILL NOT REACHED, narrower again: the inversion is
+  constructor-complete, so what remains is ARITHMETIC: the full SPECTRUM
+  at a mixed cat (a minimum over a sum of two semilinear sets) and at a
+  star with pairs in the body (the head arms contribute their own
+  spectra — the general collapse being FALSE, as just measured); and no
+  lemma here makes the SEARCH publish at a given node: `pump-cat-MGP`
+  constructs `MGP`, it does not say `KnownM?` finds it.
   THE LEG AND THE ARM ARE NOT THE SAME THING, and the difference is
   measured: at the node ` A₁ ● ( ( p q r )★ + t ) ` — a two-pump cat, one of
   the (42) shapes — `g42-rul1-is ≡ 3` says BOTH `●-dist` and the star-record

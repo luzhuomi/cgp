@@ -367,7 +367,14 @@ that lives only in the balance between the sides (star period against a
 length difference of 1), while the wrapped factors of (50) read as the
 degenerate ends the `cap` lemmas already lower (`SumTests §7 (52)`). The
 spectrum at a MIXED cat — a minimum over a sum of two semilinear sets —
-stays undrawn. What
+stays undrawn. The case tree is now constructor-COMPLETE: `Inv-★`/
+`inv-★-der` run the star's own split and `arm-★`/`mix-★` read a
+published star record as collapsing (`0`) or needing a body pair (`1`);
+`MinGap ★-der-diff`'s hypothesis `¬ RP m` is TIGHT — at the body
+`( c c + d d )` the search publishes `just 0` at its star, the pair
+reads `1`, and no forest witnesses that gap, while at a `¬ RP` body the
+search's own pair reads `0`, exactly as `★-der-diff` proves
+(`SumTests §7 (53)`). What
 stays open besides is the search's own totality at a given cat, a factor whose
 pump is not a star at all, and the reason the general `Pump`-side
 statement is not simply a corollary of the semantics: lengths give
@@ -2265,6 +2272,37 @@ a theorem. The book-keeping:
     TOOLCHAIN NOTE: a fresh `.lagda.md` probe whose code is NOT fenced in
     ```agda blocks checks VACUOUSLY — exit 0 in milliseconds, every refl
     bit "true". Fences are not optional outside the main modules.
+  * THE STAR CASE, AND `¬ RP` SHOWN TIGHT (this increment, `Semilinear
+    Inv-★`/`inv-★-der`/`arm-★`/`mix-★`, measured at `SumTests §7 (53)`).
+    The inversion is now complete constructor by constructor: at `★` a
+    pair is `nil` (non-empty forest vs empty — the arm `★-der-diff`
+    collapses), `head` (a real pair of the BODY at the first position,
+    forests free) or `tail` (equal heads, pair in the tail), and
+    `arm-★` reads a derivation spine: `0` collapses, `1` needs a body
+    pair. The standing "partial length characterization of star pairs"
+    is settled in BOTH directions: at a `¬ RP` body ((49)-(50)'s
+    `( a b ) ★`) the search's OWN published pair reads `0` — the
+    collapsing shape `★-der-diff` proves when its hypothesis holds; at
+    the body `( c c + d d )` — pairs exist (a `choice-lr` gap 0 between
+    two weight-2 branches) but every member weighs ≥ 2 — the search
+    publishes `just 0` at the star (`g53-min-is`), the published pair
+    reads `1` (`g53-smix-is`), a named pair `g53-Q` has `keyN ≡ 0`, and
+    NO non-empty forest has weight 0 (`g53-noforest`): the conclusion of
+    `★-der-diff` FAILS there (`g53-tight`). The hypothesis `¬ RP m` is
+    load-bearing, not convenience; `★-pair-len` (forward, hypothesis-
+    free) is the other side of the boundary.
+    NOT YET A THEOREM: the spectrum at a star whose body HAS pairs (the
+    head arms contribute their own spectra; the general collapse being
+    false) and the mixed-cat spectrum from (52) — both now ARITHMETIC
+    questions over semilinear sets, the inversion being complete.
+    COST: four definitions and fifteen battery terms, three running the
+    search at small regexes (all sub-second, probed first): `SumTests`
+    ~30 s incremental, `Semilinear` ~25 s.
+    TOOLCHAIN NOTE: recursion that must terminate through an INDEXED
+    record (`NRP`) hits `TerminationIssue` when routed via `with` on a
+    case-tree value; recursing directly on the ORDER DERIVATION — which
+    is structurally smaller at every `star-tail` step — is accepted, and
+    the record reader becomes a one-line projection into it.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

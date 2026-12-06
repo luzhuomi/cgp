@@ -98,7 +98,7 @@ open Semilinear
         ; zero-MGP; two★-MGP; two∪-MGP; MGP-uniq
         ; Ctx; idy; ●ˡ; ●ʳ; +ˡ; +ʳ; pump-cat-zero; pump-cat-MGP
         ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$
-        ; mix-●; mix-+)
+        ; mix-●; mix-+; mix-★)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -136,7 +136,7 @@ import Relation.Nullary as Nullary
 open Nullary using ( Dec; yes; no)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans)
+open Eq using (_≡_; refl; trans; subst)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
@@ -7251,4 +7251,119 @@ g52-rmix with KnownM? g50-r
 
 g52-rmix-is : g52-rmix ≡ nothing
 g52-rmix-is = refl
+```
+
+```agda
+-- ## (53) THE STAR CASE OF THE CASE TREE — AND `¬ RP` IS TIGHT.
+--   (52) inverted `●` and `+`; the `★` case was missing, and `MinGap
+--   ★-der-diff` — the collapse of a star pair's gap into ONE non-empty
+--   forest of body trees — carried the hypothesis `¬ RP m` "to refute
+--   `star-head`". The case tree `Semilinear Inv-★`/`inv-★-der` is
+--   UNCONDITIONAL: a star pair is `nil` (non-empty forest vs empty —
+--   the collapsing arm), `head` (a real pair of the BODY at the first
+--   position, forests free), or `tail` (equal heads, pair in the tail);
+--   `arm-★`/`mix-★` read a published record's SPINE: `0` = collapses,
+--   `1` = a body pair is needed. And the hypothesis is TIGHT, not
+--   convenience — built as a closed counterexample:
+--     * the body `g53-m = ( c c + d d )` HAS pairs (`choice-lr` between
+--   two branches of weight 2, gap 0) yet EVERY member weighs ≥ 2, so no
+--   non-empty forest has weight 0 or 1 (`g53-noforest`);
+--     * `g53-min-is`: the SEARCH publishes `just 0` at `g53-m ★` — a
+--   zero it can only get from a `head` pair; `g53-smix-is`: reading the
+--   search's OWN record says exactly that (arm `1`);
+--     * `g53-Q` names such a pair: heads from different branches,
+--   `keyN ≡ 0` (`g53-key0`), read as arm `1` (`g53-mix`); `g53-tight`
+--   is the failure of `★-der-diff`'s CONCLUSION at `g53-Q`: no forest
+--   witnesses its gap. `¬ RP m` is load-bearing: remove it and the
+--   lemma is false;
+--     * the other pole stays honest too: at a `¬ RP` body (the star
+--   `( a b ) ★` of (49)-(50)), the search's published pair READS as arm
+--   `0` (`g53-abmix-is`) — it collapses, as `★-der-diff` says when the
+--   hypothesis holds.
+g53-cc : RE
+g53-cc = ( $ 'c' ` 3093 ) ● ( $ 'c' ` 3094 ) ` 3095
+
+g53-dd : RE
+g53-dd = ( $ 'd' ` 3096 ) ● ( $ 'd' ` 3097 ) ` 3098
+
+g53-m : RE
+g53-m = g53-cc + g53-dd ` 3099
+
+g53-nε : RE.ε∉ g53-m
+g53-nε = RE.ε∉_+_ (RE.ε∉fst RE.ε∉$) (RE.ε∉fst RE.ε∉$)
+
+g53-★ : RE
+g53-★ = g53-m * g53-nε ` 3100
+
+g53-min-is : mgapSC g53-★ ≡ just 0
+g53-min-is = refl
+
+g53-tc : U g53-cc
+g53-tc = PairU (LetterU 'c') (LetterU 'c')
+
+g53-td : U g53-dd
+g53-td = PairU (LetterU 'd') (LetterU 'd')
+
+g53-inner : g53-m GreedyOrder.⊢ (LeftU {g53-cc} {g53-dd} {3099} g53-tc)
+            > (RightU {g53-cc} {g53-dd} {3099} g53-td)
+g53-inner = GreedyOrder.sub (GreedyOrder.choice-lr {g53-cc} {g53-dd} {3099})
+
+g53-Q : NRP g53-★
+g53-Q = ( ListU {g53-m} {g53-nε} {3100}
+            ( (LeftU {g53-cc} {g53-dd} {3099} g53-tc) ∷ [] ) ,
+        ( ListU {g53-m} {g53-nε} {3100}
+          ( (RightU {g53-cc} {g53-dd} {3099} g53-td) ∷ [] ) ,
+        ( GreedyOrder.sub
+            (GreedyOrder.star-head {g53-m} {3100} {g53-nε} g53-inner)
+        , ≤-refl ) ) )
+
+g53-key0 : keyN {g53-★} g53-Q ≡ 0
+g53-key0 = refl
+
+g53-mix-is : mix-★ g53-m g53-Q ≡ just 1
+g53-mix-is = refl
+
+g53-smix : Maybe ℕ
+g53-smix with KnownM? g53-★
+... | just (inj₁ mgp) = mix-★ g53-m (proj₁ mgp)
+... | _ = nothing
+
+g53-smix-is : g53-smix ≡ just 1
+g53-smix-is = refl
+
+-- every member of `g53-m` weighs ≥ 2 — so no non-empty forest weighs 0
+g53-lb-cc : (t : U g53-cc) → 2 Nat.≤ LenSearch.lenU t
+g53-lb-cc (PairU (LetterU c) (LetterU d)) = ≤-refl
+
+g53-lb-dd : (t : U g53-dd) → 2 Nat.≤ LenSearch.lenU t
+g53-lb-dd (PairU (LetterU c) (LetterU d)) = ≤-refl
+
+g53-lb : (t : U g53-m) → 2 Nat.≤ LenSearch.lenU t
+g53-lb (LeftU t) = g53-lb-cc t
+g53-lb (RightU t) = g53-lb-dd t
+
+g53-ge : (v : U g53-m) (vs : List (U g53-m)) → 2 Nat.≤ wlen (v ∷ vs)
+g53-ge v vs = ≤-trans (g53-lb v) (m≤m+n (LenSearch.lenU {g53-m} v)
+                                           (wlen vs))
+
+g53-noforest : (v : U g53-m) (vs : List (U g53-m))
+  → wlen (v ∷ vs) ≡ 0 → ⊥
+g53-noforest v vs eq = q-zer (subst ( 2 Nat.≤_ ) eq (g53-ge v vs))
+  where
+  q-zer : 2 Nat.≤ 0 → ⊥
+  q-zer ()
+
+g53-tight : (v : U g53-m) (vs : List (U g53-m))
+  → wlen (v ∷ vs) ≡ keyN {g53-★} g53-Q → ⊥
+g53-tight v vs eq = g53-noforest v vs eq
+
+-- the ¬ RP pole: (49)-(50)'s star body has no pairs, and the search's
+--   published pair there collapses (arm 0)
+g53-abmix : Maybe ℕ
+g53-abmix with KnownM? g50-ab★
+... | just (inj₁ mgp) = mix-★ g50-ab (proj₁ mgp)
+... | _ = nothing
+
+g53-abmix-is : g53-abmix ≡ just 0
+g53-abmix-is = refl
 ```

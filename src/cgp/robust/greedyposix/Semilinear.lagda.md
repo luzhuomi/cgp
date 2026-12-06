@@ -146,6 +146,7 @@ open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-p
               ; +-cancelˡ-≡; +-cancelʳ-<; +-cancelʳ-≤; *-mono-≤; *-monoʳ-≤
               ; *-monoˡ-≤; *-distribˡ-+
               ; ≤-antisym; ∸-mono; +-∸-assoc; ∸-+-assoc; m∸n+n≡m
+              ; m∸n≡0⇒m≤n; m≤n⇒m∸n≡0
               ; [m+n]∸[m+o]≡n∸o
               ; +-mono-<-≤; m+n≤o⇒m≤o; <-irrefl)
 
@@ -5906,6 +5907,88 @@ mix-★ : ( m : RE ) { nε : ε∉ m } { loc : ℕ }
 mix-★ m {nε} {loc} ( ( ListU {m} {nε} {loc} xs ,
     ( ListU {m} {nε} {loc} ys , ( d , le ) ) ) ) = arm-★ d
 
+-- THE ZERO CRITERION AT A CONCATENATION. At gap ZERO the record's
+--   length inequality is an EQUALITY (∸ collapses exactly when the two
+--   sides agree), and through the case tree of (52) the two arms read
+--   as arithmetic: `seq₂` shrinks to a ZERO pair of the right (equal
+--   lefts cancel through `+-cancelˡ-≤` and `[m+n]∸[m+o]≡n∸o`); `seq₁`
+--   shrinks to a length equation between an ORDER pair of the left —
+--   no length condition on it at all, reversed-length left pairs are
+--   legal contributors — and two MEMBERS of the right. `mix-zero` is
+--   the construction (any such equation builds a zero pair of the cat);
+--   `cat-zero-arms` is the completeness (every zero pair of the cat is
+--   one of the two). This is the mixed zero of (52) and of (39)'s
+--   counterexample in criterion form: the two semilinear member sets
+--   meet at a difference the left order pair realises.
+mix-zero : ∀ { l s : RE } { loc : ℕ } ( u₁ v₁ : U l ) ( w₁ w₀ : U s )
+  → ( der : l GreedyOrder.⊢ u₁ > v₁ )
+  → ( eq : lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ w₁)
+         ≡ lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ w₀) )
+  → NRP ( l ● s ` loc )
+mix-zero {l} {s} {loc} u₁ v₁ w₁ w₀ der eq
+  = ( PairU {l} {s} {loc} u₁ w₁ ,
+    ( PairU {l} {s} {loc} v₁ w₀ ,
+    ( GreedyOrder.sub (GreedyOrder.seq₁ der)
+    , subst ( λ z → z ≤ lenU { l ● s ` loc }
+                    (PairU {l} {s} {loc} u₁ w₁) )
+              eq ≤-refl ) ) )
+
+mix-zero-key : ∀ { l s : RE } { loc : ℕ } ( u₁ v₁ : U l ) ( w₁ w₀ : U s )
+  → ( der : l GreedyOrder.⊢ u₁ > v₁ )
+  → ( eq : lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ w₁)
+         ≡ lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ w₀) )
+  → keyN { l ● s ` loc }
+       (mix-zero {l} {s} {loc} u₁ v₁ w₁ w₀ der eq) ≡ zero
+mix-zero-key {l} {s} {loc} u₁ v₁ w₁ w₀ der eq
+  = subst ( λ z → z Nat.∸ lenU { l ● s ` loc }
+                  (PairU {l} {s} {loc} v₁ w₀) ≡ zero )
+          (sym eq)
+          (m≤n⇒m∸n≡0 (≤-refl {x = lenU { l ● s ` loc }
+                       (PairU {l} {s} {loc} v₁ w₀)}))
+
+Cat-Zero : ( l s : RE ) { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) ) → Set
+Cat-Zero l s {loc} Q = ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) )
+  ⊎ ( Σ[ u₁ ∈ U l ] Σ[ v₁ ∈ U l ] Σ[ w₁ ∈ U s ] Σ[ w₀ ∈ U s ]
+        ( l GreedyOrder.⊢ u₁ > v₁ ×
+          lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ w₁)
+          ≡ lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ w₀) ) )
+
+cat-zero-arms : ∀ { l s : RE } { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) )
+  → keyN { l ● s ` loc } Q ≡ zero → Cat-Zero l s Q
+cat-zero-arms {l} {s} {loc}
+  ( ( (PairU {l} {s} {loc} u₁ w₁) ,
+    ( (PairU {l} {s} {loc} v₁ w₀) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₁ der)) , le ) ) ) ) k0
+  = inj₂ ( u₁ , ( v₁ , ( w₁ , ( w₀
+    , ( der , ≤-antisym (m∸n≡0⇒m≤n k0) le ) ) ) ) )
+cat-zero-arms {l} {s} {loc}
+  ( ( (PairU {l} {s} {loc} u₁ u₂) ,
+    ( (PairU {l} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₂ e der)) , le ) ) ) ) k0
+  = inj₁ ( ( u₂ , ( v₂ , ( der , le′ ) ) ) , key′ )
+  where
+  raw₁ : lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ v₂)
+       ≡ lenU { l } v₁ + lenU { s } v₂
+  raw₁ = flat-PairU-len {l} {s} {loc} {v₁} {v₂}
+  raw₂ : lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ u₂)
+       ≡ lenU { l } u₁ + lenU { s } u₂
+  raw₂ = flat-PairU-len {l} {s} {loc} {u₁} {u₂}
+  fe : lenU { l } v₁ ≡ lenU { l } u₁
+  fe = cong (lenU { l }) (sym e)
+  le′ : lenU { s } v₂ ≤ lenU { s } u₂
+  le′ = +-cancelˡ-≤ (lenU { l } u₁) (lenU { s } v₂) (lenU { s } u₂)
+          (subst ( λ z → z + lenU { s } v₂ ≤ lenU { l } u₁
+                             + lenU { s } u₂ )
+             fe (subst₂ _≤_ raw₁ raw₂ le))
+  key′ : lenU { s } u₂ Nat.∸ lenU { s } v₂ ≡ zero
+  key′ = trans (sym ([m+n]∸[m+o]≡n∸o (lenU { l } u₁) (lenU { s } u₂)
+                        (lenU { s } v₂)))
+         (subst ( λ z → ( lenU { l } u₁ + lenU { s } u₂ )
+                     Nat.∸ ( z + lenU { s } v₂ ) ≡ zero ) fe
+           (subst ( λ w → w ≡ zero ) (cong₂ _∸_ raw₂ raw₁) k0))
+
 
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
@@ -6576,13 +6659,34 @@ Open (what is honestly NOT decided):
   `g53-noforest`) — a closed counterexample to the collapse WITHOUT the
   hypothesis. `★-der-diff`'s `¬ RP m` is load-bearing, not convenience;
   and `★-pair-len` (forward, no hypothesis) stands on the other side.
+  THE ZERO CRITERION AT A CAT (same increment): at gap ZERO the
+  record's length inequality IS an equality, and through the case tree
+  the two cat arms become arithmetic — `cat-zero-arms` proves every
+  zero pair of `l ● s` is either a ZERO pair of the right (`seq₂`;
+  equal lefts cancel through `+-cancelˡ-≤`/`[m+n]∸[m+o]≡n∸o`) or a
+  LENGTH EQUATION `lenU u₁ + lenU w₁ ≡ lenU v₁ + lenU w₀` between an
+  ORDER pair of the left — no length condition on it, reversed-length
+  left pairs contribute — and two MEMBERS of the right; `mix-zero`
+  builds the converse, and its gap computes to `0` (`mix-zero-key`).
+  MEASURED at (39)'s counterexample cat (`SumTests §7 (54)`): both
+  halves were already descriptor data there (`g52-sem1`/`g52-sem5`/
+  `g52-sem6`); the witnesses now BUILT — the star's own pair (lengths
+  1 vs 0) and the two `S1` members (5 and 6), the equation `1 + 5 ≡
+  0 + 6` by `refl` — give the cat's record UNCONDITIONALLY (`zero-MGP`
+  on the constructed pair: the record exists and IS `0`, no engine
+  run), and `cat-zero-arms` applied to that very pair CLASSIFIES it
+  computably as the mixed arm. What DECIDING the arms needs, still
+  open: membership in the left's PAIR spectrum (settled for stars in
+  both directions, open in general) and the member-DIFFERENCE meet —
+  the arithmetic remainder named below.
   WHAT IS STILL NOT REACHED, narrower again: the inversion is
-  constructor-complete, so what remains is ARITHMETIC: the full SPECTRUM
-  at a mixed cat (a minimum over a sum of two semilinear sets) and at a
-  star with pairs in the body (the head arms contribute their own
-  spectra — the general collapse being FALSE, as just measured); and no
-  lemma here makes the SEARCH publish at a given node: `pump-cat-MGP`
-  constructs `MGP`, it does not say `KnownM?` finds it.
+  constructor-complete and the zero case is criterion-shaped, so what
+  remains is ARITHMETIC: the full SPECTRUM at a mixed cat (a minimum
+  over a sum of two semilinear sets) and at a star with pairs in the
+  body (the head arms contribute their own spectra — the general
+  collapse being FALSE, as measured); and no lemma here makes the
+  SEARCH publish at a given node: `pump-cat-MGP` constructs `MGP`, it
+  does not say `KnownM?` finds it.
   THE LEG AND THE ARM ARE NOT THE SAME THING, and the difference is
   measured: at the node ` A₁ ● ( ( p q r )★ + t ) ` — a two-pump cat, one of
   the (42) shapes — `g42-rul1-is ≡ 3` says BOTH `●-dist` and the star-record

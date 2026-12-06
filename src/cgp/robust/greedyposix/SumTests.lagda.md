@@ -98,7 +98,7 @@ open Semilinear
         ; zero-MGP; two★-MGP; two∪-MGP; MGP-uniq
         ; Ctx; idy; ●ˡ; ●ʳ; +ˡ; +ʳ; pump-cat-zero; pump-cat-MGP
         ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$
-        ; mix-●; mix-+; mix-★)
+        ; mix-●; mix-+; mix-★; mix-zero; cat-zero-arms)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7366,4 +7366,64 @@ g53-abmix with KnownM? g50-ab★
 
 g53-abmix-is : g53-abmix ≡ just 0
 g53-abmix-is = refl
+```
+
+```agda
+-- ## (54) THE ZERO CRITERION AT A CAT — THE MIXED ARM, BUILT AND TAMED.
+--   (52) measured the mixed zero at (39)'s counterexample cat; (53) made
+--   the inversion constructor-complete. `Semilinear` now turns the cat
+--   case tree into ARITHMETIC: at gap zero the record inequality IS an
+--   equality, and `cat-zero-arms` proves every zero pair of `l ● s` is
+--   either a ZERO pair of the right (`seq₂`, the equal lefts cancel) or
+--   a length equation `lenU u₁ + lenU w₁ ≡ lenU v₁ + lenU w₀` between
+--   an ORDER pair of the left — no length condition on it — and two
+--   MEMBERS of the right. `mix-zero` builds the converse: any such
+--   equation yields a zero pair. At (39)'s cat both halves were already
+--   DESCRIPTOR data in (52) (`g52-sem1`/`g52-sem5`/`g52-sem6` decide
+--   the components); here the witnesses are BUILT, so the cat's zero
+--   stands on its own, search aside:
+--     * `g54-Z`/`g54-zero`: `mix-zero` at the star's own pair
+--       (`star-cons-nil` on `[ a ]` vs `[]`, lengths 1 vs 0) and the
+--       two `S1` members of lengths 5 and 6 — the length equation is
+--       `1 + 5 ≡ 0 + 6`, numerically `refl`; the pair's gap is `0`.
+--       `g54-MGP`/`g54-min0`: with `zero-MGP`, the cat's record EXISTS
+--       and IS `0` — at (39)'s counterexample to `●-Row★`, uncondition-
+--       ally, no engine run involved;
+--     * `g54-arms-is`: running the COMPLETENESS theorem on that very
+--       constructed pair classifies it as the mixed arm (`inj₂`), not
+--       the right-zero arm — the classification is computable, not just
+--       stated.
+--   Deciding the arms at arbitrary described cats (membership in the
+--   left's pair spectrum and the member-difference meet) stays open —
+--   named in §9 as the arithmetic remainder.
+g54-Z : NRP g52-nd
+g54-Z = mix-zero ( ListU (LetterU 'a' ∷ []) ) ( ListU [] )
+    ( PairU (LetterU 'h')
+        (LeftU (ListU ( PairU (LetterU 'a')
+            ( PairU (LetterU 'b')
+              ( PairU (LetterU 'c') (LetterU 'd') ) ) ∷ [] ))) )
+    ( PairU (LetterU 'h')
+        (RightU ( PairU (LetterU 'e')
+            ( PairU (LetterU 'f')
+              ( PairU (LetterU 'g')
+                ( PairU (LetterU 'i') (LetterU 'j') ) ) ) )) )
+    ( GreedyOrder.sub GreedyOrder.star-cons-nil )
+    refl
+
+g54-zero : keyN { g52-nd } g54-Z ≡ zero
+g54-zero = refl
+
+g54-MGP : MGP g52-nd
+g54-MGP = zero-MGP g54-Z g54-zero
+
+g54-min0 : keyN { g52-nd } (proj₁ g54-MGP) ≡ zero
+g54-min0 = refl
+
+g54-arms-code : ℕ
+g54-arms-code with cat-zero-arms g54-Z g54-zero
+... | inj₁ _ = 0
+... | inj₂ _ = 1
+
+g54-arms-is : g54-arms-code ≡ 1
+g54-arms-is = refl
 ```

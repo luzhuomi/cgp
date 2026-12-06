@@ -374,7 +374,16 @@ published star record as collapsing (`0`) or needing a body pair (`1`);
 `( c c + d d )` the search publishes `just 0` at its star, the pair
 reads `1`, and no forest witnesses that gap, while at a `¬ RP` body the
 search's own pair reads `0`, exactly as `★-der-diff` proves
-(`SumTests §7 (53)`). What
+(`SumTests §7 (53)`). The zero case is now a CRITERION: `cat-zero-arms`
+proves every zero pair of a cat is a zero pair of its right or a length
+equation between a left ORDER pair and two right MEMBERS, and
+`mix-zero` builds the converse; at (39)'s counterexample cat the
+witnesses are built from the (52) descriptor bits (`1 + 5 ≡ 0 + 6`,
+`refl`), the record exists and IS `0` unconditionally (`zero-MGP`, no
+engine run), and the constructed pair classifies computably as the
+mixed arm (`SumTests §7 (54)`). Deciding the arms at arbitrary
+described cats — membership in a left pair spectrum, the member-
+difference meet — stays open. What
 stays open besides is the search's own totality at a given cat, a factor whose
 pump is not a star at all, and the reason the general `Pump`-side
 statement is not simply a corollary of the semantics: lengths give
@@ -2303,6 +2312,37 @@ a theorem. The book-keeping:
     case-tree value; recursing directly on the ORDER DERIVATION — which
     is structurally smaller at every `star-tail` step — is accepted, and
     the record reader becomes a one-line projection into it.
+  * THE ZERO CRITERION AT A CAT, BUILT AND CLASSIFIED AT (39)'S CAT
+    (this increment, `Semilinear mix-zero`/`mix-zero-key`/`Cat-Zero`/
+    `cat-zero-arms`, measured at `SumTests §7 (54)`). (52) measured the
+    mixed zero; this makes it a criterion: at gap zero the record
+    inequality is an EQUALITY (`≤-antisym` with `m∸n≡0⇒m≤n`), and
+    through the (52) case tree every zero pair of `l ● s` is either a
+    ZERO pair of the right (`seq₂` arm: equal lefts cancel, the right
+    record reconstructed with `+-cancelˡ-≤` and `[m+n]∸[m+o]≡n∸o`) or a
+    length equation between a left ORDER pair — no length condition,
+    reversed-length left pairs contribute — and two right MEMBERS.
+    `mix-zero` is the converse construction with `keyN ≡ 0` by
+    computation. MEASURED at (39)'s counterexample cat: the witnesses
+    are the descriptor facts (52) only DECIDED — the star's own pair
+    (1 vs 0) and the two `S1` members (5 and 6); the equation is
+    `1 + 5 ≡ 0 + 6` by `refl`; `zero-MGP` on the constructed pair
+    gives the cat's record EXISTS and IS `0` UNCONDITIONALLY — at a
+    `●-Row★` counterexample node, with no engine run — and
+    `g54-arms-is` runs the completeness theorem on the pair and
+    classifies it computably as the mixed arm. NOT YET OPENED: the
+    DECISION procedure for the arms at arbitrary described cats (left
+    pair-spectrum membership, settled for stars both directions and
+    open in general; the member-difference meet).
+    COST: four definitions and five battery terms, no new search runs
+    (the constructed witnesses compute by `refl`): `SumTests` ~52 s,
+    `Semilinear` ~25 s.
+    TOOLCHAIN NOTE: `with` on a case-tree value hides the ORIGINAL
+    record's projections in the goal and `where` alike — the (51) fix
+    (match the record in the function left-hand side) applies unchanged
+    to the two-arm completeness proof; and `cong` on a motive returning
+    a PROPOSITION needs `subst` instead when the goal is the transport
+    itself.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

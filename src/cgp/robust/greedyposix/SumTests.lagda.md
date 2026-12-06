@@ -103,7 +103,8 @@ open Semilinear
         ; ★-neq-len; ★-nozero; ★-★-zero
         ; ★-zero-if; ★-zero-cases
         ; ★-gap-sem; ★-zero-none
-        ; Cat-Meet; meet-bdd-dec; meet-MGP)
+        ; Cat-Meet; meet-bdd-dec; meet-MGP; cat-zero-bdd?
+        ; side-form?; cat-zero-side?; cat-zero-pmp)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7842,4 +7843,270 @@ g61b-min0 = refl
 
 g61b-min-is : mgapSC g61b-nd ≡ just 0
 g61b-min-is = refl
+```
+
+```agda
+-- ## (62) THE ZERO DECIDED — BOTH ARMS, BOTH ANSWERS, AT BOUNDED
+--   RIGHTS. (61) decided the meet arm; `Semilinear cat-zero-bdd?` now
+--   decides the WHOLE zero predicate at a star-left, bounded-right
+--   cat: the right-zero arm arrives as a hypothesis decision `rz?`
+--   (its YES builds the cat pair under an identical left tree —
+--   `rz-cat-yes`, `seq₂ refl`, the left contributing nothing), the
+--   meet arm is scanned, and NO refutes BOTH arms through (59)'s
+--   exact cases — whose star half is now closed in the ⟹ direction
+--   too (`★-pair-sem` reads a star pair's gap back as a `Sem`
+--   length). Measured at THREE nodes:
+--     * `( p q ) ★ ● ( r + ( s t ) )` — the (61) NO node. The right's
+--       OWN zero-pair question, answered by hand (tree inversion:
+--       mixed pairs are length-impossible — `2 ≤ 1`; same-branch
+--       pairs would need a letter order or a cat order on letters —
+--       none exists; the three `+` constructors are EXHAUSTIVE):
+--       `¬g62rz`. The WHOLE decision then computes to NO — a `refl`
+--       bit (`g62-zero-no`), the criterion's zero predicate as a
+--       computation with a refuted conclusion; and the engine
+--       publishes `just 1` ((61)'s `g61-min-is`) — a minimum that is
+--       NOT zero: theorem and search agree for the third time;
+--     * `u★ ● ( r + ( s t ) )` — the (61) YES node: rz? = no, but
+--       the scan finds the meet — the full decision returns YES
+--       (`g62c-zero-yes`), agreeing with the published `just 0`;
+--     * a FRESH `( a b ) ★ ● ( ( c d ) + ( e f ) )`: the right HAS a
+--       zero pair — two length-2 members cross-related by `choice-lr`
+--       at gap 0 (`g62b-rz-yes`, a `refl` keyN). The decision returns
+--       YES from the RIGHT-ZERO arm alone (`g62b-zero-yes`) — the
+--       first measured node of that arm — and the search publishes
+--       `just 0` for both the right (`g62b-rmin-is`) and the cat
+--       (`g62b-min-is`): agreement again.
+--   A star-left cat over a bounded right: zero DECIDED — right-zero
+--   YES, meet YES, and full NO, all as computations, all agreeing
+--   with the search. Unbounded rights (stars, pumps) stay the named
+--   open case for the DECISION; the engine's totality at cats too.
+g62-nopair : ( u v : U g61-lb ) → ¬ ( g61-lb GreedyOrder.⊢ u > v )
+g62-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₁ d₁ ) ) = noPair-$ a₁ a₂ d₁
+g62-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₂ e d₂ ) ) = noPair-$ b₁ b₂ d₂
+
+g62-lbounds : ( t : U g61-lb ) → suc zero Nat.≤ LenSearch.lenU t
+g62-lbounds ( PairU ( LetterU p ) ( LetterU q ) ) = s≤s z≤n
+
+-- the right's own zero-pair question, answered by hand
+g62-¬2≤1 : suc (suc zero) Nat.≤ suc zero → ⊥
+g62-¬2≤1 (s≤s ())
+
+¬g62rz : ( Σ[ q′ ∈ NRP g61-r ] ( keyN { g61-r } q′ ≡ zero ) ) → ⊥
+¬g62rz ( ( ( LeftU ( LetterU p ) ,
+             ( RightU ( PairU ( LetterU s₁ ) ( LetterU t₁ ) ) ,
+             ( ( GreedyOrder.sub GreedyOrder.choice-lr ) , le ) ) ) ) , k0 )
+  = g62-¬2≤1 le
+¬g62rz ( ( ( LeftU ( LetterU p ) ,
+             ( LeftU ( LetterU p₂ ) ,
+             ( ( GreedyOrder.sub
+                 ( GreedyOrder.choice-ll ( GreedyOrder.sub () ) ) )
+             , _ ) ) ) ) , k0 )
+¬g62rz ( ( ( RightU ( PairU ( LetterU s₁ ) ( LetterU t₁ ) ) ,
+             ( RightU ( PairU ( LetterU s₂ ) ( LetterU t₂ ) ) ,
+             ( ( GreedyOrder.sub
+                 ( GreedyOrder.choice-rr
+                   ( GreedyOrder.sub
+                     ( GreedyOrder.seq₁ ( GreedyOrder.sub () ) ) ) ) )
+             , _ ) ) ) ) , k0 )
+¬g62rz ( ( ( RightU ( PairU ( LetterU s₁ ) ( LetterU t₁ ) ) ,
+             ( RightU ( PairU ( LetterU s₂ ) ( LetterU t₂ ) ) ,
+             ( ( GreedyOrder.sub
+                 ( GreedyOrder.choice-rr
+                   ( GreedyOrder.sub
+                     ( GreedyOrder.seq₂ refl
+                       ( GreedyOrder.sub () ) ) ) ) )
+             , _ ) ) ) ) , k0 )
+
+g62-zero-no : is-yes? (cat-zero-bdd? { g61-lb } { g61-r }
+  { RE.ε∉fst RE.ε∉$ } { 3130 } { 3136 }
+  g62-nopair g62-lbounds 2 g61-bdd (no ¬g62rz)) ≡ false
+g62-zero-no = refl
+
+-- the fresh right-zero-YES node
+g62b-lb : RE
+g62b-lb = ( $ 'a' ` 3140 ) ● ( $ 'b' ` 3141 ) ` 3142
+
+g62b-rs : RE
+g62b-rs = ( $ 'c' ` 3143 ) ● ( $ 'd' ` 3144 ) ` 3145
+
+g62b-rt : RE
+g62b-rt = ( $ 'e' ` 3146 ) ● ( $ 'f' ` 3147 ) ` 3148
+
+g62b-r : RE
+g62b-r = g62b-rs + g62b-rt ` 3149
+
+g62b-l★ : RE
+g62b-l★ = g62b-lb * (RE.ε∉fst RE.ε∉$) ` 3150
+
+g62b-nd : RE
+g62b-nd = g62b-l★ ● g62b-r ` 3151
+
+g62b-rmin-is : mgapSC g62b-r ≡ just 0
+g62b-rmin-is = refl
+
+-- the right HAS a zero pair: two length-2 members, cross-ordered
+g62b-rz-yes : Σ[ q′ ∈ NRP g62b-r ] ( keyN { g62b-r } q′ ≡ zero )
+g62b-rz-yes =
+  ( ( ( LeftU ( PairU ( LetterU 'c' ) ( LetterU 'd' ) ) ) ,
+    ( RightU ( PairU ( LetterU 'e' ) ( LetterU 'f' ) ) ,
+    ( ( GreedyOrder.sub GreedyOrder.choice-lr ) , s≤s (s≤s z≤n) ) ) ) ,
+    refl )
+
+g62b-bdd : ( n : ℕ ) → Sem (lenSL g62b-r) n → n Nat.≤ suc (suc zero)
+g62b-bdd n (inj₁ ( p , ( q , ( refl , ( refl , refl ) ) ) ))
+  = s≤s (s≤s z≤n)
+g62b-bdd n (inj₂ ( p , ( q , ( refl , ( refl , refl ) ) ) ))
+  = s≤s (s≤s z≤n)
+
+g62b-nopair : ( u v : U g62b-lb ) → ¬ ( g62b-lb GreedyOrder.⊢ u > v )
+g62b-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₁ d₁ ) ) = noPair-$ a₁ a₂ d₁
+g62b-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₂ e d₂ ) ) = noPair-$ b₁ b₂ d₂
+
+g62b-lbounds : ( t : U g62b-lb ) → suc zero Nat.≤ LenSearch.lenU t
+g62b-lbounds ( PairU ( LetterU a ) ( LetterU b ) ) = s≤s z≤n
+
+g62b-zero-yes : is-yes? (cat-zero-bdd? { g62b-lb } { g62b-r }
+  { RE.ε∉fst RE.ε∉$ } { 3150 } { 3151 }
+  g62b-nopair g62b-lbounds 2 g62b-bdd (yes g62b-rz-yes)) ≡ true
+g62b-zero-yes = refl
+
+g62b-min-is : mgapSC g62b-nd ≡ just 0
+g62b-min-is = refl
+
+-- the meet arm at the (61) `u★` node, through the FULL decision
+g62c-lbounds : ( t : U g61b-lb ) → suc zero Nat.≤ LenSearch.lenU t
+g62c-lbounds ( LetterU u ) = s≤s z≤n
+
+g62c-zero-yes : is-yes? (cat-zero-bdd? { g61b-lb } { g61-r }
+  { RE.ε∉$ } { 3138 } { 3139 }
+  noPair-$ g62c-lbounds 2 g61-bdd (no ¬g62rz)) ≡ true
+g62c-zero-yes = refl
+```
+
+```agda
+-- ## (63) THE ZERO DECIDED AT EVERY SIDE-DESCRIBED RIGHT — THE
+--   ENGINE'S OWN CLASSIFICATION FEEDS THE CRITERION.
+--   `Semilinear cat-zero-side?` consumes the engine's `Sem-side`
+--   descriptor and decides the zero of a star-left cat over ANY
+--   described right: all-bounded leaves → (62)'s scan on the MERGED
+--   bound (`side-form?`: ⊔ at sums, + at cats); a period leaf
+--   ANYWHERE → its iterator is transported through ∪ (injection) and
+--   ⊕ (pairing any member of the other factor), and `meet-pmp`
+--   CONSTRUCTS the meet at k = p · d — p copies of the smallest
+--   left-body member d (≥ 1 via exact `realize` + `lb`), while
+--   `dist-iter` realizes the SAME multiple as a right difference from
+--   the iterator's base. So AT PERIODIC RIGHTS THE MEET NEVER FAILS:
+--   the zero always EXISTS there, built from the descriptor alone —
+--   the (56) pump YES, upgraded from given data to COMPUTED data.
+--   Measured at three nodes:
+--     * FRESH `( p q ) ★ ● ( g h ) ★`: the descriptor SUCCEEDS at
+--       the star right (`g63-sd-just` — `Sem-side` answers, no
+--       don't-know), the decision answers YES (`g63-zero-yes`), and
+--       the search publishes `just 0` (`g63-min-is`, probed first):
+--       agreement. The right's OWN zero question is refuted by (57)'s
+--       theorem (`g63-rz-no = ★-nozero ...`): at this node the zero
+--       comes from the MEET arm exactly as the construction says;
+--     * the (61) NO node, now driven by the COMPUTED descriptor
+--       instead of hand certificates: still NO (`g63b-zero-no`) —
+--       the same answer as (62)'s hand-fed decision, one level more
+--       automated (the bound it scans, 3 not 2, comes from ⊔);
+--     * the (61) YES node: still YES (`g63c-zero-yes`).
+--   The criterion line at described rights is now COMPLETE: bounded
+--   rights decided both ways (62), periodic rights always YES (this
+--   increment), the branch chosen by the engine's own `Sem-side`.
+--   Staying open, named: rights the descriptor CANNOT describe
+--   (`Sem-side ≡ nothing` — the mixed-cat spectrum arithmetic of the
+--   engine status), and the `Dec (Iso)`/`●-Row★` totality headline.
+g63-lb : RE
+g63-lb = ( $ 'p' ` 3152 ) ● ( $ 'q' ` 3153 ) ` 3154
+
+g63-l★ : RE
+g63-l★ = g63-lb * (RE.ε∉fst RE.ε∉$) ` 3155
+
+g63-rb : RE
+g63-rb = ( $ 'g' ` 3156 ) ● ( $ 'h' ` 3157 ) ` 3158
+
+g63-r : RE
+g63-r = g63-rb * (RE.ε∉fst RE.ε∉$) ` 3159
+
+g63-nd : RE
+g63-nd = g63-l★ ● g63-r ` 3160
+
+g63-nopair : ( u v : U g63-lb ) → ¬ ( g63-lb GreedyOrder.⊢ u > v )
+g63-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₁ d₁ ) ) = noPair-$ a₁ a₂ d₁
+g63-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₂ e d₂ ) ) = noPair-$ b₁ b₂ d₂
+
+g63-lbounds : ( t : U g63-lb ) → suc zero Nat.≤ LenSearch.lenU t
+g63-lbounds ( PairU ( LetterU p ) ( LetterU q ) ) = s≤s z≤n
+
+g63-nopair-r : ( u v : U g63-rb ) → ¬ ( g63-rb GreedyOrder.⊢ u > v )
+g63-nopair-r ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₁ d₁ ) ) = noPair-$ a₁ a₂ d₁
+g63-nopair-r ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₂ e d₂ ) ) = noPair-$ b₁ b₂ d₂
+
+g63-lbounds-r : ( t : U g63-rb ) → suc zero Nat.≤ LenSearch.lenU t
+g63-lbounds-r ( PairU ( LetterU g ) ( LetterU h ) ) = s≤s z≤n
+
+-- the right's OWN zero question, refuted by (57)'s theorem
+g63-rz-no : ( Σ[ q′ ∈ NRP g63-r ] ( keyN { g63-r } q′ ≡ zero ) ) → ⊥
+g63-rz-no = ★-nozero g63-nopair-r g63-lbounds-r
+
+-- a hand period certificate (the fallback branch's data): the star of
+-- `( g h )` is closed under 2 — every member takes one more `[ g h ]`
+g63-m2 : Sem (lenSL g63-rb) (suc (suc zero))
+g63-m2 = ( 1 , ( 1 , ( refl , ( refl , refl ) ) ) )
+
+g63-cl : Closed (lenSL g63-r) (suc (suc zero))
+g63-cl = closed-mon (lenSL g63-rb) (suc (suc zero)) g63-m2
+
+-- the descriptor SUCCEEDS at the star right
+g63-sd-just : is-just (Sem-side (lenSL g63-r)) ≡ true
+g63-sd-just = refl
+
+g63-dec : Dec ( Σ[ q ∈ NRP g63-nd ] ( keyN { g63-nd } q ≡ zero ) )
+g63-dec with Sem-side (lenSL g63-r)
+... | just sd = cat-zero-side? { g63-lb } { g63-r }
+    { RE.ε∉fst RE.ε∉$ } { 3155 } { 3160 }
+    g63-nopair g63-lbounds (no g63-rz-no) sd
+... | nothing = yes (cat-zero-pmp { g63-lb } { g63-r }
+    { RE.ε∉fst RE.ε∉$ } { 3155 } { 3160 }
+    g63-nopair g63-lbounds (suc (suc zero)) (s≤s z≤n) g63-cl)
+
+g63-zero-yes : is-yes? g63-dec ≡ true
+g63-zero-yes = refl
+
+g63-min-is : mgapSC g63-nd ≡ just 0
+g63-min-is = refl
+
+-- (62)'s decisions, re-driven by the COMPUTED descriptor
+g63b-dec : Dec ( Σ[ q ∈ NRP g61-nd ] ( keyN { g61-nd } q ≡ zero ) )
+g63b-dec with Sem-side (lenSL g61-r)
+... | just sd = cat-zero-side? { g61-lb } { g61-r }
+    { RE.ε∉fst RE.ε∉$ } { 3130 } { 3136 }
+    g62-nopair g62-lbounds (no ¬g62rz) sd
+... | nothing = cat-zero-bdd? { g61-lb } { g61-r }
+    { RE.ε∉fst RE.ε∉$ } { 3130 } { 3136 }
+    g62-nopair g62-lbounds 2 g61-bdd (no ¬g62rz)
+
+g63b-zero-no : is-yes? g63b-dec ≡ false
+g63b-zero-no = refl
+
+g63c-dec : Dec ( Σ[ q ∈ NRP g61b-nd ] ( keyN { g61b-nd } q ≡ zero ) )
+g63c-dec with Sem-side (lenSL g61-r)
+... | just sd = cat-zero-side? { g61b-lb } { g61-r }
+    { RE.ε∉$ } { 3138 } { 3139 }
+    noPair-$ g62c-lbounds (no ¬g62rz) sd
+... | nothing = cat-zero-bdd? { g61b-lb } { g61-r }
+    { RE.ε∉$ } { 3138 } { 3139 }
+    noPair-$ g62c-lbounds 2 g61-bdd (no ¬g62rz)
+
+g63c-zero-yes : is-yes? g63c-dec ≡ true
+g63c-zero-yes = refl
 ```

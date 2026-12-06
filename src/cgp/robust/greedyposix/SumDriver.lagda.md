@@ -411,8 +411,21 @@ the search's `just 1` agree (`SumTests §7 (60)`). And at BOUNDED
 rights the meet is now DECIDED — `meet-bdd-dec` scans finite `Sem-dec`
 bits under a bound certificate, `no` as a computation — with
 `meet-MGP` turning YES into the record: both outcomes measured at
-fresh nodes, agreeing with the search (`SumTests §7 (61)`). Deciding
-the arms at arbitrary described cats —
+fresh nodes, agreeing with the search (`SumTests §7 (61)`). And the
+ZERO of a star-left bounded-right cat is itself DECIDED
+(`cat-zero-bdd?`: right-zero arm, meet arm, full NO — all three
+measured, all agreeing with the search, `SumTests §7 (62)`). And the
+CRITERION LINE NOW READS THE ENGINE'S OWN CLASSIFICATION:
+`cat-zero-side?` consumes the `Sem-side` descriptor (`side-form?` —
+period iterator transported through `∪`/`⊕`, or merged bound `⊔`/`+`),
+runs the (62) scan at a bound and CONSTRUCTS the meet at a period
+(`meet-pmp` at `k = p · d`): at periodic rights the meet NEVER FAILS,
+the zero always EXISTS (`cat-zero-pmp`); measured YES at fresh
+`( p q ) ★ ● ( g h ) ★` with the search at `just 0`, and (61)'s two
+nodes re-driven by the computed descriptor give the same NO/YES
+(`SumTests §7 (63)`). What stays open on this line: rights the
+descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
+bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
 decision — stays open. What
 stays open besides is the search's own totality at a given cat, a factor whose
@@ -2568,12 +2581,80 @@ a theorem. The book-keeping:
     And: numeric witnesses consumed by a builder must be DATA, not
     projections of an unevaluated `Dec` — normalization blocks behind
     the decision, the literal computes by `refl`.
+  * THE ZERO DECIDED AT BOUNDED RIGHTS (this increment, `Semilinear
+    cat-zero-bdd?` with `★-pair-sem`/`rz-cat-yes`/`meet-of-arm`/
+    `¬cat-zero`, and the pair-exposing refactor `pump-pair`/
+    `★-zero-if-pair`/`meet-cat-pair`). (59)'s characterization has
+    two arms; both are now decision inputs at a bounded right: the
+    meet arm by (61)'s scan, the right's OWN zero-pair question as a
+    hypothesis `rz?` (hand-answered at `r + ( s t )` by tree
+    inversion — mixed pairs length-impossible, branches pair-free,
+    the three `+` constructors exhaustive; hand-built YES at
+    `( c d ) + ( e f )` — a length-2 cross pair at gap 0). The full
+    decision, measured at three nodes: NO (`g62-zero-no` — the
+    criterion's first DECIDED no at the ZERO line itself), meet-YES
+    (`g62c-zero-yes`), right-zero-YES (`g62b-zero-yes`, a fresh
+    node; the search says `just 0` for the right AND the cat —
+    agreement four times over). NOT YET OPENED: unbounded rights for
+    the DECISION, and the right-half `rz?` as COMPUTATION rather than
+    hypothesis (that is the engine's `nrp?`, not this line's).
+    COST: five new definitions, three thin wrappers, fourteen battery
+    terms, two new searches (probed first, both `just 0`):
+    `SumTests` ~26 s incremental, `Semilinear` ~28 s.
+    TOOLCHAIN NOTE: a `where` block's items are scope-checked IN
+    ORDER — a definition may not use one written later in the same
+    block (measured: `Not in scope` for the forward name; order the
+    block). Implicit arguments must be BOUND in a clause head
+    (`allp-len∈ { r } []`) — signature binders do not enter the
+    clause for free. Positional implicit pinning silently MISBINDS
+    when skipping (`f {r} {nε}` binds nε as the SECOND binder —
+    name them: `{nε = nε}`). An absurd pattern goes at the level
+    where the constructor STOPS matching: `2 ≤ 1` is `s≤s ()`, not
+    `s≤s (s≤s ())`. And tree TERMS need character literals
+    (`LetterU 'c'`), not pattern-variable names.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the
     shadowed declaration happily; an `UnsolvedMetaVariables` reported at a
     constructor's name position, with the index pinned, means "an implicit
     binder is unreachable in the telescope".
+  * THE ZERO DECIDED AT EVERY SIDE-DESCRIBED RIGHT (this increment,
+    `Semilinear side-form?`/`cat-zero-side?`/`cat-zero-pmp`/
+    `meet-pmp`, with `Side-pmp`/`Side-bdd` and the `⊕`-transport
+    `shift-⊕ʳ`). The engine's OWN classification — `Sem-side`'s
+    `Side` — becomes a decision input: `side-form?` reads any
+    descriptor in one pass and reports a period ITERATOR (transported
+    through `∪` by injection, through `⊕` by pairing with a `minVal`
+    member of the other factor) or a merged BOUND (`⊔` at sums, `+`
+    at cats); the bound branch runs (62)'s scan, the period branch
+    CONSTRUCTS the meet — `meet-pmp` at `k = p · d`, `d` the
+    smallest left-body member (`realize` + `lb` give `d ≥ 1`;
+    `repl`/`AllP-repl`/`Tot-repl`/`addP≡*` make `k` a star length,
+    `dist-iter` a right difference). The finding worth recording:
+    AT PERIODIC RIGHTS THE MEET NEVER FAILS — some multiple of the
+    period always lies in the left star's spectrum — so the pmp
+    branch is an always-YES theorem (`cat-zero-pmp`), not a
+    two-sided decision. Measured at three nodes: fresh
+    `( p q ) ★ ● ( g h ) ★` — the descriptor SUCCEEDS there
+    (`g63-sd-just`), the decision says YES, the right's own zero is
+    refuted by (57)'s `★-nozero` (so the zero comes from the MEET
+    arm as the construction says), search `just 0` agreeing (probed
+    first); then (61)'s two nodes re-driven by the COMPUTED
+    descriptor instead of hand certificates — SAME answers NO/YES,
+    and the bound the NO branch scans now comes from `⊔` (3, not the
+    hand certificate's 2). NOT YET OPENED: rights the descriptor
+    cannot describe (`Sem-side ≡ nothing` — the mixed-cat spectrum
+    arithmetic), the bounded-right `rz?` as computation, and engine
+    totality at cats (`●-Row★`, the headline).
+    COST: eight new definitions (one helper lemma, `addP≡*`),
+    sixteen battery terms, one new search (probed first, `just 0`):
+    `SumTests` ~30 s incremental, `Semilinear` ~27 s.
+    TOOLCHAIN NOTE: stdlib 2.4's `m≤m⊔n`/`m≤n⊔m` take their bounds
+    EXPLICITLY (`m≤m⊔n u v : u ≤ u ⊔ v`, `m≤n⊔m u v : v ≤ u ⊔ v` —
+    the second argument list is the LEFT summand's name, easy to
+    transpose: `m≤n⊔m v u` fails with the two bound names swapped in
+    the error). `addP p q ≡ q * p` does NOT follow from `*-suc`
+    directly — `suc-*-≡` ((58)'s lemma) is the right bridge.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

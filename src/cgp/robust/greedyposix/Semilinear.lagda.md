@@ -6075,16 +6075,20 @@ cat-zero-arms {l} {s} {loc}
 --   periodic right — a star body, with its pump certificate via
 --   `closed-mon` — every input is a descriptor decision: no named trees,
 --   no search, and the right need not have a zero pair of its own.
-pump-step : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+-- The PAIR the pump builds, WITH its zero-key proof. `pump-step` is
+--   just this pair wrapped in `zero-MGP` — the (62) decision needs the
+--   pair itself, and the pipeline computes it anyway.
+pump-pair : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
   → ( q B : ℕ )
   → ( v : U r ) ( ws : List ( U r ) )
   → ( tq : Tot (map (lenU {r}) (v ∷ ws)) q )
   → ( w₁ w₀ : U s )
   → ( eB : lenU { s } w₁ ≡ B )
   → ( eD : lenU { s } w₀ ≡ B + q )
-  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
-pump-step {r} {s} {nε} {loc} {loc₂} q B v ws tq w₁ w₀ eB eD
-  = zero-MGP qpair qkey
+  → Σ[ qc ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+      ( keyN { ( r * nε ` loc ) ● s ` loc₂ } qc ≡ zero )
+pump-pair {r} {s} {nε} {loc} {loc₂} q B v ws tq w₁ w₀ eB eD
+  = ( qpair , qkey )
   where
   cat : RE
   cat = ( r * nε ` loc ) ● s ` loc₂
@@ -6117,6 +6121,18 @@ pump-step {r} {s} {nε} {loc} {loc₂} q B v ws tq w₁ w₀ eB eD
   qpair = mix-zero t₁ t₂ w₁ w₀ der eq′
   qkey : keyN { ( r * nε ` loc ) ● s ` loc₂ } qpair ≡ zero
   qkey = mix-zero-key {r * nε ` loc} {s} {loc₂} t₁ t₂ w₁ w₀ der eq′
+
+pump-step : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( q B : ℕ )
+  → ( v : U r ) ( ws : List ( U r ) )
+  → ( tq : Tot (map (lenU {r}) (v ∷ ws)) q )
+  → ( w₁ w₀ : U s )
+  → ( eB : lenU { s } w₁ ≡ B )
+  → ( eD : lenU { s } w₀ ≡ B + q )
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+pump-step {r} {s} {nε} {loc} {loc₂} q B v ws tq w₁ w₀ eB eD
+  = zero-MGP ( proj₁ pp ) ( proj₂ pp )
+  where pp = pump-pair {r} {s} {nε} {loc} {loc₂} q B v ws tq w₁ w₀ eB eD
 
 pump-★-zero : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
   → ( q B : ℕ )
@@ -6369,22 +6385,23 @@ nz⇒1≤ { suc _ } _ = s≤s z≤n
 --   form via `★-forest` — nopair makes every derivation bottom in
 --   `nil`, equal heads cancel) plus two right members differing by `k`
 --   is exactly `pump-step`'s input.
-★-zero-if : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+★-zero-if-pair : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
   → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
   → ( k : ℕ )
   → ( q₂ : NRP ( r * nε ` loc ) )
   → ( k0 : keyN { r * nε ` loc } q₂ ≡ k )
   → ( w₁ w₀ : U s )
   → ( eD : lenU { s } w₀ ≡ lenU { s } w₁ + k )
-  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
-★-zero-if {r} {s} {nε} {loc} {loc₂} nopair k
+  → Σ[ qc ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+      ( keyN { ( r * nε ` loc ) ● s ` loc₂ } qc ≡ zero )
+★-zero-if-pair {r} {s} {nε} {loc} {loc₂} nopair k
   ( ( ListU {r} {nε} {loc} xs ,
       ( ListU {r} {nε} {loc} ys ,
       ( (GreedyOrder.sub d) , le ) ) ) ) k0 w₁ w₀ eD
   with ★-forest nopair xs ys ( GreedyOrder.sub d )
 ... | ws , ( ne , tq0 ) with ws
 ... | ( v ∷ ws′ )
-  = pump-step { r = r } { s = s } { nε = nε } { loc = loc }
+  = pump-pair { r = r } { s = s } { nε = nε } { loc = loc }
       { loc₂ = loc₂ } k ( lenU { s } w₁ ) v ws′
       ( subst ( λ z → Tot ( map (lenU { r }) ( v ∷ ws′ ) ) z )
           ( trans (sym (cong₂ _∸_ ( len-ListU {r} {nε} {loc} xs )
@@ -6394,6 +6411,19 @@ nz⇒1≤ { suc _ } _ = s≤s z≤n
       w₁ w₀ refl eD
 ... | []
   = ⊥-elim ( ne refl )
+
+★-zero-if : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( k : ℕ )
+  → ( q₂ : NRP ( r * nε ` loc ) )
+  → ( k0 : keyN { r * nε ` loc } q₂ ≡ k )
+  → ( w₁ w₀ : U s )
+  → ( eD : lenU { s } w₀ ≡ lenU { s } w₁ + k )
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+★-zero-if {r} {s} {nε} {loc} {loc₂} nopair k q₂ k0 w₁ w₀ eD
+  = zero-MGP ( proj₁ pz ) ( proj₂ pz )
+  where pz = ★-zero-if-pair {r} {s} {nε} {loc} {loc₂}
+               nopair k q₂ k0 w₁ w₀ eD
 
 -- the transport chain of (⟹), on its own: the length equation of a
 --   cat pair, solved for the right member's length:
@@ -6644,13 +6674,16 @@ meet-bdd-dec {r} {nε} {loc} A p bdd
     ¬m ( k , ( ≤-trans (m≤n+m k B) (bdd (B + k) b₂)
             , ( k<1 , gk , ( B , ( b₁ , b₂ ) ) ) ) ) } )
 
-meet-MGP : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+-- The CAT ZERO PAIR the meet builds — `meet-MGP` is this pair wrapped
+--   in `zero-MGP`; the (62) decision consumes the pair itself.
+meet-cat-pair : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
   → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
   → Cat-Meet r nε loc (lenSL s)
-  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
-meet-MGP {r} {s} {nε} {loc} {loc₂} nopair
+  → Σ[ qc ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+      ( keyN { ( r * nε ` loc ) ● s ` loc₂ } qc ≡ zero )
+meet-cat-pair {r} {s} {nε} {loc} {loc₂} nopair
   ( k , ( k<1 , gk , ( B , ( sB , sD ) ) ) )
-  = ★-zero-if nopair k q₂ k0 w₁ w₀ eD
+  = ★-zero-if-pair nopair k q₂ k0 w₁ w₀ eD
   where
   g : Σ[ q ∈ NRP ( r * nε ` loc ) ] ( keyN { r * nε ` loc } q ≡ k )
   g = ★-gap-sem k k<1 gk
@@ -6672,6 +6705,311 @@ meet-MGP {r} {s} {nε} {loc} {loc₂} nopair
   eD₀ = proj₂ rd
   eD : lenU { s } w₀ ≡ lenU { s } w₁ + k
   eD = trans eD₀ (cong ( λ z → z + k ) (sym eB))
+
+meet-MGP : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → Cat-Meet r nε loc (lenSL s)
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+meet-MGP {r} {s} {nε} {loc} {loc₂} nopair m
+  = zero-MGP ( proj₁ mc ) ( proj₂ mc )
+  where mc = meet-cat-pair {r} {s} {nε} {loc} {loc₂} nopair m
+-- THE ZERO AT A STAR-LEFT, BOUNDED-RIGHT CAT — FULLY DECIDED. (59)
+--   gave the exact cases; (60) settled the star half and (61) made
+--   the meet decidable under a bound. Two pieces remain for a genuine
+--   `Dec`: the ⟹ direction of the star half (a star PAIR's gap IS a
+--   realized length — `★-pair-sem`), and the right-zero half, which
+--   arrives as a decision HYPOTHESIS `rz?` (deciding NRP-existence is
+--   the engine's `nrp?` question, not this line's). With `rz-cat-yes`
+--   assembling the right-zero YES arm (the right's pair under an
+--   IDENTICAL left tree, `seq₂ refl` — the left contributing nothing),
+--   `cat-zero-bdd?` decides the criterion's zero predicate at every
+--   star-left bounded-right node — both arms, both answers.
+allp-len∈ : { r : RE } → ( ws : List ( U r ) )
+  → AllP (Sem (lenSL r)) (map (lenU { r }) ws)
+allp-len∈ { r } []         = []
+allp-len∈ { r } ( w ∷ ws ) = len∈ { r } w ∷ allp-len∈ ws
+
+-- (⟹) THE STAR HALF CLOSED IN THIS DIRECTION TOO: `★-forest` (nopair)
+--   turns a star pair into a NON-EMPTY forest whose lengths carry the
+--   gap, and `allp-len∈` makes every tree's length a `Sem` witness.
+★-pair-sem : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( k : ℕ )
+  → ( q₂ : NRP ( r * nε ` loc ) )
+  → ( k0 : keyN { r * nε ` loc } q₂ ≡ k )
+  → Sem (lenSL ( r * nε ` loc )) k
+★-pair-sem {r} {nε} {loc} nopair k
+  ( ( ListU {r} {nε} {loc} xs ,
+      ( ListU {r} {nε} {loc} ys ,
+      ( ( GreedyOrder.sub d ) , _ ) ) ) ) k0
+  with ★-forest nopair xs ys ( GreedyOrder.sub d )
+... | ( ws , ( ne , tq ) ) with ws
+... | ( v ∷ ws′ )
+  = ( map (lenU { r }) ( v ∷ ws′ ) ,
+      ( allp-len∈ ( v ∷ ws′ ) ,
+        subst ( λ z → Tot ( map (lenU { r }) ( v ∷ ws′ ) ) z )
+          ( trans (sym (cong₂ _∸_ ( len-ListU {r} {nε} {loc} xs )
+                               ( len-ListU {r} {nε} {loc} ys )))
+              k0 )
+          tq ) )
+... | []
+  = ⊥-elim ( ne refl )
+
+-- THE RIGHT-ZERO YES ARM AS A CONSTRUCTION: a zero pair of the RIGHT,
+--   placed under an identical star tree (`seq₂ refl`): the cat pair
+--   balances on the right's own equal lengths (`keyN ≡ 0` ⟹ equal).
+rz-cat-yes : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( z : Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) )
+  → Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+      ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero )
+rz-cat-yes {r} {s} {nε} {loc} {loc₂}
+  ( ( w₁ , ( w₀ , ( ( GreedyOrder.sub d ) , le ) ) ) , k0 )
+  = ( qpair , keyN≡ )
+  where
+  u : U ( r * nε ` loc )
+  u = ListU {r} {nε} {loc} []
+  flat₁ : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+          ( PairU {r * nε ` loc} {s} {loc₂} u w₁ )
+        ≡ lenU { r * nε ` loc } u + lenU { s } w₁
+  flat₁ = flat-PairU-len {r * nε ` loc} {s} {loc₂} {u} {w₁}
+  flat₀ : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+          ( PairU {r * nε ` loc} {s} {loc₂} u w₀ )
+        ≡ lenU { r * nε ` loc } u + lenU { s } w₀
+  flat₀ = flat-PairU-len {r * nε ` loc} {s} {loc₂} {u} {w₀}
+  le′ : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+        ( PairU {r * nε ` loc} {s} {loc₂} u w₀ )
+      ≤ lenU { ( r * nε ` loc ) ● s ` loc₂ }
+        ( PairU {r * nε ` loc} {s} {loc₂} u w₁ )
+  le′ = subst₂ ( λ p q → p ≤ q ) (sym flat₀) (sym flat₁)
+          ( +-monoʳ-≤ ( lenU { r * nε ` loc } u ) le )
+  qpair : NRP ( ( r * nε ` loc ) ● s ` loc₂ )
+  qpair = ( ( PairU {r * nε ` loc} {s} {loc₂} u w₁ ) ,
+          ( ( PairU {r * nε ` loc} {s} {loc₂} u w₀ ) ,
+          ( ( GreedyOrder.sub
+              ( GreedyOrder.seq₂ refl ( GreedyOrder.sub d ) ) )
+          , le′ ) ) )
+  keyN≡ : keyN { ( r * nε ` loc ) ● s ` loc₂ } qpair ≡ zero
+  keyN≡ = trans refl
+    (m≤n⇒m∸n≡0 (subst₂ ( λ p q → p ≤ q ) (sym flat₁) (sym flat₀)
+       ( +-monoʳ-≤ ( lenU { r * nε ` loc } u )
+          ( m∸n≡0⇒m≤n k0 ) ) ))
+
+-- (59)'s second arm, READ AS meet data: the star-pair half becomes a
+--   `Sem` witness through `★-pair-sem`; the right members' own lengths
+--   are witnesses (`len∈`).
+meet-of-arm : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( Σ[ k ∈ ℕ ] ( suc zero ≤ k
+      × Σ[ q₂ ∈ NRP ( r * nε ` loc ) ]
+          ( keyN { r * nε ` loc } q₂ ≡ k
+          × Σ[ w₁ ∈ U s ] Σ[ w₀ ∈ U s ]
+              ( lenU { s } w₀ ≡ lenU { s } w₁ + k ) ) ) )
+  → Cat-Meet r nε loc (lenSL s)
+meet-of-arm {r} {s} {nε} {loc} {loc₂} nopair
+  ( k , ( k<1 , ( q₂ , ( k0 , ( w₁ , ( w₀ , eD ) ) ) ) ) )
+  = ( k , ( k<1 , ★-pair-sem nopair k q₂ k0
+      , ( lenU { s } w₁
+        , ( len∈ { s } w₁ , subst ( Sem (lenSL s) ) eD (len∈ { s } w₀) ) ) ) )
+
+-- The NO arm of the decision: both hypotheses refuting their arms,
+--   through (59)'s exact cases. (Top-level: a `with` under nested
+--   patterns belongs in its own definition — the (61) `nosuc-¬` note.)
+¬cat-zero : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( ¬meet : Cat-Meet r nε loc (lenSL s) → ⊥ )
+  → ( ¬rz : ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) ) → ⊥ )
+  → ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+      ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
+  → ⊥
+¬cat-zero {r} {s} {nε} {loc} {loc₂} nopair lb ¬meet ¬rz ( q , k0 )
+  with ★-zero-cases {r} {s} {nε} {loc} {loc₂} nopair lb q k0
+... | inj₁ ( q′ , k0′ ) = ¬rz ( q′ , k0′ )
+... | inj₂ arm = ¬meet ( meet-of-arm {r} {s} {nε} {loc} {loc₂} nopair arm )
+
+-- THE DECISION. A star-left cat over a BOUNDED right (a bound
+--   certificate plus a decision of the right's own zero-pair question)
+--   has its zero pair DECIDED: right-zero YES builds it (`rz-cat-yes`),
+--   meet YES builds it (`meet-cat-pair` — the whole pipeline), and NO
+--   refutes both arms through (59). Every bounded-right star-left node
+--   in this class: a computation, in both directions.
+cat-zero-bdd? : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( p : ℕ )
+  → ( bdd : ( n : ℕ ) → Sem (lenSL s) n → n ≤ p )
+  → ( rz? : Dec ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) ) )
+  → Dec ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+        ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
+cat-zero-bdd? {r} {s} {nε} {loc} {loc₂} nopair lb p bdd (yes z)
+  = yes ( rz-cat-yes z )
+cat-zero-bdd? {r} {s} {nε} {loc} {loc₂} nopair lb p bdd (no ¬rz)
+  with meet-bdd-dec {r} {nε} {loc} (lenSL s) p bdd
+... | yes meet = yes ( meet-cat-pair nopair meet )
+... | no ¬meet
+  = no ( ¬cat-zero {r} {s} {nε} {loc} {loc₂} nopair lb ¬meet ¬rz )
+
+-- THE PERIODIC RIGHT — WHERE THE MEET NEVER FAILS, AND THE DESCRIPTOR
+--   DRIVES THE CHOICE. (62)'s decision needs a BOUND; the engine's
+--   own `Sem-side` descriptor says which rights carry one (`sdd-bdd`)
+--   and which carry a PERIOD instead (`sdd-pmp p (p+ , cl)` — closed
+--   under + p). At a period the scan cannot run — but the arithmetic
+--   closes the OTHER way: `k := p · d` (p copies of the smallest body
+--   member d of the left star) is a star length (`repl` +
+--   `AllP-repl` + `Tot-repl`) AND, by `dist-iter` iterating `Closed`
+--   from any right member, a right difference. The meet arm is a
+--   CONSTRUCTION at every periodic right; `d ≥ 1` rides on `lb`
+--   through exact `realize` (a 0-member would be a 0-tree).
+--   `side-form?` reads ANY Side in one pass: a period leaf's
+--   ITERATOR transported through ∪ (injection) and ⊕ (plus any
+--   member of the other factor), or a merged bound (⊔, +).
+--   `cat-zero-side?` then decides the zero at EVERY Side-described
+--   right: bounded → (62)'s scan, periodic → the construction. The
+--   criterion line, fed by the engine's own descriptor data.
+addP≡* : ( p q : ℕ ) → addP p q ≡ q Nat.* p
+addP≡* p zero      = refl
+addP≡* p ( suc q ) = trans (cong ( p +_ ) (addP≡* p q))
+                   (sym (suc-*-≡ q p))
+
+-- A period ITERATOR at the set level: a base member and its `+ p`
+--   multiples — the transportable shadow of `sdd-pmp`.
+Side-pmp : ( A : SL ) → Set
+Side-pmp A = Σ[ p ∈ ℕ ] ( suc zero ≤ p
+  × Σ[ b ∈ ℕ ] ( Sem A b × ( ( m : ℕ ) → Sem A ( b + p Nat.* m ) ) ) )
+
+Side-bdd : ( A : SL ) → Set
+Side-bdd A = Σ[ p ∈ ℕ ] ( ( n : ℕ ) → Sem A n → n ≤ p )
+
+∪-liftˡ : ∀ { A₁ A₂ : SL } → Side-pmp A₁ → Side-pmp ( A₁ ∪ A₂ )
+∪-liftˡ ( p , ( p+ , ( b , ( base , step ) ) ) )
+  = ( p , ( p+ , ( b , ( inj₁ base , λ m → inj₁ (step m) ) ) ) )
+
+∪-liftʳ : ∀ { A₁ A₂ : SL } → Side-pmp A₂ → Side-pmp ( A₁ ∪ A₂ )
+∪-liftʳ ( p , ( p+ , ( b , ( base , step ) ) ) )
+  = ( p , ( p+ , ( b , ( inj₂ base , λ m → inj₂ (step m) ) ) ) )
+
+shift-⊕ʳ : ( p b v m : ℕ )
+  → ( b + p Nat.* m ) + v ≡ ( b + v ) + p Nat.* m
+shift-⊕ʳ p b v m = trans (+-assoc b (p Nat.* m) v)
+  (trans (cong ( b +_ ) (+-comm (p Nat.* m) v))
+     (sym (+-assoc b v (p Nat.* m))))
+
+-- ⊕ transports a period too: pair the iterator's base with ANY
+--   member of the other factor (`minVal`), and reassociate
+--   (`shift-⊕ˡ/ʳ`).
+⊕-liftˡ : ∀ { A₁ A₂ : SL } → Side-pmp A₁ → Side-pmp ( A₁ ⊕ A₂ )
+⊕-liftˡ {A₁} {A₂} ( p , ( p+ , ( b , ( base , step ) ) ) )
+  with minVal A₂
+... | ( v₀ , ( base₂ , _ ) )
+  = ( p , ( p+ , ( b + v₀ ,
+      ( ( b , ( v₀ , ( base , ( base₂ , refl ) ) ) ) ,
+      λ m → subst ( Sem ( A₁ ⊕ A₂ ) ) (shift-⊕ʳ p b v₀ m)
+              ( ( b + p Nat.* m ,
+                ( v₀ , ( step m , ( base₂ , refl ) ) ) ) ) ) ) ) )
+
+⊕-liftʳ : ∀ { A₁ A₂ : SL } → Side-pmp A₂ → Side-pmp ( A₁ ⊕ A₂ )
+⊕-liftʳ {A₁} {A₂} ( p , ( p+ , ( b , ( base , step ) ) ) )
+  with minVal A₁
+... | ( u₀ , ( base₀ , _ ) )
+  = ( p , ( p+ , ( u₀ + b ,
+      ( ( u₀ , ( b , ( base₀ , ( base , refl ) ) ) ) ,
+      λ m → subst ( Sem ( A₁ ⊕ A₂ ) ) (sym (+-assoc u₀ b (p Nat.* m)))
+              ( ( u₀ , ( b + p Nat.* m , ( base₀ , ( step m , refl ) ) ) ) )
+      ) ) ) )
+
+side-form? : ∀ { A : SL } → ( sd : Side A ) → Side-pmp A ⊎ Side-bdd A
+side-form? (sdd-bdd u bA) = inj₂ ( u , bA )
+side-form? {A} (sdd-pmp p ( p+ , cl ) hb hA) with minVal A
+... | ( m₀ , ( m₀w , _ ) )
+  = inj₁ ( p , ( p+ , ( m₀ , ( m₀w
+      , λ m → dist-iter A p cl m m₀ m₀w ) ) ) )
+side-form? (sdd-sum A₁ A₂ sd₁ sd₂)
+  with side-form? sd₁ | side-form? sd₂
+... | inj₁ D₁ | _ = inj₁ ( ∪-liftˡ D₁ )
+... | inj₂ ( u , bA ) | inj₁ D₂ = inj₁ ( ∪-liftʳ D₂ )
+... | inj₂ ( u , bA ) | inj₂ ( v , bB )
+  = inj₂ ( u ⊔ v
+      , λ { n (inj₁ x) → ≤-trans (bA n x) (m≤m⊔n u v)
+          ; n (inj₂ y) → ≤-trans (bB n y) (m≤n⊔m u v) } )
+side-form? (sdd-cat A₁ A₂ sd₁ sd₂)
+  with side-form? sd₁ | side-form? sd₂
+... | inj₁ D₁ | _ = inj₁ ( ⊕-liftˡ {A₁} {A₂} D₁ )
+... | inj₂ ( u , bA ) | inj₁ D₂ = inj₁ ( ⊕-liftʳ {A₁} {A₂} D₂ )
+... | inj₂ ( u , bA ) | inj₂ ( v , bB )
+  = inj₂ ( u + v , λ { n ( i , ( j , ( x , ( y , eq ) ) ) ) →
+      subst ( λ z → z ≤ u + v ) eq (+-mono-≤ (bA i x) (bB j y)) } )
+
+-- The meet, CONSTRUCTED at a period iterator: k = p · d, with d the
+--   SMALLEST body member of the left star (≥ 1 by `lb` + exact
+--   `realize`), copied p times for the left side, and reached from
+--   the iterator's base by p-multiples for the right side.
+meet-pmp : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( A : SL ) → Side-pmp A
+  → Cat-Meet r nε loc A
+meet-pmp {r} {nε} {loc} lb A ( p , ( p+ , ( b , ( base , step ) ) ) )
+  = ( p Nat.* d
+    , ( *≥1
+      , ( repl d p ,
+          ( AllP-repl {lenSL r} d p sd
+          , subst ( λ z → Tot ( repl d p ) z ) (addP≡* d p)
+              (Tot-repl d p) ) )
+      , ( b , ( base , step d ) ) ) )
+  where
+  mv : MinVal (lenSL r)
+  mv = minVal (lenSL r)
+  d : ℕ
+  d = proj₁ mv
+  sd : Sem (lenSL r) d
+  sd = proj₁ (proj₂ mv)
+  rt : Σ[ t ∈ U r ] ( lenU { r } t ≡ d )
+  rt = realize r d sd
+  d+ : suc zero ≤ d
+  d+ = subst ( λ z → suc zero ≤ z ) (proj₂ rt) (lb (proj₁ rt))
+  *≥1 : suc zero ≤ p Nat.* d
+  *≥1 = *-mono-≤ p+ d+
+
+-- THE PERIODIC CLASS THEOREM: zero EXISTS at a star-left (pair-free
+--   body, members ≥ 1) over ANY right closed under a positive period.
+cat-zero-pmp : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( p : ℕ ) → ( p+ : suc zero ≤ p )
+  → ( cl : Closed (lenSL s) p )
+  → Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+      ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero )
+cat-zero-pmp {r} {s} {nε} {loc} {loc₂} nopair lb p p+ cl
+  = meet-cat-pair {r} {s} {nε} {loc} {loc₂} nopair
+      (meet-pmp {r} {nε} {loc} lb A D)
+  where
+  A : SL
+  A = lenSL s
+  m₀ : ℕ
+  m₀ = proj₁ (minVal A)
+  m₀w : Sem A m₀
+  m₀w = proj₁ (proj₂ (minVal A))
+  D : Side-pmp A
+  D = ( p , ( p+ , ( m₀ , ( m₀w
+      , λ m → dist-iter A p cl m m₀ m₀w ) ) ) )
+
+-- THE DESCRIPTOR-DRIVEN DECISION: at ANY right whose Side computes —
+--   the engine's own classification — the cat's zero is DECIDED:
+--   bounded leaves → (62)'s scan on the merged bound, a period leaf
+--   anywhere → the construction, always YES.
+cat-zero-side? : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( rz? : Dec ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) ) )
+  → ( sd : Side (lenSL s) )
+  → Dec ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+        ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
+cat-zero-side? {r} {s} {nε} {loc} {loc₂} nopair lb rz? sd
+  with side-form? sd
+... | inj₂ ( p , bdd )
+  = cat-zero-bdd? {r} {s} {nε} {loc} {loc₂} nopair lb p bdd rz?
+... | inj₁ D
+  = yes ( meet-cat-pair {r} {s} {nε} {loc} {loc₂} nopair
+            (meet-pmp {r} {nε} {loc} lb (lenSL s) D) )
 
 mc-lb : RE
 mc-lb = ( ( $ 'a' ` 341 ) ● ( $ 'b' ` 342 ) ` 343 )
@@ -7463,6 +7801,25 @@ Open (what is honestly NOT decided):
   (`g61b-min-is`). Note: the record builds from WITNESSES, not from
   the bit — projections of an unevaluated `Dec` block the
   normalisation (measured, not guessed).
+  THE ZERO ITSELF, DECIDED AT BOUNDED RIGHTS (same increment):
+  `cat-zero-bdd?` takes the bound certificate AND a decision `rz?` of
+  the right's OWN zero-pair question (NRP-existence is the engine's
+  `nrp?` problem, not this line's) and decides the CAT's zero: the
+  right-zero YES builds the cat pair under an identical left tree
+  (`rz-cat-yes`, `seq₂ refl` — the left contributes nothing), the
+  meet YES runs the pipeline, NO refutes both arms through (59). The
+  star half is closed in the ⟹ direction for the refutation
+  (`★-pair-sem`: `★-forest` + `allp-len∈` read a star pair's gap
+  back as a realized length), and the pump pipeline now exposes its
+  pair with the zero-key proof (`pump-pair`/`★-zero-if-pair`/
+  `meet-cat-pair` — the records are wrappers). MEASURED at three
+  nodes (`SumTests §7 (62)`): NO as a `refl` bit at
+  `( p q ) ★ ● ( r + ( s t ) )` (its right's own zero question
+  answered by hand via tree inversion), meet-YES at
+  `u★ ● ( r + ( s t ) )`, right-zero-YES alone at a fresh
+  `( a b ) ★ ● ( ( c d ) + ( e f ) )` where the right has two
+  length-2 members cross-related at gap 0 — and the search agrees at
+  every one (`just 1` non-zero, `just 0`, `just 0`).
   WHAT IS STILL NOT REACHED, narrower again: the inversion is
   constructor-complete and the zero case is criterion-shaped, so what
   remains is ARITHMETIC: the full SPECTRUM at a mixed cat (a minimum
@@ -7471,6 +7828,35 @@ Open (what is honestly NOT decided):
   collapse being FALSE, as measured); and no lemma here makes the
   SEARCH publish at a given node: `pump-cat-MGP` constructs `MGP`, it
   does not say `KnownM?` finds it.
+  THE DESCRIPTOR ITSELF NOW FEEDS THE DECISION (same increment):
+  `Sem-side` CLASSIFIES every `SL` — and `cat-zero-side?` consumes
+  that classification. `side-form?` reads any `Side` in one pass and
+  reports either a period ITERATOR (`Side-pmp`: base member + `+ p`
+  multiples — a period leaf's iterator transported through `∪` by
+  injection and through `⊕` by pairing with any member of the other
+  factor, `minVal`), or a MERGED BOUND (`Side-bdd`: `⊔` at sums via
+  `m≤m⊔n`/`m≤n⊔m`, `+` at cats via `+-mono-≤`). At a bound the (62)
+  scan runs; at a PERIOD the scan cannot run — and the arithmetic
+  closes the OTHER way: `meet-pmp` CONSTRUCTS the meet at
+  `k = p · d`, `d` the smallest body member of the left star (`≥ 1`
+  rides on `lb` through exact `realize`; a 0-member would be a
+  0-tree), `repl d p` + `AllP-repl` + `Tot-repl` + `addP≡*` making
+  `k` a star length, `dist-iter` making the SAME multiple a right
+  difference from the iterator's base. So AT PERIODIC RIGHTS THE MEET
+  NEVER FAILS — `cat-zero-pmp` is a theorem-shaped always-YES, not a
+  two-sided decision: SOME multiple of the period always lies in the
+  left star's spectrum. MEASURED (`SumTests §7 (63)`): at fresh
+  `( p q ) ★ ● ( g h ) ★` the descriptor SUCCEEDS (`Sem-side` answers
+  at the star right), the decision says YES, the right's own zero is
+  refuted by (57) (`★-nozero`), and the search publishes `just 0` —
+  the zero comes from the MEET arm exactly as the construction says;
+  and (61)'s two nodes, re-driven by the COMPUTED descriptor instead
+  of hand certificates, give the SAME answers (NO, YES — the bound
+  the NO branch scans now comes from `⊔`, 3 not 2).
+  WHAT THAT LEAVES, named: rights the descriptor cannot describe
+  (`Sem-side ≡ nothing` — the mixed-cat spectrum arithmetic above),
+  and `rz?` at bounded rights, still a HYPOTHESIS argument: making it
+  computation is the NRP side of the same arithmetic.
   THE LEG AND THE ARM ARE NOT THE SAME THING, and the difference is
   measured: at the node ` A₁ ● ( ( p q r )★ + t ) ` — a two-pump cat, one of
   the (42) shapes — `g42-rul1-is ≡ 3` says BOTH `●-dist` and the star-record

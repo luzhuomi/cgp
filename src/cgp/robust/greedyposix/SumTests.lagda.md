@@ -97,7 +97,8 @@ open Semilinear
         ; two∪-zero-pair; two∪-min-zero; ★-pair-len; two★-zero-at
         ; zero-MGP; two★-MGP; two∪-MGP; MGP-uniq
         ; Ctx; idy; ●ˡ; ●ʳ; +ˡ; +ʳ; pump-cat-zero; pump-cat-MGP
-        ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$)
+        ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$
+        ; mix-●; mix-+)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7161,4 +7162,93 @@ g51-sem3 = refl
 
 g51-sem1 : MinGap.is-yes (Sem-dec (lenSL g50-ab★) 1) ≡ false
 g51-sem1 = refl
+```
+
+```agda
+-- ## (52) THE CASE TREE REVERSED: EVERY PAIR IS BUILT OR MIXED.
+--   (50) built pairs up, (51) took the featureless-side ones back down.
+--   `Semilinear Inv-●`/`inv-cat-pair` and `Inv-+`/`inv-+-der` now run the
+--   case tree of the order itself and say what a pair at a `●` or `+` node
+--   IS: at `●`, every pair is `seq₁` — a genuine PAIR of the left (its
+--   derivation is in the record) plus two MEMBERS of the right, lengths
+--   free — or `seq₂` (left halves equal, a pair of the right); at `+`,
+--   every pair descends to a branch or is the cross `choice-lr`, one
+--   value per branch, descending nowhere. `mix-●` reads a cat pair back
+--   as its two numbers — the left pair's gap and the right members'
+--   length difference; `nothing` when there is no mix — and the dividing
+--   line of (51)'s inversion becomes MEASURABLE:
+--     * `g52-lmix-is` at (50)'s `g50-l` (a star ● a letter): `( 2 , 0 )`
+--       — the star's real pair, equal letter members: a DEGENERATE mix,
+--       the gap all in the left pair, exactly what `cap-●ˡ` lowers;
+--     * `g52-rmix-is` at (50)'s `g50-r` (a letter ● a star): `nothing` —
+--       pure `seq₂`, no mix at all, exactly what `cap-●ʳ` lowers;
+--     * `g52-min-is`/`g52-mix-is` at (39)'s counterexample cat `L1 ● S1`:
+--       the search PUBLISHES (`just 0`), and the published pair splits
+--       `( 1 , 1 )` — the star's period 1 against two S1 members of
+--       lengths 5 and 6, a length difference of 1: a MIXED zero. Neither
+--       side has a zero; the zero lives in the balance. This is the pair
+--       the cat arm of §8 had to reach, now read out of the search's own
+--       record; `g52-sem1`/`g52-sem5`/`g52-sem6` confirm the descriptor
+--       realises each component (1 a gap of the star, 5 and 6 members of
+--       the right) — the two-dimensional shape `Sem-dec` describes as a
+--       sum and the one-sided `cap` cannot express.
+--     * `g52-sum-min-is`/`g52-sum-desc-is` at the BARE union `S1-s + S1-p`
+--       under the cat: its own minimum pair is `3`, and `mix-+` reads it
+--       as the cross `choice-lr` (one word per branch, `nothing` —
+--       descends NOWHERE; a same-branch pair would report its side).
+g52-nd : RE
+g52-nd = ( g39-L1 ● g39-S1 ` 3091 )
+
+g52-min-is : mgapSC g52-nd ≡ just 0
+g52-min-is = refl
+
+g52-mix : Maybe (ℕ × ℕ)
+g52-mix with KnownM? g52-nd
+... | just (inj₁ mgp) = mix-● g39-L1 g39-S1 (proj₁ mgp)
+... | _ = nothing
+
+g52-mix-is : g52-mix ≡ just (1 , 1)
+g52-mix-is = refl
+
+g52-sem1 : MinGap.is-yes (Sem-dec (lenSL g39-L1) 1) ≡ true
+g52-sem1 = refl
+
+g52-sem5 : MinGap.is-yes (Sem-dec (lenSL g39-S1) 5) ≡ true
+g52-sem5 = refl
+
+g52-sem6 : MinGap.is-yes (Sem-dec (lenSL g39-S1) 6) ≡ true
+g52-sem6 = refl
+
+g52-sum : RE
+g52-sum = ( g39-S1-s + g39-S1-p ` 3092 )
+
+g52-sum-min-is : mgapSC g52-sum ≡ just 3
+g52-sum-min-is = refl
+
+g52-sum-desc : Maybe ℕ
+g52-sum-desc with KnownM? g52-sum
+... | just (inj₁ mgp) =
+    let q = proj₁ mgp in
+    mix-+ g39-S1-s g39-S1-p (proj₁ q) (proj₁ (proj₂ q))
+      (proj₁ (proj₂ (proj₂ q)))
+... | _ = nothing
+
+g52-sum-desc-is : g52-sum-desc ≡ nothing
+g52-sum-desc-is = refl
+
+g52-lmix : Maybe (ℕ × ℕ)
+g52-lmix with KnownM? g50-l
+... | just (inj₁ mgp) = mix-● g50-ab★ g50-c (proj₁ mgp)
+... | _ = nothing
+
+g52-lmix-is : g52-lmix ≡ just (2 , 0)
+g52-lmix-is = refl
+
+g52-rmix : Maybe (ℕ × ℕ)
+g52-rmix with KnownM? g50-r
+... | just (inj₁ mgp) = mix-● g50-d g50-pqr★ (proj₁ mgp)
+... | _ = nothing
+
+g52-rmix-is : g52-rmix ≡ nothing
+g52-rmix-is = refl
 ```

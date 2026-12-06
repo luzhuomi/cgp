@@ -358,8 +358,17 @@ invert pairs back down through contexts whose other side is featureless
 pair gaps are exactly the realised lengths in both directions, and the
 engine's OWN published pair at a wrapped factor inverts to the star's pair
 at the same gap while the descriptor decides those values and refuses the
-next one (`SumTests §7 (51)`: `2`/`3` yes, `1` no). What
-stays open is the search's own totality at a given cat, a factor whose
+next one (`SumTests §7 (51)`: `2`/`3` yes, `1` no). The case tree is now
+complete and the MIX measured: `Inv-●`/`inv-cat-pair` and `Inv-+`/
+`inv-+-der` show every pair at a `●` is a left pair times right members
+or a `seq₂` descent, and every pair at a `+` descends or is the cross;
+`mix-●` reads (39)'s counterexample cat record as `( 1 , 1 )` — a zero
+that lives only in the balance between the sides (star period against a
+length difference of 1), while the wrapped factors of (50) read as the
+degenerate ends the `cap` lemmas already lower (`SumTests §7 (52)`). The
+spectrum at a MIXED cat — a minimum over a sum of two semilinear sets —
+stays undrawn. What
+stays open besides is the search's own totality at a given cat, a factor whose
 pump is not a star at all, and the reason the general `Pump`-side
 statement is not simply a corollary of the semantics: lengths give
 MEMBERS while pairs need a DERIVATION at a pump position
@@ -2227,6 +2236,35 @@ a theorem. The book-keeping:
     the standard fix: match the record, the trees AND the derivation in the
     FUNCTION LEFT-HAND SIDE, so the goal is presented in pattern form and no
     occurrence of the original variable survives.
+  * THE CASE TREE REVERSED, AND THE MIXED ZERO READ OUT (this increment,
+    `Semilinear Inv-●`/`inv-cat-pair`/`Inv-+`/`inv-+-der`/`mix-●`/`mix-+`,
+    measured at `SumTests §7 (52)`). (51) inverted only FEATURELESS sides;
+    the honest statement for a pair-carrying side is a DISJUNCTION, and it
+    is just the case tree of the order: at `●` every pair is `seq₁` (a
+    genuine left pair plus two right MEMBERS, lengths free) or `seq₂`; at
+    `+` every pair descends to a branch or is the cross `choice-lr`,
+    descending NOWHERE (the absurd `RightU > LeftU` clause needs the absurd
+    pattern INSIDE `sub` — the inner `>ⁱ` has no matching constructor, the
+    outer `>` always has `sub`). `mix-●` turns a published cat record into
+    its two component numbers, `mix-+` into side-or-cross, and the
+    measurements make (51)'s dividing line arithmetic: `( 2 , 0 )` at
+    (50)'s `g50-l` — the gap is all left-pair, what `cap-●ˡ` lowers;
+    `nothing` at `g50-r` — pure `seq₂`, what `cap-●ʳ` lowers; and
+    `( 1 , 1 )` at (39)'s counterexample cat `L1 ● S1`, where the search
+    publishes (`g52-min-is`: `just 0`) and the published zero is MIXED —
+    the star's period 1 against two `S1` members of lengths 5 and 6, with
+    `Sem-dec` realising each component (`g52-sem1`/`g52-sem5`/`g52-sem6`).
+    Neither side has a zero; the zero lives in the balance. At the bare
+    union `g52-sum` the published pair is the cross (`g52-sum-min-is` `3`,
+    `g52-sum-desc-is` `nothing`). NOT YET A THEOREM: the full spectrum at
+    a mixed cat (a minimum over a SUM of two semilinear sets) and any
+    bound on cross pairs beyond the §6.3 pools.
+    COST: six small definitions and ten battery terms, four running the
+    search at small regexes (all sub-second, probed first): `SumTests`
+    ~31 s incremental, `Semilinear` ~27 s.
+    TOOLCHAIN NOTE: a fresh `.lagda.md` probe whose code is NOT fenced in
+    ```agda blocks checks VACUOUSLY — exit 0 in milliseconds, every refl
+    bit "true". Fences are not optional outside the main modules.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

@@ -5737,6 +5737,102 @@ cap-●ʳ {l} {s} {loc} nopair flen
            ([m+n]∸[m+o]≡n∸o (lenU { l } u₁) (lenU { s } u₂)
                            (lenU { s } v₂))))
 
+-- THE FULL INVERSION: EVERY PAIR, NOT ONLY PAIRS OF FEATURELESS SIDES.
+--   `cap-●ˡ`/`cap-●ʳ` needed the other side EMPTY of pairs; the honest
+--   statement for a pair-carrying side is a DISJUNCTION, and it is exactly
+--   the case tree of the order at the constructor — nothing else is added:
+--   at `●` every pair is `seq₁` (a left DERIVATION plus two right members,
+--   the two-dimensional shape: gap = a left pair and a right member-length
+--   difference) or `seq₂` (the left halves equal, a pair of the right);
+--   at `+` every pair is `choice-ll`, `choice-rr`, or the cross `choice-lr`
+--   (two unrelated members, one per branch — a cross PAIR, no descent).
+--   `inv-cat-pair`/`inv-+-der` run that case tree; the descent is the pair
+--   SPECTRUM in the form the descriptor computes with: sums over a side's
+--   pairs, and the union of two sides' MEMBER sets at `choice-lr`.
+data Inv-● : ( l s : RE ) { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) ) → Set where
+  seq₁ : ∀ { l s : RE } { loc : ℕ }
+    → ( u₁ v₁ : U l ) → ( der : l GreedyOrder.⊢ u₁ > v₁ )
+    → ( w₁ w₀ : U s )
+    → ( le : lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ w₀)
+           ≤ lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ w₁) )
+    → Inv-● l s ( ( PairU {l} {s} {loc} u₁ w₁ ) ,
+        ( ( PairU {l} {s} {loc} v₁ w₀ ) ,
+        ( GreedyOrder.sub (GreedyOrder.seq₁ der) , le ) ) )
+  seq₂ : ∀ { l s : RE } { loc : ℕ }
+    → ( u₁ v₁ : U l ) → ( e : u₁ ≡ v₁ )
+    → ( u₂ v₂ : U s ) → ( der : s GreedyOrder.⊢ u₂ > v₂ )
+    → ( le : lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ v₂)
+           ≤ lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ u₂) )
+    → Inv-● l s ( ( PairU {l} {s} {loc} u₁ u₂ ) ,
+        ( ( PairU {l} {s} {loc} v₁ v₂ ) ,
+        ( GreedyOrder.sub (GreedyOrder.seq₂ e der) , le ) ) )
+
+inv-cat-pair : ∀ { l s : RE } { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) )
+  → Inv-● l s Q
+inv-cat-pair {l} {s} {loc}
+  ( (PairU {l} {s} {loc} u₁ w₁) ,
+    ( (PairU {l} {s} {loc} v₁ w₀) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₁ der)) , le ) ) )
+  = seq₁ u₁ v₁ der w₁ w₀ le
+inv-cat-pair {l} {s} {loc}
+  ( (PairU {l} {s} {loc} u₁ u₂) ,
+    ( (PairU {l} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₂ e der)) , le ) ) )
+  = seq₂ u₁ v₁ e u₂ v₂ der le
+
+data Inv-+ : ( l s : RE ) { loc : ℕ }
+  → ( u v : U ( l + s ` loc ) )
+  → ( ( l + s ` loc ) GreedyOrder.⊢ u > v ) → Set where
+  ll : ∀ { l s : RE } { loc : ℕ } ( u₁ v₁ : U l )
+    → ( der : l GreedyOrder.⊢ u₁ > v₁ )
+    → Inv-+ l s (LeftU {l} {s} {loc} u₁) (LeftU {l} {s} {loc} v₁)
+        (GreedyOrder.sub (GreedyOrder.choice-ll der))
+  rr : ∀ { l s : RE } { loc : ℕ } ( u₂ v₂ : U s )
+    → ( der : s GreedyOrder.⊢ u₂ > v₂ )
+    → Inv-+ l s (RightU {l} {s} {loc} u₂) (RightU {l} {s} {loc} v₂)
+        (GreedyOrder.sub (GreedyOrder.choice-rr der))
+  lr : ∀ { l s : RE } { loc : ℕ } ( u₁ : U l ) ( v₂ : U s )
+    → Inv-+ l s (LeftU {l} {s} {loc} u₁) (RightU {l} {s} {loc} v₂)
+        (GreedyOrder.sub GreedyOrder.choice-lr)
+
+inv-+-der : ∀ { l s : RE } { loc : ℕ }
+  → ( u v : U ( l + s ` loc ) )
+  → ( der : ( l + s ` loc ) GreedyOrder.⊢ u > v )
+  → Inv-+ l s u v der
+inv-+-der {l} {s} {loc} (LeftU {l} {s} {loc} u₁) (LeftU {l} {s} {loc} v₁)
+  (GreedyOrder.sub (GreedyOrder.choice-ll der)) = ll u₁ v₁ der
+inv-+-der {l} {s} {loc} (RightU {l} {s} {loc} u₂) (RightU {l} {s} {loc} v₂)
+  (GreedyOrder.sub (GreedyOrder.choice-rr der)) = rr u₂ v₂ der
+inv-+-der {l} {s} {loc} (LeftU {l} {s} {loc} u₁) (RightU {l} {s} {loc} v₂)
+  (GreedyOrder.sub GreedyOrder.choice-lr) = lr u₁ v₂
+inv-+-der {l} {s} {loc} (RightU {l} {s} {loc} u₂) (LeftU {l} {s} {loc} v₁)
+  (GreedyOrder.sub ())
+
+-- THE DESCENT CODE: WHAT THE FULL INVERSION MEANS ARITHMETICALLY. At a
+--   concatenation, a `seq₁` pair splits into TWO ONE-DIMENSIONAL PIECES —
+--   the gap of its left pair and the length difference of its right
+--   MEMBERS — and these mix: the published gap is zero exactly when the
+--   two agree. `mix-●` reports those two numbers, `nothing` for a `seq₂`
+--   pair (those come down through `cap-●ˡ` untouched); `mix-+` reports
+--   which SIDE a union pair descends to, `nothing` for the cross.
+mix-● : ( l s : RE ) { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) ) → Maybe (ℕ × ℕ)
+mix-● l s Q with inv-cat-pair Q
+... | seq₁ u₁ v₁ der w₁ w₀ le
+  = just ( (lenU { l } u₁ ∸ lenU { l } v₁) , (lenU { s } w₀ ∸ lenU { s } w₁) )
+... | seq₂ u₁ v₁ e u₂ v₂ der le = nothing
+
+mix-+ : ( l s : RE ) { loc : ℕ }
+  → ( u v : U ( l + s ` loc ) )
+  → ( ( l + s ` loc ) GreedyOrder.⊢ u > v ) → Maybe ℕ
+mix-+ l s u v der with inv-+-der u v der
+... | ll u₁ v₁ der′ = just 0
+... | rr u₂ v₂ der′ = just 1
+... | lr u₁ v₂ = nothing
+
+
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
 --   code `8` at the committed state, which is the pinned BEFORE. Here the
@@ -6370,11 +6466,27 @@ Open (what is honestly NOT decided):
   length (both directions; `SumTests §7 (51)` runs the engine's OWN
   published pair through the inversion at a wrapped star — it lands on the
   star's pair, gap `2`/`3` intact, and the descriptor decides those values
-  and REFUSES `1`). What the inversion does NOT yet cover: a side that
-  carries pairs of its own — a pair of `h ● s` may then live in the side,
-  and its gap is a SUM of two side spectra, the genuinely two-dimensional
-  case the §6.3 pools approximate; and a union side, whose `choice-lr`
-  pairs mix branches and descend nowhere.
+  and REFUSES `1`). THE FULL CASE TREE, AND THE MIX MEASURED (same increment): for a
+  side that DOES carry pairs the honest inversion is a disjunction, and
+  that disjunction is exactly the case tree of the order — `Inv-●`/
+  `inv-cat-pair` and `Inv-+`/`inv-+-der` run it: at `●` every pair is
+  `seq₁` — a genuine pair of the left (its derivation is in the record)
+  plus two MEMBERS of the right, their lengths unconstrained — or `seq₂`;
+  at `+` every pair descends to a branch or is the cross `choice-lr`,
+  descending nowhere. `mix-●` reads a published cat pair back as its two
+  numbers (left pair gap, right members' length difference; `nothing` = no
+  mix), `mix-+` as its side or the cross. Readings MEASURED on the
+  search's own records (`SumTests §7 (52)`) put (51)'s dividing line on
+  the numbers: `( 2 , 0 )` at a star ● letter — degenerate mix, the gap
+  all in the left pair, what `cap-●ˡ` lowers; `nothing` at a letter ●
+  star — pure `seq₂`, what `cap-●ʳ` lowers; and `( 1 , 1 )` at (39)'s
+  counterexample cat `L1 ● S1`, whose published `just 0` is a MIXED zero:
+  the star's period balanced against two `S1` members of lengths 5 and 6,
+  neither side carrying a zero itself. What is NOT yet a theorem: the
+  full SPECTRUM at a mixed cat — the minimum of a SUM of two semilinear
+  sets, described so far only component-wise (`Sem-dec` decides each
+  component YES) — and the cross pairs of a union, which descend nowhere
+  and are bounded only by the §6.3 pools.
   WHAT IS STILL NOT REACHED, narrower again: for a factor that is NOT a star
   under a context — a pump of some other kind — the members-versus-derivations
   boundary above still applies; and no lemma here makes the SEARCH publish at

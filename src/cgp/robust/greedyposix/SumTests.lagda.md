@@ -100,7 +100,7 @@ open Semilinear
         ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$
         ; mix-●; mix-+; mix-★; mix-zero; cat-zero-arms
         ; ★-mix-zero; pump-★-zero; Closed; closed-mon
-        ; ★-neq-len; ★-nozero)
+        ; ★-neq-len; ★-nozero; ★-★-zero)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7594,4 +7594,58 @@ g57-nozero q q0
                        step)
               (+-comm ( LenSearch.lenU { g50-ab★ } v₁ )
                       ( LenSearch.lenU { g50-c } w₁ )) )
+```
+
+```agda
+-- ## (58) THE UNIVERSAL YES AT A STAR ● STAR — AND THE SEARCH AGREES.
+--   (57) refuted zeros arm by arm at a star ● letter. The geometry says
+--   the NO side can NEVER fire when the right is also a star: every
+--   realized body length is a gap of its star (one tree against the
+--   empty forest), and for ANY two body lengths x and y the product
+--   x·y is realized by BOTH stars — y copies of x on the left, x copies
+--   of y on the right — so the mixed equation always fires at k = x·y.
+--   `Semilinear ★-★-zero` proves it (with `rep-forests`/`rep-Tot-f`
+--   carrying the repeated-forest weights); the inputs are two `Sem`
+--   body witnesses and the arithmetic `x * y ≡ k`. Measured at a FRESH
+--   star ● star:
+--     * `g58-min-is`: the search publishes `just 0` at `( a b ) ★ ●
+--       ( c d e ) ★` (probed first) — the prediction and the engine
+--       agree;
+--     * `g58-MGP`/`g58-min0`: `★-★-zero` with x = 2, y = 3, k = 6 —
+--       the record EXISTS and IS `0` from two `Sem-dec` bits and one
+--       `refl` product, no named trees.
+--   With (56) (pumps hit gaps) and (57) (no zeros at letter rights),
+--   the criterion now brackets the node class from BOTH sides; the
+--   exact zero-cases characterization at star-left cats is the next
+--   open piece.
+g58-rb : RE
+g58-rb = ( $ 'a' ` 3112 ) ● ( $ 'b' ` 3113 ) ` 3114
+
+g58-r★ : RE
+g58-r★ = g58-rb * (RE.ε∉fst RE.ε∉$) ` 3115
+
+g58-sb : RE
+g58-sb = ( $ 'c' ` 3116 ) ● ( ( $ 'd' ` 3117 ) ● ( $ 'e' ` 3118 )
+  ` 3120 ) ` 3119
+
+g58-s★ : RE
+g58-s★ = g58-sb * (RE.ε∉fst RE.ε∉$) ` 3121
+
+g58-nd : RE
+g58-nd = g58-r★ ● g58-s★ ` 3122
+
+g58-min-is : mgapSC g58-nd ≡ just 0
+g58-min-is = refl
+
+g58-sk : Sem (lenSL g58-rb) 2
+g58-sk = MinGap.from-yes (Sem-dec (lenSL g58-rb) 2) refl
+
+g58-sy : Sem (lenSL g58-sb) 3
+g58-sy = MinGap.from-yes (Sem-dec (lenSL g58-sb) 3) refl
+
+g58-MGP : MGP g58-nd
+g58-MGP = ★-★-zero g58-rb g58-sb 2 3 6 g58-sk g58-sy (s≤s z≤n) refl
+
+g58-min0 : keyN { g58-nd } (proj₁ g58-MGP) ≡ zero
+g58-min0 = refl
 ```

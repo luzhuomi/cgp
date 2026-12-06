@@ -6201,6 +6201,95 @@ pump-★-zero {r} {s} {nε} {loc} {loc₂} q B q<0
       ( GreedyOrder.sub d )
       ( sym ( ≤-antisym le (m∸n≡0⇒m≤n q0) ) )
 
+-- THE UNIVERSAL YES AT A STAR ● STAR. The (57) NO side can NEVER fire
+--   when the right is also a star: every realized body length is a gap
+--   of its star (a single-tree forest against the empty one), and for
+--   ANY two body lengths x and y the product x·y is realized by BOTH
+--   stars — y copies of x on the left, x copies of y on the right. So a
+--   zero exists at `r★ ● s★` with witness k = x·y: the left pair is the
+--   forest of y copies against the empty one, the right members are the
+--   empty tree and the forest of x copies. `rep-forests` builds the
+--   repeated forest; `rep-Tot-f` carries its weight; `★-★-zero` assembles
+--   `pump-step`. The inputs are two `Sem` body witnesses — total
+--   `Sem-dec` bits — and the arithmetic `x * y ≡ k`.
+suc-*-≡ : ( m n : ℕ ) → suc m * n ≡ n + m * n
+suc-*-≡ m n = trans ( *-comm ( suc m ) n )
+              ( trans ( *-suc n m )
+                ( cong ( λ z → n + z ) ( *-comm n m ) ) )
+
+rep-forests : ( n : ℕ ) → ∀ { r : RE } → ( v : U r ) → List ( U r )
+rep-forests zero    v = []
+rep-forests ( suc n ) v = v ∷ rep-forests n v
+
+rep-Tot-f : ∀ { r : RE } → ( n : ℕ ) → ( v : U r )
+  → Tot ( map (lenU { r }) (rep-forests n v) ) ( n * lenU { r } v )
+rep-Tot-f { r } zero    v = nil
+rep-Tot-f { r } ( suc n ) v
+  = subst ( λ z → Tot ( map (lenU { r }) ( v ∷ rep-forests n v ) ) z )
+      ( sym (suc-*-≡ n (lenU { r } v) ))
+      ( cons ( rep-Tot-f { r } n v ) )
+
+★-★-zero-suc : ∀ ( r s : RE ) { nεr : ε∉ r } { nεs : ε∉ s }
+  { loc loc₂ loc₃ : ℕ }
+  → ( x m k : ℕ )
+  → ( sk : Sem (lenSL r) x )
+  → ( sy : Sem (lenSL s) (suc m) )
+  → ( eq : x * suc m ≡ k )
+  → MGP ( ( r * nεr ` loc ) ● ( s * nεs ` loc₂ ) ` loc₃ )
+★-★-zero-suc r s { nεr } { nεs } { loc } { loc₂ } { loc₃ }
+  x m k sk sy eq
+  = pump-step { r = r } { s = s * nεs ` loc₂ }
+      { nε = nεr } { loc = loc } { loc₂ = loc₃ }
+      k zero v ( rep-forests m v ) tq w₁ w₀ eB eD
+  where
+  rv : Σ[ u ∈ U r ] ( lenU {r} u ≡ x )
+  rv = realize r x sk
+  v : U r
+  v = proj₁ rv
+  ev : lenU { r } v ≡ x
+  ev = proj₂ rv
+  sw : Σ[ u ∈ U s ] ( lenU {s} u ≡ suc m )
+  sw = realize s (suc m) sy
+  w : U s
+  w = proj₁ sw
+  ew : lenU { s } w ≡ suc m
+  ew = proj₂ sw
+  tq : Tot ( map (lenU { r }) ( v ∷ rep-forests m v ) ) k
+  tq = subst ( λ z → Tot ( map (lenU { r })
+               ( v ∷ rep-forests m v ) ) z )
+       ( trans (trans (cong ( suc m Nat.*_ ) ev)
+                      (*-comm ( suc m ) x ))
+         eq )
+       ( rep-Tot-f ( suc m ) v )
+  w₁ : U ( s * nεs ` loc₂ )
+  w₁ = ListU { s } { nεs } { loc₂ } []
+  eB : lenU { s * nεs ` loc₂ } w₁ ≡ zero
+  eB = refl
+  w₀ : U ( s * nεs ` loc₂ )
+  w₀ = ListU { s } { nεs } { loc₂ } ( rep-forests x w )
+  eD : lenU { s * nεs ` loc₂ } w₀ ≡ zero + k
+  eD = trans (len-ListU { s } { nεs } { loc₂ } ( rep-forests x w ))
+       ( trans (sym (Tot-unique (rep-Tot-f x w)
+                       (Tot-wlen { s } ( rep-forests x w ))))
+         ( trans (cong ( λ z → x Nat.* z ) ew)
+           ( trans eq (sym (trans (+-comm zero k) (+-identityʳ k)))) ) )
+
+★-★-zero : ∀ ( r s : RE ) { nεr : ε∉ r } { nεs : ε∉ s }
+  { loc loc₂ loc₃ : ℕ }
+  → ( x y k : ℕ )
+  → ( sk : Sem (lenSL r) x )
+  → ( sy : Sem (lenSL s) y )
+  → ( k<0 : suc zero ≤ k )
+  → ( eq : x * y ≡ k )
+  → MGP ( ( r * nεr ` loc ) ● ( s * nεs ` loc₂ ) ` loc₃ )
+★-★-zero r s { nεr } { nεs } { loc } { loc₂ } { loc₃ }
+  x y k sk sy k<0 eq
+  with y
+... | zero
+  = ⊥-elim (¬1≤0 (subst ( suc zero ≤_ )
+             (trans (sym eq) (*-zeroʳ x)) k<0))
+... | suc m = ★-★-zero-suc r s x m k sk sy eq
+
 
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
@@ -6928,6 +7017,21 @@ Open (what is honestly NOT decided):
   same node, both provable without the search (agreeing with the
   measured minimum `2`). What remains open: the periodic-right NO side
   — "no pump hits any left gap" — still has no bounded argument.
+  THE UNIVERSAL YES (same increment): the NO side can NEVER fire when
+  the right is also a star — `★-★-zero`: every realized body length is
+  a gap of its star (one tree against the empty forest), and for ANY
+  two body lengths `x`, `y` the product `x·y` is realized by BOTH
+  stars (`y` copies of `x`, `x` copies of `y`), so the mixed equation
+  fires at `k = x·y`: the left pair is the forest against the empty
+  one, the right members the empty tree and the repeated forest
+  (`rep-forests`/`rep-Tot-f` carry the weights, `pump-step` assembles).
+  Inputs: two `Sem` body witnesses — total `Sem-dec` bits — and the
+  arithmetic `x * y ≡ k`. MEASURED at a fresh star ● star
+  (`SumTests §7 (58)`, `( a b ) ★ ● ( c d e ) ★`): the search publishes
+  `just 0` (`g58-min-is`, probed first) and the descriptor-only record
+  agrees (`g58-MGP`/`g58-min0` at `k = 6`). The criterion now brackets
+  the node class from BOTH sides; the exact zero-cases characterization
+  at star-left cats is the next open piece.
   WHAT IS STILL NOT REACHED, narrower again: the inversion is
   constructor-complete and the zero case is criterion-shaped, so what
   remains is ARITHMETIC: the full SPECTRUM at a mixed cat (a minimum

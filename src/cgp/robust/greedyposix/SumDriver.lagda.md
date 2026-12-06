@@ -395,7 +395,10 @@ search publishes and the record is built descriptor-only
 `★-neq-len`/`★-nozero` — no order pair of a pair-free-body star
 relates equal-length trees — refutes BOTH arms of a hypothetical zero
 at `g50-l` without the search (`SumTests §7 (57)`), meeting the
-measured minimum `2` at the same node. Deciding the arms at arbitrary described cats —
+measured minimum `2` at the same node. And the NO side can never fire
+at a star ● star: `★-★-zero` — the universal YES, `k = x·y` realized
+by both stars — measured at a fresh node with search agreement
+(`SumTests §7 (58)`). Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
 decision — stays open. What
 stays open besides is the search's own totality at a given cat, a factor whose
@@ -2436,6 +2439,34 @@ a theorem. The book-keeping:
     NOT a Σ-tuple pattern — write the clause `f q q0`, not `f (q ,
     q0)`; and `+-comm _ _` under `trans` leaves unsolvable metas — pin
     both numerals.
+  * THE UNIVERSAL YES AT A STAR ● STAR (this increment, `Semilinear
+    suc-*-≡`/`rep-forests`/`rep-Tot-f`/`★-★-zero-suc`/`★-★-zero`,
+    measured at `SumTests §7 (58)`). The geometry behind (57): at a
+    star-left cat the mixed arm needs a right member-difference that is
+    a left gap — and EVERY realized body length is a left gap (one tree
+    against the empty forest), while for any two body lengths `x`, `y`
+    the product `x·y` is realized by BOTH stars (`y` copies of `x`, `x`
+    copies of `y`). So the NO side can never fire when the right is
+    also a star: `★-★-zero` builds the zero at `k = x·y` from two
+    `Sem` body witnesses and the arithmetic `x * y ≡ k` — `rep-forests`
+    and `rep-Tot-f` carry the repeated-forest weights, `pump-step`
+    assembles the pair, `zero-MGP` the record. MEASURED at a fresh
+    star ● star `( a b ) ★ ● ( c d e ) ★`: `g58-min-is` — the search
+    publishes `just 0` (probed first); `g58-MGP`/`g58-min0` — the
+    descriptor-only record at `k = 6` (two `Sem-dec` bits, `refl`
+    product). With (56) and (57) the criterion brackets the node class
+    from BOTH sides. NOT YET OPENED: the exact zero-cases
+    characterization at star-left cats (`zero ⟺ right-zero ∨ meet`),
+    which is the last structural piece before a decision procedure.
+    COST: five definitions and seven battery terms, one new small
+    search (probed first): `SumTests` ~30 s incremental, `Semilinear`
+    ~25 s.
+    TOOLCHAIN NOTE: the `●` operator carries its OWN loc — a cat of two
+    stars needs THREE locs; and a telescope mixing explicit and `∀`-
+    implicit binders forces clause-left-hand-side hiding to match the
+    binder ORDER (`f {r} zero v`, never `f zero {r} v` after
+    reordering). `zero + k ≡ k` is not `+-identityʳ` — that is
+    `k + zero ≡ k`; derive via `+-comm`.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

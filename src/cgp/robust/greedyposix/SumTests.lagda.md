@@ -96,7 +96,8 @@ open Semilinear
         ; cat-zeroˡ; ★-pair-at; cat-min-zero; two★-min-zero; ∪-pairˡ
         ; two∪-zero-pair; two∪-min-zero; ★-pair-len; two★-zero-at
         ; zero-MGP; two★-MGP; two∪-MGP; MGP-uniq
-        ; Ctx; idy; ●ˡ; ●ʳ; +ˡ; +ʳ; pump-cat-zero; pump-cat-MGP)
+        ; Ctx; idy; ●ˡ; ●ʳ; +ˡ; +ʳ; pump-cat-zero; pump-cat-MGP
+        ; cap-●ˡ; cap-●ʳ; noPair-$; flatLen-$)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7097,4 +7098,67 @@ g50-D4-MGP = pump-cat-MGP {g50-ab} {g50-pqr} {RE.ε∉fst RE.ε∉$}
                            {RE.ε∉fst RE.ε∉$} {3077} {3083} {3090}
                            g50-cl4 idy g50-l12 (m≤m+n (suc zero) 11)
                            g50-r12
+```
+
+```agda
+-- ## (51) THE SEARCH'S OWN PAIRS COME BACK DOWN — PAIR SPECTRA ARE
+--   CONTEXT-INVARIANT AT THESE SHAPES.
+--   (50) put pairs INTO wrapped factors. The audit needs the converse, and
+--   nothing so far had ever taken a pair OUT: `Semilinear cap-●ˡ`/`cap-●ʳ`
+--   invert a pair of `h ● s` when the side offers nothing — no ordered pair
+--   (`noPair-$`: a letter admits no rule) and one length for all its trees
+--   (`flatLen-$`) — the `seq₂` branch is then absurd and the `seq₁` branch
+--   cancels (`+-cancelʳ-≤`/`+-cancelˡ-≤`), so the pair of the WRAPPED
+--   regex is a pair of the buried one at the SAME `keyN`. Together with
+--   `lift` + `★-pair-len` that pins the two-pump-adjacent case exactly:
+--   a value is a pair gap of the wrapped factor IFF it is a pair gap of the
+--   star IFF (`Sem-dec`) it is a realised length. Measured, and the pair
+--   tested is the engine's OWN:
+--     * `g51-lmin-is`/`g51-rmin-is`: the wrapped factors publish records —
+--       the buried star's OWN period, `2` and `3` (probed before writing);
+--     * `g51-lcap-is`/`g51-rcap-is`: take `KnownM?`'s published pair apart,
+--       run it through `cap-●ˡ`/`cap-●ʳ`, and read the gap of the lowered
+--       pair: `2` and `3` — the engine's pair inverts to a pair of the
+--       star, gap intact;
+--     * `g51-sem2`/`g51-sem3`/`g51-sem1`: those gaps are values the
+--       descriptor decides — YES at the periods, NO at `1`, which the
+--       period cannot reach. So at a wrapped star with a featureless side,
+--       engine, order and description coincide on the WHOLE pair spectrum,
+--       not merely at the minimum.
+g51-lmin-is : mgapSC g50-l ≡ just 2
+g51-lmin-is = refl
+
+g51-rmin-is : mgapSC g50-r ≡ just 3
+g51-rmin-is = refl
+
+g51-lcap : Maybe ℕ
+g51-lcap with KnownM? g50-l
+... | just (inj₁ mgp) =
+    just (keyN { g50-ab★ }
+      (proj₁ (cap-●ˡ {h = g50-ab★} {s = g50-c} {3086}
+                 noPair-$ flatLen-$ (proj₁ mgp))))
+... | _ = nothing
+
+g51-lcap-is : g51-lcap ≡ just 2
+g51-lcap-is = refl
+
+g51-rcap : Maybe ℕ
+g51-rcap with KnownM? g50-r
+... | just (inj₁ mgp) =
+    just (keyN { g50-pqr★ }
+      (proj₁ (cap-●ʳ {l = g50-d} {s = g50-pqr★} {3087}
+                 noPair-$ flatLen-$ (proj₁ mgp))))
+... | _ = nothing
+
+g51-rcap-is : g51-rcap ≡ just 3
+g51-rcap-is = refl
+
+g51-sem2 : MinGap.is-yes (Sem-dec (lenSL g50-ab★) 2) ≡ true
+g51-sem2 = refl
+
+g51-sem3 : MinGap.is-yes (Sem-dec (lenSL g50-pqr★) 3) ≡ true
+g51-sem3 = refl
+
+g51-sem1 : MinGap.is-yes (Sem-dec (lenSL g50-ab★) 1) ≡ false
+g51-sem1 = refl
 ```

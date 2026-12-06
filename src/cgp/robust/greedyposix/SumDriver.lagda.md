@@ -351,7 +351,14 @@ two factors that are stars over ε-free bodies UNDER SUCH A CONTEXT, the
 minimum exists and is `0`; `SumTests §7 (50)` measures it at a cat whose
 BOTH factors are concatenations with buried stars, where the search agrees
 (`g50-status-is`: `mgapSC ≡ just 0`), and at a mixed union whose star is
-the right branch — the two shape items (47) left open are closed. What
+the right branch — the two shape items (47) left open are closed. The
+PAIR SPECTRUM is now pinned, not just the minimum: `cap-●ˡ`/`cap-●ʳ`
+invert pairs back down through contexts whose other side is featureless
+(no pair, one length — a letter), `keyN` preserved; at a wrapped star the
+pair gaps are exactly the realised lengths in both directions, and the
+engine's OWN published pair at a wrapped factor inverts to the star's pair
+at the same gap while the descriptor decides those values and refuses the
+next one (`SumTests §7 (51)`: `2`/`3` yes, `1` no). What
 stays open is the search's own totality at a given cat, a factor whose
 pump is not a star at all, and the reason the general `Pump`-side
 statement is not simply a corollary of the semantics: lengths give
@@ -2188,6 +2195,38 @@ a theorem. The book-keeping:
     and nine battery terms: `SumTests` 23–48 s across the increment (compile
     order; the extra instances are proof-relevant, the only evaluation added
     is the one 2 s `mgapSC` refl); `Semilinear` ~25 s.
+  * THE SEARCH'S PAIRS COME BACK DOWN (this increment, `Semilinear
+    cap-●ˡ`/`cap-●ʳ`/`noPair-$`/`flatLen-$`, measured at `SumTests §7
+    (51)`). (50) put pairs INTO wrapped factors; the converse — every pair
+    of a wrapped regex is a pair of the buried one — was the audit's open
+    direction. It holds when the context's other sides are FEATURELESS: no
+    ordered pair (`noPair-$` — a letter admits no rule) and one length for
+    all their trees (`flatLen-$`): `seq₂` is then absurd and the `seq₁`
+    addend cancels (`+-cancelʳ-≤`/`+-cancelˡ-≤` — explicit-argument lemmas
+    in this stdlib, shared addend FIRST), `keyN` preserved exactly.
+    MEASURED at the wrapped factors of (50): `g51-lmin-is`/`g51-rmin-is` —
+    the wrapped factors publish records, the buried star's OWN period `2`
+    and `3` (probed before writing); `g51-lcap-is`/`g51-rcap-is` —
+    `KnownM?`'s published pair, taken apart and run through the inversion,
+    lands on a pair of the star at the SAME gap; `g51-sem2`/`g51-sem3`/
+    `g51-sem1` — those gaps are decided YES by `Sem-dec`, and `1` is
+    decided NO. So engine, order and description coincide on the WHOLE
+    pair spectrum at a wrapped star, not merely at the minimum.
+    NOT COVERED, named rather than papered over: a side that carries PAIRS
+    of its own — a pair may then live in the side and its gap is a SUM of
+    two spectra, the genuinely two-dimensional case the §6.3 pools
+    approximate — and a UNION side, whose `choice-lr` pairs mix branches
+    and descend nowhere.
+    COST: four small lemmas and seven battery terms, three of which run the
+    search at a small regex: `SumTests` ~45 s incremental at the 6 GB tier
+    (compile order; the searches themselves are sub-second), `Semilinear`
+    ~25 s.
+    TOOLCHAIN NOTE: pattern-refinement of a record argument does NOT reach
+    occurrences of the projections of that argument in a `where` block —
+    three styles failed (`with q`, `with` on the projections, mixed) before
+    the standard fix: match the record, the trees AND the derivation in the
+    FUNCTION LEFT-HAND SIDE, so the goal is presented in pattern form and no
+    occurrence of the original variable survives.
     TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
     implicit `s`/`l` with the explicit argument of the same name, leaving an
     INVISIBLE unsolved metavariable at every use site — Agda compiles the

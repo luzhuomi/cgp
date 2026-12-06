@@ -117,6 +117,9 @@ open GreedyOrder using (sub; seq₁; choice-lr)
 import Data.Bool as Bool
 open Bool using (true; false)
 
+import Data.Char as Char
+open Char using (Char)
+
 import Data.Maybe as Maybe
 open Maybe using (Maybe; just; nothing; is-just)
 
@@ -140,7 +143,8 @@ open NP using ( _≟_; _≤?_; _<?_; ≤-refl; ≤-trans; m≤n⇒m≤1+n; ≤-p
               ; m≤m+n; m≤n+m; m+n∸m≡n; m+n∸n≡m; m+[n∸m]≡n; m∸n≤m; m<m+n
               ; +-assoc; +-comm; +-identityʳ; +-suc; *-zeroʳ; *-suc; *-comm
               ; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; +-cancelˡ-≤; +-cancelˡ-<
-              ; +-cancelˡ-≡; +-cancelʳ-<; *-mono-≤; *-monoʳ-≤; *-monoˡ-≤; *-distribˡ-+
+              ; +-cancelˡ-≡; +-cancelʳ-<; +-cancelʳ-≤; *-mono-≤; *-monoʳ-≤
+              ; *-monoˡ-≤; *-distribˡ-+
               ; ≤-antisym; ∸-mono; +-∸-assoc; ∸-+-assoc; m∸n+n≡m
               ; [m+n]∸[m+o]≡n∸o
               ; +-mono-<-≤; m+n≤o⇒m≤o; <-irrefl)
@@ -5634,6 +5638,105 @@ pump-cat-MGP {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {l} {r} {k}
   zp = pump-cat-zero {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {l} {r} {k}
                      cl cr sl k≥1 sr
 
+-- PAIRS COME BACK DOWN TOO — THE CONVERSE OF `lift`. Everything above
+--   BUILDS pairs upward through a context. The record audit needs the other
+--   direction: is a pair of the WRAPPED regex a pair of the buried one? At
+--   a side that offers NOTHING — no ordered pair, and one length for all its
+--   trees (a single letter is the standing example) — yes, gap for gap: the
+--   `seq₂` branch would be a pair INSIDE the side (absurd), and the `seq₁`
+--   branch cancels because both side-halves weigh the same (`+-cancelʳ-≤`
+--   for the order side, `[m+n]∸[m+o]≡n∸o` for the value). So at these
+--   shapes the PAIR SPECTRUM of the wrapped factor is exactly that of the
+--   buried star: `lift` + `★-pair-len` put every realised value `≥ 1` in as
+--   a pair, `cap-●ˡ`/`cap-●ʳ` take every published pair out again.
+noPair-$ : ∀ { c : Char } { loc : ℕ } ( u v : U ( $ c ` loc ) )
+  → ¬ ( ( $ c ` loc ) GreedyOrder.⊢ u > v )
+noPair-$ {c} {loc} u v (GreedyOrder.sub ())
+
+flatLen-$ : ∀ { c : Char } { loc : ℕ } ( u v : U ( $ c ` loc ) )
+  → lenU { $ c ` loc } u ≡ lenU { $ c ` loc } v
+flatLen-$ (LetterU c₁) (LetterU c₂) = refl
+
+cap-●ˡ : ∀ { h s : RE } { loc : ℕ }
+  → ( nopair : ( u v : U s ) → ¬ ( s GreedyOrder.⊢ u > v ) )
+  → ( flen : ( u v : U s ) → lenU { s } u ≡ lenU { s } v )
+  → ( q : NRP ( h ● s ` loc ) )
+  → Σ[ q′ ∈ NRP h ] ( keyN { h } q′ ≡ keyN { h ● s ` loc } q )
+cap-●ˡ {h} {s} {loc} nopair flen
+  ( (PairU {h} {s} {loc} u₁ u₂) ,
+    ( (PairU {h} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₁ d₁)) , le ) ) )
+  = ( u₁ , ( v₁ , ( d₁ , le′ ) ) ) , key-eq
+  where
+  raw₁ : lenU { h ● s ` loc } (PairU {h} {s} {loc} v₁ v₂)
+       ≡ lenU { h } v₁ + lenU { s } v₂
+  raw₁ = flat-PairU-len {h} {s} {loc} {v₁} {v₂}
+  raw₂ : lenU { h ● s ` loc } (PairU {h} {s} {loc} u₁ u₂)
+       ≡ lenU { h } u₁ + lenU { s } u₂
+  raw₂ = flat-PairU-len {h} {s} {loc} {u₁} {u₂}
+  fe : lenU { s } v₂ ≡ lenU { s } u₂
+  fe = flen v₂ u₂
+  le′ : lenU { h } v₁ ≤ lenU { h } u₁
+  le′ = +-cancelʳ-≤ (lenU { s } u₂) (lenU { h } v₁) (lenU { h } u₁)
+          (subst ( λ z → lenU { h } v₁ + z ≤ lenU { h } u₁ + lenU { s } u₂ )
+             fe (subst₂ _≤_ raw₁ raw₂ le))
+  key-eq : keyN { h } ( u₁ , ( v₁ , ( d₁ , le′ ) ) )
+         ≡ keyN { h ● s ` loc }
+             ( (PairU {h} {s} {loc} u₁ u₂) ,
+             ( (PairU {h} {s} {loc} v₁ v₂) ,
+             ( (GreedyOrder.sub (GreedyOrder.seq₁ d₁)) , le ) ) )
+  key-eq = sym (trans (cong₂ _∸_ raw₂ raw₁)
+    (trans (cong ( λ z → (lenU { h } u₁ + lenU { s } u₂) ∸
+                       (lenU { h } v₁ + z) ) fe)
+      (trans (cong₂ _∸_ (+-comm (lenU { h } u₁) (lenU { s } u₂))
+                      (+-comm (lenU { h } v₁) (lenU { s } u₂)))
+             ([m+n]∸[m+o]≡n∸o (lenU { s } u₂) (lenU { h } u₁)
+                             (lenU { h } v₁)))))
+cap-●ˡ {h} {s} {loc} nopair flen
+  ( (PairU {h} {s} {loc} u₁ u₂) ,
+    ( (PairU {h} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₂ e d₂)) , le ) ) )
+  = ⊥-elim (nopair u₂ v₂ d₂)
+
+cap-●ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( nopair : ( u v : U l ) → ¬ ( l GreedyOrder.⊢ u > v ) )
+  → ( flen : ( u v : U l ) → lenU { l } u ≡ lenU { l } v )
+  → ( q : NRP ( l ● s ` loc ) )
+  → Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ keyN { l ● s ` loc } q )
+cap-●ʳ {l} {s} {loc} nopair flen
+  ( (PairU {l} {s} {loc} u₁ u₂) ,
+    ( (PairU {l} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₁ d₁)) , le ) ) )
+  = ⊥-elim (nopair u₁ v₁ d₁)
+cap-●ʳ {l} {s} {loc} nopair flen
+  ( (PairU {l} {s} {loc} u₁ u₂) ,
+    ( (PairU {l} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₂ e d₂)) , le ) ) )
+  = ( u₂ , ( v₂ , ( d₂ , le′ ) ) ) , key-eq
+  where
+  raw₁ : lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ v₂)
+       ≡ lenU { l } v₁ + lenU { s } v₂
+  raw₁ = flat-PairU-len {l} {s} {loc} {v₁} {v₂}
+  raw₂ : lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ u₂)
+       ≡ lenU { l } u₁ + lenU { s } u₂
+  raw₂ = flat-PairU-len {l} {s} {loc} {u₁} {u₂}
+  fe : lenU { l } v₁ ≡ lenU { l } u₁
+  fe = flen v₁ u₁
+  le′ : lenU { s } v₂ ≤ lenU { s } u₂
+  le′ = +-cancelˡ-≤ (lenU { l } u₁) (lenU { s } v₂) (lenU { s } u₂)
+          (subst ( λ z → z + lenU { s } v₂ ≤ lenU { l } u₁ + lenU { s } u₂ )
+             fe (subst₂ _≤_ raw₁ raw₂ le))
+  key-eq : keyN { s } ( u₂ , ( v₂ , ( d₂ , le′ ) ) )
+         ≡ keyN { l ● s ` loc }
+             ( (PairU {l} {s} {loc} u₁ u₂) ,
+             ( (PairU {l} {s} {loc} v₁ v₂) ,
+             ( (GreedyOrder.sub (GreedyOrder.seq₂ e d₂)) , le ) ) )
+  key-eq = sym (trans (cong₂ _∸_ raw₂ raw₁)
+    (trans (cong ( λ z → (lenU { l } u₁ + lenU { s } u₂) ∸
+                       (z + lenU { s } v₂) ) fe)
+           ([m+n]∸[m+o]≡n∸o (lenU { l } u₁) (lenU { s } u₂)
+                           (lenU { s } v₂))))
+
 -- THE `mon` OVER A CONCATENATION BODY, the shape (39) calls (1) and that
 --   `Sem-side` declined for — §7 (39)'s `g39-side-is` still carries its
 --   code `8` at the committed state, which is the pinned BEFORE. Here the
@@ -6255,6 +6358,23 @@ Open (what is honestly NOT decided):
   factors are concatenations with the stars buried inside — (50)'s minimum,
   and `mgapSC` publishing `just 0` there — and a cat whose left factor is
   ` ( c + ( a b )★ ) `, a mixed union with the star on the right.
+  THE PAIRS COME BACK DOWN — THE SPECTRUM, NOT JUST THE MINIMUM (same
+  increment). Everything before this BUILT pairs upward; the record audit
+  needs the other direction, and it now exists at featureless sides:
+  `cap-●ˡ`/`cap-●ʳ` invert a pair of `h ● s` when the side offers nothing
+  — no ordered pair (`noPair-$`) and one length for all its trees
+  (`flatLen-$`) — preserving `keyN` exactly (`seq₂` absurd, the addend
+  cancelled). So at a star under a context of such sides, the pair spectrum
+  of the WRAPPED factor is exactly that of the buried star: a number is a
+  pair gap of one IFF of the other IFF `Sem-dec` says it is a realised
+  length (both directions; `SumTests §7 (51)` runs the engine's OWN
+  published pair through the inversion at a wrapped star — it lands on the
+  star's pair, gap `2`/`3` intact, and the descriptor decides those values
+  and REFUSES `1`). What the inversion does NOT yet cover: a side that
+  carries pairs of its own — a pair of `h ● s` may then live in the side,
+  and its gap is a SUM of two side spectra, the genuinely two-dimensional
+  case the §6.3 pools approximate; and a union side, whose `choice-lr`
+  pairs mix branches and descend nowhere.
   WHAT IS STILL NOT REACHED, narrower again: for a factor that is NOT a star
   under a context — a pump of some other kind — the members-versus-derivations
   boundary above still applies; and no lemma here makes the SEARCH publish at

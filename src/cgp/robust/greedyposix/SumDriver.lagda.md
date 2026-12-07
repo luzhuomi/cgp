@@ -494,11 +494,20 @@ exact-distance block answers at `g64-n3`, the right's own gap-zero
 minimum at `g64-n5`), so the bridge's publication there is DERIVED —
 the residual is discharged at every node of the (64) family, and the
 don't-know shape is now measured empty on a whole family rather than a
-single node. What stays open is the GENERAL form of that discharge: no
+single node. §7 (71) turns that discharge into a RECURSION STEP: the
+bridge's own `●` clause yields a composition law
+(`●-min-★rn-spine` — publishing legs, publishing node), and the law
+covers a NEW node class, padded-star lefts with one or two spine
+factors, whose inner legs run over the ACCUMULATED right the
+recursion builds — a right the class decider also calls bounded, over
+which §6.2's scan is total for every body (§7 (71), `g71-★over`).
+What stays open is the GENERAL form of that discharge: no
 single predicate for the chain's arms is statable (a with-application
 is not a term), and the third arm's class totality needs a BOUNDED
 right, because over a pump the arm's question is the body's own pair
-difference. What stays open on this line: rights the
+difference; the bridge's `+` clause has no two-leg law at all (its
+case tree continues into the whole chain, `Missing with-clauses`).
+What stays open on this line: rights the
 descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
 bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
@@ -2989,6 +2998,49 @@ a theorem. The book-keeping:
     scan-arm totality over a pump, multi-arm with-descent, bridge
     spine composition) were settled in a 2.3 s module before one line
     was written in the real files.
+  * THE DISCHARGE BECOMES A RECURSION STEP (this increment, `SumDriver
+    ●-min-★rn-spine`, `SumTests §7 (71)`). (69)/(70) discharged single
+    nodes; the bridge is itself a recursion, and its `●` clause — peel
+    the last spine factor, recurse at the smaller left over an
+    ACCUMULATED right — yields a composition law: two publishing legs
+    make the spined left publish. The law is stated at arm-level
+    equation hypotheses (the same granularity that worked before); its
+    proof is a mirrored two-level split, and the ONE subtlety that
+    makes it typecheck is naming the legs by the calls themselves:
+    the outer with binds a fresh pattern variable, so a hypothesis
+    written against the pattern variable never rewrites — the first
+    equation is split through `just-inj` to identify it (measured:
+    the direct `is-just`-hypothesis form stays `Missing with-clauses`
+    / `UnequalTerms`). §7 (71) runs the law at a NEW node class:
+    PADDED-STAR lefts `(m ★) ● pad`, one factor then two, over the
+    (64) bounded right — the first discharge whose inner legs run at
+    the right the RECURSION BUILT (`g71-A`), not at a written right.
+    The class travels with the recursion: `g69-bnd? g71-A ≡ true`,
+    and §6.2's scan is total over the built right for every body
+    (`g71-★over`). WHAT ANSWERS THE LEGS IS MEASURED, not assumed:
+    all three (69)/(70) arm hypotheses FAIL at the built right (the
+    block declines — padding moves the exact distance, `g71-blkA-no`;
+    no gap-zero minimum, `g71-zmA-no`; the scan's CLASS theorem holds
+    but this body is a PAIR, and `rp?` answers at the body, not the
+    star); the (64) picture function reads the answering arm — mask
+    509, the same picture as `g64-n1`, the star-scan's pair branch.
+    MEASURED LIMITS: the `+` clause has NO two-leg law — mirroring
+    its tree (split `rp?`, the branch bridges, the fold `+-goM`)
+    still ends `Missing with-clauses`, because the fold's `nothing`
+    branch continues into the whole chain `●-goM-r0 {(a + b) …}`:
+    sum nodes stay open. The DESCENT form (a decline at a `●` left
+    witnessed at a smaller left) does not typecheck directly: the
+    whole-node hypothesis is refined to the chain's with-APPLICATION
+    `with-18162 … | ●-min-★rn-go x …`, not a function value —
+    `just≢nothing h` gives `UnequalTerms`, `h | ()` gives
+    `NotAnExpression`; the law's contrapositive carries the content.
+    CONTROL kept in the battery: the node is ALSO provable by `refl`
+    (`g71-rn1-direct`) — the law adds the derivation and the class,
+    not a fact at this node. COST: one 15-line lemma + a 2-line
+    helper in `SumDriver`, 27 battery terms (`SumTests` ~30 s); the
+    six probe questions (law form, `+` mirror, descent form, `rp?`
+    at star vs body, which arm answers, iteration) settled in a
+    ~7 s module first.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4983,6 +5035,55 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 --   — so its with-application stays frozen (measured, `with-3124` over
 --   a pump side `sdd-pmp`). §7 (69)'s bounded-only class statement is
 --   exactly the reachable one.
+--
+--   THE BRIDGE'S OWN CASE TREE, §7 (71). Everything above is about
+--   ONE node. The residual is asked of EVERY left, and the bridge is
+--   a recursion: its `●` clause PEELS the last spine factor and calls
+--   itself at the smaller lefts, over an ACCUMULATED right. That
+--   clause yields a composition law — `●-min-★rn-spine` below — and
+--   with it the discharge stops being per-node: two publishing legs
+--   make the spined left publish, so a don't-know at a `●` left is a
+--   don't-know at a SMALLER left (the contrapositive is the descent
+--   form; stated directly it does not typecheck, measured: the
+--   hypothesis about the whole node gets refined into the chain's
+--   with-APPLICATION `with-18162 … | ●-min-★rn-go x …`, which is not
+--   a function value one can apply — `just≢nothing h` gives
+--   `UnequalTerms`, `h | ()` gives `NotAnExpression`). §7 (71) runs
+--   the law at a NEW node class — a PADDED-STAR left `(m ★) ● pad`,
+--   one spine and two — over a bounded right: discharged. What the
+--   law does NOT cover, measured: the `+` clause. Its case tree is
+--   genuinely deeper — with `rp?` split at its own level and the fold
+--   `+-goM` split at its own, the `nothing` branch CONTINUES into the
+--   whole chain `●-goM-r0 {(a + b) …}` whose arms are further
+--   with-levels, and Agda answers `Missing with-clauses` however many
+--   branches one mirrors: the sum-node mirror needs the chain's whole
+--   tree, not two legs. Sum nodes stay open terrain.
+
+-- the bridge's SPINE clause, as a law: publishing legs, publishing
+--   node. The legs are named by EQUATION hypotheses about the calls
+--   themselves; the first is split to identify the pattern variable
+--   the outer with binds, or the second hypothesis never rewrites
+--   (measured: stating the legs as bare `is-just` facts leaves the
+--   inner split's scrutinee unrelated to anything).
+just-inj : { A : Set } { x y : A } → ( just x ≡ just y ) → x ≡ y
+just-inj refl = refl
+
+●-min-★rn-spine : ∀ { s : RE } { loc : ℕ } ( x y : RE ) ( loc₂ : ℕ )
+  ( ks : Maybe ( KGap s ) ) ( ksr : KGap ( y ● s ` loc ) )
+  → ( h1 : ●-min-★rn-go {s} {loc} y ks ≡ just ksr )
+  → ( k : KGap ( x ● ( y ● s ` loc ) ` loc₂ ) )
+  → ( h2 : ●-min-★rn-go {s = ( y ● s ` loc )} {loc₂} x (just ksr)
+           ≡ just k )
+  → is-just (●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) ks) ≡ true
+●-min-★rn-spine {s} {loc} x y loc₂ ks ksr h1 k h2
+    with ●-min-★rn-go {s} {loc} y ks
+...   | nothing = ⊥-elim (just≢nothing (sym h1))
+...   | just ksr′ with just-inj h1
+...     | refl with ●-min-★rn-go {s = ( y ● s ` loc )} {loc₂}
+                         x (just ksr)
+...       | just (inj₁ m) = refl
+...       | just (inj₂ n) = refl
+...       | nothing = ⊥-elim (just≢nothing (sym h2))
 
 -- The record pool of the distance rule only ADDS: `●-or` keeps the
 --   first answer and falls through to the second on `nothing`, so the
@@ -5649,11 +5750,21 @@ Closed here:
   the starred one (`g70-zm5`) — so the bridge's publication at
   `g64-n3`/`g64-n5` is DERIVED (`g70-rn3`, `g70-rn5`) and the
   hypothesis is refuted at both (`g70-free3`, `g70-free5`): the whole
-  (64) family is discharged. What the general form still lacks,
-  measured: no single predicate over the chain's arms is statable (a
-  with-application is not a term — `NotImplemented`), and the third
-  arm's class totality needs a bounded right because over a pump the
-  arm's question is the body's own pair difference. They are where the hypothesis can still
+  (64) family is discharged. §7 (71) then makes the discharge a
+  RECURSION STEP: the bridge's `●` clause is stated as a composition
+  law (`●-min-★rn-spine`) and run at a NEW node class — padded-star
+  lefts, one spine factor then two — whose inner legs run at the
+  ACCUMULATED right the recursion itself builds (`g71-A`, bounded by
+  the same computed decider, scan-total for every body: `g71-★over`);
+  which arm answers there is READ from the (64) picture function
+  (mask 509, the star-scan's pair branch), not assumed. What the
+  general form still lacks, measured: no single predicate over the
+  chain's arms is statable (a with-application is not a term —
+  `NotImplemented`), and the third arm's class totality needs a
+  bounded right because over a pump the arm's question is the body's
+  own pair difference; the `+` clause of the bridge has no two-leg
+  law (its case tree continues into the whole chain — `Missing
+  with-clauses`), so sum nodes stay open. They are where the hypothesis can still
   hold, and they are the terrain of the right-side rules.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at

@@ -8789,3 +8789,181 @@ g70-free5 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g70-rn5))
 --   finest form the machine can state - and at these nodes it is
 --   enough.
 ```
+
+```agda
+-- ## (71) THE DISCHARGE COMPOSES ALONG A SPINE: everything up to (70)
+--   discharges ONE node at a time. The bridge, however, IS a
+--   recursion: its `●` clause peels the last spine factor, runs
+--   itself at the smaller left, over an ACCUMULATED right. That
+--   clause is now a law — `SumDriver ●-min-★rn-spine`: two
+--   publishing LEGS make the spined left publish. With it the
+--   discharge stops being per-node: here it covers a NEW node class,
+--   the PADDED-STAR lefts — a bare star with one, then two, spine
+--   factors — and their inner legs run at the right the bridge's own
+--   recursion BUILT, not at a hand-written right. The class boundary
+--   travels with the recursion: the built right is bounded
+--   (`g71-bnd-A ≡ true`), and §6.2's scan is total over it for every
+--   body (`g71-★over`), exactly as over `g64-R1` in (69).
+
+-- the padding factor, fresh letters:
+g71-P : RE
+g71-P = ( $ 'r' ` 3401 ) ● ( $ 's' ` 3402 ) ` 3403
+
+-- the one-spine left `(g64-L★ ● g71-P)`, its node, and the right the
+--   recursion builds under the spine factor:
+g71-L1 : RE
+g71-L1 = ( g64-L★ ● g71-P ` 3404 )
+
+g71-A : RE
+g71-A = ( g71-P ● g64-R1 ` 3405 )
+
+g71-bnd-A : g69-bnd? g71-A ≡ true
+g71-bnd-A = refl
+
+-- LEG 1, the padding over `g64-R1`: star-free, publishes:
+g71-ksr : KGap g71-A
+g71-ksr = g64-just-↓ (●-min-★rn-go {s = g64-R1} {3405} g71-P
+                                   (just g64-ks1)) refl
+
+g71-in1 : ●-min-★rn-go {s = g64-R1} {3405} g71-P (just g64-ks1)
+          ≡ just g71-ksr
+g71-in1 = refl
+
+-- LEG 2, the bare star over the BUILT right `g71-A`:
+g71-k1 : KGap ( g64-L★ ● g71-A ` 3404 )
+g71-k1 = g64-just-↓ (●-min-★rn-go {s = g71-A} {3404} g64-L★
+                                 (just g71-ksr)) refl
+
+g71-in2 : ●-min-★rn-go {s = g71-A} {3404} g64-L★ (just g71-ksr)
+          ≡ just g71-k1
+g71-in2 = refl
+
+-- COMPOSED by the law: the bridge publishes at the PADDED-STAR left:
+g71-rn1 : is-just (●-min-★rn-go {s = g64-R1} {3405} g71-L1
+                     (just g64-ks1)) ≡ true
+g71-rn1 = ●-min-★rn-spine g64-L★ g71-P 3404 (just g64-ks1) g71-ksr g71-in1
+                        g71-k1 g71-in2
+
+g71-free1 : ( e : ●-min-★rn-go {s = g64-R1} {3405} g71-L1
+              (just g64-ks1) ≡ nothing ) → ⊥
+g71-free1 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g71-rn1))
+
+-- WHAT ANSWERS LEG 2, measured, not assumed: all THREE general-arm
+--   hypotheses of (69)/(70) FAIL at the built right — §6.2's pool
+--   scan over a PAIR-FREE body (`g71-★over` is the scan's class
+--   theorem and it HOLDS at `g71-A`, but this body `g64-Lb` is a
+--   pair, and `rp?` answers at the BODY while the (70) probe
+--   `g71-rp-L★` asked at the star: `yes`, the pair route); the
+--   block arm declines (`g71-blk-A` measured `false ≡ true` —
+--   padding moves the exact distance, the structural pair no longer
+--   matches); the built right has no gap-zero minimum (`g71-zm-A`
+--   measured `false ≡ true`). The (64) picture function says which
+--   arm answers: mask 509, the SAME picture as `g64-n1` — the meet
+--   and the star-scan arm. The don't-know is still empty; it is
+--   answered by the scan's PAIR branch at this node:
+g71-pic : ℕ
+g71-pic = g64-pic g64-L★ g71-A 3404 g71-ksr g70-p★
+
+g71-mask : g71-pic ≡ 509
+g71-mask = refl
+
+g71-blkA-no : is-just (●-goM-d {l = g64-L★} {g71-A} {3404} nothing g70-p★)
+                ≡ false
+g71-blkA-no = refl
+
+g71-zmA-no : is-just (zeroMin? g71-ksr) ≡ false
+g71-zmA-no = refl
+
+--   the scan arm's CLASS theorem, at the built right: total for every
+--   body, whatever its pair status (this is (69)'s statement moved to
+--   the right the recursion built — `bounds` computes there, which is
+--   why it is `refl`):
+g71-★over : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( ¬rp : ¬ RP m )
+  → is-just (●-min-★ m nε loc₂ loc ¬rp g71-A g71-ksr) ≡ true
+g71-★over m nε loc₂ loc ¬rp = refl
+
+-- THE LAW ITERATES: a two-factor padding spine, discharged by
+--   applying it twice — the discharge of a WHOLE GRAMMAR of lefts,
+--   not a node:
+g71-P2 : RE
+g71-P2 = ( $ 't' ` 3406 ) ● ( $ 'u' ` 3407 ) ` 3408
+
+g71-L2 : RE
+g71-L2 = ( g71-L1 ● g71-P2 ` 3409 )
+
+g71-A2 : RE
+g71-A2 = ( g71-P2 ● g64-R1 ` 3405 )
+
+g71-q1 : KGap g71-A2
+g71-q1 = g64-just-↓ (●-min-★rn-go {s = g64-R1} {3405} g71-P2
+                               (just g64-ks1)) refl
+
+g71-e1 : ●-min-★rn-go {s = g64-R1} {3405} g71-P2 (just g64-ks1)
+         ≡ just g71-q1
+g71-e1 = refl
+
+g71-A3 : RE
+g71-A3 = ( g71-P ● g71-A2 ` 3409 )
+
+g71-q2 : KGap g71-A3
+g71-q2 = g64-just-↓ (●-min-★rn-go {s = g71-A2} {3409} g71-P
+                               (just g71-q1)) refl
+
+g71-e2 : ●-min-★rn-go {s = g71-A2} {3409} g71-P (just g71-q1)
+         ≡ just g71-q2
+g71-e2 = refl
+
+g71-q3 : KGap ( g64-L★ ● g71-A3 ` 3409 )
+g71-q3 = g64-just-↓ (●-min-★rn-go {s = g71-A3} {3409} g64-L★
+                                 (just g71-q2)) refl
+
+g71-e3 : ●-min-★rn-go {s = g71-A3} {3409} g64-L★ (just g71-q2)
+         ≡ just g71-q3
+g71-e3 = refl
+
+g71-rn-l1 : is-just (●-min-★rn-go {s = g71-A2} {3409} g71-L1
+                                  (just g71-q1)) ≡ true
+g71-rn-l1 = ●-min-★rn-spine g64-L★ g71-P 3409 (just g71-q1) g71-q2 g71-e2
+                                 g71-q3 g71-e3
+
+g71-q4 : KGap ( g71-L1 ● g71-A2 ` 3409 )
+g71-q4 = g64-just-↓ (●-min-★rn-go {s = g71-A2} {3409} g71-L1
+                                  (just g71-q1)) g71-rn-l1
+
+g71-e4 : ●-min-★rn-go {s = g71-A2} {3409} g71-L1 (just g71-q1)
+         ≡ just g71-q4
+g71-e4 = refl
+
+g71-rn2 : is-just (●-min-★rn-go {s = g64-R1} {3405} g71-L2
+                     (just g64-ks1)) ≡ true
+g71-rn2 = ●-min-★rn-spine g71-L1 g71-P2 3409 (just g64-ks1) g71-q1 g71-e1
+                        g71-q4 g71-e4
+
+g71-free2 : ( e : ●-min-★rn-go {s = g64-R1} {3405} g71-L2
+              (just g64-ks1) ≡ nothing ) → ⊥
+g71-free2 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g71-rn2))
+
+-- CONTROL, honest: the one-spine node is ALSO provable by `refl` of
+--   the engine — the law adds the DERIVATION and the class (any
+--   padding, any depth, legs read off the recursion), not a fact at
+--   this node:
+g71-rn1-direct : is-just (●-min-★rn-go {s = g64-R1} {3405} g71-L1
+                            (just g64-ks1)) ≡ true
+g71-rn1-direct = refl
+
+-- WHAT THE LAW DOES NOT COVER, measured: the bridge's `+` clause.
+--   Mirroring its case tree (split `rp?` at its own level, then the
+--   two branch bridges, then the window fold `+-goM`) is NOT enough:
+--   the fold's `nothing` branch continues into the whole chain
+--   `●-goM-r0 {(a + b) …}` whose arms are further with-levels, and
+--   Agda answers `Missing with-clauses` however many branches are
+--   mirrored. And the DESCENT form of the spine law — a decline at a
+--   `●` left is WITNESSED at a smaller left — does not typecheck
+--   directly: after the legs are split, the hypothesis about the
+--   whole node is refined to the chain's with-APPLICATION
+--   `with-18162 … | ●-min-★rn-go x …`, which is not a function value
+--   one can apply (`just≢nothing h` gives `UnequalTerms`, `h | ()`
+--   gives `NotAnExpression`); the contrapositive of the law as
+--   stated carries the same content from the other side. Sum nodes
+--   and the general statement stay open terrain.
+```

@@ -8706,3 +8706,86 @@ g69-block5 : is-just (●-goM-d {l = g64-L★} {g64-R5} {3192} nothing
   , GreedyOrder.sub GreedyOrder.star-cons-nil )) ≡ true
 g69-block5 = refl
 ```
+
+```agda
+-- ## (70) THE TWO GENERAL LEMMAS COVER THE OTHER TWO NODES: the
+--   residual of `Row★-core-free` is DISCHARGED at every node of the
+--   (64) family, and at the two UNBOUNDED ones the discharge is a
+--   THEOREM, not an engine computation. (69) proved `●-min-★rn★-zero`
+--   and `●-min-★rn★-block` for every body and every right, with the
+--   arm's OWN decision as the hypothesis; here those hypotheses are
+--   VERIFIED at the two nodes whose rights are unbounded - `g64-R3`
+--   (a star, `g69-bnd3 ≡ false`) and `g64-R5` - and the conclusions
+--   follow from the lemmas. This is what the (64) masks said
+--   (bit 6 clear at `n3`, bit 7 clear at `n5`), now as a derivation:
+--   `Row★-core-free`'s single hypothesis - the bridge declining - is
+--   FALSE at all three nodes of the family.
+
+-- the star's STRUCTURAL pair at the (64) left, named once:
+g70-p★ : RP g64-L★
+g70-p★ = ( ListU (anyTree g64-Lb List.∷ List.[]) , ListU List.[]
+         , GreedyOrder.sub GreedyOrder.star-cons-nil )
+
+-- AT `g64-n3`, over the UNBOUNDED pump right: the exact-distance
+--   block publishes at that pair, for this body - the hypothesis of
+--   the general `SumDriver ●-min-★rn★-block`:
+g70-bl3-just : is-just (●-goM-d {l = g64-L★} {g64-R3} {3191} nothing g70-p★)
+                 ≡ true
+g70-bl3-just = refl
+
+g70-k3 : KGap ( g64-L★ ● g64-R3 ` 3191 )
+g70-k3 = g64-just-↓ (●-goM-d {l = g64-L★} {g64-R3} {3191} nothing g70-p★)
+                     g70-bl3-just
+
+g70-bl3 : ●-goM-d {l = g64-L★} {g64-R3} {3191} nothing g70-p★
+          ≡ just g70-k3
+g70-bl3 = refl
+
+--   THEREFORE the bridge publishes at `g64-n3` - the general lemma,
+--   not a computation (contrast `g69-rn3`, the same proposition by
+--   `refl`):
+g70-rn3 : is-just (●-min-★rn-go {s = g64-R3} {3191} g64-L★
+                   (just g64-ks3b)) ≡ true
+g70-rn3 = ●-min-★rn★-block g64-Lb (RE.ε∉fst RE.ε∉$) 3189 3191 g64-ks3b
+                                 g70-k3 g70-bl3
+
+g70-free3 : ( e : ●-min-★rn-go {s = g64-R3} {3191} g64-L★ (just g64-ks3b)
+             ≡ nothing ) → ⊥
+g70-free3 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g70-rn3))
+
+-- AT `g64-n5`: the right `g64-R5` carries its OWN gap-zero minimum
+--   (`g64-rzR5-yes ≡ true`) - the datum of the general lemma, read
+--   off the engine's record:
+g70-z5 : Σ[ q ∈ ( NRP g64-R5 ) ] ( keyN { g64-R5 } q ≡ zero )
+g70-z5 = g64-just-↓ (zeroMin? g64-ks5b) refl
+
+g70-zm5 : zeroMin? g64-ks5b ≡ just g70-z5
+g70-zm5 = refl
+
+--   THEREFORE the bridge publishes at `g64-n5`, again by the lemma:
+g70-rn5 : is-just (●-min-★rn-go {s = g64-R5} {3192} g64-L★
+                   (just g64-ks5b)) ≡ true
+g70-rn5 = ●-min-★rn★-zero g64-Lb (RE.ε∉fst RE.ε∉$) 3189 3192 g64-ks5b
+                                (proj₁ g70-z5) (proj₂ g70-z5) g70-zm5
+
+g70-free5 : ( e : ●-min-★rn-go {s = g64-R5} {3192} g64-L★ (just g64-ks5b)
+             ≡ nothing ) → ⊥
+g70-free5 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g70-rn5))
+
+-- WHAT DOES NOT EXTEND TO THE UNBOUNDED RIGHTS, measured: the third
+--   arm's CLASS totality. (69)'s `g69-★over` was `refl` over a
+--   bounded right because §6.2's pool is FINITE there and independent
+--   of the body; over the pump right §6.1's scan decides through
+--   `●-pad-sem`, whose question is the PAIR DIFFERENCE of the body -
+--   `lenU` of a schematic tree, a neutral - so no `refl` for a
+--   schematic body (measured: the goal stays `with-3124 … | sdd-pmp`,
+--   the arm's own with-application). Likewise the chain-level form of
+--   the hypothesis - `●-goM-r0 … ≡ just k`, ONE predicate for all
+--   arms - does not rewrite: after the first split the goal carries
+--   the arm as `(●-goM-d … | ●-or (with-3124 …))`, a
+--   with-APPLICATION, and a with-application is not a source term at
+--   all (Agda: `NotImplemented: type checking of with application`).
+--   The ARM-LEVEL hypothesis, which (69) and this section use, is the
+--   finest form the machine can state - and at these nodes it is
+--   enough.
+```

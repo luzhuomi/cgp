@@ -488,8 +488,17 @@ closed by general lemmas (`●-min-★rn★-zero`, `●-min-★rn★-block`), an
 right (§7 (69), `g69-★over`), refuting the decline at `g64-n1`
 (`g69-free1`). The class boundary is computed (`g69-bnd?` reads
 `bounds`), and it says the other two (64) rights — starred, hence
-`inj₁` — lie outside it: unbounded rights stay the open terrain.
-What stays open on this line: rights the
+`inj₁` — lie outside it. What §7 (70) adds is exactly there: at those
+two UNBOUNDED nodes the two general lemmas' HYPOTHESES hold (the
+exact-distance block answers at `g64-n3`, the right's own gap-zero
+minimum at `g64-n5`), so the bridge's publication there is DERIVED —
+the residual is discharged at every node of the (64) family, and the
+don't-know shape is now measured empty on a whole family rather than a
+single node. What stays open is the GENERAL form of that discharge: no
+single predicate for the chain's arms is statable (a with-application
+is not a term), and the third arm's class totality needs a BOUNDED
+right, because over a pump the arm's question is the body's own pair
+difference. What stays open on this line: rights the
 descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
 bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
@@ -2944,6 +2953,42 @@ a theorem. The book-keeping:
     arm's internal `with (bounds s)` compute, so `refl` proves the rule
     total for a schematic body. Probing both in a 12-term module
     (2.3 s) beat five 7 s attempts in the real file.
+  * THE RESIDUAL DISCHARGED AT A WHOLE FAMILY (this increment, `SumTests
+    §7 (70)`). The two general lemmas of (69) are put to work at the
+    two nodes (69) could NOT reach — the ones whose rights are
+    UNBOUNDED. Their hypotheses are verified there: the exact-distance
+    block publishes at the star's structural pair over the pump right
+    `g64-R3` (`g70-bl3`), and the right `g64-R5` carries its own
+    gap-zero minimum in its published record (`g70-z5`, `g70-zm5`, the
+    record-level form of the (64) fact `g64-rzR5-yes ≡ true`). The
+    bridge's publication at `g64-n3` and `g64-n5` is then a
+    DERIVATION (`g70-rn3`, `g70-rn5` — applications of the lemmas, not
+    `refl` of the engine; `g69-rn3`/`g69-rn5` stand as the independent
+    computation), and the residual's single hypothesis is refuted at
+    both (`g70-free3`, `g70-free5`). The (64) family — one bounded
+    right, one pump right, one starred union — is DISCHARGED at every
+    node: the don't-know shape `Row★-core-free` asks about is empty on
+    a whole family, and the derivation agrees with the (64) masks
+    (bit 6 clear at `n3`, bit 7 clear at `n5`) instead of reading them.
+    MEASURED LIMITS, all three as negatives: (i) ONE predicate for the
+    chain's arms does NOT work — `●-goM-r0 … nothing ks p ≡ just k`
+    never rewrites, because after the first split the next arm sits in
+    the goal as `(●-goM-d … | ●-or (with-3124 …))`, and a
+    with-application as a hypothesis TYPE makes Agda answer
+    `NotImplemented: type checking of with application`; the
+    ARM-LEVEL form is the finest statable hypothesis, and it suffices;
+    (ii) the third arm's class totality does NOT extend to unbounded
+    rights — §6.1's scan decides through `●-pad-sem`, whose question is
+    the body's pair difference (`lenU` of a schematic tree, a neutral),
+    so its own with-application stays frozen (`with-3124`, over the
+    pump side `sdd-pmp`); (iii) a bare `refl` does not prove the chain
+    for a schematic body even over a BOUNDED right (measured:
+    `with-17718 …`): (69)'s per-arm statements, not a chain statement,
+    are what moved. COST: no new engine code, 9 battery terms
+    (`SumTests` ~26 s); the four probe questions (chain-level form,
+    scan-arm totality over a pump, multi-arm with-descent, bridge
+    spine composition) were settled in a 2.3 s module before one line
+    was written in the real files.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4918,6 +4963,26 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 --   (64) nodes `bounds` computes and the arm publishes — §7 (69) pins
 --   that, together with the refutation of `Row★-core-free`'s single
 --   hypothesis at those nodes.
+--
+--   UPDATE (§7 (70)) — WHERE THE HYPOTHESIS FORM STOPS, exactly. The
+--   two general lemmas above are the FINEST form the machine can
+--   state, and they are ENOUGH at the (64) nodes: §7 (70) verifies
+--   their hypotheses at the two UNBOUNDED nodes (the exact-distance
+--   block answers at `g64-n3`, the right's own gap-zero minimum at
+--   `g64-n5`) and DERIVES the bridge's publication there — the
+--   residual is discharged at all three nodes of the family, two of
+--   them by theorem rather than by computation. What does NOT extend:
+--   ONE predicate for all the arms, `●-goM-r0 … nothing ks p ≡ just k`
+--   — after the first split the goal carries the next arm as
+--   `(●-goM-d … | ●-or (with-3124 …))`, a with-APPLICATION, and a
+--   with-application is not a term one can write: as a hypothesis type
+--   Agda answers `NotImplemented: type checking of with application`.
+--   And the third arm's class totality does NOT reach the unbounded
+--   rights: §6.1's scan answers through `●-pad-sem`, whose question is
+--   the body's PAIR DIFFERENCE — `lenU` of a schematic tree, a neutral
+--   — so its with-application stays frozen (measured, `with-3124` over
+--   a pump side `sdd-pmp`). §7 (69)'s bounded-only class statement is
+--   exactly the reachable one.
 
 -- The record pool of the distance rule only ADDS: `●-or` keeps the
 --   first answer and falls through to the second on `nothing`, so the
@@ -5576,8 +5641,19 @@ Closed here:
   structural pair, two arms of that chain are closed by general lemmas
   (`●-min-★rn★-zero`, `●-min-★rn★-block`), and §6.2's star-spectrum
   search publishes for every body over a bounded right, refuting the
-  decline at `g64-n1` (`g69-free1`). Unbounded rights (`bounds ≡ inj₁`,
-  computed: `g69-bnd3`/`g69-bnd5`) are where the hypothesis can still
+  decline at `g64-n1` (`g69-free1`). §7 (70) then DISCHARGES it at the
+  two nodes of that family whose rights are UNBOUNDED (`bounds ≡ inj₁`,
+  computed: `g69-bnd3`/`g69-bnd5`): the hypotheses of the same two
+  general lemmas hold there — the exact-distance block answers at the
+  pump right (`g70-bl3`), the right carries its own gap-zero minimum at
+  the starred one (`g70-zm5`) — so the bridge's publication at
+  `g64-n3`/`g64-n5` is DERIVED (`g70-rn3`, `g70-rn5`) and the
+  hypothesis is refuted at both (`g70-free3`, `g70-free5`): the whole
+  (64) family is discharged. What the general form still lacks,
+  measured: no single predicate over the chain's arms is statable (a
+  with-application is not a term — `NotImplemented`), and the third
+  arm's class totality needs a bounded right because over a pump the
+  arm's question is the body's own pair difference. They are where the hypothesis can still
   hold, and they are the terrain of the right-side rules.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at

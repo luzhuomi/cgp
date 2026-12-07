@@ -8364,3 +8364,123 @@ g64-pic5 = g64-pic g64-L★ g64-R5 3192 g64-ks5b g64-rpLb
 g64-pic5-is : g64-pic5 ≡ 318
 g64-pic5-is = refl
 ```
+
+```agda
+-- ## (65) THE FIRST PUBLISHER: A NODE THE SEARCH COULD NOT DECIDE
+--   WITHOUT THE CRITERION RULE. (64) named the class where its new
+--   rule would be the only route — a right `Sem-side` describes WITH
+--   A PERIOD while the earlier rules decline on it — and this
+--   increment FINDS it, by way of a SIDE-THEORY discovery: the
+--   descriptor's own merge rules decide which sides are REACHABLE.
+--   `∪-merge` MERGES two pumps into one `sdd-pmp` (product period),
+--   and `⊕-merge` passes a pump through a bounded factor — so a bare
+--   `sdd-pmp` right is answered by `●-goM-★`'s pmp clause, which
+--   builds the SAME meet (`repl b₀ q` + `rp-★-list`): at every node
+--   tried in (64) and here (bare stars, star ● pair, cats of stars)
+--   the block or a zero arm reaches the node first. The escape is
+--   `sdd-cat` — the ⊕-merge CATCH-ALL, reachable exactly when one
+--   factor's side is an `sdd-sum`, i.e. a BOUNDED beside a PUMP
+--   under a concatenation — which `●-mult` DECLINES by construction
+--   ("a CONCATENATION side is not a union", §6.1) while `side-form?`
+--   lifts its period through `⊕-lift`. THE WITNESS: the right
+--   ` ( ( a ) + ( b ⋯ g )★ ) ● ( h i j ) ` with the SAME star left
+--   ` ( p q )★ ` as (64). Its Side is `sdd-cat(sdd-sum(bdd 1,
+--   pmp 6), bdd 3)` — described, period 6; its trees have lengths
+--   {3,4} ∪ {3,9,15,…}, so the distance the left's pair asks for
+--   (balance 2) is UNREALIZABLE as a difference of right trees —
+--   which the battery reads as the DECLINE of `●-dist`. THE PICTURE,
+--   all measured: descriptor SUCCEEDS; `●-dist` DECLINES; `●-goM-★`
+--   DECLINES (the `sdd-cat` clause); the whole block DECLINES; the
+--   four star scans, the pair pool and BOTH zero arms DECLINE (the
+--   right's own minimum is POSITIVE — `mgapSC` of the right is
+--   `just 1`); the mask is 510 = every rule declines EXCEPT the new
+--   one, and the node PUBLISHES `just 0` with a zero-minimum record.
+--   `●-min-★meet-go` is the FIRST rule to fire — and the probe's
+--   DISABLEMENT experiment (not pinned here, measured during
+--   development) says the node is otherwise `KnownM? ≡ nothing`: a
+--   DON'T-KNOW that the criterion's construction decides. THE
+--   BOUNDARY pinned too: the same class with an `sdd-pmp` top side
+--   (` ( ( a b c ) + ( d e )★ ) ● ( f g ) `, dense right distances)
+--   is answered by `●-dist` first — the union's two length families
+--   make the difference spectrum dense. What stays open: the general
+--   completeness of the nine-rule list (the CONVERSE of (35)), and
+--   the headline totality `●-Row★`.
+g65-one : RE
+g65-one = ( $ 'a' ` 3336 )
+
+g65-fg : RE
+g65-fg = ( ( $ 'f' ` 3337 ) ● ( $ 'g' ` 3338 ) ` 3339 )
+
+g65-efg : RE
+g65-efg = ( ( $ 'e' ` 3340 ) ● g65-fg ` 3341 )
+
+g65-defg : RE
+g65-defg = ( ( $ 'd' ` 3342 ) ● g65-efg ` 3343 )
+
+g65-cdefg : RE
+g65-cdefg = ( ( $ 'c' ` 3344 ) ● g65-defg ` 3345 )
+
+g65-b6 : RE
+g65-b6 = ( ( $ 'b' ` 3346 ) ● g65-cdefg ` 3347 )
+
+g65-st6 : RE
+g65-st6 = ( g65-b6 * (RE.ε∉fst RE.ε∉$) ` 3348 )
+
+g65-ij : RE
+g65-ij = ( ( $ 'i' ` 3349 ) ● ( $ 'j' ` 3350 ) ` 3351 )
+
+g65-hij : RE
+g65-hij = ( ( $ 'h' ` 3352 ) ● g65-ij ` 3353 )
+
+g65-U : RE
+g65-U = ( g65-one + g65-st6 ` 3354 )
+
+g65-K : RE
+g65-K = ( g65-U ● g65-hij ` 3355 )
+
+g65-nK : RE
+g65-nK = g64-L★ ● g65-K ` 3356
+
+-- the right: record PRESENT, POSITIVE minimum, no zero arm:
+g65-kK : KGap g65-K
+g65-kK = g64-kr g65-K refl
+
+g65-mR-is : mgapSC g65-K ≡ just 1
+g65-mR-is = refl
+
+g65-zr-no : zm? (KnownM? g65-K) ≡ false
+g65-zr-no = refl
+
+-- the Side exists and carries a period (the meet rule answers):
+g65-sd-just : is-just (Sem-side (lenSL g65-K)) ≡ true
+g65-sd-just = refl
+
+g65-met-just : is-just (●-min-★meet-go {s = g65-K} {3356}
+  g64-L★ g65-kK) ≡ true
+g65-met-just = refl
+
+-- the exact-distance leg DECLINES: the balance 2 of the left's star
+--   pair is not a difference of this right's trees:
+g65-dist-no : is-just (●-dist {l = g64-L★} {s = g65-K} {3356}
+  (KnownM? g64-L★) g64-rpLb) ≡ false
+g65-dist-no = refl
+
+-- the spectrum scan and the whole block DECLINE (`sdd-cat`):
+g65-sp-no : is-just (●-goM-★ {s = g65-K} {3356} g64-L★) ≡ false
+g65-sp-no = refl
+
+g65-blk-no : is-just (●-goM-d {l = g64-L★} {s = g65-K} {3356}
+  (KnownM? g64-L★) g64-rpLb) ≡ false
+g65-blk-no = refl
+
+-- the full mask: EVERY rule declines except the new one:
+g65-pic-iso : g64-pic g64-L★ g65-K 3356 g65-kK g64-rpLb ≡ 510
+g65-pic-iso = refl
+
+-- and the node publishes the criterion's zero, first:
+g65-min-is : mgapSC g65-nK ≡ just 0
+g65-min-is = refl
+
+g65-zn-yes : g64-zr? g65-nK ≡ true
+g65-zn-yes = refl
+```

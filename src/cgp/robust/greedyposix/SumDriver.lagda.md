@@ -441,7 +441,19 @@ declines BY DESIGN and (62)'s decision, re-driven by the computed
 descriptor bound and the engine's `rp?`, says NO — agreeing with the
 `just 2` the star-scan publishes. The class where the new rule WOULD
 be the only route is named: a right `Sem-side` describes WITH A
-PERIOD while `Dist?` declines on it. What stays open on this line:
+PERIOD while `Dist?` declines on it. AND IT IS FOUND (next
+increment, `SumTests §7 (65)`): by the SIDE theory — `∪-merge`
+merges two pumps into one `sdd-pmp`, `⊕-merge` passes a pump
+through a bounded factor, so the only described form `●-mult`'s own
+pmp clause (the SAME meet, built by `repl b₀ q`) does not answer is
+the `sdd-cat` catch-all — the right
+` ( ( a ) + ( b ⋯ g )★ ) ● ( h i j ) ` has Side `sdd-cat(sdd-sum,
+bdd 3)`, its tree lengths {3,4} ∪ {3,9,15,…} make the left's
+balance 2 UNREALIZABLE (measured: `●-dist` declines), and the
+attribution mask is 510: EVERY rule declines EXCEPT `●-min-★meet-go`
+— which publishes `just 0` as the FIRST rule at the node; the
+disablement probe shows the node is otherwise `KnownM? ≡ nothing`.
+A don't-know, decided by the criterion's construction. What stays open on this line:
 rights the
 descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
 bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
@@ -2721,6 +2733,44 @@ a theorem. The book-keeping:
     reports `ShouldBeEmpty` on the REFL side): extract the witness
     through a small helper pattern-matching the `Dec`/`Maybe`
     directly.
+  * THE CRITERION RULE AS FIRST PUBLISHER — A DON'T-KNOW DECIDED
+    (this increment, battery only: the witness search for (64)'s
+    named class). THE SEARCH WAS ANSWERED BY A SIDE THEORY, not by
+    shape guessing: `∪-merge` MERGES two pumps into one `sdd-pmp`
+    (product period), and `⊕-merge` passes a pump through a bounded
+    factor — so every reachable `sdd-pmp` right is answered by
+    `●-goM-★`'s `●-mult` pmp clause, which builds the SAME meet as
+    the criterion (`repl b₀ q`, `AllP-repl`, `rp-★-list` — the twin
+    of `meet-pmp`); at a BARE-STAR left the meet rule is thus
+    STRUCTURALLY SHADOWED (measured at 6 nodes: the block, a zero
+    arm, or `●-dist` reaches the node first, always with the same
+    value — 0 is 0). The escape is the `sdd-cat` catch-all —
+    reachable exactly when one ⊕ factor's side is an `sdd-sum`, a
+    BOUNDED beside a PUMP under a concatenation — which `●-mult`
+    declines at BY CONSTRUCTION while `side-form?` lifts the period
+    through `⊕-lift`. THE WITNESS: right
+    ` ( ( a ) + ( b ⋯ g )★ ) ● ( h i j ) ` at the (64) star left:
+    lengths {3,4} ∪ {3,9,15,…} make the left's balance 2
+    UNREALIZABLE as a right distance (`●-dist` declines — measured),
+    `●-goM-★` declines (`sdd-cat`), the four star scans, the pair
+    pool and both zero arms decline, the right's own minimum is
+    POSITIVE (`just 1`) — mask 510, every rule declines EXCEPT
+    `●-min-★meet-go`, and the node publishes `just 0` with a
+    zero-minimum record. THE DISABLEMENT PROBE (measured during
+    development, not pinned in the battery): with the rule's body
+    replaced by `nothing` the node reads `KnownM? ≡ nothing` — the
+    rule IS the difference at this node. THE BOUNDARY pinned too:
+    the same shape with an `sdd-pmp` top side and DENSE right
+    distances (` ( ( a b c ) + ( d e )★ ) ● ( f g ) `) — `●-dist`
+    answers first (mask with bit 6 clear). NOT YET OPENED: the
+    CONVERSE of (35) — completeness of the nine-rule list — and the
+    headline `●-Row★`.
+    COST: no new definitions, ~18 battery terms, five development
+    probes (masks measured first): `SumTests` ~50 s incremental.
+    TOOLCHAIN NOTE: RE literals nest ONLY to the innermost loc —
+    every `●`/`+` in a multi-factor spine needs its OWN paren and
+    loc (`( L ● R ` loc )`); building long bodies through named
+    components is the readable form.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

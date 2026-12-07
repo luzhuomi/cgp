@@ -7906,9 +7906,23 @@ Open (what is honestly NOT decided):
   509/446/318). The bridge that §8's note asked for — "no lemma here
   makes the SEARCH publish at a given node" — is BUILT: a criterion
   theorem now publishes, with data-free certificates; being the FIRST
-  rule to publish at some node is the measurement that stays open,
-  and its shape is named: a right that `Sem-side` describes WITH A
-  PERIOD while `Dist?` declines on it.
+  rule to publish at some node was the measurement that stayed open,
+  with its shape named — a right that `Sem-side` describes WITH A
+  PERIOD while `Dist?` declines on it — and the NEXT increment FOUND
+  it (`SumTests §7 (65)`). THE SIDE THEORY decided the search:
+  `∪-merge` MERGES two pumps into one `sdd-pmp` (product period) and
+  `⊕-merge` passes a pump through a bounded factor — so every
+  reachable `sdd-pmp` right is answered by `●-mult`'s pmp clause,
+  which builds the SAME meet (`repl b₀ q` + `rp-★-list` — a twin of
+  `meet-pmp`, §6.1); the reachable form `●-mult` declines at is the
+  `sdd-cat` CATCH-ALL — ⊕ with an `sdd-sum` factor, i.e. a BOUNDED
+  beside a PUMP under a concatenation — whose period `side-form?`
+  lifts through `⊕-lift`. AT
+  `( ( a ) + ( b ⋯ g )★ ) ● ( h i j )` — Side `sdd-cat(sdd-sum,
+  bdd 3)`, tree lengths {3,4} ∪ {3,9,15,…} so the left's balance 2
+  is UNREALIZABLE as a right distance — every earlier rule declines
+  and the node publishes `just 0` through the criterion rule; with
+  the rule disabled the node is DON'T-KNOW.
   THE LEG AND THE ARM ARE NOT THE SAME THING, and the difference is
   measured: at the node ` A₁ ● ( ( p q r )★ + t ) ` — a two-pump cat, one of
   the (42) shapes — `g42-rul1-is ≡ 3` says BOTH `●-dist` and the star-record

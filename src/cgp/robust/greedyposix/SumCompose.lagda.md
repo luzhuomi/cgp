@@ -169,7 +169,8 @@ open Semilinear
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
-        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d)
+        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
+        ; cat-zero-pmp?; zero-MGP)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -7233,6 +7234,29 @@ mix-union? _ = nothing
 -- star-pair records (§6.2, a bare-star left with a pair-free body and
 -- a KNOWN right status), at a PADDED-star left `(m ★) ● r` (§6.2-bis:
 -- pair-free body, star-free BOUNDED padding, BOUNDED KNOWN right),
+-- THE ZERO AT A PAIR-FREE STAR LEFT OVER ANY DESCRIPTOR-DESCRIBED,
+--   PERIODIC RIGHT — THE (63) CRITERION AS A SEARCH RULE. The rule
+--   list above reads a zero only through a PUBLISHED CHILD RECORD
+--   (`zeroMin? kl/ks`) or through a shape-specific scan; this one
+--   CONSTRUCTS the node's zero pair from data: the RIGHT's `Sem-side`
+--   descriptor (a period anywhere in its tree — `side-form?`), the
+--   star body's pair-freeness (the negative answer of `rp?`), and the
+--   engine's `len≥1` for the members-≥-1 bound. `Semilinear
+--   cat-zero-pmp?` builds the pair (the (63) meet at `p · d`), and
+--   `zero-MGP` settles the record: a gap-0 pair is AUTOMATICALLY
+--   minimal, so a criterion zero IS a published minimum — the first
+--   search rule whose datum is the criterion's own construction.
+--   At a BOUNDED descriptor it declines (the (62) decision is trusted
+--   there — its NO needs the right's own zero question, not this
+--   data), and at a body WITH pairs the theorem's hypothesis fails.
+-- Used by: ●-goM-r0.
+●-min-★meet-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-min-★meet-go {s} {loc} ( m * nε ` loc₂ ) ks with cat-zero-pmp? m nε loc₂ loc s
+...   | just ( q , eq ) = just ( zero-MGP q eq )
+...   | nothing         = nothing
+●-min-★meet-go {s} {loc} l ks = nothing
+
 -- at a TRAILING-STAR left `X ● (m ★)` (§6.2-ter: PAIR-FREE spine X,
 -- pair-free body m, BOUNDED KNOWN right), at the same shape with a
 -- STAR-FREE spine that HAS related pairs (§6.2-quater: pair-set pool
@@ -7259,7 +7283,9 @@ mix-union? _ = nothing
 ...         | just m  = just ( inj₁ m )
 ...         | nothing with ●-min-★spine-go {s} {loc} l ks
 ...           | just m  = just ( inj₁ m )
-...           | nothing with ●-min-pair-go {s} {loc} l kl ks
+...           | nothing with ●-min-★meet-go {s = s} {loc = loc} l ks
+...             | just m  = just ( inj₁ m )
+...             | nothing with ●-min-pair-go {s} {loc} l kl ks
 ...             | just m  = just ( inj₁ m )
 ...             | nothing = nothing
 ●-goM-r0 {l} {s} {loc} kl nothing p = ●-goM-d {l} {s} {loc} kl p

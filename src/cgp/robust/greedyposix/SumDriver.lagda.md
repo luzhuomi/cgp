@@ -423,7 +423,26 @@ runs the (62) scan at a bound and CONSTRUCTS the meet at a period
 the zero always EXISTS (`cat-zero-pmp`); measured YES at fresh
 `( p q ) ★ ● ( g h ) ★` with the search at `just 0`, and (61)'s two
 nodes re-driven by the computed descriptor give the same NO/YES
-(`SumTests §7 (63)`). What stays open on this line: rights the
+(`SumTests §7 (63)`). And THE CRITERION NOW RUNS WITH ALL DATA
+COMPUTED: `cat-zero-pmp?` needs NO hypotheses — the no-pair
+certificate is the negative answer of the engine's `rp?` (`Descend RP`
+IS the Σ over `⊢ _ >ᵍ _`), the members-≥-1 bound is `StarBound
+len≥1` — and `SumCompose ●-min-★meet-go` runs it as a SEARCH RULE:
+the constructed pair goes to `zero-MGP` (a gap-0 pair is
+automatically minimal), so a criterion zero is a PUBLISHED record, and
+the `●` dispatch gains a NINTH rule at the end of the tail. THE
+MEASUREMENT IS HONEST ABOUT SHADOWING (attribution masks per node,
+`SumTests §7 (64)`): the rule ANSWERS at the periodic right
+`( ( a b ) ★ ● ( c d ) )` whose own record carries NO zero, and the
+node publishes `just 0` — but the exact-distance rule `●-dist` also
+answers there, earlier in the list; at a star over a pair-carrying
+body the right-zero arm fires first; at a bounded right the rule
+declines BY DESIGN and (62)'s decision, re-driven by the computed
+descriptor bound and the engine's `rp?`, says NO — agreeing with the
+`just 2` the star-scan publishes. The class where the new rule WOULD
+be the only route is named: a right `Sem-side` describes WITH A
+PERIOD while `Dist?` declines on it. What stays open on this line:
+rights the
 descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
 bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
@@ -1612,8 +1631,11 @@ a theorem. The book-keeping:
     rule to fire is `●-goM-★`. The chain is then CLOSED on the soundness
     side by `●-goM-r0-publish`: ALL EIGHT rules under one hypothesis,
     because `●-goM-r0`'s output is one subterm of the goal — its clauses
-    case on each rule's OUTPUT in turn (the folded head is NOT a subterm:
-    Agda has already unfolded it, which is the one shape that fails).
+    case on each rule's OUTPUT in turn (the folded head is NOT a
+    subterm: Agda has already unfolded it, which is the one shape that
+    fails). (As of (64) the list has NINE rules — the criterion arm
+    `●-min-★meet-go` sits at the end of the tail — and the same one-
+    subterm argument covers it: `●-goM-r0` cases on its output too.)
     §7 (35) instances it at `r32-N01`, one of the THREE nodes where the
     block declines, so the TAIL is what publishes there. CORRECTION, made
     while picking that instance: the (32) prose said "FOUR nodes (1, 2,
@@ -2655,6 +2677,50 @@ a theorem. The book-keeping:
     transpose: `m≤n⊔m v u` fails with the two bound names swapped in
     the error). `addP p q ≡ q * p` does NOT follow from `*-suc`
     directly — `suc-*-≡` ((58)'s lemma) is the right bridge.
+  * THE CRITERION AS AN ENGINE RULE — MEASURED AS SHADOWED (this
+    increment, `Semilinear cat-zero-pmp?`/`lb-minVal`, SumCompose
+    `●-min-★meet-go`). The (63) decision runs with NO hypotheses:
+    the no-pair certificate is the NEGATIVE ANSWER of the engine's
+    `rp?` at the body (`Descend RP` is literally the Σ over
+    `⊢ _ >ᵍ _`), the members-≥-1 bound is `StarBound len≥1`, the
+    descriptor is `Sem-side`. The pair goes to `zero-MGP` — a gap-0
+    pair is automatically minimal — so the criterion's construction
+    becomes a PUBLISHED record, and the `●` dispatch gains a NINTH
+    rule (end of the tail: after the four star scans, before the
+    pair pool). THE BATTERY MEASURES ATTRIBUTION, not just outcomes:
+    at each of three nodes a NINE-BIT mask, one bit per rule, set =
+    decline. Bounded right `( ( a b ) ● ( c d ) )`: mask 509 — every
+    rule declines EXCEPT the §6.2 star-scan, node `just 2`; the new
+    rule declines BY DESIGN, and (62)'s decision re-driven by the
+    COMPUTED descriptor bound and the engine's `rp?` says NO — the
+    same answer as the published `just 2`. Periodic right
+    `( ( a b ) ★ ● ( c d ) )` whose own record carries NO zero
+    (`zm? ≡ false`): mask 446 — the new rule ANSWERS (bit 0 clear),
+    both zero arms and all four star scans and the pool decline —
+    BUT `●-dist` answers too and sits earlier, so IT publishes the
+    `just 0`. Star over a pair-carrying body: mask 318 — the
+    right-zero arm publishes first. THE FINDING: the bridge Semilinear
+    §8 asked for ("no lemma here makes the SEARCH publish at a given
+    node") is BUILT — a search rule now runs the criterion's own
+    construction — while at EVERY node tried an earlier rule reaches
+    the node first; the class where the new rule would be the ONLY
+    route is named: a right `Sem-side` describes WITH A PERIOD while
+    `Dist?` declines on it. NOT YET OPENED: that class as a witness,
+    the bounded-descriptor half as a search rule, and engine totality
+    at cats (`●-Row★`, the headline).
+    COST: two Semilinear definitions, one SumCompose rule + chain
+    edit, one driver-list edit, ~35 battery terms (three attribution
+    masks, all probed first): `SumTests` ~27 s incremental, the
+    chain gate unchanged — no earlier verdict moved (the rule answers
+    0, the least a gap can be, and sits at the END of the tail).
+    TOOLCHAIN NOTE: an UNIMPORTED constructor in a `with` clause
+    presents as `NoParseForLHS` ("Could not parse the left-hand
+    side … | just k"), NOT as `NotInScope` — suspect imports first.
+    And a boolean equation as a second with-scrutinee does NOT give
+    an absurd pattern (`| yes rp | ()` over `is-yes? d ≡ false`
+    reports `ShouldBeEmpty` on the REFL side): extract the witness
+    through a small helper pattern-matching the `Dec`/`Maybe`
+    directly.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4127,19 +4193,25 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
       | nothing | just m = just≢nothing e
 goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
       | nothing | nothing
-      with ●-min-pair-go {s = s} {loc = loc} l kl ks
+      with ●-min-★meet-go {s = s} {loc = loc} l ks
 goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
       | nothing | nothing | just m = just≢nothing e
 goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
-      | nothing | nothing | nothing = ¬f≡t j
+      | nothing | nothing | nothing
+      with ●-min-pair-go {s = s} {loc = loc} l kl ks
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
+      | nothing | nothing | nothing | just m = just≢nothing e
+goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
+      | nothing | nothing | nothing | nothing = ¬f≡t j
 
 -- THE WHOLE RULE LIST AS ONE LINK: `●-goM-r0`'s OUTPUT. The two zero
 --   arms, the single-valued-right lift and the first block are all
 --   reached BEFORE `●-goM-r0` runs, and the helper above shows the list
---   publishes whatever it answers — so all EIGHT rules are covered by
+--   publishes whatever it answers — so all NINE rules are covered by
 --   one hypothesis: the block (`●-dist`, `●-goM-★`, `sfM-go`) plus the
---   five-rule tail (`●-min-★-go`, `★seq-go`, `★tail-go`, `★spine-go`,
---   `●-min-pair-go`). This is the SOUNDNESS half of the dispatch chain,
+--   six-rule tail (`●-min-★-go`, `★seq-go`, `★tail-go`, `★spine-go`,
+--   `★meet-go`, `●-min-pair-go`). This is the SOUNDNESS half of the
+--   dispatch chain,
 --   complete: wherever the rule list publishes, the engine publishes.
 --
 --   What it does NOT say is the half the row needs: that the list

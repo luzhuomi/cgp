@@ -98,6 +98,9 @@ open StarBound
         ; Unbounded; bigTree; anyTree
         ; b2b; mb2; nε-mb2; nε-b2b; star-b2b; star-★-mb2; star-●-b1)
 
+import cgp.robust.greedyposix.Descend as Descend
+open Descend using ( rp? )
+
 import cgp.robust.greedyposix.LenSearch as LenSearch
 open LenSearch
   using (lenU; _∈l_; upto; ∈-upto; ∈l-upto≤)
@@ -7011,6 +7014,36 @@ cat-zero-side? {r} {s} {nε} {loc} {loc₂} nopair lb rz? sd
   = yes ( meet-cat-pair {r} {s} {nε} {loc} {loc₂} nopair
             (meet-pmp {r} {nε} {loc} lb (lenSL s) D) )
 
+-- THE SAME DECISION WITH NO HYPOTHESES — every input COMPUTED. The
+--   no-pair certificate arrives as the NEGATIVE ANSWER of the engine's
+--   `rp?` ( `RP r` is literally the Σ over `⊢ _ >ᵍ _` — the same
+--   relation the criterion quantifies over); the members-≥-1 bound is
+--   the engine's own `len≥1` (by tree induction; `lenU` IS the flat
+--   length, definitionally). At a bounded descriptor the arm declines
+--   — the (62) DECISION is trusted there, and its `no` needs the
+--   right's own zero question, not this line's data. (SumCompose runs
+--   this as the search rule `●-min-★meet-go`, feeding the pair to
+--   `zero-MGP`: a gap-0 pair is automatically minimal, so a criterion
+--   zero IS a published record.)
+lb-minVal : ( r : RE ) → ( nε : ε∉ r ) → ( u : U r )
+  → suc zero ≤ lenU { r } u
+lb-minVal r nε u = len≥1 nε u
+
+cat-zero-pmp? : ( r : RE ) → ( nε : ε∉ r ) → ( loc loc₂ : ℕ )
+  → ( s : RE )
+  → Maybe ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+            ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
+cat-zero-pmp? r nε loc loc₂ s with Sem-side (lenSL s)
+... | nothing = nothing
+... | just sd with side-form? sd
+...   | inj₂ _ = nothing
+...   | inj₁ D with rp? r
+...     | no ¬rp = just ( meet-cat-pair {r} {s} {nε} {loc} {loc₂}
+                            (λ u v der → ¬rp ( u , ( v , der ) ))
+                            (meet-pmp {r} {nε} {loc}
+                              (lb-minVal r nε) (lenSL s) D) )
+...     | yes _  = nothing
+
 mc-lb : RE
 mc-lb = ( ( $ 'a' ` 341 ) ● ( $ 'b' ` 342 ) ` 343 )
 
@@ -7857,6 +7890,25 @@ Open (what is honestly NOT decided):
   (`Sem-side ≡ nothing` — the mixed-cat spectrum arithmetic above),
   and `rz?` at bounded rights, still a HYPOTHESIS argument: making it
   computation is the NRP side of the same arithmetic.
+  THE DECISION WITHOUT HYPOTHESES, AND ITS ENGINE RULE (next
+  increment): `cat-zero-pmp?` runs the periodic arm with EVERY input
+  COMPUTED — the `nopair` certificate is the negative answer of the
+  engine's own `rp?` (`RP r` IS the Σ over `⊢ _ >ᵍ _`), the `≥ 1`
+  bound is `len≥1`, and the descriptor is `Sem-side`; bounded
+  descriptors decline BY DESIGN, since there the (62) decision, not a
+  constructed zero, is the line. `SumCompose ●-min-★meet-go` wraps it
+  as a NINTH `●` rule: the pair goes to `zero-MGP`, so a criterion
+  zero is a PUBLISHED record. MEASURED (`SumTests §7 (64)`): at
+  `( p q ) ★ ● ( ( a b ) ★ ● ( c d ) )` the rule ANSWERS and the
+  node publishes `just 0` — but the per-rule attribution shows the
+  exact-distance rule `●-dist` also answers there and sits EARLIER in
+  the list, so the new rule is SHADOWED at every node tried (masks
+  509/446/318). The bridge that §8's note asked for — "no lemma here
+  makes the SEARCH publish at a given node" — is BUILT: a criterion
+  theorem now publishes, with data-free certificates; being the FIRST
+  rule to publish at some node is the measurement that stays open,
+  and its shape is named: a right that `Sem-side` describes WITH A
+  PERIOD while `Dist?` declines on it.
   THE LEG AND THE ARM ARE NOT THE SAME THING, and the difference is
   measured: at the node ` A₁ ● ( ( p q r )★ + t ) ` — a two-pump cat, one of
   the (42) shapes — `g42-rul1-is ≡ 3` says BOTH `●-dist` and the star-record

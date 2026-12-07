@@ -104,7 +104,8 @@ open Semilinear
         ; ★-zero-if; ★-zero-cases
         ; ★-gap-sem; ★-zero-none
         ; Cat-Meet; meet-bdd-dec; meet-MGP; cat-zero-bdd?
-        ; side-form?; cat-zero-side?; cat-zero-pmp)
+        ; side-form?; cat-zero-side?; cat-zero-pmp
+        ; cat-zero-pmp?; zero-MGP)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -8109,4 +8110,257 @@ g63c-dec with Sem-side (lenSL g61-r)
 
 g63c-zero-yes : is-yes? g63c-dec ≡ true
 g63c-zero-yes = refl
+```
+
+```agda
+-- ## (64) THE CRITERION WITH COMPUTED CERTIFICATES, AND ITS SEARCH
+--   RULE — BUILT, SOUND, AND MEASURED AS SHADOWED. `Semilinear
+--   cat-zero-pmp?` runs the (63) decision with NO hand hypotheses:
+--   the no-pair certificate is the NEGATIVE ANSWER of the engine's
+--   `rp?` at the BODY (`Descend RP` is literally the Σ over `⊢ _ >ᵍ _`),
+--   and the members-≥-1 bound is the engine's own `StarBound len≥1`.
+--   `SumCompose ●-min-★meet-go` feeds the pair it builds to `zero-MGP`
+--   — a gap-0 pair is AUTOMATICALLY minimal — so a criterion zero is a
+--   PUBLISHED record, and the `●` rule list gains a NINTH rule (at the
+--   END of the tail, after the four star scans, before the pair pool).
+--   THE PICTURE, measured at three right shapes — the rule's own bit
+--   AND the whole nine-rule attribution mask at each node (bit 0 = the
+--   NEW rule declines, 1 = star scan, 2 = seq, 3 = tail, 4 = spine,
+--   5 = pair pool, 6 = exact-distance, 7 = right zero arm, 8 = left
+--   zero arm; a SET bit is a DECLINE):
+--     * BOUNDED cat right `R1 = ( ( a b ) ● ( c d ) )` — no pairs AT
+--       ALL (`zm? ≡ false`, an empty record); mask 509 = EVERY rule
+--       declines EXCEPT the §6.2 star-scan `●-min-★` (bit 1 clear,
+--       and the right is bounded + known, exactly its hypothesis) —
+--       the node value is `just 2`. The descriptor EXISTS and is
+--       BOUNDED, and the new rule DECLINES — by design: at bounded
+--       descriptors the (62) DECISION is the line, not a constructed
+--       zero, and its NO is measured below by (62) itself;
+--     * cat right `R3 = ( ( a b ) ★ ● ( c d ) )` — PERIODIC with a
+--       POSITIVE own record (`zm? ≡ false`: the right's minimum pair
+--       does NOT lift through the bounded concatenation), so BOTH
+--       zero arms decline. Mask 446: the new rule ANSWERS (bit 0
+--       clear), the four star scans AND the pair pool all DECLINE —
+--       but bit 6 is clear TOO: the exact-distance rule `●-dist`
+--       ANSWERS as well, and it sits earlier in the list, so it is
+--       the one that publishes; the node value is `just 0` and the
+--       published record carries the zero minimum (`g64-min0`). THE
+--       NEW RULE IS SHADOWED HERE — it constructs the same zero, by a
+--       different route (the (63) meet at `p · d`, needing only the
+--       DESCRIPTOR, not the pair-distance machinery);
+--     * star over a PAIR-CARRYING body `R5 = ( ( a a a ) + ( b c ) ) ★`
+--       — periodic, its own record carries a zero; mask 318: the
+--       RIGHT-ZERO ARM fires first (`mgp-●-0ʳ`), the new rule answers
+--       too, shadowed again; the node value is `just 0`.
+-- THE HONEST READING: the bridge is BUILT — the criterion's theorem
+--   now has data-free certificates and a search rule whose output is
+--   MEASURED to be the correct record — but at every node tried an
+--   EARLIER rule reaches the node first. The class where the new rule
+--   WOULD be the only route is named exactly: a right that `Sem-side`
+--   describes WITH A PERIOD while `Dist?` (the pair-distance decision
+--   `●-dist` reads) DECLINES on it — the (39) counterexample family,
+--   closed for that witness by the `dist-cat` arm, is the shape. NOT
+--   touched by this increment and still open: the bounded-descriptor
+--   half as a search rule, and the headline totality `●-Row★`.
+-- WHAT DID NOT MOVE: with the ninth rule in the dispatch, EVERY number
+--   in every earlier battery still type-checks by `refl` (chain gate):
+--   the rule answers 0, 0 is the least a gap can be, and it sits at
+--   the END of the tail, so no earlier attribution changes.
+g64-R1 : RE
+g64-R1 = ( ( $ 'a' ` 3161 ) ● ( $ 'b' ` 3162 ) ` 3163 )
+  ● ( ( $ 'c' ` 3164 ) ● ( $ 'd' ` 3165 ) ` 3166 ) ` 3167
+
+g64-R3b : RE
+g64-R3b = ( $ 'a' ` 3168 ) ● ( $ 'b' ` 3169 ) ` 3170
+
+g64-R3★ : RE
+g64-R3★ = g64-R3b * (RE.ε∉fst RE.ε∉$) ` 3171
+
+g64-R3 : RE
+g64-R3 = ( g64-R3★ ● ( ( $ 'c' ` 3172 ) ● ( $ 'd' ` 3173 ) ` 3174 ) ` 3175 )
+
+g64-R5l : RE
+g64-R5l = ( $ 'a' ` 3176 ) ● ( ( $ 'a' ` 3177 ) ● ( $ 'a' ` 3178 ) ` 3179 ) ` 3180
+
+g64-R5r : RE
+g64-R5r = ( $ 'b' ` 3181 ) ● ( $ 'c' ` 3182 ) ` 3183
+
+g64-R5b : RE
+g64-R5b = ( g64-R5l + g64-R5r ` 3184 )
+
+g64-nεR5 : RE.ε∉ g64-R5b
+g64-nεR5-in = RE.ε∉fst RE.ε∉$
+g64-nεR5 = RE.ε∉_+_ (RE.ε∉snd g64-nεR5-in) (RE.ε∉fst RE.ε∉$)
+
+g64-R5 : RE
+g64-R5 = g64-R5b * g64-nεR5 ` 3185
+
+g64-Lb : RE
+g64-Lb = ( $ 'p' ` 3186 ) ● ( $ 'q' ` 3187 ) ` 3188
+
+g64-L★ : RE
+g64-L★ = g64-Lb * (RE.ε∉fst RE.ε∉$) ` 3189
+
+g64-n1 : RE
+g64-n1 = g64-L★ ● g64-R1 ` 3190
+
+g64-n3 : RE
+g64-n3 = g64-L★ ● g64-R3 ` 3191
+
+g64-n5 : RE
+g64-n5 = g64-L★ ● g64-R5 ` 3192
+
+g64-nopair : ( u v : U g64-Lb ) → ¬ ( g64-Lb GreedyOrder.⊢ u > v )
+g64-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₁ d₁ ) ) = noPair-$ a₁ a₂ d₁
+g64-nopair ( PairU a₁ b₁ ) ( PairU a₂ b₂ )
+  ( GreedyOrder.sub ( GreedyOrder.seq₂ e d₂ ) ) = noPair-$ b₁ b₂ d₂
+
+g64-lbounds : ( t : U g64-Lb ) → suc zero Nat.≤ LenSearch.lenU t
+g64-lbounds ( PairU ( LetterU p ) ( LetterU q ) ) = s≤s z≤n
+
+-- the engine's OWN certificates, computed:
+g64-rpR1-no : is-yes? (rp? g64-R1) ≡ false
+g64-rpR1-no = refl
+
+g64-rpL★-yes : is-yes? (rp? g64-L★) ≡ true
+g64-rpL★-yes = refl
+
+-- R1 carries NO related pair at all: an empty record, and no zero arm
+g64-rzR1-no : zm? (KnownM? g64-R1) ≡ false
+g64-rzR1-no = refl
+
+-- the bounded descriptor exists and the constructed rule DECLINES
+g64-sd1-just : is-just (Sem-side (lenSL g64-R1)) ≡ true
+g64-sd1-just = refl
+
+g64-cz1-no : is-just (cat-zero-pmp? g64-Lb (RE.ε∉fst RE.ε∉$) 3189 3190
+  g64-R1) ≡ false
+g64-cz1-no = refl
+
+-- the right has NO related pair at all, from the engine's `rp?`:
+g64-just-↓ : { A : Set } → ( ma : Maybe A )
+  → ( p : is-just ma ≡ true ) → A
+g64-just-↓ ( just a ) _ = a
+g64-just-↓ nothing ()
+
+g64-¬dec : { A : Set } → ( d : Dec A ) → ( is-yes? d ≡ false ) → ¬ A
+g64-¬dec ( yes a ) ()
+g64-¬dec ( no ¬a ) _ = ¬a
+
+g64-¬rp1 : RP g64-R1 → ⊥
+g64-¬rp1 = g64-¬dec (rp? g64-R1) g64-rpR1-no
+
+g64-¬zero1 : ( Σ[ q′ ∈ NRP g64-R1 ] ( keyN { g64-R1 } q′ ≡ zero ) ) → ⊥
+g64-¬zero1 ( ( u , ( v , ( der , _ ) ) ) , k0 ) = g64-¬rp1 ( u , ( v , der ) )
+
+-- (62)'s FULL zero decision, driven by the COMPUTED descriptor bound
+-- and the engine's `rp?`: it says NO — agreeing with the `just 2`
+g64-sd1 : Side (lenSL g64-R1)
+g64-sd1 = g64-just-↓ (Sem-side (lenSL g64-R1)) g64-sd1-just
+
+g64-no1 : is-yes? (cat-zero-side? { g64-Lb } { g64-R1 }
+  { RE.ε∉fst RE.ε∉$ } { 3189 } { 3190 }
+  g64-nopair g64-lbounds (no g64-¬zero1) g64-sd1) ≡ false
+g64-no1 = refl
+
+-- the engine at the bounded-right node: the §6.2 star-scan publishes 2
+g64-m1-is : mgapSC g64-n1 ≡ just 2
+g64-m1-is = refl
+
+-- the PERIODIC right with a POSITIVE own record: no zero arm reads it
+g64-rzR3-no : zm? (KnownM? g64-R3) ≡ false
+g64-rzR3-no = refl
+
+g64-sd3-just : is-just (Sem-side (lenSL g64-R3)) ≡ true
+g64-sd3-just = refl
+
+-- the criterion, ALL data computed, CONSTRUCTS the zero pair
+g64-cz3-yes : is-just (cat-zero-pmp? g64-Lb (RE.ε∉fst RE.ε∉$) 3189 3191
+  g64-R3) ≡ true
+g64-cz3-yes = refl
+
+-- and the search publishes it: the meet is the node's minimum
+g64-m3-is : mgapSC g64-n3 ≡ just 0
+g64-m3-is = refl
+
+-- the zero record, as a theorem from the constructed pair: the
+-- search's published minimum IS 0 at the node
+g64-zr? : ( r : RE ) → Bool
+g64-zr? r with KnownM? r
+...   | nothing = false
+...   | just ks = is-just (zeroMin? ks)
+
+g64-min0 : g64-zr? g64-n3 ≡ true
+g64-min0 = refl
+
+-- the periodic right carrying its OWN zero: the zero arm pre-empts,
+-- the rule is not the only route (measured)
+g64-rzR5-yes : zm? (KnownM? g64-R5) ≡ true
+g64-rzR5-yes = refl
+
+g64-m5-is : mgapSC g64-n5 ≡ just 0
+g64-m5-is = refl
+
+-- THE NINE-RULE ATTRIBUTION AT EACH NODE. A SET BIT IS A DECLINE:
+--   bit 0 the NEW rule `●-min-★meet-go`, 1 `●-min-★`, 2 `★seq`,
+--   3 `★tail`, 4 `★spine`, 5 `●-min-pair` (pool), 6 `●-dist`
+--   (exact-distance), 7 the right's zero arm, 8 the left's zero arm.
+g64-kr : ( r : RE ) → ( p : is-just (KnownM? r) ≡ true ) → KGap r
+g64-kr r p with KnownM? r
+g64-kr r p | just k = k
+g64-kr r () | nothing
+
+g64-rp✓ : ( r : RE ) → ( p : is-yes? (rp? r) ≡ true ) → RP r
+g64-rp✓ r p with rp? r
+g64-rp✓ r p | yes rp = rp
+g64-rp✓ r () | no ¬rp
+
+g64-pic : ( l s : RE ) ( loc : ℕ ) → ( ks : KGap s ) → ( rp : RP l ) → ℕ
+g64-pic l s loc ks rp = bit (●-min-★meet-go {s = s} {loc} l ks) * 1
+  + bit (●-min-★-go {s = s} {loc} l ks) * 2
+  + bit (●-min-★seq-go {s = s} {loc} l ks) * 4
+  + bit (●-min-★tail-go {s = s} {loc} l ks) * 8
+  + bit (●-min-★spine-go {s = s} {loc} l ks) * 16
+  + bit (●-min-pair-go {s = s} {loc} l (KnownM? l) ks) * 32
+  + bit (●-goM-d {l = l} {s = s} {loc} (KnownM? l) rp) * 64
+  + zbit (zm? (KnownM? s)) * 128
+  + zbit (zm? (KnownM? l)) * 256
+  where
+  bit : {A : Set} → Maybe A → ℕ
+  bit (just _) = 0
+  bit nothing  = 1
+  zbit : Bool → ℕ
+  zbit true  = 0
+  zbit false = 1
+
+g64-ks1 : KGap g64-R1
+g64-ks1 = g64-kr g64-R1 refl
+
+g64-ks3b : KGap g64-R3
+g64-ks3b = g64-kr g64-R3 refl
+
+g64-ks5b : KGap g64-R5
+g64-ks5b = g64-kr g64-R5 refl
+
+g64-rpLb : RP g64-L★
+g64-rpLb = g64-rp✓ g64-L★ g64-rpL★-yes
+
+g64-pic1 : ℕ
+g64-pic1 = g64-pic g64-L★ g64-R1 3190 g64-ks1 g64-rpLb
+
+g64-pic1-is : g64-pic1 ≡ 509
+g64-pic1-is = refl
+
+g64-pic3 : ℕ
+g64-pic3 = g64-pic g64-L★ g64-R3 3191 g64-ks3b g64-rpLb
+
+g64-pic3-is : g64-pic3 ≡ 446
+g64-pic3-is = refl
+
+g64-pic5 : ℕ
+g64-pic5 = g64-pic g64-L★ g64-R5 3192 g64-ks5b g64-rpLb
+
+g64-pic5-is : g64-pic5 ≡ 318
+g64-pic5-is = refl
 ```

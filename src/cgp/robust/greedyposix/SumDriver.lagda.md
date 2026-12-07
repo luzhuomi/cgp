@@ -453,7 +453,15 @@ balance 2 UNREALIZABLE (measured: `●-dist` declines), and the
 attribution mask is 510: EVERY rule declines EXCEPT `●-min-★meet-go`
 — which publishes `just 0` as the FIRST rule at the node; the
 disablement probe shows the node is otherwise `KnownM? ≡ nothing`.
-A don't-know, decided by the criterion's construction. What stays open on this line:
+A don't-know, decided by the criterion's construction — with its
+SCOPE pinned by the next increment (`SumTests §7 (66)`): the
+headline `dec-Iso?` at that very node publishes NO (a ShortPair
+deficit witness and a LongPair, both POSITIVE; `short→noniso₁`)
+and the SAME verdict stands with the rule disabled — the pair-form
+machinery reaches the node without the M record. What the rule
+extends is THE MINIMUM RECORD (`KnownM?`/`mgapSC`/`zeroMin?`): the
+record domain, exactly where the headline's partial procedure is
+blind. What stays open on this line:
 rights the
 descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
 bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
@@ -2771,6 +2779,25 @@ a theorem. The book-keeping:
     every `●`/`+` in a multi-factor spine needs its OWN paren and
     loc (`( L ● R ` loc )`); building long bodies through named
     components is the readable form.
+  * CALIBRATION OF THE RULE'S EXTENSION (this increment, battery
+    only): the FULL headline `dec-Iso?` is run at the (65) node.
+    THE VERDICT: `dec-Short?` YES (a DEFICIT pair — the witness is
+    not extracted; the right's two length families make it
+    unsurprising),
+    `dec-Long?` YES, `dec-Iso?` publishes NO via `short→noniso₁`.
+    THE LOCALIZATION, measured with the rule's body replaced by
+    `nothing` at a standalone copy of the shape: the Iso verdict is
+    UNCHANGED — the pair-form machinery reaches the node WITHOUT the
+    M record (`KnownD-known` makes the D side total). So (65)'s
+    "don't-know decided" is precisely about THE MINIMUM RECORD —
+    `KnownM?`/`mgapSC`/`zeroMin?` — which the criterion rule alone
+    produces (mask 510) and nothing else does at that node; the
+    headline's Iso decision is NOT extended there. THE RECORD AND
+    THE PAIR-FORMS COEXIST: minimum 0 alongside a ShortPair and a
+    LongPair witness — `noniso₁` reads the ORDER defect, not the
+    gap. NOT YET OPENED unchanged: the CONVERSE of (35), `●-Row★`.
+    COST: no new definitions, ~6 battery terms, two development
+    probes: `SumTests` ~26 s.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a

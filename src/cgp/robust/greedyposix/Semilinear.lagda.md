@@ -7922,7 +7922,11 @@ Open (what is honestly NOT decided):
   bdd 3)`, tree lengths {3,4} ∪ {3,9,15,…} so the left's balance 2
   is UNREALIZABLE as a right distance — every earlier rule declines
   and the node publishes `just 0` through the criterion rule; with
-  the rule disabled the node is DON'T-KNOW.
+  the rule disabled the node's MINIMUM RECORD is DON'T-KNOW
+  (`KnownM? ≡ nothing`) — the record domain, not the Iso verdict,
+  which the pair-form machinery reaches independently (`§7 (66)`
+  measures the headline deciding NO at the same node with the rule
+  off, the D side being total).
   THE LEG AND THE ARM ARE NOT THE SAME THING, and the difference is
   measured: at the node ` A₁ ● ( ( p q r )★ + t ) ` — a two-pump cat, one of
   the (42) shapes — `g42-rul1-is ≡ 3` says BOTH `●-dist` and the star-record

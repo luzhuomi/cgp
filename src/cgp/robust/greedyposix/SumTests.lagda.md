@@ -8484,3 +8484,51 @@ g65-min-is = refl
 g65-zn-yes : g64-zr? g65-nK ≡ true
 g65-zn-yes = refl
 ```
+
+```agda
+-- ## (66) CALIBRATION: WHAT THE CRITERION RULE ACTUALLY EXTENDS.
+--   The headline `Dec (Iso r)` is RUN at the (65) node and the
+--   measurement LOCALIZES the (64) rule precisely. THE HEADLINE
+--   headline DECIDES: `dec-Short?` answers YES (a DEFICIT pair
+--   exists — the witness is not extracted; the right's two length
+--   families {3,4} and {3,9,15,…} make unequal padding unsurprising),
+--   `dec-Long?` answers YES, and `dec-Iso?` publishes NO through
+--   `short→noniso₁`. BUT — measured during development with the
+--   rule's body replaced by `nothing`, at a standalone copy of the
+--   same shape — the Iso verdict is UNCHANGED: the pair-form
+--   machinery reaches this node WITHOUT the M record (the D side is
+--   total, `KnownD-known`). So the honest scope of (65)'s
+--   "don't-know decided" is THE MINIMUM RECORD: `KnownM?`,
+--   `mgapSC`, `zeroMin?` — the published minimum — which is what
+--   the rule alone produces (the (65) mask 510 pins it) and what
+--   the disablement probe measured as `nothing`. THE RECORD AND THE
+--   PAIR-FORMS AGREE at the node: minimum `0`, a deficit pair
+--   (ShortPair), a LongPair — the three coexist without tension
+--   (a zero-minimum record does not refute the order-defect
+--   witnesses; `noniso₁` reads their ORDER, not the gap). What
+--   stays exactly as named: the completeness of the nine-rule list
+--   (the CONVERSE of (35)) and the headline `●-Row★`.
+g66-dec? : { A : Set } → Maybe ( Dec A ) → Bool
+g66-dec? ( just ( yes _ ) ) = true
+g66-dec? ( just ( no  _ ) ) = false
+g66-dec?   nothing          = false
+
+-- the Short/Long halves of the headline, both POSITIVE at (65)'s
+--   node:
+g66-sh-yes : g66-dec? (dec-Short? g65-nK) ≡ true
+g66-sh-yes = refl
+
+g66-lg-yes : g66-dec? (dec-Long? g65-nK) ≡ true
+g66-lg-yes = refl
+
+-- the full verdict: NOT isomorphic, via the short witness:
+g66-hd-just : is-just (dec-Iso? g65-nK) ≡ true
+g66-hd-just = refl
+
+g66-hd-no : dec-no? (dec-Iso? g65-nK) ≡ true
+g66-hd-no = refl
+
+-- and the record the RULE alone publishes (agreement, no tension):
+g66-rec-just : is-just (KnownM? g65-nK) ≡ true
+g66-rec-just = refl
+```

@@ -461,7 +461,14 @@ and the SAME verdict stands with the rule disabled — the pair-form
 machinery reaches the node without the M record. What the rule
 extends is THE MINIMUM RECORD (`KnownM?`/`mgapSC`/`zeroMin?`): the
 record domain, exactly where the headline's partial procedure is
-blind. What stays open on this line:
+blind. THE HEADLINE'S OWN GAP IS NOW ONE TYPE (next increment):
+`SumDriver Row★-core` + `●-row★-reduce : Row★-core → ●-Row★` unfold
+`KnownM?`'s `●` clause to a single residual case — related left,
+published records both sides, `●-goM` AND the bridge declining — and
+that case is exactly the shape of every don't-know the batteries
+measured (the (65) node pre-rule, the (39) pair). Proving
+`Row★-core`, or finding a node where it fails, is now the headline's
+remaining question. What stays open on this line:
 rights the
 descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
 bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
@@ -2798,6 +2805,40 @@ a theorem. The book-keeping:
     gap. NOT YET OPENED unchanged: the CONVERSE of (35), `●-Row★`.
     COST: no new definitions, ~6 battery terms, two development
     probes: `SumTests` ~26 s.
+  * THE ROW REDUCED TO ONE NAMED RESIDUAL (this increment,
+    `SumDriver Row★-core` + `●-row★-reduce`). The CONVERSE of (35)
+    has been the stated open item as prose; it is now a TYPE.
+    Unfolding `KnownM?`'s `●` clause ONE with-level at a time (the
+    shape of `●-row★-0ˡ`/`●-row★-rn`), the branches that need no
+    completeness argument close as theorems: at an UNRELATED left the
+    derivation-free `●-go` clause is TOTAL at a published right
+    record (both polarities — `mgp-●ʳ`/`inv-NRP-●`, the three `no`
+    clauses), and an unknown child record refutes itself against the
+    row's own `hl`/`hs`. What remains is exactly one case — related
+    left with a record, right with a record, `●-goM` AND
+    `●-min-★rn-go` both declining — and `●-row★-reduce :
+    Row★-core → ●-Row★` turns that case into the row. TWO FACTS
+    about the residual, pinned (§7 (67)): IT IS NOT VACUOUS — the
+    (65) node pre-rule was a live instance (the disablement probe
+    measured the list AND the bridge declining together, which is
+    what the engine's `nothing` means); and ONE ARM CLOSES IT ON
+    BOTH ROUTES — today `●-goM` answers at that node through the
+    meet arm, and the bridge answers TOO, because its inner
+    `●-goM-r0` (run at weaker left status, `kl ≡ nothing`) contains
+    the same arm. The (39) pair was the same residual shape closed
+    by the `dist-cat` arm — the pattern: every measured don't-know
+    takes this shape, and each new arm discharges it at its class.
+    THE SINGLE REMAINING QUESTION for the headline `dec-Iso?` is now
+    `Row★-core`: prove it, or find a node where it fails.
+    NOT YET OPENED unchanged.
+    COST: one new type, one new proof (~30 lines, the with-mirroring
+    was pattern-matched from `●-row★-rn` — it compiled first pass
+    after the definition-order fix: the reduce must follow `●-Row★`),
+    3 battery terms: `SumDriver` ~8 s, `SumTests` ~32 s.
+    TOOLCHAIN NOTE: the reduce's outer branches bind the child
+    records by REFUTING `nothing` (`| just kL` patterns after
+    `| nothing = hl refl`) — no extraction helper needed when the
+    absurd branch is already a clause.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4515,6 +4556,13 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   across three shape families; forty-eight of them are row instances
 --   and the counterexample predicate (`r32-row✗?`, `r32-cex`,
 --   `r33-cex`, `r34-resid`) is ZERO at all of them.
+--   UPDATE (the reduce, below): that conjunction is now a TYPE,
+--   `Row★-core`, and `●-row★-reduce : Row★-core → ●-Row★` is proved
+--   by unfolding the `●` clause one with-level at a time — every
+--   branch BEFORE the scan rules (`●-go` at an unrelated left, the
+--   unknown-child cases) is a theorem, so the headline's open item
+--   is EXACTLY `Row★-core`. `dec-Short?-known`/`dec-Iso?-known`
+--   consume the row and therefore consume the reduce.
 -- Used by: dec-Short?-known, dec-Iso?-known.
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
@@ -4524,6 +4572,67 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
   → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+
+-- THE ROW REDUCED TO ONE NAMED RESIDUAL (this increment). Unfolding
+--   `KnownM?`'s `●` clause ONE with-level at a time (the shape of
+--   `●-row★-0ˡ`/`-rn`), everything the dispatch does BEFORE any scan
+--   rule is a theorem, not a residual: at an UNRELATED left the
+--   derivation-free `●-go` clause is TOTAL at a published right
+--   record (both polarities, `mgp-●ʳ`/`inv-NRP-●` — the three `no`
+--   clauses below), and an unknown child record is refuted by the
+--   row's own `hl`/`hs`. What remains is exactly ONE case:
+--   a RELATED left carrying a record, a right carrying a record, and
+--   BOTH the record-level list `●-goM` and the re-association bridge
+--   `●-min-★rn-go` declining. THE RESIDUAL AS A TYPE:
+-- Row★-core : Set
+Row★-core : Set
+Row★-core = ∀ { l s : RE } { loc : ℕ }
+  → ( rp : RP l )
+  → ( kl : KGap l ) → ( ks : KGap s )
+  → ( g : ●-goM {l} {s} {loc} (just kl) (just ks) rp ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing )
+  → ⊥
+
+-- THE REDUCTION: the row follows from the residual. NOTE the residual
+--   is NOT vacuous — it is exactly the shape every don't-know the
+--   batteries ever measured takes. The (65) node BEFORE its rule was
+--   a LIVE instance: both hypotheses true (the engine's `nothing`
+--   requires the list AND the bridge to decline together — the (65)
+--   disablement probe measured exactly that). And ONE rule closes
+--   the residual there on BOTH routes at once: §7 (67) pins `●-goM`
+--   ANSWERING now, and the bridge ANSWERING too, because its inner
+--   `●-goM-r0` (run at a weaker left status, `kl ≡ nothing`)
+--   CONTAINS the same meet arm. The (39) pair was the same shape,
+--   closed by the `dist-cat` arm. Proving `Row★-core` — or finding
+--   a node where it fails — is now the single remaining question for
+--   the headline.
+-- Used by: §8 (the open item, one type).
+●-row★-reduce : Row★-core → ●-Row★
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    with rp? l | KnownM? l | KnownM? s
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | no ¬rl | _ | nothing = hs refl
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | no ¬rl | _ | just (inj₁ _) = just≢nothing e
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | no ¬rl | _ | just (inj₂ _) = just≢nothing e
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | nothing | _ = hl refl
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | nothing = hs refl
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS
+      with ●-goM {l} {s} {loc} (just kL) (just kS) rp in g
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS | just m = just≢nothing e
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS | nothing
+      with ●-min-★rn-go {s} {loc} l (just kS) in h
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS | nothing | just m = just≢nothing e
+●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS | nothing | nothing
+      = core rp kL kS g h
 
 -- The SHORT leg's ONLY gate on the M-oracle. The test it runs after
 --   the record is TOTAL — `resid-●?` returns a `Dec`, not a `Maybe`
@@ -5147,6 +5256,11 @@ Closed here:
    the minimum pair's key, not the shortest word); a star OVER a `+`
    does. WITHDRAWN: an earlier draft of this bullet reported different
    mask figures and called the second link unproved.
+  UPDATE (the reduce): the one-converse shape is now a TYPE —
+  `Row★-core` plus `●-row★-reduce : Row★-core → ●-Row★` (§6.5) — so
+  the open item above is not prose but one statement, and §7 (67)
+  pins its shape at the (65) node (live instance pre-rule, closed on
+  both routes by one arm after).
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

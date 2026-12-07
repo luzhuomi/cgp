@@ -8532,3 +8532,41 @@ g66-hd-no = refl
 g66-rec-just : is-just (KnownM? g65-nK) ≡ true
 g66-rec-just = refl
 ```
+
+```agda
+-- ## (67) THE ROW REDUCED TO ONE NAMED RESIDUAL — AND THAT
+--   RESIDUAL'S SHAPE PINNED. `SumDriver Row★-core` +
+--   `●-row★-reduce : Row★-core → ●-Row★`: unfolding `KnownM?`'s `●`
+--   clause ONE with-level at a time, everything before the scan rules
+--   is a THEOREM — at an UNRELATED left the derivation-free `●-go`
+--   clause is TOTAL at a published right record (both polarities),
+--   and an unknown child record refutes itself against `hl`/`hs`.
+--   What remains is ONE case: related left with a record, right with
+--   a record, and BOTH the record-level list `●-goM` AND the
+--   re-association bridge `●-min-★rn-go` declining. THE PINNING at
+--   the (65) node: BOTH residual hypotheses were true there
+--   pre-rule — the (65) disablement probe measured `●-goM ≡ nothing`
+--   AND the bridge declining (the engine's `nothing` needs both);
+--   now BOTH are false — `●-goM` answers through the meet arm, and
+--   the bridge answers too because its inner list `●-goM-r0` (run
+--   with a weaker left status, `kl ≡ nothing`) CONTAINS the same
+--   arm. One rule closes the residual on both routes at its whole
+--   class. Proving `Row★-core`,
+--   or finding a node where it fails, is now the single remaining
+--   question for the headline `dec-Iso?`.
+g67-kL : KGap g64-L★
+g67-kL = g64-kr g64-L★ refl
+
+-- the bridge route: ANSWERS now — only through the meet arm inside
+--   it (mask 510 at the direct list said the arm is the sole
+--   answerer there):
+g67-rn-yes : is-just (●-min-★rn-go {s = g65-K} {3356} g64-L★
+  (just g65-kK)) ≡ true
+g67-rn-yes = refl
+
+-- the list hypothesis: FALSE now — the meet arm answers inside
+--   `●-goM` (the (65) mask 510 said the answer is that arm alone):
+g67-goM-yes : is-just (●-goM {l = g64-L★} {s = g65-K} {3356}
+  (just g67-kL) (just g65-kK) g64-rpLb) ≡ true
+g67-goM-yes = refl
+```

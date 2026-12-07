@@ -9292,3 +9292,75 @@ g73-free3 : ( e : ●-min-★rn-go {s = g72-S3} {3515} g72-L+
 g73-free3 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true)
                                   e g73-rn3))
 ```
+
+```agda
+-- ## (74) THE FOLD'S VERDICT AS THEOREM: the (73) descent tree,
+--   finished. Its last computation was `g73-hfold` - the fold's
+--   `is-just` fed to `●-min-★rn-sum` as a computed refl. The
+--   `SumDriver` laws `+-goM-zˡ`/`+-goM-zʳ`/`+-goM-ε` derive that
+--   verdict from READABLE data: a gap-zero minimum in a leg record
+--   (the `zeroMin?` datum of (69)'s arm lemmas, at the `+` side),
+--   or ε on both sides. Corrected mechanism (the (73) probes failed
+--   on THIS, not on the fold's depth): a with-application never
+--   unsticks behind a split it did not make, so a law about the
+--   fold must mirror its LEADING `at-dec` tests - the (69)
+--   one-scrutinee shortcut only applies to engines that lead with
+--   the tested call, as the bridge's chain does.
+
+-- the leg records of (73), and the gap-zero minimum of the LEFT
+--   one - datum readable by test, not by evaluating the fold:
+g74-kqa : KGap ( g72-a ● g72-S ` 3515 )
+g74-kqa = g64-just-↓ g73-qa g73-qa-just
+
+g74-krb : KGap ( g72-b ● g72-S ` 3516 )
+g74-krb = g64-just-↓ g73-qb g73-qb-just
+
+g74-zw : Σ[ q ∈ NRP ( g72-a ● g72-S ` 3515 ) ]
+           ( keyN { g72-a ● g72-S ` 3515 } q ≡ zero )
+g74-zw = g64-just-↓ (zeroMin? g74-kqa) g73-zqa
+
+-- THE FOLD, as a theorem of its zero arm (contrast g73-hfold: the
+--   same proposition by computation):
+g74-hfold : is-just (+-goM {l = ( g72-a ● g72-S ` 3515 )}
+                            {s = ( g72-b ● g72-S ` 3516 )} {3517}
+                            g73-qa g73-qb) ≡ true
+g74-hfold = +-goM-zˡ {l = ( g72-a ● g72-S ` 3515 )}
+                       {s = ( g72-b ● g72-S ` 3516 )} {3517}
+                       g74-kqa g74-krb
+                       (proj₁ g74-zw) (proj₂ g74-zw) refl
+
+-- THE NODE, fully by law: leaf theorems -> spine law (legs) -> `+`
+--   law (node) -> fold law (the one hypothesis). NO evaluation of
+--   the node AND no evaluation of the fold: the only computations
+--   left are the leaves' `rp?` answers and the records' own
+--   `zeroMin?` - readable data, as in (69). The same proposition
+--   now has three routes: engine refl (g72-rn1), tree + computed
+--   fold (g73-rn1), tree + fold THEOREM (below):
+g74-rn1 : is-just (●-min-★rn-go {s = g72-S} {3515} g72-L+
+                     (just g72-ks)) ≡ true
+g74-rn1 = ●-min-★rn-sum g72-a g72-b 3507 (just g72-ks)
+            g72-rp1 refl g73-qa g73-h1 g73-qb g73-h2 g74-hfold
+
+g74-free1 : ( e : ●-min-★rn-go {s = g72-S} {3515} g72-L+
+              (just g72-ks) ≡ nothing ) → ⊥
+g74-free1 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true)
+                                  e g74-rn1))
+
+-- the ε law, run: NON-vacuous - the records are the computed ε
+--   minima and the side tests answer yes by computation:
+g74-kε : KGap ε
+g74-kε = g64-kr ε refl
+
+g74-εi : is-just (+-goM {l = ε} {ε} {3601} (just g74-kε)
+                                         (just g74-kε)) ≡ true
+g74-εi = +-goM-ε {l = ε} {s = ε} {loc = 3601} g74-kε g74-kε
+                  refl refl
+
+-- WHAT (74) DOES NOT REACH, measured: the laws cover the fold's
+--   three ZERO arms only. Node 3 (g72-S3) keeps its computed
+--   `g73-hfold3` - whether its leg records carry zero minima was
+--   not measured, and the fold's remaining arm is the `+-go`
+--   bounds scan, whose hypothesis is about BOUNDS: `+-row`-terrain
+--   (that row mirrors the whole tree for KNOWN children - a
+--   records-version of it is the next general form there, not here).
+```

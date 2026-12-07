@@ -5157,6 +5157,21 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 --   concrete spine the two sides build DIFFERENT records by
 --   different derivation paths — only the DECISION agrees, which
 --   is all these laws ever ask.
+--
+--   UPDATE (§7 (74)) — THE FOLD'S VERDICT IS A THEOREM AT ITS ZERO
+--   ARMS. `+-goM-zˡ`/`+-goM-zʳ`/`+-goM-ε` above: a gap-zero minimum
+--   in either leg record, or an ε on both sides, makes the fold
+--   publish — the (73) hypothesis `hfold` becomes derived data. The
+--   corrected mechanism (the (73) probes' failures were THIS, not
+--   the fold's depth): a with-application never unsticks behind a
+--   split it did not make, so the (69) one-scrutinee form works
+--   only when the engine's case tree LEADS with that test — the
+--   bridge's chain does, the fold does not (its zero arms sit
+--   behind the `at-dec` pair). Mirroring the leading tests makes
+--   the laws go through; refutable branches stay wildcards closed
+--   by the refined equation hypotheses (no reduction needed there).
+--   What stays open: the fold's remaining arms, the `+-go` bounds
+--   scan — its hypothesis is about BOUNDS, `+-row`-territory.
 
 -- the bridge's SPINE clause, as a law: publishing legs, publishing
 --   node. The legs are named by EQUATION hypotheses about the calls
@@ -5255,6 +5270,63 @@ rn?-+-yes a b loc₂ = refl
 ...         | just (inj₁ m) = refl
 ...         | just (inj₂ n) = refl
 ...         | nothing = ⊥-elim (¬f≡t hfold)
+
+-- THE FOLD'S VERDICT, AS THEOREM (§7 (74)): the one hypothesis of
+--   the law above stops being a computation exactly when the fold's
+--   ZERO ARMS answer - a gap-zero minimum in a leg record. The
+--   mechanism, measured (and it corrects the (73) probes): the (69)
+--   one-scrutinee form works only when the engine's case tree
+--   LEADS with that test — the bridge's chain does (at a bare star
+--   the first thing it asks is `zeroMin?` of the right), the fold
+--   does NOT: its zero arms sit BEHIND the `at-dec` pair, and a
+--   with-application never unsticks behind a split it did not make.
+--   So these laws mirror the fold's LEADING tests; the refutable
+--   branches stay wildcards, where an equation hypothesis refined by
+--   the split closes them with no reduction at all (the usable half
+--   of (72)'s aggregation lesson).
+
++-goM-zˡ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) ( ks : KGap s )
+  ( q : NRP l ) ( eq : keyN { l } q ≡ zero )
+  → ( h : zeroMin? { l } kl ≡ just ( q , eq ) )
+  → is-just (+-goM { l } { s } { loc } (just kl) (just ks)) ≡ true
++-goM-zˡ {l} {s} {loc} kl ks q eq h
+    with at-dec l zero | at-dec s zero | zeroMin? { l } kl
+...   | yes u₀ | yes v₀ | just ( q′ , eq′ ) = refl
+...   | yes u₀ | no ¬v  | just ( q′ , eq′ ) = refl
+...   | no ¬u  | yes v₀ | just ( q′ , eq′ ) = refl
+...   | no ¬u  | no ¬v  | just ( q′ , eq′ ) = refl
+...   | _ | _ | nothing = ⊥-elim (just≢nothing (sym h))
+
++-goM-zʳ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) ( ks : KGap s )
+  ( hn : zeroMin? { l } kl ≡ nothing )
+  ( q : NRP s ) ( eq : keyN { s } q ≡ zero )
+  → ( h : zeroMin? { s } ks ≡ just ( q , eq ) )
+  → is-just (+-goM { l } { s } { loc } (just kl) (just ks)) ≡ true
++-goM-zʳ {l} {s} {loc} kl ks hn q eq h
+    with at-dec l zero | at-dec s zero | zeroMin? { l } kl
+       | zeroMin? { s } ks
+...   | yes u₀ | yes v₀ | nothing | just ( q″ , eq″ ) = refl
+...   | yes u₀ | no ¬v  | nothing | just ( q″ , eq″ ) = refl
+...   | no ¬u  | yes v₀ | nothing | just ( q″ , eq″ ) = refl
+...   | no ¬u  | no ¬v  | nothing | just ( q″ , eq″ ) = refl
+...   | _ | _ | just ( q′ , eq′ ) | _ = ⊥-elim (just≢nothing hn)
+...   | _ | _ | nothing | nothing = ⊥-elim (just≢nothing (sym h))
+
+-- The fold's FIRST arm, record-free: both sides reach ε and the
+--   node minimum is 0 (`mgp-+-0`) whatever the records say. The
+--   side tests are read as booleans, absurd branches by aggregation
+--   (the (72) extraction idiom). Non-vacuous: §7 (74) runs it at
+--   the ε-node.
++-goM-ε : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) ( ks : KGap s )
+  ( u : is-yes? (at-dec l zero) ≡ true )
+  ( v : is-yes? (at-dec s zero) ≡ true )
+  → is-just (+-goM { l } { s } { loc } (just kl) (just ks)) ≡ true
++-goM-ε {l} {s} {loc} kl ks u v
+    with at-dec l zero | u
+...   | no ¬u | ()
+...   | yes w₁ | refl with at-dec s zero | v
+...     | no ¬v | ()
+...     | yes w₂ | refl = refl
 
 -- The record pool of the distance rule only ADDS: `●-or` keeps the
 --   first answer and falls through to the second on `nothing`, so the
@@ -5953,9 +6025,15 @@ Closed here:
   theorems via `●-go-publish`, the spine law for the legs, the `+`
   law at the node — the first descent-direction discharge (a node
   published FROM its children, no evaluation of the node). The
-  fold's verdict stays computation at its OWN decisions (the leg
-  records' `zeroMin?`, measured). The open FORMS — the general
-  form of the fold's verdict, the descent for DECLINES, a class
+  fold's verdict was computation at its OWN decisions (the leg
+  records' `zeroMin?`, measured); §7 (74) made THAT a theorem too:
+  `+-goM-zˡ`/`+-goM-zʳ`/`+-goM-ε` publish the fold from a gap-zero
+  minimum in a leg record or ε on both sides - the corrected
+  mechanism being that a with-application never unsticks behind a
+  split it did not make, so the laws mirror the fold's LEADING
+  `at-dec` tests and keep the refutable branches as wildcards. The
+  open FORMS — the fold's `+-go` bounds-scan arm, the descent for
+  DECLINES, a class
   statement for the whole chain — are where the hypothesis can still
   hold, and they are the terrain of the right-side rules.
   The don't-know §7 (25)

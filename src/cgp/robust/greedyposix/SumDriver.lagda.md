@@ -479,7 +479,17 @@ bridge's. Measured: the bridge ANSWERS at every node of the (64)
 family (§7 (68), `g68-rn ≡ 7`) — matching the (64) masks, whose
 answering arms are all record-free. Proving `Row★-core-free` — or
 finding a node where it fails — is now the headline's remaining
-question. What stays open on this line: rights the
+question. That decline has now been DISCHARGED on the first node
+class: the bare-star left over a BOUNDED right. At that shape the
+bridge is not a recursion but the record-free chain at the star's
+STRUCTURAL pair (`●-min-★rn-base★`); two of that chain's arms are
+closed by general lemmas (`●-min-★rn★-zero`, `●-min-★rn★-block`), and
+§6.2's star-spectrum search publishes for EVERY body over a bounded
+right (§7 (69), `g69-★over`), refuting the decline at `g64-n1`
+(`g69-free1`). The class boundary is computed (`g69-bnd?` reads
+`bounds`), and it says the other two (64) rights — starred, hence
+`inj₁` — lie outside it: unbounded rights stay the open terrain.
+What stays open on this line: rights the
 descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
 bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
@@ -2890,6 +2900,50 @@ a theorem. The book-keeping:
     the test to its own shallow proof. Probing this on a 20-line
     example module took less than the one failed attempt in the real
     file would have.
+  * THE RESIDUAL DISCHARGED ON A NODE CLASS (this increment, `SumDriver
+    ●-min-★rn-base★` + `●-min-★rn★-zero` + `●-min-★rn★-block`,
+    `SumTests §7 (69)`). At the left shape `m ★` the bridge is not a
+    recursion at all: `●-min-★rn-base★` (`refl`) pins its value as the
+    record-free chain at the STRUCTURAL pair a star always offers — the
+    one-body forest against the empty forest (`choice-lr`), not the pair
+    `rp?` searches for. Its decline is then a decline of that chain, arm
+    by arm, and the first two arms are closed FROM OUTSIDE, in general:
+    a gap-zero record on the right settles the node (`●-min-★rn★-zero`,
+    `mgp-●-0ʳ`), and so does a publishing exact-distance block at that
+    very pair (`●-min-★rn★-block`); the block's hypothesis is verified
+    to HOLD at `g64-n5` (`g69-block5`), the node whose (64) mask 318
+    named that arm. The third arm is §6.2's star-spectrum scan, and it
+    is total ON ITS CLASS: over a bounded right `●-min-★` publishes for
+    EVERY body, at every right status (`g69-★over` — `refl`, no case
+    split), gate included (`g69-go`). The class boundary is COMPUTED,
+    not assumed (`g69-bnd?` reads `bounds`): `g64-R1` is bounded
+    (`g69-bnd1 ≡ true`) while the two starred rights of the same family
+    are not (`g69-bnd3 ≡ false`, `g69-bnd5 ≡ false`) — their answerers
+    are the (63) meet and the pair-set pool, and their residual is
+    untouched. AT THE BOUNDED NODE the single hypothesis
+    `Row★-core-free` asks for — the bridge declining — is FALSE
+    (`g69-rn1`, `g69-free1`): the first node class where the residual
+    is DISCHARGED.
+    NOT YET OPENED unchanged: `Row★-core-free` itself; and one level up
+    the family statement for the BRIDGE (`is-just (bridge) ≡ true` for
+    every body over a bounded right) — blocked, see the note.
+    COST: three lemmas (~40 lines), 12 battery terms: `SumDriver` ~8 s,
+    `SumTests` ~26 s.
+    TOOLCHAIN NOTE (the wall, worth recording): the chain RE-EVALUATES
+    each arm's decision term from the arm's OWN definition, so a split
+    made in the caller never feeds into it — after splitting `rp? m` the
+    goal still carries `●-min-★-go … | rp? m`, after splitting
+    `bounds s` still `●-min-★ … | bounds s`, and the chain's own
+    application stays `with-17750 nothing … ks`. With-abstraction
+    reaches SYNTACTIC occurrences only, and a generated
+    with-application argument is not one (five attempts, all
+    `UnequalTerms`). What DOES work: (i) an equation HYPOTHESIS about a
+    decision term (`zeroMin? ks ≡ just (q , eq)`) is refined by the
+    split, so its opposite branch closes by absurdity — that is how both
+    general lemmas above are written; (ii) a CONCRETE regex makes the
+    arm's internal `with (bounds s)` compute, so `refl` proves the rule
+    total for a schematic body. Probing both in a 12-term module
+    (2.3 s) beat five 7 s attempts in the real file.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4776,6 +4830,95 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 ●-row★-reduce-free-row : Row★-core-free → ●-Row★
 ●-row★-reduce-free-row c = ●-row★-reduce (λ rp kl ks g h → c rp kl ks h)
 
+-- THE RESIDUAL AT A BARE-STAR LEFT, DISCHARGED ARM BY ARM (this
+--   increment). `Row★-core-free` (68) asks for ONE decline: the
+--   re-association bridge's. At the left shape `(m ★) ` loc₂` the
+--   bridge is not a recursion at all — `●-min-★rn-base★` below, its
+--   value IS the record-free chain `●-goM-r0 … nothing ks rl` at the
+--   STRUCTURAL pair a star always offers (the one-body forest against
+--   the empty forest, `choice-lr`), never the pair `rp?` searches for.
+--   So its decline is a decline of that chain, arm by arm, and the
+--   first two arms are now CLOSED FROM OUTSIDE: a gap-zero record on
+--   the right (`●-min-★rn★-zero`, `mgp-●-0ʳ` through `seq₂`), or a
+--   publishing exact-distance block at the pair the bridge itself
+--   carries (`●-min-★rn★-block`, the (39)/(61) `●-pad-sem`/`●-pad-up`
+--   lifts — no left record needed). The third arm is §6.2's
+--   star-spectrum scan; its own search `●-min-★` has `nothing` in
+--   exactly ONE clause, `bounds s ≡ inj₁` — over a BOUNDED right it
+--   publishes the pool minimum, for every body. That is the class §7
+--   (69) discharges, and there the don't-know is refuted at a node for
+--   the first time (`g69-free1`).
+--
+--   WHERE THE MACHINE STOPS, and why it is worth recording: the chain
+--   re-evaluates each arm's decision term from the arm's OWN
+--   definition, so a split made in the caller does not feed into it —
+--   after splitting `rp? m`, the goal still carries `●-min-★-go … | rp?
+--   m`, and after splitting `bounds s` still `●-min-★ … | bounds s`.
+--   With-abstraction reaches syntactic occurrences only, and a
+--   generated with-application argument is not one (measured five
+--   times, all `UnequalTerms`). So the scan arm cannot be discharged
+--   for a SCHEMATIC right, nor the bridge for a schematic body — while
+--   the arm itself, at a concrete bounded right, IS total for every
+--   body (`g69-★over`: `refl`, no case split). The right's boundedness
+--   is computed by `bounds` (g69-bnd?), so the class is decidable, not
+--   assumed.
+●-min-★rn-base★ : ∀ { s : RE } ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ )
+  → ( ks : Maybe ( KGap s ) )
+  → ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) ks
+      ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing ks
+      ( ListU (anyTree m List.∷ List.[]) , ListU List.[]
+      , GreedyOrder.sub GreedyOrder.star-cons-nil )
+●-min-★rn-base★ {s} m nε loc₂ loc ks = refl
+
+-- The chain's FIRST arm, through the bridge: a gap-zero minimum in the
+--   right's own published record settles the node at once (seq₂,
+--   `mgp-●-0ʳ`) — at any bare-star left, whatever the body is.
+●-min-★rn★-zero : ∀ { s : RE } ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ )
+  ( ks : KGap s ) ( q : NRP s ) ( eq : keyN {s} q ≡ zero )
+  → zeroMin? {s} ks ≡ just ( q , eq )
+  → is-just (●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks))
+    ≡ true
+●-min-★rn★-zero {s} m nε loc₂ loc ks q eq h with zeroMin? {s} ks
+...   | just ( q′ , eq′ ) = refl
+...   | nothing = ⊥-elim (just≢nothing (sym h))
+
+-- The SECOND arm, through the bridge: where the exact-distance block
+--   `●-goM-d` publishes at the STRUCTURAL pair the star always offers
+--   (the one-body forest against the empty forest, §6.1 `choice-lr` —
+--   NO left record needed), the bridge publishes.
+●-min-★rn★-block : ∀ { s : RE } ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ )
+  ( ks : KGap s ) ( k : KGap ( ( m * nε ` loc₂ ) ● s ` loc ) )
+  → ( h : ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc} nothing
+              ( ListU (anyTree m List.∷ List.[]) , ListU List.[]
+              , GreedyOrder.sub GreedyOrder.star-cons-nil )
+            ≡ just k )
+  → is-just (●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks))
+    ≡ true
+●-min-★rn★-block {s} m nε loc₂ loc ks k h with zeroMin? {s} ks
+...   | just ( q , eq ) = refl
+...   | nothing
+    with ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc} nothing
+         ( ListU (anyTree m List.∷ List.[]) , ListU List.[]
+         , GreedyOrder.sub GreedyOrder.star-cons-nil )
+...     | just k′ = refl
+...     | nothing = ⊥-elim (just≢nothing (sym h))
+
+-- The THIRD arm (§6.2's star-spectrum scan) is the one the machine
+--   could NOT state this way, and the reason is worth recording: the
+--   scan's value is reached only as an ARGUMENT of the chain's own
+--   with-function, and it is printed there as the with-application
+--   `●-min-★-go … | rp? m` — a form no source expression matches, so
+--   an equation hypothesis about the scan never rewrites it (measured:
+--   the absurd pattern leaves `(●-min-★-go … | rp? m) ≡ just g` stuck).
+--   Splitting the chain's decision terms instead (`rp? m`, `bounds s`)
+--   does not help either: with-abstraction does not reach inside those
+--   generated arguments, so §6.2's internal `with (bounds s)` stays
+--   frozen (measured four times, all `UnequalTerms` on `●-min-★ …
+--   | bounds s`). The arm is therefore discharged CONCRETELY: at the
+--   (64) nodes `bounds` computes and the arm publishes — §7 (69) pins
+--   that, together with the refutation of `Row★-core-free`'s single
+--   hypothesis at those nodes.
+
 -- The record pool of the distance rule only ADDS: `●-or` keeps the
 --   first answer and falls through to the second on `nothing`, so the
 --   witness pair the `RP` proof carries is always tried, with or
@@ -5427,7 +5570,15 @@ Closed here:
   list with NO left record at all, so ONE decline witnesses the whole
   don't-know. §7 (67)/(68) pin both statements at the (65) node and at
   the (64) family: live instance pre-rule, closed on both routes after,
-  and the bridge answering everywhere measured.
+  and the bridge answering everywhere measured. §7 (69) DISCHARGES that
+  one hypothesis on the first node class — a bare-star left over a
+  BOUNDED right: the bridge is the record-free chain at the star's
+  structural pair, two arms of that chain are closed by general lemmas
+  (`●-min-★rn★-zero`, `●-min-★rn★-block`), and §6.2's star-spectrum
+  search publishes for every body over a bounded right, refuting the
+  decline at `g64-n1` (`g69-free1`). Unbounded rights (`bounds ≡ inj₁`,
+  computed: `g69-bnd3`/`g69-bnd5`) are where the hypothesis can still
+  hold, and they are the terrain of the right-side rules.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

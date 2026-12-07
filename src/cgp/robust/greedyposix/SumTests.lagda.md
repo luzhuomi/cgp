@@ -8611,3 +8611,98 @@ g68-pool : ●-min-pair-go {s = g64-R3} {3191} g64-L★ nothing g64-ks3b
   ≡ ●-min-pair-go {s = g64-R3} {3191} g64-L★ (just g67-kL) g64-ks3b
 g68-pool = refl
 ```
+
+```agda
+-- ## (69) THE RESIDUAL DISCHARGED ON A NODE CLASS: a bare-star left
+--   over a BOUNDED right. `SumDriver ●-min-★rn-base★` is the entry:
+--   at `(m ★) ` loc₂` the bridge does NOT recurse, its value IS the
+--   record-free chain at the STRUCTURAL pair the star always offers.
+--   Of that chain two arms are now discharged IN GENERAL (`SumDriver
+--   ●-min-★rn★-zero`, `●-min-★rn★-block`: a gap-zero record on the
+--   right, or a publishing exact-distance block, makes the bridge
+--   publish), and the third arm — §6.2's star-spectrum scan — is total
+--   ON ITS CLASS: over a bounded right `●-min-★` publishes for EVERY
+--   body, whatever the body and whatever the right's status
+--   (`g69-★over`), gate included (`g69-go`). The class boundary is
+--   COMPUTED, not assumed: `g69-bnd?` reads `bounds`, and it says the
+--   (64) right `g64-R1` is bounded while the two starred rights of the
+--   same family are NOT (`g69-bnd3 ≡ false`, `g69-bnd5 ≡ false`) —
+--   there other rules answer (the pair-set pool at `g64-n3`; the (63)
+--   meet and the exact-distance block at `g64-n5`, whose mask 318
+--   clears both bits) and the residual is untouched. AT THE BOUNDED
+--   NODE the single hypothesis `Row★-core-free` asks for — the bridge
+--   declining — is FALSE (`g69-free1`): the first node class where the
+--   residual is DISCHARGED. WHAT DID NOT MOVE: the family statement one
+--   level up, `is-just (●-min-★rn-go …) ≡ true` for every body over
+--   this right. The chain re-evaluates its arms' decision terms from
+--   their own definitions, so a split in the caller does not feed into
+--   them (measured: the goal stays `with-17750 nothing … ks`), and
+--   §6.2's internal `with (bounds s)` cannot be pinned from outside at
+--   all.
+
+-- the class boundary, computed by the engine's own `bounds`:
+g69-bnd? : ( r : RE ) → Bool
+g69-bnd? r with bounds r
+...   | inj₁ _ = false
+...   | inj₂ _ = true
+
+g69-bnd1 : g69-bnd? g64-R1 ≡ true
+g69-bnd1 = refl
+
+g69-bnd3 : g69-bnd? g64-R3 ≡ false
+g69-bnd3 = refl
+
+g69-bnd5 : g69-bnd? g64-R5 ≡ false
+g69-bnd5 = refl
+
+-- THE RULE IS TOTAL ON ITS CLASS: §6.2's pool search over this bounded
+--   right publishes for EVERY body `m`, at every right status.
+g69-★over : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( ¬rp : ¬ RP m )
+  ( ks : KGap g64-R1 )
+  → is-just (●-min-★ m nε loc₂ loc ¬rp g64-R1 ks) ≡ true
+g69-★over m nε loc₂ loc ¬rp ks = refl
+
+--   the rule READY FOR THE DISPATCH, at any body the engine's `rp?`
+--   calls pair-free:
+g69-go : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( ¬rp : ¬ RP m )
+  → rp? m ≡ no ¬rp
+  → ( ks : KGap g64-R1 )
+  → is-just (●-min-★-go {s = g64-R1} {loc} ( m * nε ` loc₂ ) ks) ≡ true
+g69-go m nε loc₂ loc ¬rp rp-eq ks with rp? m
+...   | no ¬rp′ = refl
+...   | yes rp′ with rp-eq
+...     | ()
+
+-- AT THE NODE: the bridge publishes at the shape `Row★-core-free`
+--   asks about (`just ks`, not the engine's own `KnownM?`), and its
+--   don't-know is refuted.
+g69-rn1 : is-just (●-min-★rn-go {s = g64-R1} {3190} g64-L★
+  (just g64-ks1)) ≡ true
+g69-rn1 = refl
+
+g69-free1 : ( e : ●-min-★rn-go {s = g64-R1} {3190} g64-L★ (just g64-ks1)
+             ≡ nothing ) → ⊥
+g69-free1 e =
+  ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g69-rn1))
+
+--   the bridge ANSWERS at the two UNBOUNDED nodes of the (64) family
+--   too — by other arms (masks 446, 318: the pair-set pool at `n3`, the
+--   meet and the block at `n5`). So the don't-know is not a feature of
+--   these nodes; what stays open is `Row★-core-free` in general.
+g69-rn3 : is-just (●-min-★rn-go {s = g64-R3} {3191} g64-L★
+  (just g64-ks3b)) ≡ true
+g69-rn3 = refl
+
+g69-rn5 : is-just (●-min-★rn-go {s = g64-R5} {3192} g64-L★
+  (just g64-ks5b)) ≡ true
+g69-rn5 = refl
+
+--   at `g64-n5` the exact-distance block is one of the answering arms
+--   (mask 318 clears its bit) and it is the FIRST one the list reaches,
+--   so the GENERAL `SumDriver ●-min-★rn★-block` covers that node: its
+--   hypothesis holds there, at the pair the bridge itself carries.
+g69-block5 : is-just (●-goM-d {l = g64-L★} {g64-R5} {3192} nothing
+  ( ListU (anyTree g64-Lb List.∷ List.[]) , ListU List.[]
+  , GreedyOrder.sub GreedyOrder.star-cons-nil )) ≡ true
+g69-block5 = refl
+```

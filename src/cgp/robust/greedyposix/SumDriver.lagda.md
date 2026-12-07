@@ -5133,6 +5133,30 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 --   against the abstracted argument, with it evaluated the whole-node
 --   hypothesis will not rewrite (both measured). The descent lives
 --   only as the law's contrapositive.
+--
+--   UPDATE (§7 (73)) — THE WALL MOVED BY A PARSING FACT. The `+`
+--   clause's `Missing with-clauses` came from a WRAPPED scrutinee
+--   line that began with `...`: Agda reads `...` as the clause
+--   marker, so the rest of the scrutinee parsed as a clause and the
+--   real clauses were orphaned. With the scrutinee on one line the
+--   `+` clause mirrors in THREE branches — the fold call splits at
+--   its own level without trouble. Measured mechanism: calls to
+--   with-DEFINED functions split routinely; the (69)/(71)
+--   restriction was about with-applications as TERMS only. The law
+--   is `●-min-★rn-sum` below: publishing legs plus a publishing
+--   fold — ONE hypothesis more than the spine law, and reading the
+--   fold's verdict is still computation, but at the FOLD's own
+--   decisions (`zeroMin?` of the leg records — measured publishing
+--   at (73)'s nodes). The DESCENT DIRECTION is now real: §7 (73)
+--   runs a derivation tree — leaf theorems (`●-go-publish`), the
+--   spine law for the legs, the `+` law at the node — no evaluation
+--   of the node itself. The decline-direction descent of (72)
+--   stays where it was. What also stays measured-negative: the
+--   bridge is not IDENTIFIABLE with `●-go` at a schematic left (a
+--   variable left is stuck on the bridge's shape dispatch) and at a
+--   concrete spine the two sides build DIFFERENT records by
+--   different derivation paths — only the DECISION agrees, which
+--   is all these laws ever ask.
 
 -- the bridge's SPINE clause, as a law: publishing legs, publishing
 --   node. The legs are named by EQUATION hypotheses about the calls
@@ -5173,6 +5197,64 @@ just-inj refl = refl
   → is-just (●-min-★rn-go {s} {loc} l ks) ≡ true
 ●-min-★rn-witness {s} {loc} l ks r e =
   subst (λ z → is-just z ≡ true) (sym e) refl
+
+-- §7 (73): THE `+` CLAUSE AS A LAW. First the clause's shape facts.
+--   The `no ¬rp` side is NEVER asked: `rp?` answers `yes` at a `+`
+--   node for SCHEMATIC sides — the pair is built from the two
+--   sides' min-trees by `choice-lr`, no search involved. (The
+--   explicit hypothesis in the law is still needed: the split
+--   REWRITES only when an equation pins the pattern variable to the
+--   witness one supplies.)
+rn?-+-yes : ( a b : RE ) ( loc₂ : ℕ )
+  → is-yes? (rp? ( a + b ` loc₂ )) ≡ true
+rn?-+-yes a b loc₂ = refl
+
+-- The derivation-free rule publishes over ANY known right status —
+--   both of its clauses compose: a minimum gives `mgp-●ʳ`, an EMPTY
+--   verdict gives the node's EMPTY verdict. The positive dual of
+--   `●-go-known` (§6.2-quinquies); it is the leaf fact for the
+--   bridge at pair-free lefts. The bridge COMPUTES to this rule at
+--   CONCRETE pair-free nodes but is never IDENTIFIABLE with it at a
+--   variable left (the bridge is stuck on the left's shape), and at
+--   a concrete SPINE the two sides build different records by
+--   different derivation paths — only the decision agrees. Both
+--   negatives measured §7 (73); no law here asks more than the
+--   decision.
+●-go-publish : ∀ { l s : RE } { loc : ℕ } ( ¬rl : ¬ RP l )
+  ( ks : KGap s )
+  → is-just (●-go {l} {s} {loc} ¬rl (just ks)) ≡ true
+●-go-publish {l} {s} {loc} ¬rl ks with ks
+... | inj₁ qs  = refl
+... | inj₂ ¬ns = refl
+
+-- THE `+` CLAUSE AS A COMPOSITION LAW (§7 (73)): publishing legs
+--   plus a publishing fold give a publishing node. The legs are
+--   named by equations exactly as in the spine law; the fold's
+--   verdict is the ONE extra hypothesis, and it is a bare `is-just`
+--   — the fold's datum `k` never appears. This is the DESCENT
+--   DIRECTION (a node published FROM its children), which (71) and
+--   (72) had only as computed refl; §7 (73) runs it as a
+--   derivation-tree discharge of the (72) family's sum nodes.
+●-min-★rn-sum : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
+  ( ks : Maybe ( KGap s ) ) ( rp : RP ( a + b ` loc₂ ) )
+  → ( hrl : rp? ( a + b ` loc₂ ) ≡ yes rp )
+  → ( qa : Maybe ( KGap ( a ● s ` loc ) ) )
+  → ( h1 : ●-min-★rn-go {s} {loc} a ks ≡ qa )
+  → ( qb : Maybe ( KGap ( b ● s ` suc loc ) ) )
+  → ( h2 : ●-min-★rn-go {s} {suc loc} b ks ≡ qb )
+  → ( hfold : is-just (+-goM {l = ( a ● s ` loc )}
+                             {s = ( b ● s ` suc loc )} {suc (suc loc)}
+                             qa qb) ≡ true )
+  → is-just (●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) ks) ≡ true
+●-min-★rn-sum {s} {loc} a b loc₂ ks rp hrl qa h1 qb h2 hfold
+    with rp? ( a + b ` loc₂ ) | hrl
+...   | no ¬rp | ()
+...   | yes rp′ | refl with ●-min-★rn-go {s} {loc} a ks | h1
+...     | qa′ | refl with ●-min-★rn-go {s} {suc loc} b ks | h2
+...       | qb′ | refl with +-goM {l = ( a ● s ` loc )} {s = ( b ● s ` suc loc )} {suc (suc loc)} qa′ qb′
+...         | just (inj₁ m) = refl
+...         | just (inj₂ n) = refl
+...         | nothing = ⊥-elim (¬f≡t hfold)
 
 -- The record pool of the distance rule only ADDS: `●-or` keeps the
 --   first answer and falls through to the second on `nothing`, so the
@@ -5862,9 +5944,19 @@ Closed here:
   extracted and the don't-know refuted at each, the answering arms
   read from the picture (masks 63, 159, 191). The cost is explicit:
   producing the witness is computation, not law — the general form
-  moved the content, it did not remove it. The open FORMS — a leg
-  law for `+`, the descent, a class statement for the whole chain —
-  are where the hypothesis can still
+  moved the content, it did not remove it. §7 (73) then supplies
+  the `+` clause's law after all: its `Missing with-clauses` was a
+  `...`-continuation PARSING artifact, not the chain's depth
+  (`●-min-★rn-sum` — legs by equation as in the spine law, plus one
+  bare-`is-just` hypothesis for the fold), and the (72) family's
+  sum nodes are re-discharged as DERIVATION TREES — letter-leaf
+  theorems via `●-go-publish`, the spine law for the legs, the `+`
+  law at the node — the first descent-direction discharge (a node
+  published FROM its children, no evaluation of the node). The
+  fold's verdict stays computation at its OWN decisions (the leg
+  records' `zeroMin?`, measured). The open FORMS — the general
+  form of the fold's verdict, the descent for DECLINES, a class
+  statement for the whole chain — are where the hypothesis can still
   hold, and they are the terrain of the right-side rules.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at

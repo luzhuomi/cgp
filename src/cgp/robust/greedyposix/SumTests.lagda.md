@@ -9105,3 +9105,190 @@ g72-mask3 = refl
 --   declines to absurdity - so the witness form applies to the
 --   BRIDGE, not to the row list.
 ```
+
+```agda
+-- ## (73) THE `+` CLAUSE, AS A LAW - AND THE FIRST DESCEND-TREE
+--   DISCHARGE. (71) recorded the `+` clause as lawless: mirroring
+--   its tree answered `Missing with-clauses` "however many branches
+--   one mirrors". Measured now, that was a FORMATTING artifact: the
+--   wrapped scrutinee line began with `...`, which Agda reads as the
+--   CLAUSE marker, so the scrutinee parsed as a clause and the real
+--   clauses were orphaned. With the scrutinee on one line the clause
+--   mirrors in three branches and the fold call splits at its own
+--   level - calls to with-DEFINED functions split routinely; the
+--   (69)/(71) restriction was about with-applications as TERMS only.
+--   The law is `SumDriver ●-min-★rn-sum`. With it in hand the (72)
+--   family's sum nodes are discharged a SECOND way, top-down:
+--   letter-leaf theorems (the general `●-go-publish`), the (71)
+--   SPINE law for the legs, the `+` law at the node. No evaluation
+--   of the node goes into `g73-rn1` below - it is the same propos-
+--   ition `g72-rn1` proves by computation, now derived FROM its
+--   children. This is the DESCENT DIRECTION (71)/(72) lacked; the
+--   decline direction stays where (72) left it.
+
+-- the never-asked side of the clause, at the family and in general:
+--   a `+` node is always related (`rn?-+-yes`, proved by refl for
+--   SCHEMATIC sides - the pair is `choice-lr` on the two min-trees).
+g73-rp+-gen : ( a b : RE ) ( loc₂ : ℕ )
+  → is-yes? (rp? ( a + b ` loc₂ )) ≡ true
+g73-rp+-gen = rn?-+-yes
+
+-- MEASURED NEGATIVES, recorded not coded. (i) The bridge is not
+--   IDENTIFIABLE with the derivation-free rule `●-go` at a SCHEMATIC
+--   pair-free left: `●-min-★rn-go l (just ks) ≡ ●-go ¬rp (just ks)`
+--   is stuck at a variable l (the bridge dispatches on the left's
+--   shape). (ii) Even at a CONCRETE spine the identification fails:
+--   both sides publish, but by DIFFERENT derivation paths, and the
+--   records they build differ (an UnequalTerms in the gap arith-
+--   metics). Only the DECISION agrees - which is all the laws ask.
+--   (iii) The nine-rule picture cannot be read at a BRANCH node
+--   like g72-a: `rp? g72-a ≡ no` (the spine is pair-free) and the
+--   picture's block arm asks for that witness. The branch legs are
+--   instead run as theorems below. The picture IS readable at the
+--   sum NODES (72) measured - now explained: `rp?` is always yes
+--   there.
+
+-- the LEG of the descent, in full: g72-a is a two-factor spine, so
+--   its letters are the leaves. Leaf 1: the letter over the right -
+--   pair-free (`rp?` answers no, extracted with `g64-¬dec`), so the
+--   GENERAL lemma publishes it over ANY known right status:
+g73-α : RE
+g73-α = $ 'a' ` 3501
+
+g73-β : RE
+g73-β = $ 'b' ` 3502
+
+g73-lf1 : is-just (●-min-★rn-go {s = g72-S} {3515} g73-β
+                     (just g72-ks)) ≡ true
+g73-lf1 = ●-go-publish {l = g73-β} {s = g72-S} {loc = 3515}
+                        (g64-¬dec (rp? g73-β) refl) g72-ks
+
+-- the record leaf 1 produces, and its equation - the spine law's
+--   first leg hypothesis:
+g73-ksr1 : KGap ( g73-β ● g72-S ` 3515 )
+g73-ksr1 = g64-just-↓ (●-min-★rn-go {s = g72-S} {3515} g73-β
+                              (just g72-ks)) g73-lf1
+
+g73-e1 : ●-min-★rn-go {s = g72-S} {3515} g73-β (just g72-ks)
+         ≡ just g73-ksr1
+g73-e1 = refl
+
+-- Leaf 2: the next letter over the ACCUMULATED right the recursion
+--   itself builds - again the general lemma, never the engine at the
+--   node:
+g73-acc : RE
+g73-acc = ( g73-β ● g72-S ` 3515 )
+
+g73-lf2 : is-just (●-min-★rn-go {s = g73-acc} {3503} g73-α
+                     (just g73-ksr1)) ≡ true
+g73-lf2 = ●-go-publish {l = g73-α} {s = g73-acc} {loc = 3503}
+                       (g64-¬dec (rp? g73-α) refl) g73-ksr1
+
+g73-kA : KGap ( g73-α ● g73-acc ` 3503 )
+g73-kA = g64-just-↓ (●-min-★rn-go {s = g73-acc} {3503} g73-α
+                            (just g73-ksr1)) g73-lf2
+
+g73-e2 : ●-min-★rn-go {s = g73-acc} {3503} g73-α (just g73-ksr1)
+         ≡ just g73-kA
+g73-e2 = refl
+
+-- the (71) SPINE LAW composes the tree into the leg of the WHOLE
+--   branch - leg a published from its letters:
+g73-lega : is-just (●-min-★rn-go {s = g72-S} {3515} g72-a
+                      (just g72-ks)) ≡ true
+g73-lega = ●-min-★rn-spine {s = g72-S} {3515} g73-α g73-β 3503
+                             (just g72-ks) g73-ksr1 g73-e1
+                             g73-kA g73-e2
+
+-- leg b, by the GENERAL lemma directly at the pair-free spine (the
+--   decision-side identification the negatives above allow: both
+--   sides only ever ask `is-just`):
+g73-legb : is-just (●-min-★rn-go {s = g72-S} {3516} g72-b
+                      (just g72-ks)) ≡ true
+g73-legb = ●-go-publish {l = g72-b} {s = g72-S} {loc = 3516}
+                        (g64-¬dec (rp? g72-b) refl) g72-ks
+
+-- the fold's inputs, named; its verdict, measured (the legs' records
+--   carry gap-zero minima - the fold publishes through its ZERO
+--   arms; a general law for the fold stays open):
+g73-qa : Maybe ( KGap ( g72-a ● g72-S ` 3515 ) )
+g73-qa = ●-min-★rn-go {s = g72-S} {3515} g72-a (just g72-ks)
+
+g73-qb : Maybe ( KGap ( g72-b ● g72-S ` 3516 ) )
+g73-qb = ●-min-★rn-go {s = g72-S} {3516} g72-b (just g72-ks)
+
+g73-h1 : ●-min-★rn-go {s = g72-S} {3515} g72-a (just g72-ks)
+         ≡ g73-qa
+g73-h1 = refl
+
+g73-h2 : ●-min-★rn-go {s = g72-S} {3516} g72-b (just g72-ks)
+         ≡ g73-qb
+g73-h2 = refl
+
+g73-qa-just : is-just g73-qa ≡ true
+g73-qa-just = g73-lega
+
+g73-qb-just : is-just g73-qb ≡ true
+g73-qb-just = g73-legb
+
+g73-zqa : is-just (zeroMin? (g64-just-↓ g73-qa g73-qa-just))
+          ≡ true
+g73-zqa = refl
+
+g73-zqb : is-just (zeroMin? (g64-just-↓ g73-qb g73-qb-just))
+          ≡ true
+g73-zqb = refl
+
+g73-hfold : is-just (+-goM {l = ( g72-a ● g72-S ` 3515 )}
+                             {s = ( g72-b ● g72-S ` 3516 )} {3517}
+                             g73-qa g73-qb) ≡ true
+g73-hfold = refl
+
+-- THE NODE, as a theorem of the DESCENT TREE: `●-min-★rn-sum` over
+--   the two published legs - compare `g72-rn1`, the same propo-
+--   sition by the witness equation at the node:
+g73-rn1 : is-just (●-min-★rn-go {s = g72-S} {3515} g72-L+
+                     (just g72-ks)) ≡ true
+g73-rn1 = ●-min-★rn-sum g72-a g72-b 3507 (just g72-ks)
+                          g72-rp1 refl g73-qa g73-h1 g73-qb g73-h2
+                          g73-hfold
+
+g73-free1 : ( e : ●-min-★rn-go {s = g72-S} {3515} g72-L+
+              (just g72-ks) ≡ nothing ) → ⊥
+g73-free1 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true)
+                                  e g73-rn1))
+
+-- the SECOND node of the family (zero-free right): the law consumes
+--   legs from ANY source - here the equations, as (72) measured;
+--   the right has no gap-zero minimum there (g72-zm3) yet the fold
+--   still publishes:
+g73-qa3 : Maybe ( KGap ( g72-a ● g72-S3 ` 3515 ) )
+g73-qa3 = ●-min-★rn-go {s = g72-S3} {3515} g72-a (just g72-ks3)
+
+g73-qb3 : Maybe ( KGap ( g72-b ● g72-S3 ` 3516 ) )
+g73-qb3 = ●-min-★rn-go {s = g72-S3} {3516} g72-b (just g72-ks3)
+
+g73-h13 : ●-min-★rn-go {s = g72-S3} {3515} g72-a (just g72-ks3)
+          ≡ g73-qa3
+g73-h13 = refl
+
+g73-h23 : ●-min-★rn-go {s = g72-S3} {3516} g72-b (just g72-ks3)
+          ≡ g73-qb3
+g73-h23 = refl
+
+g73-hfold3 : is-just (+-goM {l = ( g72-a ● g72-S3 ` 3515 )}
+                              {s = ( g72-b ● g72-S3 ` 3516 )} {3517}
+                              g73-qa3 g73-qb3) ≡ true
+g73-hfold3 = refl
+
+g73-rn3 : is-just (●-min-★rn-go {s = g72-S3} {3515} g72-L+
+                     (just g72-ks3)) ≡ true
+g73-rn3 = ●-min-★rn-sum g72-a g72-b 3507 (just g72-ks3)
+                          g72-rp1 refl g73-qa3 g73-h13 g73-qb3
+                          g73-h23 g73-hfold3
+
+g73-free3 : ( e : ●-min-★rn-go {s = g72-S3} {3515} g72-L+
+              (just g72-ks3) ≡ nothing ) → ⊥
+g73-free3 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true)
+                                  e g73-rn3))
+```

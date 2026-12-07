@@ -8570,3 +8570,44 @@ g67-goM-yes : is-just (●-goM {l = g64-L★} {s = g65-K} {3356}
   (just g67-kL) (just g65-kK) g64-rpLb) ≡ true
 g67-goM-yes = refl
 ```
+
+```agda
+-- ## (68) THE RESIDUAL RUNS WITHOUT THE LEFT'S RECORD. `SumDriver
+--   Row★-core-free` + `●-row★-reduce-free`: the headline open item with
+--   ONE hypothesis, the re-association bridge declining. The
+--   sharpening is legitimate arm by arm: the bridge never receives the
+--   left record, and its base clause and `+` fallback both run
+--   `●-goM-r0 … nothing ks rl`, the record-level list at NO record; and
+--   in that list the left record reaches only (i) the left zero arm
+--   `zeroMin? kl` (`●-row★-0ˡ` shape), (ii) the single-valued-right
+--   lift `●-goM-flat` (`●-row★-flat` shape), and (iii) `●-dist` pair
+--   pool, where `min-rp kl` only puts one more pair IN FRONT —
+--   `●-or-second` shows the witness pair the `RP` proof carries is
+--   always tried, so a record can only ADD answers. The pair-set pool
+--   scan is record-free outright (`●-min-pair-go-record-free`), as are
+--   `●-goM-★` and the five record rules of §6.2 by signature.
+--   MEASUREMENT at the (64) family (left ` ( p q )★ ` throughout, a
+--   non-`●`-spine left, so the bridge IS the record-free chain): the
+--   bridge ANSWERS at all three nodes, `g68-rn ≡ 7` — which matches the
+--   (64) arm masks 509/446/318, whose non-declining bits are the
+--   star-spectrum lift at `g64-n1`, the pair-set pool scan at
+--   `g64-n3` and the (63) meet criterion at `g64-n5`: every one of them
+--   a RECORD-FREE arm. The (65) node is the same story (`g67-rn-yes`).
+g68-rn? : ( l s : RE ) ( loc : ℕ ) → Bool
+g68-rn? l s loc = is-just (●-min-★rn-go {s = s} {loc = loc} l (KnownM? s))
+
+g68-rn : ℕ
+g68-rn = r32-bit (g68-rn? g64-L★ g64-R1 3190) * 1
+  + r32-bit (g68-rn? g64-L★ g64-R3 3191) * 2
+  + r32-bit (g68-rn? g64-L★ g64-R5 3192) * 4
+
+g68-rn-is : g68-rn ≡ 7
+g68-rn-is = refl
+
+-- the pool scan, record-free at a node where it IS the answerer (the
+--   (64) mask 446 pins that arm at `g64-n3`): the same value with and
+--   without the left record.
+g68-pool : ●-min-pair-go {s = g64-R3} {3191} g64-L★ nothing g64-ks3b
+  ≡ ●-min-pair-go {s = g64-R3} {3191} g64-L★ (just g67-kL) g64-ks3b
+g68-pool = refl
+```

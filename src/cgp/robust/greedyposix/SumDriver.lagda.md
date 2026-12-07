@@ -461,15 +461,25 @@ and the SAME verdict stands with the rule disabled — the pair-form
 machinery reaches the node without the M record. What the rule
 extends is THE MINIMUM RECORD (`KnownM?`/`mgapSC`/`zeroMin?`): the
 record domain, exactly where the headline's partial procedure is
-blind. THE HEADLINE'S OWN GAP IS NOW ONE TYPE (next increment):
+blind. THE HEADLINE'S OWN GAP IS NOW ONE TYPE (two increments):
 `SumDriver Row★-core` + `●-row★-reduce : Row★-core → ●-Row★` unfold
 `KnownM?`'s `●` clause to a single residual case — related left,
 published records both sides, `●-goM` AND the bridge declining — and
 that case is exactly the shape of every don't-know the batteries
-measured (the (65) node pre-rule, the (39) pair). Proving
-`Row★-core`, or finding a node where it fails, is now the headline's
-remaining question. What stays open on this line:
-rights the
+measured (the (65) node pre-rule, the (39) pair). THE CASE THEN
+SHARPENS TO ONE DECLINE (`Row★-core-free` +
+`●-row★-reduce-free`): the left's record reaches the record-level list
+only at the two ZERO arms (whose shapes `●-row★-0ˡ`/`●-row★-flat`
+already settle), at `●-goM-flat`, and at `●-dist`'s pair pool where a
+record can only ADD a pair (`●-or-second`); the pair-set scan is
+record-free (`●-min-pair-go-record-free`) and so, by signature, are the
+star rules — while the bridge runs the whole list with NO left record.
+So a don't-know at such a node is witnessed by a single decline: the
+bridge's. Measured: the bridge ANSWERS at every node of the (64)
+family (§7 (68), `g68-rn ≡ 7`) — matching the (64) masks, whose
+answering arms are all record-free. Proving `Row★-core-free` — or
+finding a node where it fails — is now the headline's remaining
+question. What stays open on this line: rights the
 descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
 bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
 membership in a left pair spectrum, the member-difference meet as a
@@ -2839,6 +2849,47 @@ a theorem. The book-keeping:
     records by REFUTING `nothing` (`| just kL` patterns after
     `| nothing = hl refl`) — no extraction helper needed when the
     absurd branch is already a clause.
+  * THE RESIDUAL RUNS WITHOUT THE LEFT'S RECORD (this increment,
+    `SumDriver Row★-core-free` + `●-row★-reduce-free`). The residual
+    of (67) asks for TWO declines; the second one already contains the
+    first in its record-free form. Reading the chain arm by arm, the
+    left's record `kl` reaches `●-goM` through exactly three places —
+    the left zero arm `zeroMin? kl` (the shape `●-row★-0ˡ` proves),
+    the single-valued-right lift `●-goM-flat` (the shape
+    `●-row★-flat` proves), and `●-dist`'s PAIR POOL, where `min-rp kl`
+    puts the record's minimal pair IN FRONT of the pair the `RP` proof
+    carries: `●-or-second` shows the witness pair is always tried, so a
+    record can only ADD answers, never remove them. Everything else is
+    record-free — `●-goM-★`, `sfM-go`, the five §6.2 rules by
+    signature, the pair-set scan by theorem
+    (`●-min-pair-go-record-free`, pinned at the node where that arm IS
+    the answerer: `g68-pool`, the same value with and without the
+    record). And `●-min-★rn-go` never receives the left's record: its
+    base clause and its `+` fallback both run `●-goM-r0 … nothing ks
+    rl`. So the don't-know the engine can still reach at a related left
+    with a published right record is witnessed by ONE decline, and
+    `●-row★-reduce-free` turns that single decline into the row.
+    MEASURED: the bridge ANSWERS at all three nodes of the (64) family
+    (`g68-rn ≡ 7`) — which is what the (64) arm masks predict, their
+    non-declining bits being the star-spectrum lift at `g64-n1`, the
+    pair-set pool scan at `g64-R3` node, and the (63) meet criterion at
+    `g64-n5`, every one of them record-free. No counterexample to the
+    sharpened residual anywhere; the (65) node's bridge answer was
+    already pinned in (67).
+    NOT YET OPENED unchanged: `Row★-core-free` itself (a fortiori
+    `Row★-core`) is still unproved — no counterexample either.
+    COST: one new type, one new reduce (a copy of (67)'s with one
+    hypothesis dropped), two small lemmas, 5 battery terms:
+    `SumDriver` ~8 s, `SumTests` ~31 s.
+    TOOLCHAIN NOTE (a real one, keep): a `with`-abstraction rewrites
+    occurrences of its scrutinee in the goal and in context types ONLY
+    for terms that match SYNTACTICALLY — a scrutinee with an implicit
+    argument (`zeroMin? {l} kl`) stops being rewritten once the proof
+    nests deeper, so a Boolean test about it cannot be closed by `refl`
+    at depth 2+ even though its value is known. Pin implicits, or move
+    the test to its own shallow proof. Probing this on a 20-line
+    example module took less than the one failed attempt in the real
+    file would have.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -4606,7 +4657,9 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   closed by the `dist-cat` arm. Proving `Row★-core` — or finding
 --   a node where it fails — is now the single remaining question for
 --   the headline.
--- Used by: §8 (the open item, one type).
+-- Used by: §8 (the open item, one type). THE SHARPENED FORM of this
+--   residual — the same ask with ONE hypothesis, the bridge declining
+--   — is `Row★-core-free` below, with `●-row★-reduce-free`.
 ●-row★-reduce : Row★-core → ●-Row★
 ●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
     with rp? l | KnownM? l | KnownM? s
@@ -4633,6 +4686,114 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 ●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
     | yes rp | just kL | just kS | nothing | nothing
       = core rp kL kS g h
+
+-- THE RESIDUAL LOCALIZED: WHERE THE LEFT'S RECORD CAN MATTER (this
+--   increment). Reading the chain the residual talks about, the left's
+--   record `kl` reaches the computation through EXACTLY THREE PLACES:
+--   * `●-goM`'s FIRST arm, `zeroMin? kl` → `mgp-●-0` (a zero minimum of
+--     the left settles the node through `seq₁`);
+--   * `●-goM-r`'s exact lift `●-goM-flat`, reached when the right is
+--     PAIR-FREE and SINGLE-VALUED (`rp? s ≡ no`, `flatVal? s ≡ just`):
+--     at a PUBLISHED `kl` this arm publishes in BOTH polarities, so it
+--     never declines at a record-carrying left;
+--   * `●-dist`'s PAIR POOL: `min-rp kl` puts the record's MINIMAL pair
+--     in front of the pair the `RP` witness itself carries.
+--   NOTHING ELSE READS `kl`: the distance rule's companions `●-goM-★`
+--   and `sfM-go`, the five record rules `●-min-★-go`/`-seq-go`/
+--   `●-min-★tail-go`/`●-min-★spine-go`/`●-min-★meet-go` take `l` and
+--   `ks` only, and `●-min-pair-go`'s `kl` argument is UNUSED in its
+--   body. Note `●-dist` at `kl ≡ nothing` still RUNS, with the witness
+--   pair — which is exactly what the bridge does (its base clause and
+--   its `+` fallback both call `●-goM-r0 … nothing ks rl`, the list
+--   with the left's record thrown away). So a don't-know whose left has
+--   NO zero minimum and whose right is not single-valued-pair-free is a
+--   don't-know of ONE KIND: the distance rule declines even though it
+--   holds the record's minimal pair — while the bridge declines with
+--   the witness pair alone. THE LOCALIZED TYPE (the two extra
+--   hypotheses are those shape tests, named as the calls themselves):
+-- THE RESIDUAL RUNS WITHOUT THE LEFT'S RECORD (this increment). Reading
+--   the chain arm by arm, the left's record `kl` reaches the
+--   computation through exactly THREE places, and nothing else:
+--   * `●-goM`'s FIRST arm, `zeroMin? kl` → `mgp-●-0` (a zero minimum of
+--     the left settles the node through `seq₁`) — the shape
+--     `●-row★-0ˡ` already proves as a theorem;
+--   * `●-goM-r`'s exact lift `●-goM-flat`, reached when the right is
+--     PAIR-FREE and SINGLE-VALUED, and TOTAL at a published `kl` (both
+--     polarities of `KGap l` publish) — the shape `●-row★-flat`
+--     already proves;
+--   * `●-dist`'s PAIR POOL: `min-rp kl` puts the record's MINIMAL pair
+--     in front of the pair the `RP` witness carries; `●-or` keeps the
+--     first answer and falls through on `nothing`, so a record can only
+--     ADD answers — the witness pair is always tried (`●-or-second`).
+--   Everything else is record-free by signature: `●-goM-★` and `sfM-go`
+--   take `l` alone, the five §6.2 rules `●-min-★-go`/`●-min-★seq-go`/
+--   `●-min-★tail-go`/`●-min-★spine-go`/`●-min-★meet-go` take `l` and
+--   `ks`, and `●-min-pair-go`'s record argument is UNUSED (its own
+--   theorem below). THE BRIDGE IS THE CHAIN AT NO RECORD: its base
+--   clause (`| yes rl`) and its `+` fallback both call `●-goM-r0 …
+--   nothing ks rl`, and it never receives the left's record at all. So
+--   the don't-know the engine can still reach is witnessed by ONE
+--   decline — the bridge's — and the residual sharpens to that:
+Row★-core-free : Set
+Row★-core-free = ∀ { l s : RE } { loc : ℕ }
+  → ( rp : RP l )
+  → ( kl : KGap l ) → ( ks : KGap s )
+  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing )
+  → ⊥
+
+-- THE SHARPENED REDUCTION: one hypothesis instead of two. The `●`
+--   clause is unfolded exactly as in `●-row★-reduce`; the branch where
+--   the list `●-goM` PUBLISHES needs no hypothesis (the engine's
+--   `nothing` is absurd against it), and the branch where it declines
+--   hands the bridge's decline to `core` directly.
+●-row★-reduce-free : Row★-core-free → ●-Row★
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    with rp? l | KnownM? l | KnownM? s
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | no ¬rl | _ | nothing = hs refl
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | no ¬rl | _ | just (inj₁ _) = just≢nothing e
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | no ¬rl | _ | just (inj₂ _) = just≢nothing e
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | nothing | _ = hl refl
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | nothing = hs refl
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS
+      with ●-goM {l} {s} {loc} (just kL) (just kS) rp in g
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS | just m = just≢nothing e
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS | nothing
+      with ●-min-★rn-go {s} {loc} l (just kS) in h
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS | nothing | just m = just≢nothing e
+●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+    | yes rp | just kL | just kS | nothing | nothing = core rp kL kS h
+
+-- THE HEADLINE FROM THE SHARPENED RESIDUAL: one decline to discharge.
+●-row★-reduce-free-row : Row★-core-free → ●-Row★
+●-row★-reduce-free-row c = ●-row★-reduce (λ rp kl ks g h → c rp kl ks h)
+
+-- The record pool of the distance rule only ADDS: `●-or` keeps the
+--   first answer and falls through to the second on `nothing`, so the
+--   witness pair the `RP` proof carries is always tried, with or
+--   without a left record.
+●-or-second : ∀ { a } { A : Set a } ( x y : Maybe A )
+  → is-just y ≡ true → is-just (●-or {A = A} x y) ≡ true
+●-or-second nothing   y h = h
+●-or-second (just x)  y h = refl
+
+-- The pair-set pool scan is record-free: its value depends on `l` and
+--   `ks` only.
+●-min-pair-go-record-free : ∀ { s : RE } { loc : ℕ } ( l : RE )
+  ( kl₁ kl₂ : Maybe ( KGap l ) ) ( ks : KGap s )
+  → ●-min-pair-go {s} {loc} l kl₁ ks ≡ ●-min-pair-go {s} {loc} l kl₂ ks
+●-min-pair-go-record-free {s} {loc} l kl₁ kl₂ ks with sf? l | rp? l
+... | yes sf  | yes rpW = refl
+... | yes sf  | no ¬rpW = refl
+... | no ¬sf  | x       = refl
 
 -- The SHORT leg's ONLY gate on the M-oracle. The test it runs after
 --   the record is TOTAL — `resid-●?` returns a `Dec`, not a `Maybe`
@@ -5258,9 +5419,15 @@ Closed here:
    mask figures and called the second link unproved.
   UPDATE (the reduce): the one-converse shape is now a TYPE —
   `Row★-core` plus `●-row★-reduce : Row★-core → ●-Row★` (§6.5) — so
-  the open item above is not prose but one statement, and §7 (67)
-  pins its shape at the (65) node (live instance pre-rule, closed on
-  both routes by one arm after).
+  the open item above is not prose but one statement; and it has since
+  been SHARPENED to one hypothesis (`Row★-core-free` +
+  `●-row★-reduce-free`): the record-level list is record-free except at
+  the two zero arms, the single-valued-right lift, and `●-dist`'s pair
+  pool, where a record only ADDS a pair — while the bridge runs the
+  list with NO left record at all, so ONE decline witnesses the whole
+  don't-know. §7 (67)/(68) pin both statements at the (65) node and at
+  the (64) family: live instance pre-rule, closed on both routes after,
+  and the bridge answering everywhere measured.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

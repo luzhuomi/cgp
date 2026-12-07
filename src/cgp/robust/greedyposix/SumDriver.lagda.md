@@ -5172,6 +5172,26 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 --   by the refined equation hypotheses (no reduction needed there).
 --   What stays open: the fold's remaining arms, the `+-go` bounds
 --   scan — its hypothesis is about BOUNDS, `+-row`-territory.
+--
+--   UPDATE (§7 (75)) — THAT SCAN IS A THEOREM AT A RECORD THAT
+--   CARRIES A MINIMUM, AND ITS REMAINING `nothing` IS REAL.
+--   `+-go-pubˡ`/`+-go-pubʳ` (arm by arm: `+-lb`, `+-rb`, `+-ub`) and
+--   the fold's `+-goM-pubˡ`/`+-goM-pubʳ`/`+-goM-pub⊎`: a leg record
+--   that is `inj₁` anchors the scan at `keyN` of its own minimum and
+--   the fold publishes; the `+-ub` leaves close by the `+-row`
+--   closures (`noSide-zeroMin`, `minDiff-ub?-just`) read back as a
+--   theorem, using the two `zeroMin? ≡ nothing` equations the fold's
+--   own fourth arm states. So `hfold` is derived data whenever a leg
+--   carries a minimum, and `●-min-★rn-sum-pub` is the `+` law with
+--   that record hypothesis in place of `hfold`. What is NOT derivable,
+--   measured at `$ a` + `($ c ● $ d)`: two PRESENT records, both the
+--   EMPTY verdict, and no cross pair (`Pair₂` empty) — `+-lb`'s "all
+--   three families empty" `nothing` answers and no law about records
+--   removes it. It is an ANCHOR gap, not an unknown truth: the node's
+--   own verdict there is the empty one (`KnownM?` = `just (inj₂ …)`).
+--   Mechanism, correcting (74): a with-PATTERN supplies no equation
+--   for a term written INSIDE the clause body, only context
+--   hypotheses are refined; `with … in e` names the equation.
 
 -- the bridge's SPINE clause, as a law: publishing legs, publishing
 --   node. The legs are named by EQUATION hypotheses about the calls
@@ -5250,6 +5270,15 @@ rn?-+-yes a b loc₂ = refl
 --   DIRECTION (a node published FROM its children), which (71) and
 --   (72) had only as computed refl; §7 (73) runs it as a
 --   derivation-tree discharge of the (72) family's sum nodes.
+--   UPDATE (§7 (75)): THE FOLD HYPOTHESIS IS NOT DERIVABLE FROM
+--   "BOTH LEGS PUBLISH". Measured at `$ a` + `($ c ● $ d)`: both
+--   child records exist, both are the EMPTY verdict, and the scan has
+--   no anchor — no pair inside either side and no CROSS pair
+--   (`Pair₂` empty) — so `+-lb` answers its "all three families
+--   empty" `nothing`, while the NODE publishes the empty verdict.
+--   The hypothesis IS derivable from record data: `●-min-★rn-sum-pub`
+--   replaces `hfold` by "one leg record carries a minimum"
+--   (`+-goM-pub⊎`), and the (74) zero laws cover the gap-zero case.
 ●-min-★rn-sum : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
   ( ks : Maybe ( KGap s ) ) ( rp : RP ( a + b ` loc₂ ) )
   → ( hrl : rp? ( a + b ` loc₂ ) ≡ yes rp )
@@ -5327,6 +5356,178 @@ rn?-+-yes a b loc₂ = refl
 ...   | yes w₁ | refl with at-dec s zero | v
 ...     | no ¬v | ()
 ...     | yes w₂ | refl = refl
+
+-- THE BOUNDS-SCAN ARM AT A RECORD THAT CARRIES A MINIMUM (§7 (75)).
+--   The measurement FIRST: the fold's remaining `nothing` IS reachable
+--   at two PRESENT records. `$ a` and `($ c ● $ d)` carry no pair
+--   inside either side AND no CROSS pair (`Pair₂` empty: every right
+--   tree is longer than the left's maximum), which is exactly the
+--   "all three families empty" `nothing` of `+-lb`. So the `hfold`
+--   hypothesis of the `+` law is NOT derivable from "both legs known".
+--   It is a BOUNDS gap, not an unknown truth: at that shape the
+--   node's OWN verdict is the empty one (§7 (75) measures
+--   `KnownM? (a + c●d)` = `just (inj₂ …)`) — the engine answers, only
+--   the record composition does not.
+--   What DOES publish the scan is a record carrying a minimum: the
+--   `+-lb`/`+-rb` scans anchor at `keyN` of that minimum (`+-rbL`,
+--   `+-rbR` answer on every window verdict), and `+-ub` needs the
+--   ZERO arms to have declined — both `zeroMin?`s `nothing`, which is
+--   exactly what the fold's fourth arm says — after which its no-side
+--   leaf contradicts `noSide-zeroMin` and its window leaf
+--   `minDiff-ub?-just` (the `+-row` closures, read back as a theorem).
+--   MECHANISM, correcting the (74) note: a with-PATTERN supplies no
+--   equation for a term written INSIDE the clause body — only the
+--   context hypotheses are refined (the `km refl` idiom works because
+--   `km`'s TYPE is context). `with … in e` names the equation, and
+--   that is what closes these leaves. Nested levels repeat the parent
+--   LHS (the `+-row` style): a `...` clause after a nested `with`
+--   belongs to the INNER block, so a level-1 clause written with `...`
+--   after a nested block is read as a missing case.
+-- Used by: `+-goM-pub⊎`, `●-min-★rn-sum-pub`, §7 (75).
+
+minDiff-ub?-⊥ : ∀ { l s : RE } → ( hl : Unbounded l ) → ( hs : Unbounded s )
+  → ( sl : Side ( lenSL l ) ) → ( ss : Side ( lenSL s ) )
+  → ( minDiff-ub? { r₁ = l } { r₂ = s } hl hs (WindowSide? l s sl ss)
+        ≡ nothing )
+  → ⊥
+minDiff-ub?-⊥ {l} {s} hl hs sl ss e
+  = ¬f≡t (trans (sym (cong is-just e)) (minDiff-ub?-just hl hs sl ss))
+
+noSide-⊥ : ∀ { r : RE } → ( kr : KGap r )
+  → ( zeroMin? { r } kr ≡ nothing ) → ( Sem-side ( lenSL r ) ≡ nothing )
+  → ⊥
+noSide-⊥ {r} kr hn ns
+  = ¬f≡t (trans (sym (cong is-just hn)) (noSide-zeroMin kr ns))
+
++-ub-pub : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) ( ks : KGap s )
+  → ( hl : Unbounded l ) → ( hs : Unbounded s )
+  → ( hn : zeroMin? { l } kl ≡ nothing )
+  → ( hz : zeroMin? { s } ks ≡ nothing )
+  → is-just (+-ub { l } { s } { loc } kl ks hl hs) ≡ true
++-ub-pub {l} {s} {loc} kl ks hl hs hn hz with Sem-side (lenSL l) in e₁ | Sem-side (lenSL s) in e₂
+... | nothing | _ = ⊥-elim (noSide-⊥ kl hn e₁)
+... | just sl | nothing = ⊥-elim (noSide-⊥ ks hz e₂)
++-ub-pub {l} {s} {loc} kl ks hl hs hn hz | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hl hs (WindowSide? l s sl ss) in em
+... | nothing = ⊥-elim (minDiff-ub?-⊥ hl hs sl ss em)
+... | just (inj₁ md) = refl
+... | just (inj₂ P) = ⊥-elim (P (pair₂-ub l s hl hs) ≤-refl)
+
++-lb-pubˡ : ∀ { l s : RE } { loc : ℕ } { jl : ℕ } { pL : MGP l }
+  → ( ks : KGap s ) → ( m₁ : MaxLen l jl )
+  → is-just (+-lb {l} {s} {loc} {jl} (inj₁ pL) ks m₁) ≡ true
++-lb-pubˡ {l} {s} {loc} {jl} {pL} ks m₁ with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
+... | inj₁ md = refl
+... | inj₂ P = refl
+
++-rb-pubˡ : ∀ { l s : RE } { loc : ℕ } { js : ℕ } { pL : MGP l }
+  → ( ks : KGap s ) → ( m₂ : MaxLen s js )
+  → is-just (+-rb {l} {s} {loc} {js} (inj₁ pL) ks m₂) ≡ true
++-rb-pubˡ {l} {s} {loc} {js} {pL} ks m₂ with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
+... | inj₁ md = refl
+... | inj₂ P = refl
+
++-lb-pubʳ : ∀ { l s : RE } { loc : ℕ } { jl : ℕ } { pS : MGP s }
+  → ( kl : KGap l ) → ( m₁ : MaxLen l jl )
+  → is-just (+-lb {l} {s} {loc} {jl} kl (inj₁ pS) m₁) ≡ true
++-lb-pubʳ {l} {s} {loc} {jl} {pS} kl m₁ with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
+... | inj₁ md = refl
++-lb-pubʳ {l} {s} {loc} {jl} {pS} kl m₁ | inj₂ P with kl
+... | inj₁ pL = refl
+... | inj₂ ¬nl = refl
+
++-rb-pubʳ : ∀ { l s : RE } { loc : ℕ } { js : ℕ } { pS : MGP s }
+  → ( kl : KGap l ) → ( m₂ : MaxLen s js )
+  → is-just (+-rb {l} {s} {loc} {js} kl (inj₁ pS) m₂) ≡ true
++-rb-pubʳ {l} {s} {loc} {js} {pS} kl m₂ with kl
+... | inj₁ pL with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
++-rb-pubʳ {l} {s} {loc} {js} {pS} kl m₂ | inj₁ pL | inj₁ md = refl
++-rb-pubʳ {l} {s} {loc} {js} {pS} kl m₂ | inj₁ pL | inj₂ P = refl
++-rb-pubʳ {l} {s} {loc} {js} {pS} kl m₂ | inj₂ ¬nl with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
++-rb-pubʳ {l} {s} {loc} {js} {pS} kl m₂ | inj₂ ¬nl | inj₁ md = refl
++-rb-pubʳ {l} {s} {loc} {js} {pS} kl m₂ | inj₂ ¬nl | inj₂ P = refl
+
++-go-pubˡ : ∀ { l s : RE } { loc : ℕ } { pL : MGP l } ( ks : KGap s )
+  → ( hn : zeroMin? { l } (inj₁ pL) ≡ nothing )
+  → ( hz : zeroMin? { s } ks ≡ nothing )
+  → is-just (+-go { l } { s } { loc } (inj₁ pL) ks) ≡ true
++-go-pubˡ {l} {s} {loc} {pL} ks hn hz with bounds l
+... | inj₂ ( jl , ( u , ( m₁ , _ ) ) ) = +-lb-pubˡ {jl = jl} ks m₁
++-go-pubˡ {l} {s} {loc} {pL} ks hn hz | inj₁ hl with bounds s
+... | inj₂ ( js , ( w , ( m₂ , _ ) ) ) = +-rb-pubˡ {js = js} ks m₂
+... | inj₁ hs = +-ub-pub (inj₁ pL) ks hl hs hn hz
+
++-go-pubʳ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) { pS : MGP s }
+  → ( hn : zeroMin? { l } kl ≡ nothing )
+  → ( hz : zeroMin? { s } (inj₁ pS) ≡ nothing )
+  → is-just (+-go { l } { s } { loc } kl (inj₁ pS)) ≡ true
++-go-pubʳ {l} {s} {loc} kl {pS} hn hz with bounds l
+... | inj₂ ( jl , ( u , ( m₁ , _ ) ) ) = +-lb-pubʳ {jl = jl} kl m₁
++-go-pubʳ {l} {s} {loc} kl {pS} hn hz | inj₁ hl with bounds s
+... | inj₂ ( js , ( w , ( m₂ , _ ) ) ) = +-rb-pubʳ {js = js} kl m₂
+... | inj₁ hs = +-ub-pub kl (inj₁ pS) hl hs hn hz
+
+-- THE FOLD'S `+` SCAN, AS A THEOREM: one leg record that carries a
+--   minimum publishes the fold. The zero arms are the fold's own
+--   first three clauses (`refl`), and the fourth arm hands the two
+--   `zeroMin? ≡ nothing` equations to the scan (`with … in hn/hz`).
++-goM-pubˡ : ∀ { l s : RE } { loc : ℕ } { pL : MGP l } ( ks : KGap s )
+  → is-just (+-goM { l } { s } { loc } (just (inj₁ pL)) (just ks)) ≡ true
++-goM-pubˡ {l} {s} {loc} {pL} ks with at-dec l zero | at-dec s zero | zeroMin? { l } (inj₁ pL) in hn | zeroMin? { s } ks in hz
+... | yes u₀ | yes v₀ | _ | _ = refl
+... | yes u₀ | no ¬v | just ( q , eq ) | _ = refl
+... | no ¬u | yes v₀ | just ( q , eq ) | _ = refl
+... | no ¬u | no ¬v | just ( q , eq ) | _ = refl
+... | yes u₀ | no ¬v | nothing | just ( q , eq ) = refl
+... | no ¬u | yes v₀ | nothing | just ( q , eq ) = refl
+... | no ¬u | no ¬v | nothing | just ( q , eq ) = refl
+... | yes u₀ | no ¬v | nothing | nothing = +-go-pubˡ ks hn hz
+... | no ¬u | yes v₀ | nothing | nothing = +-go-pubˡ ks hn hz
+... | no ¬u | no ¬v | nothing | nothing = +-go-pubˡ ks hn hz
+
++-goM-pubʳ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) { pS : MGP s }
+  → is-just (+-goM { l } { s } { loc } (just kl) (just (inj₁ pS))) ≡ true
++-goM-pubʳ {l} {s} {loc} kl {pS} with at-dec l zero | at-dec s zero | zeroMin? { l } kl in hn | zeroMin? { s } (inj₁ pS) in hz
+... | yes u₀ | yes v₀ | _ | _ = refl
+... | yes u₀ | no ¬v | just ( q , eq ) | _ = refl
+... | no ¬u | yes v₀ | just ( q , eq ) | _ = refl
+... | no ¬u | no ¬v | just ( q , eq ) | _ = refl
+... | yes u₀ | no ¬v | nothing | just ( q , eq ) = refl
+... | no ¬u | yes v₀ | nothing | just ( q , eq ) = refl
+... | no ¬u | no ¬v | nothing | just ( q , eq ) = refl
+... | yes u₀ | no ¬v | nothing | nothing = +-go-pubʳ kl hn hz
+... | no ¬u | yes v₀ | nothing | nothing = +-go-pubʳ kl hn hz
+... | no ¬u | no ¬v | nothing | nothing = +-go-pubʳ kl hn hz
+
++-goM-pub⊎ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) ( ks : KGap s )
+  → ( MGP l ⊎ MGP s )
+  → is-just (+-goM { l } { s } { loc } (just kl) (just ks)) ≡ true
++-goM-pub⊎ {l} {s} {loc} kl ks (inj₁ pL) with kl
+... | inj₁ pL₁ = +-goM-pubˡ {pL = pL₁} ks
+... | inj₂ ¬nl = ⊥-elim (¬nl (proj₁ pL))
++-goM-pub⊎ {l} {s} {loc} kl ks (inj₂ pS) with kl
+... | inj₁ pL = +-goM-pubˡ {pL = pL} ks
+... | inj₂ ¬nl with ks
+...   | inj₁ pS₁ = +-goM-pubʳ (inj₂ ¬nl) {pS = pS₁}
+...   | inj₂ ¬ns = ⊥-elim (¬ns (proj₁ pS))
+
+-- The `+` law with the fold hypothesis REPLACED by record data: at a
+--   node whose legs publish as records, one leg carrying a minimum is
+--   enough (§7 (75)). Dropping it entirely is impossible - the
+--   measurement above is the counterexample - and the both-empty case
+--   is where the scan genuinely has no anchor.
+●-min-★rn-sum-pub : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
+  ( ks : Maybe ( KGap s ) ) ( rp : RP ( a + b ` loc₂ ) )
+  → ( hrl : rp? ( a + b ` loc₂ ) ≡ yes rp )
+  → ( kl : KGap ( a ● s ` loc ) )
+  → ( h1 : ●-min-★rn-go {s} {loc} a ks ≡ just kl )
+  → ( kz : KGap ( b ● s ` suc loc ) )
+  → ( h2 : ●-min-★rn-go {s} {suc loc} b ks ≡ just kz )
+  → ( hrec : MGP ( a ● s ` loc ) ⊎ MGP ( b ● s ` suc loc ) )
+  → is-just (●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) ks) ≡ true
+●-min-★rn-sum-pub {s} {loc} a b loc₂ ks rp hrl kl h1 kz h2 hrec
+  = ●-min-★rn-sum {s} {loc} a b loc₂ ks rp hrl (just kl) h1 (just kz) h2
+      (+-goM-pub⊎ {l = ( a ● s ` loc )} {s = ( b ● s ` suc loc )}
+                  {loc = suc (suc loc)} kl kz hrec)
 
 -- The record pool of the distance rule only ADDS: `●-or` keeps the
 --   first answer and falls through to the second on `nothing`, so the
@@ -6031,11 +6232,28 @@ Closed here:
   minimum in a leg record or ε on both sides - the corrected
   mechanism being that a with-application never unsticks behind a
   split it did not make, so the laws mirror the fold's LEADING
-  `at-dec` tests and keep the refutable branches as wildcards. The
-  open FORMS — the fold's `+-go` bounds-scan arm, the descent for
-  DECLINES, a class
-  statement for the whole chain — are where the hypothesis can still
-  hold, and they are the terrain of the right-side rules.
+   `at-dec` tests and keep the refutable branches as wildcards. §7
+   (75) closes the fold's LAST arm as a theorem AT A RECORD THAT
+   CARRIES A MINIMUM (`+-ub-pub`/`+-lb-pubˡ`/`+-rb-pubˡ`/`+-lb-pubʳ`/
+   `+-rb-pubʳ` by arm, then `+-go-pubˡ`/`+-go-pubʳ` and the fold
+   `+-goM-pubˡ`/`+-goM-pubʳ`/`+-goM-pub⊎`; `●-min-★rn-sum-pub`
+   replaces the `+` law's `hfold` by that record hypothesis), and
+   MEASURES the boundary the theorem cannot cross: at `$ a` plus
+   `($ c ● $ d)` both records ARE present, both are EMPTY verdicts,
+   no cross pair exists (`Pair₂` empty — every right tree is longer
+   than the left's maximum), and the fold answers its "all three
+   families empty" `nothing`: `hfold` is NOT derivable from "both
+   legs known". That gap is a BOUNDS gap, not an unknown truth — at
+   that shape the node's OWN verdict is the empty one
+   (`KnownM? (a + c●d)` = `just (inj₂ …)`, measured). The mechanism
+   note also corrects (74): a with-PATTERN supplies no equation for a
+   term written INSIDE the clause body, only context hypotheses are
+   refined — `with … in e` names the equation, and that closes the
+   `+-ub` leaves. The
+   open FORMS — the fold's scan at TWO empty verdicts, the descent for
+   DECLINES, a class
+   statement for the whole chain — are where the hypothesis can still
+   hold, and they are the terrain of the right-side rules.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

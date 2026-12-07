@@ -9364,3 +9364,170 @@ g74-εi = +-goM-ε {l = ε} {s = ε} {loc = 3601} g74-kε g74-kε
 --   (that row mirrors the whole tree for KNOWN children - a
 --   records-version of it is the next general form there, not here).
 ```
+
+```agda
+-- ## (75) THE BOUNDS SCAN, AT A RECORD THAT CARRIES A MINIMUM. The
+--   (74) laws stop at a gap-ZERO minimum; `SumDriver`'s
+--   `+-go-pubˡ`/`+-go-pubʳ` (arms `+-lb-pubˡ`/`+-rb-pubˡ`/
+--   `+-lb-pubʳ`/`+-rb-pubʳ`/`+-ub-pub`) and the fold's
+--   `+-goM-pubˡ`/`+-goM-pubʳ`/`+-goM-pub⊎` reach ANY minimum, and
+--   `●-min-★rn-sum-pub` is the `+` law with that record hypothesis in
+--   place of `hfold`. THE BOUNDARY FIRST, measured: the scan's
+--   `nothing` IS reachable at two PRESENT records, and no law about
+--   records removes it.
+
+g75-a : RE
+g75-a = $ 'a' ` 3801
+
+g75-b : RE
+g75-b = ( $ 'c' ` 3802 ) ● ( $ 'd' ` 3803 ) ` 3804
+
+g75-S : RE
+g75-S = g75-a + g75-b ` 3805
+
+-- reads `true` = the record carries a minimum (`inj₁`), `false` = it
+--   is the EMPTY verdict (`inj₂`):
+g75-min? : { r : RE } → KGap r → Bool
+g75-min? (inj₁ _) = true
+g75-min? (inj₂ _) = false
+
+g75-ka : KGap g75-a
+g75-ka = g64-kr g75-a refl
+
+g75-kb : KGap g75-b
+g75-kb = g64-kr g75-b refl
+
+g75-sha : g75-min? {g75-a} g75-ka ≡ false
+g75-sha = refl
+
+g75-shb : g75-min? {g75-b} g75-kb ≡ false
+g75-shb = refl
+
+-- THE FOLD DECLINES AT TWO PRESENT RECORDS: `hfold` is NOT derivable
+--   from "both legs publish". Both records are empty verdicts, there
+--   is no pair inside either side and no CROSS pair (`Pair₂` empty:
+--   every right tree is longer than the left's maximum), so `+-lb`
+--   answers its "all three families empty" `nothing`:
+g75-fold-decl : is-just (+-goM {l = g75-a} {g75-b} {3805} (just g75-ka)
+                                 (just g75-kb)) ≡ false
+g75-fold-decl = refl
+
+-- The gap is in the scan's ANCHOR, not in the truth: the ENGINE
+--   answers that node, and its verdict is exactly the empty one the
+--   scan could not produce.
+g75-node : is-just (KnownM? g75-S) ≡ true
+g75-node = refl
+
+g75-node-empty : g75-min? {g75-S} (g64-just-↓ (KnownM? g75-S) g75-node)
+                   ≡ false
+g75-node-empty = refl
+
+-- η: read a published leg as `just` of its own record (the (72)
+--   pattern-variable step), and read the minimum out of a record's
+--   SHAPE:
+g75-η : { A : Set } → ( ma : Maybe A ) → ( p : is-just ma ≡ true )
+  → ma ≡ just (g64-just-↓ ma p)
+g75-η ( just a ) _ = refl
+g75-η nothing ()
+
+g75-mgp : { r : RE } → ( kr : KGap r ) → ( p : g75-min? kr ≡ true )
+  → MGP r
+g75-mgp (inj₁ pL) _ = pL
+g75-mgp (inj₂ ¬n) ()
+
+-- NODE 2 OF THE (72) FAMILY (star right `g72-S2`: its minimum is the
+--   star's, gap 2, NO zero minimum - the (74) laws do NOT reach it).
+--   The right's record carries a minimum and no zero one:
+g75-ks2-shape : g75-min? g72-ks2 ≡ true
+g75-ks2-shape = refl
+
+g75-ks2-zero : is-just (zeroMin? g72-ks2) ≡ false
+g75-ks2-zero = refl
+
+-- and BOTH legs carry it (the `●` chain lifts the right's minimum by
+--   `mgp-●ʳ`; again no zero minimum, so nothing here is (74)'s case):
+g75-qa2 : Maybe ( KGap ( g72-a ● g72-S2 ` 3515 ) )
+g75-qa2 = ●-min-★rn-go {s = g72-S2} {3515} g72-a (just g72-ks2)
+
+g75-qb2 : Maybe ( KGap ( g72-b ● g72-S2 ` 3516 ) )
+g75-qb2 = ●-min-★rn-go {s = g72-S2} {3516} g72-b (just g72-ks2)
+
+g75-qa2-just : is-just g75-qa2 ≡ true
+g75-qa2-just = refl
+
+g75-qb2-just : is-just g75-qb2 ≡ true
+g75-qb2-just = refl
+
+g75-ka2 : KGap ( g72-a ● g72-S2 ` 3515 )
+g75-ka2 = g64-just-↓ g75-qa2 g75-qa2-just
+
+g75-kb2 : KGap ( g72-b ● g72-S2 ` 3516 )
+g75-kb2 = g64-just-↓ g75-qb2 g75-qb2-just
+
+g75-sha2 : g75-min? { g72-a ● g72-S2 ` 3515 } g75-ka2 ≡ true
+g75-sha2 = refl
+
+g75-shb2 : g75-min? { g72-b ● g72-S2 ` 3516 } g75-kb2 ≡ true
+g75-shb2 = refl
+
+g75-za2 : is-just (zeroMin? g75-ka2) ≡ false
+g75-za2 = refl
+
+g75-h2a : ●-min-★rn-go {s = g72-S2} {3515} g72-a (just g72-ks2)
+          ≡ just g75-ka2
+g75-h2a = g75-η g75-qa2 g75-qa2-just
+
+g75-h2b : ●-min-★rn-go {s = g72-S2} {3516} g72-b (just g72-ks2)
+          ≡ just g75-kb2
+g75-h2b = g75-η g75-qb2 g75-qb2-just
+
+g75-pa2 : MGP ( g72-a ● g72-S2 ` 3515 )
+g75-pa2 = g75-mgp g75-ka2 refl
+
+-- THE NODE, with the fold hypothesis REPLACED by record data: legs by
+--   equation, one leg record carrying a minimum. No evaluation of the
+--   node, no evaluation of the fold, and no zero minimum anywhere -
+--   contrast `g72-rn2` (engine refl) and `g73-rn1`/`g74-rn1` at node
+--   1, where the fold published through its ZERO arm:
+g75-rn2 : is-just (●-min-★rn-go {s = g72-S2} {3515} g72-L+
+                     (just g72-ks2)) ≡ true
+g75-rn2 = ●-min-★rn-sum-pub g72-a g72-b 3507 (just g72-ks2) g72-rp1 refl
+            g75-ka2 g75-h2a g75-kb2 g75-h2b (inj₁ g75-pa2)
+
+g75-free2 : ( e : ●-min-★rn-go {s = g72-S2} {3515} g72-L+
+              (just g72-ks2) ≡ nothing ) → ⊥
+g75-free2 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true)
+                                  e g75-rn2))
+
+-- WHAT (75) DOES NOT REACH, measured: node 3. Its legs publish, but
+--   BOTH are EMPTY verdicts and neither carries a zero minimum -
+--   exactly the record shape of `g75-fold-decl` - so neither the zero
+--   laws nor the record law applies, and `g73-hfold3` stays a
+--   computation. The two nodes differ OUTSIDE the records: at node 3
+--   the cross-pair family is NON-empty and the scan finds an anchor,
+--   at `g75-S` it is empty and the fold declines. A law that covers
+--   node 3 must speak about PAIRS, not about records.
+g75-qa3-just : is-just g73-qa3 ≡ true
+g75-qa3-just = refl
+
+g75-qb3-just : is-just g73-qb3 ≡ true
+g75-qb3-just = refl
+
+g75-ka3 : KGap ( g72-a ● g72-S3 ` 3515 )
+g75-ka3 = g64-just-↓ g73-qa3 g75-qa3-just
+
+g75-kb3 : KGap ( g72-b ● g72-S3 ` 3516 )
+g75-kb3 = g64-just-↓ g73-qb3 g75-qb3-just
+
+g75-sha3 : g75-min? { g72-a ● g72-S3 ` 3515 } g75-ka3 ≡ false
+g75-sha3 = refl
+
+g75-shb3 : g75-min? { g72-b ● g72-S3 ` 3516 } g75-kb3 ≡ false
+g75-shb3 = refl
+
+g75-za3 : is-just (zeroMin? g75-ka3) ≡ false
+g75-za3 = refl
+
+g75-zb3 : is-just (zeroMin? g75-kb3) ≡ false
+g75-zb3 = refl
+```

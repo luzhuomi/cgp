@@ -8967,3 +8967,141 @@ g71-rn1-direct = refl
 --   stated carries the same content from the other side. Sum nodes
 --   and the general statement stay open terrain.
 ```
+
+```agda
+-- ## (72) THE ONE-HYPOTHESIS FORM AT A NEW LEFT CLASS: (71) ended
+--   with "the `+` clause has no two-leg law", and that is TRUE of
+--   the ARMS - but the wall was never about arms. The bridge is
+--   Maybe-valued, so a publication at ANY left is carried by ONE
+--   equation, the top-level one (`SumDriver ●-min-★rn-witness`):
+--   `●-min-★rn-go l ks ≡ just r` for a produced record `r`. This is
+--   `Row★-core-free`'s hypothesis `h` read the OTHER way, with no
+--   bare-star restriction and no arm structure to name. The whole
+--   content of a discharge moved into PRODUCING `r` - which at this
+--   new class, SUM-node lefts `(a + b) ● s`, the engine does by
+--   computation. The nine-rule picture says what answers where, and
+--   at no node is the answer "nothing".
+
+-- the family: sum left over three rights (bounded; starred; bounded
+--   with branch lengths 2,3 - no zero pair):
+g72-a : RE
+g72-a = ( $ 'a' ` 3501 ) ● ( $ 'b' ` 3502 ) ` 3503
+
+g72-b : RE
+g72-b = ( $ 'c' ` 3504 ) ● ( $ 'd' ` 3505 ) ` 3506
+
+g72-L+ : RE
+g72-L+ = ( g72-a + g72-b ` 3507 )
+
+g72-S : RE
+g72-S = ( ( $ 'e' ` 3508 ) ● ( $ 'f' ` 3509 ) ` 3510 )
+  + ( ( $ 'g' ` 3511 ) ● ( $ 'h' ` 3512 ) ` 3513 ) ` 3514
+
+g72-S2 : RE
+g72-S2 = ( ( $ 'e' ` 3508 ) ● ( $ 'f' ` 3509 ) ` 3510 )
+  * (RE.ε∉fst RE.ε∉$) ` 3514
+
+g72-h3 : RE
+g72-h3 = ( ( ( $ 'h' ` 3512 ) ● ( $ 'i' ` 3516 ) ` 3517 )
+         ● ( $ 'j' ` 3518 ) ` 3519 )
+
+g72-S3 : RE
+g72-S3 = ( ( $ 'e' ` 3508 ) ● ( $ 'f' ` 3509 ) ` 3510 )
+  + ( ( $ 'g' ` 3511 ) ● g72-h3 ` 3513 ) ` 3514
+
+g72-ks : KGap g72-S
+g72-ks = g64-kr g72-S refl
+
+g72-L+-yes : is-yes? (rp? g72-L+) ≡ true
+g72-L+-yes = refl
+
+g72-rp1 : RP g72-L+
+g72-rp1 = g64-rp✓ g72-L+ g72-L+-yes
+
+-- NODE 1 (bounded right): the witness EXISTS (the engine computes
+--   it), the top-level equation is `refl`, and the discharge is the
+--   ONE-HYPOTHESES lemma, at a sum left, exactly as at a bare star:
+g72-w1 : KGap ( g72-L+ ● g72-S ` 3515 )
+g72-w1 = g64-just-↓ (●-min-★rn-go {s = g72-S} {3515} g72-L+
+                                  (just g72-ks)) refl
+
+g72-eq1 : ●-min-★rn-go {s = g72-S} {3515} g72-L+ (just g72-ks)
+          ≡ just g72-w1
+g72-eq1 = refl
+
+g72-rn1 : is-just (●-min-★rn-go {s = g72-S} {3515} g72-L+
+                     (just g72-ks)) ≡ true
+g72-rn1 = ●-min-★rn-witness g72-L+ (just g72-ks) g72-w1 g72-eq1
+
+g72-free1 : ( e : ●-min-★rn-go {s = g72-S} {3515} g72-L+ (just g72-ks)
+             ≡ nothing ) → ⊥
+g72-free1 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g72-rn1))
+
+-- the nine-rule picture at the three nodes (set = decline): n1 is
+--   answered by the EXACT-DISTANCE BLOCK (bit 6 clear, mask 63: the
+--   zero arms and all star arms decline at a sum left — they need
+--   the star shape — and the right has no gap-zero pair to offer):
+g72-pic : ( l s : RE ) ( loc : ℕ ) → ( ks : KGap s ) → ( rp : RP l ) → ℕ
+g72-pic l s loc ks rp = g64-pic l s loc ks rp
+
+g72-mask1 : g72-pic g72-L+ g72-S 3515 g72-ks g72-rp1 ≡ 63
+g72-mask1 = refl
+
+-- NODE 2 (starred, UNBOUNDED right): publishes; class decider says
+--   unbounded; the picture shifts (seq and tail arms answer):
+g72-ks2 : KGap g72-S2
+g72-ks2 = g64-kr g72-S2 refl
+
+g72-rn2 : is-just (●-min-★rn-go {s = g72-S2} {3515} g72-L+
+                     (just g72-ks2)) ≡ true
+g72-rn2 = refl
+
+g72-free2 : ( e : ●-min-★rn-go {s = g72-S2} {3515} g72-L+
+              (just g72-ks2) ≡ nothing ) → ⊥
+g72-free2 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g72-rn2))
+
+g72-bnd-S2 : g69-bnd? g72-S2 ≡ false
+g72-bnd-S2 = refl
+
+g72-mask2 : g72-pic g72-L+ g72-S2 3515 g72-ks2 g72-rp1 ≡ 159
+g72-mask2 = refl
+
+-- NODE 3 (bounded right, branch lengths 2 and 3): the right has NO
+--   gap-zero minimum (`g72-zm3`) and six arms decline (mask 191) -
+--   the star-spectrum, seq and tail arms answer:
+g72-ks3 : KGap g72-S3
+g72-ks3 = g64-kr g72-S3 refl
+
+g72-rn3 : is-just (●-min-★rn-go {s = g72-S3} {3515} g72-L+
+                     (just g72-ks3)) ≡ true
+g72-rn3 = refl
+
+g72-free3 : ( e : ●-min-★rn-go {s = g72-S3} {3515} g72-L+
+              (just g72-ks3) ≡ nothing ) → ⊥
+g72-free3 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g72-rn3))
+
+g72-bnd-S3 : g69-bnd? g72-S3 ≡ true
+g72-bnd-S3 = refl
+
+g72-zm3 : is-just (zeroMin? g72-ks3) ≡ false
+g72-zm3 = refl
+
+g72-mask3 : g72-pic g72-L+ g72-S3 3515 g72-ks3 g72-rp1 ≡ 191
+g72-mask3 = refl
+
+-- WHAT (72) DOES NOT CLAIM, measured: this is NOT the `+` clause
+--   working as a law - the discharge here has no leg structure, it
+--   is the witness equation at the node. The with-AGGREGATION form
+--   was probed (probe P72): `with call | h` DOES destructure a
+--   refined equality hypothesis - the absurd branch `| ()`
+--   typechecks, and it also cleans the extraction idiom (`with rp? r
+--   | p` makes the `no` clause absurd without a filler) - but at the
+--   REAL chain the refined `h` has a with-APPLICATION in its type
+--   and with-matching it answers `just is not a constructor of the
+--   datatype _≡_`: the machine cannot see through the application to
+--   the equation, and the DESCENT form of (71)'s spine law stays
+--   unreachable (both readings measured). `●-row★-reduce` is not a
+--   Maybe-valued engine either - it IS the reduction from the two
+--   declines to absurdity - so the witness form applies to the
+--   BRIDGE, not to the row list.
+```

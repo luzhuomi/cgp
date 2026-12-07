@@ -501,7 +501,19 @@ covers a NEW node class, padded-star lefts with one or two spine
 factors, whose inner legs run over the ACCUMULATED right the
 recursion builds — a right the class decider also calls bounded, over
 which §6.2's scan is total for every body (§7 (71), `g71-★over`).
-What stays open is the GENERAL form of that discharge: no
+§7 (72) removes the SHAPE restriction from the statement itself: the
+bridge is Maybe-valued, so ONE equation about the bridge call at ANY
+left carries the whole discharge (`●-min-★rn-witness` — `Row★-core-
+free`'s `h` read the other way), and it is run at a class (71) had
+named as open terrain, SUM-node lefts `(a + b) ● s`: witnesses exist
+at all three measured nodes and the don't-know is refuted at each;
+the nine-rule picture reads what answers where (the exact-distance
+block at the bounded node, mask 63; the seq/tail arms over the
+starred right, 159; the star-spectrum, seq and tail arms at the
+zero-free right, 191). The cost of the general form is honest: the
+content moves entirely into PRODUCING the witness, and at these
+nodes that is computation, not law — the `+` clause still has no
+leg-level law. What stays open is the GENERAL form of that discharge: no
 single predicate for the chain's arms is statable (a with-application
 is not a term), and the third arm's class totality needs a BOUNDED
 right, because over a pump the arm's question is the body's own pair
@@ -3041,6 +3053,46 @@ a theorem. The book-keeping:
     six probe questions (law form, `+` mirror, descent form, `rp?`
     at star vs body, which arm answers, iteration) settled in a
     ~7 s module first.
+  * THE ONE-HYPOTHESIS FORM, AT EVERY LEFT (this increment, `SumDriver
+    ●-min-★rn-witness`, `SumTests §7 (72)`). (71) closed with "the
+    `+` clause has no two-leg law" — true of the ARMS. But the wall
+    was never about arms: the bridge is Maybe-valued, so a
+    publication at ANY left is carried by ONE equation, the top-level
+    `●-min-★rn-go l ks ≡ just r` — `Row★-core-free`'s `h` read the
+    other way, no bare-star restriction, no arm structure named. The
+    content of a discharge moves entirely into PRODUCING `r`. Run at
+    the class (71) named as open terrain: SUM-node lefts `(a + b) ● s`
+    — three nodes (bounded right; starred right; bounded right with
+    branch lengths 2,3 and NO gap-zero minimum, `g72-zm3`): witness
+    extracted, equation `refl`, don't-know refuted at all three
+    (`g72-free1/2/3`). The (64) picture function reads what answers
+    where — mask 63 at the bounded node (the EXACT-DISTANCE block;
+    the star arms all decline at a sum left, they need the shape),
+    159 over the starred right (seq, tail), 191 at the zero-free
+    right (star-spectrum, seq, tail). The nine-rule picture needed
+    the (64) `g64-rp✓` extraction at a SUM left (`g72-L+-yes`), and
+    its block arm takes the extracted pair — first time the exact-
+    distance rule is seen ANSWERING at a sum node. MEASURED, the
+    general form's true cost: the discharge here has NO leg
+    structure — it is the witness equation at the node, computed;
+    the `+` clause still has no law. The with-AGGREGATION form was
+    probed and half works: `with call | h` DOES destructure a
+    refined equality hypothesis (absurd branch `| ()` typechecks; it
+    also cleans the extraction idiom — `with rp? r | p` makes the
+    `no` clause absurd, no filler needed) — but at the real chain
+    the refined `h` has a with-APPLICATION in its type and
+    with-matching it answers `just is not a constructor of the
+    datatype _≡_`; the DESCENT form of (71)'s spine law is
+    unreachable from both readings (unevaluated leg split: `refl`
+    fails against the abstracted argument; evaluated: the whole-node
+    hypothesis will not rewrite). `●-row★-reduce` gets no witness
+    form either — it is not a Maybe-valued engine, it IS the
+    reduction to absurdity; the witness form applies to the BRIDGE.
+    COST: one 3-line lemma in `SumDriver`, 26 battery terms
+    (`SumTests` ~31 s); six probe questions (bridge computes at a
+    sum left? which mask? does the class decider move? do the
+    branch legs answer n3? with-aggregation control, descent retry)
+    settled in a ~4 s module first.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -5058,6 +5110,29 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 --   with-levels, and Agda answers `Missing with-clauses` however many
 --   branches one mirrors: the sum-node mirror needs the chain's whole
 --   tree, not two legs. Sum nodes stay open terrain.
+--
+--   UPDATE (§7 (72)) — the ONE-HYPOTHESIS FORM, AT EVERY LEFT. The
+--   wall above was about naming the CHAIN'S terms; it dissolves at
+--   the top level. The bridge is Maybe-valued, so a publication at
+--   ANY left is carried by a single equation about the bridge call
+--   itself — `●-min-★rn-witness` below, and §7 (72) runs it at a new
+--   node class (SUM-node lefts). This is `Row★-core-free`'s `h`
+--   verbatim, but read the other way: one hypothesis, no bare-star
+--   restriction, no arm structure to name. What stays exactly where
+--   it was: producing the witness `r` is the whole content, and at
+--   (72)'s nodes the engine does that by computation. The wall also
+--   reappeared in a NEW form, measured: a refined hypothesis CAN be
+--   consumed by with-AGGREGATION (`with call | h` — an absurd branch
+--   `| ()` typechecks, control measured), but at the real chain the
+--   refined `h` has a with-APPLICATION as its type's index and
+--   with-matching it answers `just is not a constructor of the
+--   datatype _≡_`: the machine cannot see through the application to
+--   the equation. The DESCENT form of the spine law (a decline at a
+--   `●` left witnessed at a smaller left) is unreachable this way
+--   too — with the leg split written unevaluated its `refl` fails
+--   against the abstracted argument, with it evaluated the whole-node
+--   hypothesis will not rewrite (both measured). The descent lives
+--   only as the law's contrapositive.
 
 -- the bridge's SPINE clause, as a law: publishing legs, publishing
 --   node. The legs are named by EQUATION hypotheses about the calls
@@ -5084,6 +5159,20 @@ just-inj refl = refl
 ...       | just (inj₁ m) = refl
 ...       | just (inj₂ n) = refl
 ...       | nothing = ⊥-elim (just≢nothing (sym h2))
+
+-- THE ONE-HYPOTHESIS FORM, AT ANY LEFT (§7 (72)): the bridge is
+--   Maybe-valued, so its publication at ANY left — sum, spine, star,
+--   whatever — is carried by ONE equation, the top-level one. This
+--   is `Row★-core-free`'s `h` read the other way; the whole content
+--   of a discharge is producing the witness `r`, which the batteries
+--   do by computation. The equation IS statable: it never mentions
+--   an arm or a with-application.
+●-min-★rn-witness : ∀ { s : RE } { loc : ℕ } ( l : RE )
+  ( ks : Maybe ( KGap s ) ) ( r : KGap ( l ● s ` loc ) )
+  → ( e : ●-min-★rn-go {s} {loc} l ks ≡ just r )
+  → is-just (●-min-★rn-go {s} {loc} l ks) ≡ true
+●-min-★rn-witness {s} {loc} l ks r e =
+  subst (λ z → is-just z ≡ true) (sym e) refl
 
 -- The record pool of the distance rule only ADDS: `●-or` keeps the
 --   first answer and falls through to the second on `nothing`, so the
@@ -5764,7 +5853,18 @@ Closed here:
   bounded right because over a pump the arm's question is the body's
   own pair difference; the `+` clause of the bridge has no two-leg
   law (its case tree continues into the whole chain — `Missing
-  with-clauses`), so sum nodes stay open. They are where the hypothesis can still
+  with-clauses`), so no LAW covers sum nodes. §7 (72) reaches them
+  anyway by dropping the shape restriction from the STATEMENT: the
+  bridge being Maybe-valued, one top-level equation `●-min-★rn-go l
+  ks ≡ just r` carries the discharge at ANY left (`●-min-★rn-witness`
+  — `Row★-core-free`'s hypothesis read the other way); run at three
+  sum-node lefts (bounded, starred, zero-free rights), witnesses
+  extracted and the don't-know refuted at each, the answering arms
+  read from the picture (masks 63, 159, 191). The cost is explicit:
+  producing the witness is computation, not law — the general form
+  moved the content, it did not remove it. The open FORMS — a leg
+  law for `+`, the descent, a class statement for the whole chain —
+  are where the hypothesis can still
   hold, and they are the terrain of the right-side rules.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at

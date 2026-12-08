@@ -10715,3 +10715,312 @@ g84-rp-L1 = refl
 g84-kind-L1 : g80-kind ( r32-L1 ● r32-d2★ ` 4481 ) ≡ 3
 g84-kind-L1 = refl
 ```
+
+```agda
+-- ## (85) AT A RELATED LEFT THE CLASS IS NOT A FACTOR PROPERTY, AND
+--   THE COMPENSATION IS A RULE. (83) proved the REFLECTION: at a
+--   PAIR-FREE left a node is in (79)'s class exactly when its right
+--   is. Its hypothesis is not decoration — `inv-NRP-●` reads a node
+--   pair back as a pair OF THE RIGHT because the other branch of the
+--   order derivation would be a related pair of the LEFT. This block
+--   is what happens when that branch is OPEN: a node whose left is
+--   RELATED, whose right has NO ordered pair at all, and which is
+--   NONETHELESS in the class. Neither factor is (`g85-¬zg-l`: the
+--   left's own minimum sits at gap 1, kind (iii); `g85-¬zg-s`: the
+--   right has no pair to test, kind (i)) — so no factor carries a
+--   zero pair — and all three regexes are STAR-FREE (`g85-sf-*`), so
+--   no star rule of (79)/(81)/(82) is anywhere near this node and the
+--   engine's search there is the COMPLETE enumeration of a finite
+--   tree-pair space. The class bit at the node is (ii): the engine
+--   sees the zero pair too (`g85-zm-n`), and the left's positive
+--   minimum is the number of the pair written below (`g85-min-l`).
+--   THE MECHANISM is exactly the branch `seq₁` leaves open:
+--   `GreedyOrder.seq₁` orders the LEFT components and puts NO
+--   condition on the right ones, so a left pair at gap g reaches the
+--   node at gap (left gap) + (first right tree) ∸ (second right tree).
+--   Here the two node trees are 2+1 and 1+2, so the gap is 0. That is
+--   not an accident of this example, it
+--   is a rule: MinGap `nrp-●ˡ-fit`/`gap-●ˡ-fit` and the class rule
+--   `SumDriver ZeroGap-●-fit` — the MGP twin of the long-gap fit rule
+--   `dgp-●-fit` (SumCompose §6), and the first class rule of this
+--   criterion that reads a PAIR OF THE LEFT (the DGP side has had its
+--   twin since §6). `g85-fit` runs
+--   it at this node and `g85-fit-pair` checks that the pair it builds
+--   IS the one written by hand above, tree for tree. Read against (83):
+--   the branch `¬ RP l` rules out is exactly the branch that can CARRY
+--   a gap, so at a related left the node's class is neither the left's
+--   nor the right's.
+
+-- LEFT: ` ( (b●b) + b ) ` — star-free, RELATED (`g85-rp-l`), and its
+--   one ordered pair sits at gap 1: a tree of length 2 (the `b●b`
+--   branch) beating a tree of length 1 (the `b` branch).
+g85-bb : RE
+g85-bb = ( ( $ 'b' ` 4490 ) ● ( $ 'b' ` 4491 ) ` 4492 )
+
+g85-l : RE
+g85-l = ( g85-bb + ( $ 'b' ` 4493 ) ` 4494 )
+
+-- RIGHT: ` ( d + (d●d) ) ` — star-free and PAIR-FREE: `choice-lr`
+--   puts the SHORT tree first and `NRP` asks the second tree to be no
+--   longer than the first, so the two trees it has (lengths 1 and 2)
+--   are no ordered pair of it at all.
+g85-dd : RE
+g85-dd = ( ( $ 'd' ` 4496 ) ● ( $ 'd' ` 4497 ) ` 4498 )
+
+g85-s : RE
+g85-s = ( ( $ 'd' ` 4495 ) + g85-dd ` 4499 )
+
+g85-n : RE
+g85-n = ( g85-l ● g85-s ` 4500 )
+
+-- the left's pair: lengths 2 and 1
+g85-t1 : U g85-bb
+g85-t1 = PairU {l = ( $ 'b' ` 4490 )} {r = ( $ 'b' ` 4491 )} {loc = 4492}
+           (LetterU 'b') (LetterU 'b')
+
+g85-u₁ : U g85-l
+g85-u₁ = LeftU {l = g85-bb} {r = ( $ 'b' ` 4493 )} {loc = 4494} g85-t1
+
+g85-v₁ : U g85-l
+g85-v₁ = RightU {l = g85-bb} {r = ( $ 'b' ` 4493 )} {loc = 4494}
+           (LetterU 'b')
+
+-- two trees of the right: lengths 1 and 2 — NOT an ordered pair of the
+--   right, only two trees of it
+g85-u₂ : U g85-s
+g85-u₂ = LeftU {l = ( $ 'd' ` 4495 )} {r = g85-dd} {loc = 4499}
+           (LetterU 'd')
+
+g85-v₂ : U g85-s
+g85-v₂ = RightU {l = ( $ 'd' ` 4495 )} {r = g85-dd} {loc = 4499}
+           (PairU {l = ( $ 'd' ` 4496 )} {r = ( $ 'd' ` 4497 )} {loc = 4498}
+              (LetterU 'd') (LetterU 'd'))
+
+-- the NODE pair: a `seq₁`-lift of the left's ordered pair at right
+--   components that are DIFFERENT — `seq₁` asks nothing of them, and
+--   the ∸1 they contribute cancels the left's gap, so both node trees
+--   have length 3.
+g85-u : U g85-n
+g85-u = PairU {l = g85-l} {r = g85-s} {loc = 4500} g85-u₁ g85-u₂
+
+g85-v : U g85-n
+g85-v = PairU {l = g85-l} {r = g85-s} {loc = 4500} g85-v₁ g85-v₂
+
+g85-der : g85-n ⊢ g85-u >ᵍ g85-v
+g85-der
+    = GreedyOrder.sub
+      (GreedyOrder.seq₁ {l = g85-l} {r = g85-s} {loc = 4500}
+        {v₁ = g85-u₁} {v₁' = g85-v₁} {v₂ = g85-u₂} {v₂' = g85-v₂}
+        (GreedyOrder.sub
+          (GreedyOrder.choice-lr {l = g85-bb} {r = ( $ 'b' ` 4493 )}
+             {loc = 4494} {v₁ = g85-t1} {v₂ = (LetterU 'b')})))
+
+g85-le : List.length (proj₁ (flat g85-v))
+         Nat.≤ List.length (proj₁ (flat g85-u))
+g85-le = ≤-refl
+
+g85-pair : NRP g85-n
+g85-pair = g85-u , ( g85-v , ( g85-der , g85-le ) )
+
+-- THE NODE IS IN THE CLASS, by hand and by the engine: kind (ii), the
+--   zero test true.
+g85-zg : ZeroGap g85-n
+g85-zg = g85-pair , refl
+
+g85-rec-n : is-just (KnownM? g85-n) ≡ true
+g85-rec-n = refl
+
+g85-zm-n : zm? (KnownM? g85-n) ≡ true
+g85-zm-n = refl
+
+g85-kind-n : g80-kind g85-n ≡ 2
+g85-kind-n = refl
+
+-- NEITHER FACTOR IS. The left's verdict is kind (iii) — a pair exists
+--   and its minimum is POSITIVE — and the negative test is the
+--   negative of the class (`zeroMin?-no`).
+g85-rec-l : is-just (KnownM? g85-l) ≡ true
+g85-rec-l = refl
+
+g85-zm-l : zm? (KnownM? g85-l) ≡ false
+g85-zm-l = refl
+
+g85-kind-l : g80-kind g85-l ≡ 3
+g85-kind-l = refl
+
+g85-¬zg-l : ¬ ZeroGap g85-l
+g85-¬zg-l = zeroMin?-no (g64-kr g85-l refl) refl
+
+-- The right is out the other way: no ordered pair, the EMPTY verdict,
+--   kind (i).
+g85-rec-s : is-just (KnownM? g85-s) ≡ true
+g85-rec-s = refl
+
+g85-kind-s : g80-kind g85-s ≡ 1
+g85-kind-s = refl
+
+g85-¬zg-s : ¬ ZeroGap g85-s
+g85-¬zg-s = zeroMin?-no (g64-kr g85-s refl) refl
+
+-- AND NOTHING ELSE IS TRUE ABOUT THIS NODE EITHER: the left is RELATED,
+--   so (83)'s reflection does not apply to it — and as a statement
+--   about FACTORS that reflection is simply FALSE, which is what the
+--   four items above measure. All three regexes are star-free, so no
+--   star rule of (79)/(81)/(82) is involved and the node's own search
+--   is the complete finite one.
+g85-rp-l : is-yes? (rp? g85-l) ≡ true
+g85-rp-l = refl
+
+g85-sf-l : is-yes? (sf? g85-l) ≡ true
+g85-sf-l = refl
+
+g85-sf-s : is-yes? (sf? g85-s) ≡ true
+g85-sf-s = refl
+
+g85-sf-n : is-yes? (sf? g85-n) ≡ true
+g85-sf-n = refl
+```
+
+```agda
+-- THE COMPENSATION, AS A RULE. The arithmetic of the node pair, read
+--   off the trees: the left's pair is at gap 1 and the two right trees
+--   differ by 1, and `ZeroGap-●-fit` asks for exactly that equation.
+g85-nrp-l : NRP g85-l
+g85-nrp-l = g85-u₁ , ( g85-v₁
+  , ( GreedyOrder.sub
+      (GreedyOrder.choice-lr {l = g85-bb} {r = ( $ 'b' ` 4493 )}
+         {loc = 4494} {v₁ = g85-t1} {v₂ = (LetterU 'b')})
+    , s≤s z≤n ) )
+
+g85-gap-l : gapP g85-l ( proj₁ g85-nrp-l , proj₁ (proj₂ g85-nrp-l) )
+            ≡ 1
+g85-gap-l = refl
+
+-- AND THE NUMBER IS THE ENGINE'S OWN: the minimum it publishes at the
+--   left is 1. This regex has TWO trees, so the pair written above is
+--   its only ordered pair, and the exact search at a star-free regex
+--   agrees with it.
+g85-mgp-l : MGP g85-l
+g85-mgp-l with g64-kr g85-l refl
+... | inj₁ m = m
+... | inj₂ ¬m = ⊥-elim (¬m g85-nrp-l)
+
+g85-min-l : keyN { g85-l } (proj₁ g85-mgp-l) ≡ 1
+g85-min-l = refl
+
+g85-len-u₂ : List.length (proj₁ (flat g85-u₂)) ≡ 1
+g85-len-u₂ = refl
+
+g85-len-v₂ : List.length (proj₁ (flat g85-v₂)) ≡ 2
+g85-len-v₂ = refl
+
+-- THE NODE'S ZERO PAIR, DERIVED from the left's PAIR (not its minimum,
+--   which is not in the class) and the right's TWO TREES (which are not
+--   an ordered pair of the right). This is the rule; the node above is
+--   its instance.
+g85-fit : ZeroGap g85-n
+g85-fit = ZeroGap-●-fit g85-nrp-l g85-u₂ g85-v₂ refl
+
+-- AND THE PAIR IT BUILDS IS THE ONE WRITTEN BY HAND above: the fit is
+--   not a different witness, it is this one, produced by the rule.
+g85-fit-pair : proj₁ (proj₁ g85-fit) ≡ g85-u
+g85-fit-pair = refl
+```
+
+```agda
+-- THE (84) LIMIT NOTE, READ AT LAST. (84) measured that the node
+--   `r32-L1 ● r32-d2★ ` 4481` under the RELATED left `r32-L1` publishes
+--   with a POSITIVE minimum, and said "which arm answers there is not
+--   read in this battery". It is read here, and so is the bridge, which
+--   is what `Row★-core-free` asks about.
+--   (i) The bridge PUBLISHES at that node — measured (`g85-rn`) and
+--   DERIVED (`g85-rn-L1`, through the §6.2-sexies DIST law
+--   `●-min-★rn-sum-pub`: the left is a `+`, its two legs are pair-free
+--   regexes over a star, and there `mgp-●ʳ` publishes, which is the
+--   `hrec` hypothesis of that law). So the row's `h` is FALSE at that
+--   node (`g85-free`) and the row itself is discharged (`g85-row-L1`).
+--   (ii) The nine-rule picture at the node is `479`: EVERY arm of the
+--   record-level chain declines — both zero tests (the two minima are
+--   POSITIVE: kind 3 at the node, and kind 3 at both legs), the
+--   exact-distance block, the (63) criterion arm, and all four star
+--   scans — and ONE arm answers: `●-min-pair-go`, the §6.3 PAIR-SET
+--   pool. That is the rule (84) left unnamed, and it is a publisher, not
+--   a zero-pair rule: (83) proved this node's language has no gap-zero
+--   pair, and the (84) reading of the row as a publication question
+--   holds.
+
+g85-ksr : KGap r32-d2★
+g85-ksr = g64-kr r32-d2★ refl
+
+g85-rpL1 : RP r32-L1
+g85-rpL1 = g64-rp✓ r32-L1 g84-rp-L1
+
+g85-w : KGap ( r32-L1 ● r32-d2★ ` 4481 )
+g85-w = g64-just-↓ (●-min-★rn-go {s = r32-d2★} {4481} r32-L1
+                                (just g85-ksr)) refl
+
+g85-eq : ●-min-★rn-go {s = r32-d2★} {4481} r32-L1 (just g85-ksr)
+         ≡ just g85-w
+g85-eq = refl
+
+g85-rn : is-just (●-min-★rn-go {s = r32-d2★} {4481} r32-L1
+                  (just g85-ksr)) ≡ true
+g85-rn = ●-min-★rn-witness r32-L1 (just g85-ksr) g85-w g85-eq
+
+g85-free : ( e : ●-min-★rn-go {s = r32-d2★} {4481} r32-L1
+               (just g85-ksr) ≡ nothing ) → ⊥
+g85-free e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g85-rn))
+
+-- THE (84) ROW, DISCHARGED — the first row of this battery at a left
+--   WITH an ordered pair.
+g85-rec-L1 : is-just (KnownM? ( r32-L1 ● r32-d2★ ` 4481 )) ≡ true
+g85-rec-L1 = refl
+
+g85-row-L1 : ( e : KnownM? ( r32-L1 ● r32-d2★ ` 4481 ) ≡ nothing ) → ⊥
+g85-row-L1 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g85-rec-L1))
+
+-- THE ARMS, ONE DIGIT EACH: the pair pool (bit 5) is the only clear
+--   one; every other arm, including both zero tests, declines.
+g85-mask-L1 : ℕ
+g85-mask-L1 = g64-pic r32-L1 r32-d2★ 4481 g85-ksr g85-rpL1
+
+g85-mask-L1-is : g85-mask-L1 ≡ 479
+g85-mask-L1-is = refl
+
+g85-kind-leg1 : g80-kind ( r32-b2 ● r32-d2★ ` 4481 ) ≡ 3
+g85-kind-leg1 = refl
+
+g85-kind-leg2 : g80-kind ( r32-b ● r32-d2★ ` 4482 ) ≡ 3
+g85-kind-leg2 = refl
+
+-- THE DERIVATION OF THE PUBLICATION, from the legs: a pair-free regex
+--   over a star publishes by the MIN rule at ANY location, so the DIST
+--   law's record hypothesis holds at both legs and the bridge cannot
+--   decline at their `+`.
+g85-mgp-r : MGP r32-d2★
+g85-mgp-r = g64-just-↓ (mgpZ? r32-d2★) refl
+
+g85-¬rp-b2 : ¬ RP r32-b2
+g85-¬rp-b2 = ¬rp-witness (rp? r32-b2) refl
+
+g85-¬rp-b : ¬ RP r32-b
+g85-¬rp-b = ¬rp-witness (rp? r32-b) refl
+
+g85-kl : KGap ( r32-b2 ● r32-d2★ ` 4481 )
+g85-kl = g64-just-↓ (●-min-★rn-go {s = r32-d2★} {4481} r32-b2
+                                 (just g85-ksr)) refl
+
+g85-kz : KGap ( r32-b ● r32-d2★ ` 4482 )
+g85-kz = g64-just-↓ (●-min-★rn-go {s = r32-d2★} {4482} r32-b
+                                 (just g85-ksr)) refl
+
+g85-hrec : MGP ( r32-b2 ● r32-d2★ ` 4481 )
+           Sum.⊎ MGP ( r32-b ● r32-d2★ ` 4482 )
+g85-hrec = inj₁ (mgp-●ʳ {l = r32-b2} {s = r32-d2★} {4481}
+                     g85-¬rp-b2 g85-mgp-r)
+
+g85-rn-L1 : is-just (●-min-★rn-go {s = r32-d2★} {4481} r32-L1
+                     (just g85-ksr)) ≡ true
+g85-rn-L1 = ●-min-★rn-sum-pub r32-b2 r32-b 1720 (just g85-ksr)
+              g85-rpL1 refl g85-kl refl g85-kz refl g85-hrec
+```

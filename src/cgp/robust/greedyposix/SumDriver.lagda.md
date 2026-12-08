@@ -75,6 +75,7 @@ open MinGap
   using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
         ; nrp-●ʳ-pad; gap-●-pad
+        ; nrp-●ˡ-fit; gap-●ˡ-fit
         ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
         ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
         ; dgp-●ʳ; inv-DNP-●; uniq?; gapP; dgapP; lb-DNP-●
@@ -5414,6 +5415,35 @@ ZeroGap-●-inv {l} {s} {loc} ¬rl ( q , eq ) = q₂ , ≤-antisym g≤₀ z≤n
   g≤₀ = subst ( λ z → gapP s (proj₁ q₂ , proj₁ (proj₂ q₂)) Nat.≤ z )
           eq (proj₂ w)
 
+-- THE OTHER LEFT IS NOT A REFLECTION, AND HERE IS THE RIGHT STATEMENT.
+--   The hypothesis `¬ RP l` above is not a technicality: §7 (85) of
+--   `SumTests` measures a node whose LEFT IS RELATED (` ( (b●b) + b ) `)
+--   and whose right has no ordered pair at all: the NODE is in the class
+--   (`g85-zm-n`, kind (ii)) while NEITHER factor is (`g85-¬zg-l` from a
+--   pair at gap 1, `g85-¬zg-s` from an empty verdict, both by
+--   `zeroMin?-no` at the engine's own verdict). So "the class at a `●`
+--   node is a property of its factors" is FALSE, and the reading has to
+--   be replaced by a CONSTRUCTION. It is the MGP twin of the DGP rule
+--   `dgp-●-fit` (SumCompose §6): a pair of the LEFT at gap g together
+--   with TWO trees of the RIGHT whose lengths differ by g is a zero pair
+--   of the node. `seq₁` asks nothing of the right components — what
+--   `nrp-●ˡ-pad` survives by repeating one tree, this rule USES their
+--   difference (MinGap `nrp-●ˡ-fit`/`gap-●ˡ-fit`). Read against (83):
+--   the `seq₁` branch that `¬ RP l` rules out is exactly the branch that
+--   can CARRY a gap, so at a RELATED left the node's class is neither
+--   the left's nor the right's.
+-- Used by: §7 (85) of `SumTests`.
+ZeroGap-●-fit : ∀ { l s : RE } { loc : ℕ }
+  → ( p : NRP l )
+  → ( u₂ v₂ : U s )
+  → ( eq : length (proj₁ (flat {s} v₂))
+           ≡ gapP l ( proj₁ p , proj₁ (proj₂ p) )
+               Nat.+ length (proj₁ (flat {s} u₂)) )
+  → ZeroGap ( l ● s ` loc )
+ZeroGap-●-fit {l} {s} {loc} p u₂ v₂ eq
+  = nrp-●ˡ-fit {l} {s} {loc} {u₂} {v₂} p eq
+    , gap-●ˡ-fit {l} {s} {loc} {u₂} {v₂} p eq
+
 -- THE TEST, NEGATIVE: at a verdict the zero test is false exactly when
 --   no zero pair exists (`zeroMin?-witness` and `zeroMin?-yes` are the
 --   two directions; the `inj₂` verdict has no pair at all). So the
@@ -5725,6 +5755,32 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   in this battery. So what `Row★-core-free` is asked for is the
 --   bridge's decline at a RELATED left over a kind-(iii) right, where
 --   every node probed so far does publish.
+--   (85) PUTS AN EDGE ON BOTH SIDES OF THAT CELL, AND NEITHER EDGE IS
+--   A ZERO PAIR. THE CLASS SIDE: the (83) reflection has NO extension
+--   past pair-free lefts, and §7 (85) measures the node that proves it
+--   — left RELATED (kind (iii), its own minimum at gap 1), right
+--   PAIR-FREE (kind (i), no ordered pair at all), node IN the class
+--   (kind (ii), its zero test true), both factors provably outside
+--   (`zeroMin?-no` at each), all three regexes star-free, so no star
+--   rule of (79)/(81)/(82) is involved and the search at the node is
+--   the complete finite one. What produces that zero pair is a RULE,
+--   `ZeroGap-●-fit`: a pair of the LEFT at gap g together with TWO
+--   trees of the RIGHT whose lengths differ by g is a zero pair of the
+--   node, because `seq₁` puts NO condition on the right components and
+--   their length difference enters the gap (MinGap `nrp-●ˡ-fit`/
+--   `gap-●ˡ-fit`, the MGP twin of the long-gap fit rule `dgp-●-fit`).
+--   So the branch `¬ RP l` excludes is exactly the branch that can
+--   CARRY a gap, and at a related left the node's class is neither the
+--   left's nor the right's. THE PUBLICATION SIDE, at the one
+--   related-left node of (84): the bridge PUBLISHES there — measured,
+--   and DERIVED through the §6.2-sexies DIST law `●-min-★rn-sum-pub`
+--   from its two legs, each a pair-free regex over a star where
+--   `mgp-●ʳ` publishes — so the `h` below is FALSE at that node and its
+--   row is discharged. The nine-rule mask there is `479`: both zero
+--   tests, the exact-distance block, the (63) criterion arm and all four
+--   star scans decline, and the ONE arm that answers is `●-min-pair-go`,
+--   the §6.3 PAIR-SET pool. Nothing in this battery declines at the
+--   bridge, and no law about it at a related left is known.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -7348,6 +7404,25 @@ Closed here:
    is still asked; measured there too (`g84-rp-L1`, `g84-kind-L1`), that
    node publishes as well, at a positive minimum — so the missing piece
    there is the LAW about the bridge, not a publication.
+   (85) ANSWERS BOTH HALVES OF THAT, EACH IN THE OPPOSITE WAY. The
+   CLASS side: the (83) reflection cannot extend to a related left —
+   §7 (85) measures a node, all of it star-free, whose left is kind
+   (iii) (its minimum at gap 1) and whose right is kind (i) (no ordered
+   pair at all) and which is ITSELF kind (ii): a gap-zero pair exists at
+   the node and in neither factor, and the engine reads it. The rule
+   that builds such a pair is `ZeroGap-●-fit` (MinGap `nrp-●ˡ-fit`/
+   `gap-●ˡ-fit`), the MGP twin of `dgp-●-fit`: a left PAIR at gap g
+   plus a right tree pair whose lengths differ by g is a node zero pair,
+   since `seq₁` puts no condition on the right components and their
+   difference is free to cancel the gap — exactly the derivation branch
+   `¬ RP l` excludes. So the class at a `●` node is NOT a property of
+   its factors, and the fit is what replaces that reading. The
+   PUBLICATION side: at the (84) related-left node the bridge PUBLISHES
+   — measured, and derived from the two legs by `●-min-★rn-sum-pub` with
+   `hrec` from `mgp-●ʳ` — its row is discharged, and the mask `479`
+   names the publisher among the record-level arms: the §6.3 pair-set
+   pool, every other arm declining. No node in this battery declines at
+   the bridge; the law `Row★-core-free` asks for is still unnamed.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

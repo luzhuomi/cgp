@@ -1417,6 +1417,67 @@ gap-●-padˡ {l} {s} {loc} {w} ( u , ( v , _ ) )
         ([m+n]∸[m+o]≡n∸o (length (proj₁ (flat {s} w)))
            (length (proj₁ (flat {l} u))) (length (proj₁ (flat {l} v)))))
 
+-- helper: the length bookkeeping of the FIT construction: a pair of the
+--   LEFT at gap g together with TWO trees of the RIGHT whose lengths
+--   differ by g gives the two node trees the SAME length.
+-- Used by: nrp-●ˡ-fit, gap-●ˡ-fit.
+len-●-fit : ∀ { l s : RE } { u v : U l } { u₂ v₂ : U s }
+  → ( le : length (proj₁ (flat {l} v)) Nat.≤ length (proj₁ (flat {l} u)) )
+  → ( eq : length (proj₁ (flat {s} v₂))
+           ≡ ( length (proj₁ (flat {l} u)) Nat.∸
+               length (proj₁ (flat {l} v)) )
+               Nat.+ length (proj₁ (flat {s} u₂)) )
+  → length (proj₁ (flat {l} v)) Nat.+ length (proj₁ (flat {s} v₂))
+    ≡ length (proj₁ (flat {l} u)) Nat.+ length (proj₁ (flat {s} u₂))
+len-●-fit {l} {s} {u} {v} {u₂} {v₂} le eq
+    = trans (cong ( λ z → length (proj₁ (flat {l} v)) Nat.+ z ) eq)
+      (trans (sym (+-assoc (length (proj₁ (flat {l} v)))
+                           (length (proj₁ (flat {l} u)) Nat.∸
+                            length (proj₁ (flat {l} v)))
+                           (length (proj₁ (flat {s} u₂)))))
+        (cong ( λ z → z Nat.+ length (proj₁ (flat {s} u₂)) )
+              (m+[n∸m]≡n le)))
+
+-- helper: the seq₁-lift of a LEFT pair at TWO DIFFERENT trees of the
+--   right. `seq₁` asks NOTHING of the right components — unlike
+--   `nrp-●ˡ-pad`, which repeats one tree so that its length cancels,
+--   this construction USES their difference: with `eq` the right's
+--   extra length cancels the left pair's gap and the node pair sits at
+--   gap zero. The MGP twin of the DGP rule `dgp-●-fit` (SumCompose §6).
+-- Used by: ZeroGap-●-fit (SumDriver §6.5).
+nrp-●ˡ-fit : ∀ { l s : RE } { loc : ℕ } { u₂ v₂ : U s }
+  → ( p : NRP l )
+  → ( eq : length (proj₁ (flat {s} v₂))
+           ≡ gapP l ( proj₁ p , proj₁ (proj₂ p) )
+               Nat.+ length (proj₁ (flat {s} u₂)) )
+  → NRP ( l ● s ` loc )
+nrp-●ˡ-fit {l} {s} {loc} {u₂} {v₂} ( u , ( v , ( d , le ) ) ) eq
+  = PairU {l} {s} {loc} u u₂ , ( PairU {l} {s} {loc} v v₂
+    , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u} {v} {u₂} {v₂} d)
+      , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {v} {v₂}))
+                   (sym (flat-PairU-len {l} {s} {loc} {u} {u₂}))
+                   (subst₂ _≤_ (sym (len-●-fit {l} {s} {u} {v} {u₂} {v₂} le eq))
+                               refl ≤-refl) ) )
+
+-- helper: the gap of that pair is ZERO.  Used by: ZeroGap-●-fit.
+gap-●ˡ-fit : ∀ { l s : RE } { loc : ℕ } { u₂ v₂ : U s }
+  → ( p : NRP l )
+  → ( eq : length (proj₁ (flat {s} v₂))
+           ≡ gapP l ( proj₁ p , proj₁ (proj₂ p) )
+               Nat.+ length (proj₁ (flat {s} u₂)) )
+  → gapP ( l ● s ` loc )
+      ( proj₁ (nrp-●ˡ-fit {l} {s} {loc} {u₂} {v₂} p eq)
+      , proj₁ (proj₂ (nrp-●ˡ-fit {l} {s} {loc} {u₂} {v₂} p eq)) )
+    ≡ zero
+gap-●ˡ-fit {l} {s} {loc} {u₂} {v₂} ( u , ( v , ( _ , le ) ) ) eq
+  = trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {u} {u₂})
+                     (flat-PairU-len {l} {s} {loc} {v} {v₂}))
+      (trans (cong ( λ z → ( length (proj₁ (flat {l} u))
+                             Nat.+ length (proj₁ (flat {s} u₂)) )
+                           Nat.∸ z )
+                   (len-●-fit {l} {s} {u} {v} {u₂} {v₂} le eq))
+        (n∸n≡0 ( length (proj₁ (flat {l} u)) Nat.+ length (proj₁ (flat {s} u₂)) )))
+
 -- helper: inversion of an ordered pair at ● under a single-valued
 --   right factor with NO related pair: the seq₂ case is excluded;
 --   the seq₁ case re-reads the pair at l, its gap equal to the

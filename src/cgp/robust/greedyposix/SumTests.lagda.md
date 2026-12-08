@@ -9774,3 +9774,113 @@ g77-bridge-empty = refl
 --   would move `KnownM?` from its star-free fallback onto the fold
 --   path; it publishes no new node, and (77) leaves it as a note.
 ```
+```agda
+-- ## (78) THE RIGHT-FACTOR CLASS, AT THE (34) BATTERY. §7 (34) read
+--   two bits per node: `r34-rn?` (does the re-association bridge
+--   publish) and `r34-dec?` (does the oracle decline). `SumDriver` now
+--   makes both a CONSEQUENCE at every node whose right factor's record
+--   carries a gap-ZERO minimum and whose left carries no top-level `●`.
+--   Measured first: the class test at the four right factors.
+
+g78-z1 : zm? (KnownM? r34-S1) ≡ true
+g78-z1 = refl
+g78-z2 : zm? (KnownM? r34-S2) ≡ true
+g78-z2 = refl
+g78-z3 : zm? (KnownM? r34-S3) ≡ true
+g78-z3 = refl
+g78-z4 : zm? (KnownM? r34-S4) ≡ true
+g78-z4 = refl
+
+-- the lefts with no top-level `●`: L1, L2, L3, L6 are stars, L4 is a
+--   `+` of a star and a letter. L5 is NOT, measured below.
+g78-cf1 : ●-free r34-L1
+g78-cf1 = ●f-*
+g78-cf2 : ●-free r34-L2
+g78-cf2 = ●f-*
+g78-cf3 : ●-free r34-L3
+g78-cf3 = ●f-*
+g78-cf4 : ●-free r34-L4
+g78-cf4 = ●f-+ ●f-* ●f-$
+g78-cf6 : ●-free r34-L6
+g78-cf6 = ●f-*
+
+-- SIXTEEN OF THE TWENTY (34) NODES, AS CONSEQUENCES. `●-row★-rn-0`
+--   asks NOTHING about the left factor - not even that its record
+--   exists - and takes no `rn` bit: the class test is the whole
+--   hypothesis. `r34-mask-is` (all twenty bits `≡ 0`) stays as the
+--   measurement of the four remaining nodes.
+g78-N01 : ( e : KnownM? r34-N01 ≡ nothing ) → ⊥
+g78-N01 = ●-row★-rn-0 g78-z1 g78-cf1
+g78-N02 : ( e : KnownM? r34-N02 ≡ nothing ) → ⊥
+g78-N02 = ●-row★-rn-0 g78-z2 g78-cf1
+g78-N03 : ( e : KnownM? r34-N03 ≡ nothing ) → ⊥
+g78-N03 = ●-row★-rn-0 g78-z3 g78-cf1
+g78-N04 : ( e : KnownM? r34-N04 ≡ nothing ) → ⊥
+g78-N04 = ●-row★-rn-0 g78-z4 g78-cf1
+g78-N05 : ( e : KnownM? r34-N05 ≡ nothing ) → ⊥
+g78-N05 = ●-row★-rn-0 g78-z1 g78-cf2
+g78-N06 : ( e : KnownM? r34-N06 ≡ nothing ) → ⊥
+g78-N06 = ●-row★-rn-0 g78-z2 g78-cf2
+g78-N07 : ( e : KnownM? r34-N07 ≡ nothing ) → ⊥
+g78-N07 = ●-row★-rn-0 g78-z3 g78-cf2
+g78-N08 : ( e : KnownM? r34-N08 ≡ nothing ) → ⊥
+g78-N08 = ●-row★-rn-0 g78-z4 g78-cf2
+g78-N09 : ( e : KnownM? r34-N09 ≡ nothing ) → ⊥
+g78-N09 = ●-row★-rn-0 g78-z1 g78-cf3
+g78-N10 : ( e : KnownM? r34-N10 ≡ nothing ) → ⊥
+g78-N10 = ●-row★-rn-0 g78-z2 g78-cf3
+g78-N11 : ( e : KnownM? r34-N11 ≡ nothing ) → ⊥
+g78-N11 = ●-row★-rn-0 g78-z3 g78-cf3
+g78-N12 : ( e : KnownM? r34-N12 ≡ nothing ) → ⊥
+g78-N12 = ●-row★-rn-0 g78-z4 g78-cf3
+g78-N13 : ( e : KnownM? r34-N13 ≡ nothing ) → ⊥
+g78-N13 = ●-row★-rn-0 g78-z1 g78-cf4
+g78-N14 : ( e : KnownM? r34-N14 ≡ nothing ) → ⊥
+g78-N14 = ●-row★-rn-0 g78-z3 g78-cf4
+g78-N19 : ( e : KnownM? r34-N19 ≡ nothing ) → ⊥
+g78-N19 = ●-row★-rn-0 g78-z1 g78-cf6
+g78-N20 : ( e : KnownM? r34-N20 ≡ nothing ) → ⊥
+g78-N20 = ●-row★-rn-0 g78-z3 g78-cf6
+
+-- AND THE BRIDGE ITSELF, in its own form, at node 1: the decline of
+--   the ONE rule `Row★-core-free` still asks about, refuted at a
+--   class right. `r34-rn-is` (all twenty bits set) is the measurement
+--   this replaces.
+g78-ks1 : KGap r34-S1
+g78-ks1 = g64-kr r34-S1 refl
+g78-rn1 : ( h : ●-min-★rn-go {s = r34-S1} {2230} r34-L1 (just g78-ks1)
+                          ≡ nothing ) → ⊥
+g78-rn1 = ●-rn-go-0 g78-ks1 g78-z1 g78-cf1
+
+-- THE OTHER FOUR NODES ARE THE `●` CLAUSE, exactly: L5 has a
+--   top-level concatenation, so the bridge runs its own recursion and
+--   `●-free` does not reach it.
+g78-L5-nf : ¬ ●-free r34-L5
+g78-L5-nf ()
+
+-- and what the missing hypothesis WOULD say at that node: the peel at
+--   `r34-N15` first reads the ACCUMULATOR ` r34-o ● r34-S1 `, and the
+--   record it produces does pass the zero test - measured, i.e. the
+--   instance of `Closure-0` that `●-rn-go-0-●` would consume.
+g78-acc? : is-just (●-min-★rn-go {s = r34-S1} {2244} r34-o
+                    (just g78-ks1)) ≡ true
+g78-acc? = refl
+g78-acc : KGap ( r34-o ● r34-S1 ` 2244 )
+g78-acc = g64-just-↓ (●-min-★rn-go {s = r34-S1} {2244} r34-o
+                       (just g78-ks1)) g78-acc?
+g78-cl5 : is-just (zeroMin? g78-acc) ≡ true
+g78-cl5 = refl
+
+-- MEASURED, AND IT LIMITS THE CLASS: a star OVER A `+` IS in the class
+--   (its two branches give a gap-0 pair); a bare star over a
+--   concatenation is NOT - the test reads the minimum PAIR's key, not
+--   the shortest word. A node over the second kind still publishes
+--   (by the distance and scan rules), so the class is a SUFFICIENT
+--   condition and no restriction on the engine.
+g78-z-plus : zm? (KnownM? r34-bc★) ≡ true
+g78-z-plus = refl
+g78-z-bare : zm? (KnownM? r34-d2★) ≡ false
+g78-z-bare = refl
+g78-other : is-just (KnownM? ( r34-L1 ● r34-d2★ ` 2255 )) ≡ true
+g78-other = refl
+```

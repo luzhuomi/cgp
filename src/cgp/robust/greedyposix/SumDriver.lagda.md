@@ -513,7 +513,19 @@ starred right, 159; the star-spectrum, seq and tail arms at the
 zero-free right, 191). The cost of the general form is honest: the
 content moves entirely into PRODUCING the witness, and at these
 nodes that is computation, not law — the `+` clause still has no
-leg-level law. What stays open is the GENERAL form of that discharge: no
+leg-level law. §7 (78) closes the RIGHT side of the row on a class, and
+the class is a TEST: right factors whose OWN record carries a gap-ZERO
+minimum (`zeroMin? ks`/`zm?`). At such a right the bridge never
+declines — the proof recurses along the bridge's own clauses
+(`●-rn-go-0`), and the `+` arm goes through because the class is
+INVARIANT under that descent: the right factor is the same `s` in both
+branch calls. The corollary then asks nothing about the left factor,
+not even that its record exists (`●-row★-rn-0`), and it retires
+sixteen of the twenty §7 (34) bits. The one step the class does not
+survive is the bridge's `●` clause, whose second call reads the
+PRODUCED accumulator as right factor: that single closure question is
+named (`Closure-0`) and its instance at the `●`-rooted (34) node is
+measured (`g78-cl5`), not proved. What stays open is the GENERAL form of that discharge: no
 single predicate for the chain's arms is statable (a with-application
 is not a term), and the third arm's class totality needs a BOUNDED
 right, because over a pump the arm's question is the body's own pair
@@ -4639,6 +4651,154 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
       | yes rpS | _ = goM-r0-list (just kl) ks′ rp e j
 
+-- ===== THE RIGHT-FACTOR CLASS: A GAP-ZERO RIGHT MINIMUM DISCHARGES
+-- ===== THE BRIDGE, NOT JUST THE DISPATCH — §7 (78) =====
+
+-- THE CLASS IS A TEST, NOT A HYPOTHESIS. A right RECORD whose minimum
+--   sits at LONG-GAP ZERO (`zeroMin? ks ≡ just _`, `zm?` at the `Maybe`
+--   level) is decidable data, in the same style as `rp?`/`uniq?`/
+--   `flatVal?`. (35) proved the class settles the RECORD-LEVEL
+--   dispatch (`goM-r0-0ʳ`, `●-goM-0ʳ`: the zero arm of `●-goM-r0` is
+--   its first action). What was NOT known is the one rule the open row
+--   still asks about — `Row★-core-free`'s hypothesis is a DECLINE OF
+--   THE BRIDGE `●-min-★rn-go`, and the bridge's publications were only
+--   ever MEASURED (`●-row★-rn` takes one as a hypothesis; §7 (33)/(34)
+--   read the bits `r33-rn-is`/`r34-rn-is`). Here that measurement
+--   becomes a theorem on the class: AT A GAP-ZERO RIGHT MINIMUM THE
+--   BRIDGE NEVER DECLINES at any left without a top-level `●`.
+--   The proof recurses along the BRIDGE'S OWN clauses, and the arms
+--   split by where the engine lands: ε and a LETTER go to `●-go`,
+--   which publishes at ANY published record (`●-go-publish` — the class
+--   is not needed there at all); a STAR and a `+` end in `●-goM-r0`,
+--   whose first action is the zero test (`goM-r0-0ʳ`); a `+` first
+--   descends into its two branches, and the class is INVARIANT under
+--   that step — the right factor is the same `s` in both calls, which
+--   is why this recursion stays inside the class at all. The one clause
+--   that does not close is `●`, where the bridge's second call reads
+--   the ACCUMULATOR `y ● s` as right factor: that needs the class to
+--   survive a bridge step, and that single question is named below
+--   (`Closure-0`), with the arm shown to follow from it (`●-rn-go-0-●`).
+--   The payoff is the corollary `●-row★-rn-0`: at a `●` node whose
+--   right factor publishes a gap-zero minimum, the ORACLE never
+--   declines — with no hypothesis about the left, not even that its
+--   record exists, and no `rn` measurement. §7 (78) instances it at the
+--   (34) battery, whose four right factors are all in the class
+--   (measured `g78-z1`…`g78-z4`), so the bridge publications at those
+--   nodes stop being bits and become consequences. MEASURED, AND IT
+--   LIMITS THE CLASS: a BARE star is NOT in it (`g78-z-bare`: the test
+--   reads the minimum PAIR's key, not the shortest word), and a
+--   `●`-rooted left is outside `●-free` (`g78-L5-nf`); both kinds of
+--   node publish all the same by other routes, so the class is a
+--   sufficient condition, never a restriction on the engine.
+-- Used by: §7 (78) of `SumTests`; the §6.5 audit (the row's residual,
+--   now localized to non-zero rights and `●`-rooted lefts).
+
+-- the lefts the bridge reads WITHOUT running its own recursion: no
+--   top-level concatenation, so the first clause of `●-min-★rn-go`
+--   does not fire. `●-min-★rn-go` itself is the only thing that
+--   re-associates a spine, so this is exactly the complement of the
+--   rule whose totality is open.
+data ●-free : RE → Set where
+  ●f-ε : ●-free ε
+  ●f-$ : ∀ { c loc } → ●-free ( $ c ` loc )
+  ●f-* : ∀ { m nε loc } → ●-free ( m * nε ` loc )
+  ●f-+ : ∀ { a b loc } → ●-free a → ●-free b → ●-free ( a + b ` loc )
+
+-- helper: the derivation-free rule publishes at ANY published record —
+--   at ε and at a LETTER `rp?` answers `no`, so the bridge reaches
+--   `●-go` and the class is not read at all. (Positive form:
+--   `●-go-publish`, further below.)
+-- Used by: ●-rn-go-0, ●-row★-rn-0.
+●-go-≢nothing : ∀ { l s : RE } { loc : ℕ } ( ¬rl : ¬ RP l ) ( ks : KGap s )
+  → ( e : ●-go {l} {s} {loc} ¬rl (just ks) ≡ nothing ) → ⊥
+●-go-≢nothing ¬rl (inj₁ qs)  e = just≢nothing e
+●-go-≢nothing ¬rl (inj₂ ¬ns) e = just≢nothing e
+
+●-rn-go-0 : ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
+  ( z : is-just (zeroMin? { s } ks) ≡ true )
+  → { l : RE } → ( cf : ●-free l )
+  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
+●-rn-go-0 {s} {loc} ks z ●f-ε h
+    = ●-go-≢nothing {l = ε} (λ ( u , ( v , d ) ) → no-RP-ε u v d) ks h
+●-rn-go-0 {s} {loc} ks z (●f-$ {c} {l₁}) h
+    = ●-go-≢nothing {l = ( $ c ` l₁ )} (λ ( u , ( v , d ) )
+        → no-RP-$ u v d) ks h
+●-rn-go-0 {s} {loc} ks z (●f-* {m} {nε} {l₁}) h with rp? ( m * nε ` l₁ )
+... | no ¬rl = ⊥-elim (¬rl ( ListU {m} {nε} {l₁} (anyTree m ∷ [])
+          , ( ListU {m} {nε} {l₁} [] , GreedyOrder.sub
+              (GreedyOrder.star-cons-nil {m} {l₁} {nε} {anyTree m} {[]}) ) ))
+... | yes _  = goM-r0-0ʳ {l = ( m * nε ` l₁ )} {s} {loc} nothing ks _ h z
+●-rn-go-0 {s} {loc} ks z (●f-+ {a} {b} {l₂} ca cb) h
+    with rp? ( a + b ` l₂ )
+...   | no ¬rl = ⊥-elim (¬rl ( LeftU (anyTree a)
+            , ( RightU (anyTree b) , GreedyOrder.sub
+                (GreedyOrder.choice-lr {a} {b} {l₂} {anyTree a} {anyTree b}) ) ))
+...   | yes _  with ●-min-★rn-go {s} {loc} a (just ks) in e₂
+...     | nothing = ●-rn-go-0 ks z ca e₂
+...     | just ka with ●-min-★rn-go {s} {suc loc} b (just ks) in e₃
+...       | nothing = ●-rn-go-0 {s} {suc loc} ks z cb e₃
+...       | just kb with +-goM {l = ( a ● s ` loc )} {s = ( b ● s ` suc loc )}
+                               {suc (suc loc)} (just ka) (just kb) in e₄
+...         | just (inj₁ m)    = just≢nothing h
+...         | just (inj₂ ¬nrp) = just≢nothing h
+...         | nothing = goM-r0-0ʳ {l = ( a + b ` l₂ )} {s} {loc}
+                              nothing ks _ h z
+
+-- THE ONE QUESTION THE `●` CLAUSE LEAVES. The bridge's second call at
+--   ` ( x ● y ` loc₂ ) ● s ` loc` reads the ACCUMULATOR ` y ● s ` loc`
+--   as right factor and its record is PRODUCED, not given: the class
+--   step is exactly "the produced record still passes the zero test".
+--   Not proved here, and the reason is mechanical — the produced
+--   witness is a symbolic padded/relabelled tree (`mgp-●-0ʳ`,
+--   `mgp-inv-assoc`, `mgp-ldist`) and `keyN` of it does not reduce:
+--   `zeroMin?` reads a COMPUTED number and a symbolic `∸` is stuck
+--   (the same obstruction the `stuck ∸` note in `SumCompose` records).
+--   A proof would run through the gap-preservation lemmas of those
+--   lifts plus decision reflection for `≤?`.
+Closure-0 : Set
+Closure-0 = ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
+  ( z : is-just (zeroMin? { s } ks) ≡ true )
+  → ( l : RE ) → ( r : KGap ( l ● s ` loc ) )
+  → ( e : ●-min-★rn-go {s} {loc} l (just ks) ≡ just r )
+  → is-just (zeroMin? { ( l ● s ` loc ) } r) ≡ true
+
+-- the arm that `Closure-0` closes: one bridge peel. Note the class
+--   hypothesis at the second call is not an assumption, it is `clz`
+--   APPLIED to the peel's own result.
+●-rn-go-0-● : ( clz : Closure-0 )
+  → ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
+  ( z : is-just (zeroMin? { s } ks) ≡ true )
+  → { x y : RE } → { l₂ : ℕ }
+  → ( cx : ●-free x ) → ( cy : ●-free y )
+  → ( h : ●-min-★rn-go {s} {loc} ( x ● y ` l₂ ) (just ks) ≡ nothing ) → ⊥
+●-rn-go-0-● clz {s} {loc} ks z {x} {y} {l₂} cx cy h
+    with ●-min-★rn-go {s} {loc} y (just ks) in e₁
+...   | nothing = ●-rn-go-0 ks z cy e₁
+...   | just ksr with ●-min-★rn-go {s = ( y ● s ` loc )} {loc = l₂} x (just ksr) in e₂
+...     | just (inj₁ m)    = just≢nothing h
+...     | just (inj₂ ¬nrp) = just≢nothing h
+...     | nothing = ●-rn-go-0 {s = ( y ● s ` loc )} {l₂} ksr
+                      (clz ks z y ksr e₁) cx e₂
+
+-- THE ORACLE FORM, and it is a strengthening of two row pieces at
+--   once: `●-row★-rn` (whose hypothesis is the bridge's PUBLICATION,
+--   read off the engine) and `●-row★-0ʳ` (which asks both children's
+--   records to exist). Here the only hypothesis is the TEST on the
+--   right factor's own record, and `KnownM? l` is never asked about.
+●-row★-rn-0 : ∀ { l s : RE } { loc : ℕ }
+  → ( z : zm? (KnownM? s) ≡ true )
+  → ( cf : ●-free l )
+  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-rn-0 {l} {s} {loc} z cf e with rp? l | KnownM? l | KnownM? s
+... | no ¬rl  | _  | nothing = ¬f≡t z
+... | no ¬rl  | _  | just ks = ●-go-≢nothing ¬rl ks e
+... | yes rp  | kl | nothing = ¬f≡t z
+... | yes rp  | kl | just ks with ●-goM {l} {s} {loc} kl (just ks) rp in g
+...   | just m  = just≢nothing e
+...   | nothing with ●-min-★rn-go {s} {loc} l (just ks) in h
+...     | just m  = just≢nothing e
+...     | nothing = ●-rn-go-0 ks z cf h
+
 -- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
 
 -- The chain at a RELATED left ENDS in the exact star-free search:
@@ -4937,6 +5097,17 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   nothing ks rl`, and it never receives the left's record at all. So
 --   the don't-know the engine can still reach is witnessed by ONE
 --   decline — the bridge's — and the residual sharpens to that:
+--   (78) LOCALIZES THE RIGHT SIDE TOO. The class of right RECORDS
+--   whose minimum sits at LONG-GAP ZERO (`zeroMin? ks`, a test) is
+--   settled there bridge and all (`●-rn-go-0`, `●-row★-rn-0`), and the
+--   bridge's `+` descent keeps the right factor UNCHANGED, so the class
+--   is invariant under that step. What `Row★-core-free` still asks
+--   about is therefore a decline at a right with NO gap-zero minimum,
+--   or at a `●`-rooted left where one class step (`Closure-0`) is
+--   missing. Both limits are real — a bare star is outside the class
+--   (`g78-z-bare`), `r34-L5` is outside `●-free` (`g78-L5-nf`) — and
+--   neither is a counterexample: the residual is not smaller, it is
+--   NAMED on both sides.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -6464,7 +6635,16 @@ Closed here:
    star-free fallback onto the fold path and publishes nothing new),
    and a class statement for the whole chain
    is where a hypothesis can still hold — the terrain of the
-   right-side rules.
+   right-side rules. (78) ANSWERS THAT, PARTLY: the class of right
+   factors is the test `zeroMin?` on the right's OWN record — a
+   gap-zero minimum — and at such a right the `●` node is settled
+   THROUGH THE BRIDGE, with no hypothesis about the left at all
+   (`●-rn-go-0`, `●-row★-rn-0`): sixteen of the twenty §7 (34) nodes
+   stop being bits. What is left keeps its shape and is now named on
+   both sides: a right whose minimum is POSITIVE (measured outside the
+   class at a bare star, `g78-z-bare`), or a `●`-rooted left, where one
+   bridge step would need the class to survive it (`Closure-0`,
+   instantiated but not proved at `g78-cl5`).
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent
@@ -7048,7 +7228,10 @@ Open:
   of those rules AND NOT the re-association bridge fires (`●-row★-rn` is
   the fourth proved piece, and §7 (33) shows the bridge publishing at
   every one of fourteen nodes whose left is a `+` spine with a star in
-  it, a shape no scan rule reads) — not a region where the machine
+  it, a shape no scan rule reads — (78) turns that bit into a theorem
+  at every `●`-free left over a right whose record carries a gap-ZERO
+  minimum, `●-rn-go-0`, the class being invariant under the bridge's own
+  `+` descent) — not a region where the machine
   declines: five batteries, one hundred and sixty-six nodes, no
   counterexample of the
   row's leftover shape — and §7 (34) measures the leftover directly as

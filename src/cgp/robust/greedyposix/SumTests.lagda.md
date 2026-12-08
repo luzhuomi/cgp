@@ -9903,3 +9903,98 @@ g78-z-bare = refl
 g78-other : is-just (KnownM? ( r34-L1 ● r34-d2★ ` 2255 )) ≡ true
 g78-other = refl
 ```
+
+```agda
+-- ## (80) THE OTHER RIGHT-FACTOR CLASS: PAIR-FREE AND SINGLE-VALUED.
+--   (79)'s class is a TEST ON THE RECORD, so it cannot say anything
+--   about a right whose verdict is `inj₂` — no related pair at all. That
+--   is the second class, and SumDriver now states it without the right's
+--   record hypothesis: the test builds star-freeness (`flat?-sf`) and the
+--   star-free totality publishes the record (`flat?-known`).
+--   CLASSIFIED FIRST. A right factor is kind 0 = no verdict, 1 = `inj₂`,
+--   no related pair (this class), 2 = `inj₁` with a gap-ZERO minimum
+--   ((79)'s class), 3 = `inj₁` with a POSITIVE minimum (the residual).
+g80-kind : ( r : RE ) → ℕ
+g80-kind r with KnownM? r
+... | nothing               = 0
+... | just (inj₂ _)         = 1
+... | just (inj₁ ( p , _ )) with keyN { r } p Nat.≤? zero
+...   | yes _ = 2
+...   | no  _ = 3
+
+g80-k-o : g80-kind r34-o ≡ 1
+g80-k-o = refl
+g80-k-d2 : g80-kind r34-d2 ≡ 1
+g80-k-d2 = refl
+g80-k-FL : g80-kind r32-FL ≡ 1
+g80-k-FL = refl
+g80-k-S1 : g80-kind r34-S1 ≡ 2
+g80-k-S1 = refl
+g80-k-S4 : g80-kind r34-S4 ≡ 2
+g80-k-S4 = refl
+g80-k-bc★ : g80-kind r34-bc★ ≡ 2
+g80-k-bc★ = refl
+g80-k-d2★ : g80-kind r34-d2★ ≡ 3
+g80-k-d2★ = refl
+
+-- THE CLASS TEST ITSELF, at a letter and at a concatenation of letters
+--   (ONE tree, so no related pair; ONE word length, so `flatVal?`
+--   answers). A star fails BOTH halves: many trees, and `flatVal?` has
+--   no star clause.
+g80-f-o : is-just (flatVal? r34-o) ≡ true
+g80-f-o = refl
+g80-nrp-o : is-yes? (rp? r34-o) ≡ false
+g80-nrp-o = refl
+g80-f-m : is-just (flatVal? r34-m) ≡ true
+g80-f-m = refl
+g80-nrp-m : is-yes? (rp? r34-m) ≡ false
+g80-nrp-m = refl
+g80-f-l : is-just (flatVal? r34-l) ≡ true
+g80-f-l = refl
+g80-nrp-l : is-yes? (rp? r34-l) ≡ false
+g80-nrp-l = refl
+g80-f-d2 : is-just (flatVal? r34-d2) ≡ true
+g80-f-d2 = refl
+g80-nrp-d2 : is-yes? (rp? r34-d2) ≡ false
+g80-nrp-d2 = refl
+g80-nf-bc★ : is-just (flatVal? r34-bc★) ≡ false
+g80-nf-bc★ = refl
+g80-rp-d2★ : is-yes? (rp? r34-d2★) ≡ true
+g80-rp-d2★ = refl
+
+-- AND THE TWO CLASSES DO NOT MEET: at a pair-free right the zero test
+--   cannot even start, which is exactly why `●-row★-flat-0` keeps the
+--   left's record hypothesis while (79)'s `●-row★-rn-0` does not.
+g80-dj-o : zm? (KnownM? r34-o) ≡ false
+g80-dj-o = flat?-¬zm {s = r34-o} g80-f-o g80-nrp-o
+g80-dj-d2 : zm? (KnownM? r34-d2) ≡ false
+g80-dj-d2 = flat?-¬zm {s = r34-d2} g80-f-d2 g80-nrp-d2
+
+-- THE PAYOFF: THREE PUBLICATIONS THAT WERE MEASURED ARE NOW DERIVED.
+--   `r34-S1` and `r34-S3` are right factors of the (34) battery whose
+--   verdicts the (78)/(79) battery constructs by evaluation
+--   (`g78-ks1 = g64-kr r34-S1 refl`); here they are consequences of the
+--   class test on their right factor, at a left whose own verdict the
+--   engine computes.
+g80-S1 : ( e : KnownM? r34-S1 ≡ nothing ) → ⊥
+g80-S1 = ●-row★-flat-0 just≢nothing g80-f-o g80-nrp-o
+g80-S3 : ( e : KnownM? r34-S3 ≡ nothing ) → ⊥
+g80-S3 = ●-row★-flat-0 just≢nothing g80-f-m g80-nrp-m
+g80-bcs : ( e : KnownM? r34-bcs ≡ nothing ) → ⊥
+g80-bcs = ●-row★-flat-0 just≢nothing g80-f-l g80-nrp-l
+g80-dfs : ( e : KnownM? r34-dfs ≡ nothing ) → ⊥
+g80-dfs = ●-row★-flat-0 just≢nothing g80-f-o g80-nrp-o
+g80-Nd2 : ( e : KnownM? ( r34-bc★ ● r34-d2 ` 2262 ) ≡ nothing ) → ⊥
+g80-Nd2 = ●-row★-flat-0 just≢nothing g80-f-d2 g80-nrp-d2
+
+-- THE STRUCTURAL DIFFERENCE, MEASURED. (79)'s class survives padding by
+--   ANY left (`ZeroGap-●ʳ`) — that is what closed the bridge's `●` step.
+--   This one does not: `flatVal?` reads the WHOLE right spine, so a
+--   non-flat left factor ends the test even when the right is a letter.
+--   The class is local to a right factor, and that is the second reason
+--   it cannot cover the bridge's accumulator step.
+g80-pad-keep : is-just (flatVal? ( r34-i ● r34-l ` 2260 )) ≡ true
+g80-pad-keep = refl
+g80-pad-lose : is-just (flatVal? ( r34-bc★ ● r34-l ` 2261 )) ≡ false
+g80-pad-lose = refl
+```

@@ -532,7 +532,18 @@ minimality field bounds its minimum by that pair (`zeroMin?-yes`); the
 two forms agree in both directions (`zeroMin?-witness`). So the class
 theorem holds at EVERY left and the corollary retires all twenty §7
 (34) bits, and the residual of the row is now ONE kind: a right whose
-minimum is POSITIVE. What stays open is the GENERAL form of that discharge: no
+minimum is POSITIVE. (80) TURNS THAT INTO A CLASSIFICATION. A right
+factor's verdict is one of three kinds — `inj₂` (no related pair),
+`inj₁` at gap-ZERO minimum, `inj₁` at POSITIVE minimum — and §7 (80)
+computes it (`g80-kind`). The middle kind is (79); the first is settled
+by its OWN test and nothing else: `flatVal? s ≡ just` is a recursion
+over the syntax with no star clause, so it builds star-freeness
+(`flat?-sf`), the star-free totality publishes the record
+(`flat?-known`), and `●-row★-flat-0` is the row at that class with the
+right's record hypothesis REMOVED (`flat?-¬zm` shows the classes are
+disjoint — an `inj₂` right can never feed the zero test, which is
+exactly the engine (79) runs, and why it keeps the left's record). So
+the row needs `Row★-core-free` at kind (iii) only. What stays open is the GENERAL form of that discharge: no
 single predicate for the chain's arms is statable (a with-application
 is not a term), and the third arm's class totality needs a BOUNDED
 right, because over a pump the arm's question is the body's own pair
@@ -4710,7 +4721,9 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
 --   a right publishes all the same by other routes (`g78-other`), so
 --   the class is a sufficient condition, never a restriction on the
 --   engine. What the row still asks about is now ONE kind: a right
---   whose minimum is POSITIVE.
+--   whose minimum is POSITIVE — see the block below (the (80) block) for
+--   the other kind, a right with NO related pair, and for the
+--   classification of every right factor into the three kinds.
 -- Used by: §7 (78)/(79) of `SumTests`; the §6.5 audit (the row's
 --   residual, a single kind now).
 
@@ -4965,6 +4978,135 @@ KnownM?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
                       (●-goM-sf {l} {s} {loc} kl ks rp goM) (sf-● sf-l sf-s)
 KnownM?-sf ( m * nε ` loc ) ()
 
+-- ===== THE OTHER RIGHT-FACTOR CLASS: A PAIR-FREE, SINGLE-VALUED =====
+-- ===== RIGHT, AND ITS RECORD HYPOTHESIS DISCHARGED — §7 (80) ========
+
+-- (79) settled the row at a right whose record carries a gap-ZERO
+--   minimum — a TEST on the record, so it says NOTHING about a right
+--   whose verdict is the OTHER one, `inj₂ ¬ NRP s`: no related pair at
+--   all. `●-row★-flat` already reaches such rights (SINGLE-VALUED:
+--   `flatVal? s ≡ just n`, and PAIR-FREE: `rp? s ≡ no`), but it asks
+--   for that right's record as a hypothesis (`hs`). Here the hypothesis
+--   is DISCHARGED: the class test itself builds a `StarFree` witness —
+--   `flatVal?` answers `just` only at `ε`, a letter, a `+` of two flat
+--   parts or a `●` of two flat parts, and its star clause is a plain
+--   `nothing`, i.e. exactly the star-free shapes (`flat?-sf`) — and the
+--   star-free totality (`KnownM?-sf`) then publishes the record
+--   (`flat?-known`). So at this class the right-side content of the row
+--   IS the test and nothing else.
+--   WHAT REMAINS, AND WHY IT IS STRUCTURAL: the left's record (`hl`),
+--   the row's standing hypothesis, which (79) does not need. The
+--   asymmetry is not a gap in the proof: at a pair-free right the
+--   record is an `inj₂`, the zero test cannot answer there
+--   (`flat?-¬zm`), and the bridge (79) runs on exactly that test — so
+--   the class that has no pairs cannot use it.
+--   THE THREE KINDS a right factor can be, and what covers each:
+--   (i) NO related pair — `flat?-known`, `●-row★-flat-0`, no right-side
+--   hypothesis at all; (ii) `inj₁` with a gap-ZERO minimum — (79),
+--   `●-rn-go-0`/`●-row★-rn-0`; (iii) `inj₁` with a POSITIVE minimum —
+--   the row's residual, and now the ONLY kind left. §7 (80) classifies
+--   the battery's right factors with the computable `g80-kind`: a letter
+--   and a letter concatenation are (i), a star over a `+` body is (ii),
+--   a bare star is (iii); and it derives, instead of measuring, that
+--   the (34) family's own right factors publish (`g80-S1`, `g80-S3`).
+-- Used by: §7 (80) of `SumTests`; the §6.5 audit (the residual, ONE
+--   kind and no more).
+
+-- THE TEST'S WITNESS. `flatVal?` is a recursion over the SYNTAX: no
+--   clause for `*`, and the `+`/`●` clauses require BOTH parts to pass.
+--   So a positive answer is a star-free regex — this is the FLAT CASE OF
+--   THE STAR-FREE TOTALITY, and it needs no rule of the oracle. The
+--   recursion hands the inner polarities over as EQUATIONS (`with … in e`
+--   then `cong is-just`), because a with-pattern rewrites the scrutinee
+--   only in types that already mention it, NOT in a goal created later by
+--   elaborating a recursive call.
+-- Used by: flat?-known.
+flat?-sf : ∀ { s : RE } ( z : is-just (flatVal? s) ≡ true ) → StarFree s
+flat?-sf {ε} z = sf-ε
+flat?-sf { $ c ` loc } z = sf-$
+flat?-sf { m * nε ` loc } z with flatVal? ( m * nε ` loc )
+...   | nothing = ⊥-elim (¬f≡t z)
+...   | just _  = ⊥-elim (¬f≡t z)
+flat?-sf { l + s ` loc } z with flatVal? l in e₁
+...   | nothing = ⊥-elim (¬f≡t z)
+...   | just ( n₁ , fl ) with flatVal? s in e₂
+...     | nothing = ⊥-elim (¬f≡t z)
+...     | just ( n₂ , fs )
+        = sf-+ (flat?-sf (cong is-just e₁)) (flat?-sf (cong is-just e₂))
+flat?-sf { l ● s ` loc } z with flatVal? l in e₁
+...   | nothing = ⊥-elim (¬f≡t z)
+...   | just ( n₁ , fl ) with flatVal? s in e₂
+...     | nothing = ⊥-elim (¬f≡t z)
+...     | just ( n₂ , fs )
+        = sf-● (flat?-sf (cong is-just e₁)) (flat?-sf (cong is-just e₂))
+
+-- The corollary: a single-valued right ALWAYS gets a verdict. This is
+--   what makes `hs` in `●-row★-flat` redundant.
+-- Used by: ●-row★-flat-0.
+flat?-known : ∀ { s : RE } ( z : is-just (flatVal? s) ≡ true )
+  → ( e : KnownM? s ≡ nothing ) → ⊥
+flat?-known {s} z e = KnownM?-sf s (flat?-sf z) e
+
+-- THE ROW AT THIS CLASS, RIGHT-SIDE HYPOTHESIS FREE. The case tree is
+--   `●-row★-flat`'s, unchanged: the arms that used `hs` now use
+--   `flat?-known`, i.e. the class test itself. `hl` stays — see the
+--   note above for why the bridge cannot take it here.
+-- Used by: §7 (80) of `SumTests`.
+●-row★-flat-0 : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( fv : is-just (flatVal? s) ≡ true )
+  → ( ¬rs : is-yes? (rp? s) ≡ false )
+  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e
+    with rp? l | KnownM? l | KnownM? s in e₃
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | no ¬rl | _ | nothing
+      = ⊥-elim (flat?-known fv e₃)
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | no ¬rl | _ | just (inj₁ _)
+      = just≢nothing e
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | no ¬rl | _ | just (inj₂ _)
+      = just≢nothing e
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | nothing | _ = hl refl
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | nothing
+      = ⊥-elim (flat?-known fv e₃)
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₂ ¬nL) | nothing
+      = ⊥-elim (flat?-known fv e₃)
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      with zeroMin? (inj₁ qL)
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | just q  = just≢nothing e
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | nothing with rp? s | flatVal? s
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | nothing | yes rpW | _              = ¬t≡f ¬rs
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | nothing | no ¬rsW | nothing        = ¬f≡t fv
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
+      | nothing | no ¬rsW | just ( n , fv₁ ) = just≢nothing e
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
+      with rp? s | flatVal? s
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
+      | yes rpW | _                = ¬t≡f ¬rs
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
+      | no ¬rsW | nothing          = ¬f≡t fv
+●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
+      | no ¬rsW | just ( n , fv₁ ) = just≢nothing e
+
+-- THE CLASSES ARE DISJOINT, AND THAT IS WHY `hl` STAYS: a pair-free
+--   right's verdict is an `inj₂`, so the zero test — the whole engine of
+--   (79) — cannot start. An `inj₁` verdict would itself carry a related
+--   pair, which is what `¬rs` refutes.
+-- Used by: §7 (80) of `SumTests`.
+flat?-¬zm : ∀ { s : RE } ( fv : is-just (flatVal? s) ≡ true )
+  → ( ¬rs : is-yes? (rp? s) ≡ false ) → zm? (KnownM? s) ≡ false
+flat?-¬zm {s} fv ¬rs with rp? s | KnownM? s
+... | yes rp | _              = ⊥-elim (¬t≡f ¬rs)
+... | no ¬rp | nothing        = refl
+... | no ¬rp | just (inj₂ _) = refl
+... | no ¬rp | just (inj₁ ( p , _ ))
+      = ⊥-elim (¬rp (proj₁ p , (proj₁ (proj₂ p)
+        , proj₁ (proj₂ (proj₂ p)))))
+
+
 -- The reduction, SHARPENED: one hypothesis, and it is asked ONLY AT A
 --   `●` NODE THAT CONTAINS A STAR. `KnownM?-sf` closes every
 --   star-free regex, `sf?` decides star-freeness, and the `+` row is
@@ -5152,6 +5294,21 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   (`g78-z-bare`) — and it is not a counterexample: no LEFT shape is
 --   excluded any more, and every `●` node over a class right publishes,
 --   the `●`-rooted ones of the (34) family included.
+--   (80) CLOSES THE OTHER SIDE OF THE CASE ANALYSIS, so the sentence
+--   above is now a CLASSIFICATION and not a hope: a right factor's
+--   verdict is one of THREE kinds — (i) `inj₂`, no related pair; (ii)
+--   `inj₁` with a gap-ZERO minimum; (iii) `inj₁` with a POSITIVE
+--   minimum. (ii) is (79). (i) is settled by `●-row★-flat-0`, whose
+--   right-side content is the TEST alone (`flatVal? s ≡ just`, `rp? s ≡
+--   no`): the test builds star-freeness (`flat?-sf`), the star-free
+--   totality publishes the record (`flat?-known`), and the two classes
+--   are provably DISJOINT (`flat?-¬zm`) — which is also why (i) keeps
+--   the left's record hypothesis and (ii) does not: at an `inj₂` the
+--   zero test, and so the bridge, cannot start. So the row needs
+--   `Row★-core-free` at kind (iii) ONLY — at (i) the record-level chain
+--   publishes through `●-goM-flat` and at (ii) the bridge does — and
+--   §7 (80) computes the kind of every right factor the batteries use
+--   (`g80-kind`).
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -6692,7 +6849,19 @@ Closed here:
    asked. What is left is ONE KIND: a right whose minimum is POSITIVE
    (measured outside the class at a bare star, `g78-z-bare`), and even
    there the node publishes by other rules (`g78-other`) — the class is
-   sufficient, never a restriction on the engine.
+   sufficient, never a restriction on the engine. (80) makes that a
+   CLASSIFICATION rather than a leftover: a right factor's verdict is
+   (i) `inj₂`, no related pair, (ii) `inj₁` at gap-ZERO minimum, or
+   (iii) `inj₁` at a POSITIVE minimum, and §7 (80) computes the kind of
+   every right the batteries use (`g80-kind`: the (34) rights and
+   `r34-bc★` are (ii), a bare star is (iii), a letter or a letter
+   concatenation is (i)). Kind (i) is DISCHARGED, not asked: the class
+   test `flatVal? s ≡ just` + `rp? s ≡ no` builds star-freeness
+   (`flat?-sf`), the star-free totality publishes the record
+   (`flat?-known`), and `●-row★-flat-0` is `●-row★-flat` with the
+   right's record hypothesis REMOVED; `flat?-¬zm` proves the two classes
+   are disjoint, which is also why (i) still needs the left's record.
+   The row therefore reaches `Row★-core-free` at kind (iii) only.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

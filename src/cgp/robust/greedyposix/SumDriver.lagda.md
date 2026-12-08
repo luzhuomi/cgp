@@ -5665,6 +5665,62 @@ gapped≤MaxLen {l} {s} ( u , ( v , _ ) ) m₁
       (+-goM-pub× {l = ( a ● s ` loc )} {s = ( b ● s ` suc loc )}
                   {loc = suc (suc loc)} {jl = jl} kl kz m₁ p)
 
+-- WHAT A PAIR AT A `+` NODE MEANS (§7 (77)). (75) and (76) read one
+--   boundary from two sides: the scan publishes when a cross pair
+--   exists and declines when none does. The boundary is SEMANTIC —
+--   the ordered pairs of a sum node are EXACTLY the ordered pairs of
+--   the two sides plus the cross pairs. The lifts are already there
+--   (`nrp-+ˡ`, `nrp-+ʳ`, `nrp-+×`); the inversion is the missing
+--   half, and it is the head-shape analysis of the pair (Descend's
+--   `ShortPair-+→` runs the same split for the STRICT relation):
+--     LeftU/LeftU    `der-+LL`   ⟹ a pair of the left side,
+--     RightU/RightU  `der-+RR`   ⟹ a pair of the right side,
+--     LeftU/RightU   `choice-lr` ⟹ a cross pair (`Pair₂`),
+--     RightU/LeftU   `no-ᵍ-+RL`  ⟹ impossible.
+--   The consequence is the record-level DESCENT FOR AN EMPTY VERDICT:
+--   at two empty verdicts with no cross pair the node's own verdict
+--   is DERIVED (`¬NRP-+`), so the (75) counterexample's `inj₂` is a
+--   theorem and not a computation — and an empty verdict rules out a
+--   minimum too (`¬MGP-¬NRP`).
+--   ENGINE NOTE (not changed here): `+-lb`'s last branch answers
+--   `nothing`, yet the data in that branch is exactly this lemma's
+--   hypothesis — the scan's NO side is `¬ Pair₂` at that bound
+--   (`gapped≤MaxLen`) — so it could return `just (inj₂ …)` instead.
+--   Nothing at the bridge waits for it: the node is reached today by
+--   `KnownM?'s` star-free fallback and by the `●` chain's own routes
+--   (both measured §7 (77)).
+-- Used by: §7 (77).
+
+inv-NRP-+ : ∀ { l s : RE } { loc : ℕ } → NRP ( l + s ` loc )
+  → NRP l ⊎ NRP s ⊎ Pair₂ l s
+inv-NRP-+ {l} {s} {loc} ( u , ( v , ( d , le ) ) ) with u | v
+... | LeftU x  | LeftU y
+    = inj₁ ( x , ( y , ( der-+LL d
+        , subst₂ Nat._≤_ (flat-LeftU-len {l} {s} {loc} {y})
+                         (flat-LeftU-len {l} {s} {loc} {x}) le ) ) )
+... | LeftU x  | RightU y
+    = inj₂ (inj₂ ( x , ( y , subst₂ Nat._≤_
+                           (flat-RightU-len {l} {s} {loc} {y})
+                           (flat-LeftU-len {l} {s} {loc} {x}) le ) ))
+... | RightU x | RightU y
+    = inj₂ (inj₁ ( x , ( y , ( der-+RR d
+        , subst₂ Nat._≤_ (flat-RightU-len {l} {s} {loc} {y})
+                         (flat-RightU-len {l} {s} {loc} {x}) le ) ) ))
+... | RightU x | LeftU y = ⊥-elim (no-ᵍ-+RL d)
+
+-- the emptiness form: the (75) measurement, stated as a law.
+¬NRP-+ : ∀ { l s : RE } { loc : ℕ } → ¬ NRP l → ¬ NRP s → ¬ Pair₂ l s
+  → ¬ NRP ( l + s ` loc )
+¬NRP-+ {l} {s} {loc} ¬nl ¬ns ¬p n with inv-NRP-+ n
+... | inj₁ q        = ¬nl q
+... | inj₂ (inj₁ q) = ¬ns q
+... | inj₂ (inj₂ p) = ¬p p
+
+-- an EMPTY verdict is a statement about the whole pair family: with no
+--   ordered pair there is no minimum either.
+¬MGP-¬NRP : ∀ { r : RE } → ¬ NRP r → ¬ MGP r
+¬MGP-¬NRP ¬n ( p , _ ) = ¬n p
+
 -- The record pool of the distance rule only ADDS: `●-or` keeps the
 --   first answer and falls through to the second on `nothing`, so the
 --   witness pair the `RP` proof carries is always tried, with or
@@ -6393,11 +6449,22 @@ Closed here:
    `+-go-pub×`/`+-goM-pub×`/`●-min-★rn-sum-pair` — §7 (76) discharges
    the (73) family's node 3, the shape (74) and (75) both miss, from
    PAIR data.
-   The open FORMS — the descent for DECLINES (a node that publishes the
-   EMPTY verdict while both legs' records are empty and no pair anchors
-   a scan, §7 (75)), a class
-   statement for the whole chain — are where the hypothesis can still
-   hold, and they are the terrain of the right-side rules.
+   (77) states what that boundary IS: the ordered pairs of a `+` node
+   are exactly the pairs of the sides plus the cross pairs
+   (`inv-NRP-+`, together with the existing `nrp-+ˡ`/`nrp-+ʳ`/`nrp-+×`),
+   so at two empty verdicts with no cross pair the node's EMPTY verdict
+   is DERIVED (`¬NRP-+`, `¬MGP-¬NRP`) — §7 (77) runs it at the (75)
+   counterexample, and runs the inversion on the engine's own minimum
+   witness at the (76) node (its shape is the cross family). Measured
+   there too: the bridge does NOT lose that shape — the `●` chain over
+   the declining `+` node publishes with the empty verdict by its own
+   route. So the open FORMS shrink to one ENGINE note plus one class
+   question: `+-lb`'s last branch could return `just (inj₂ …)` from the
+   `¬ Pair₂` its own scan produced (that moves `KnownM?` off the
+   star-free fallback onto the fold path and publishes nothing new),
+   and a class statement for the whole chain
+   is where a hypothesis can still hold — the terrain of the
+   right-side rules.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

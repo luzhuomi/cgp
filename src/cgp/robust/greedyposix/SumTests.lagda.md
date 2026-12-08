@@ -9684,3 +9684,93 @@ g76-free3 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true)
 --   `keyN` of a KNOWN child minimum (that is (75)'s hypothesis), and
 --   at two unbounded sides `+-ub` builds its own pair (`pair₂-ub`).
 ```
+```agda
+-- ## (77) WHAT THE PAIR BOUNDARY MEANS. (75) declined and (76)
+--   published at the same kind of node, and both hypotheses were
+--   about a PAIR. `SumDriver`'s `inv-NRP-+` now says why: the ordered
+--   pairs of a `+` node are EXACTLY the pairs of the two sides plus
+--   the cross pairs (the lifts `nrp-+ˡ`/`nrp-+ʳ`/`nrp-+×` were already
+--   there; the inversion is the four-shape head analysis), and
+--   `¬NRP-+` is the emptiness form. So the (75) node's EMPTY verdict
+--   is DERIVABLE from its legs - a record-level descent for an empty
+--   verdict, with no evaluation of the node at all.
+
+-- THE (75) COUNTEREXAMPLE'S VERDICT, AS A THEOREM. Its legs are empty
+--   verdicts (measured `g75-sha`/`g75-shb`) and it has no cross pair
+--   (derived `g76-¬pair`):
+g77-¬nrp-S : ¬ NRP g75-S
+g77-¬nrp-S = ¬NRP-+ {l = g75-a} {s = g75-b} {loc = 3805}
+                (g76-¬rp g75-ka refl) (g76-¬rp g75-kb refl) g76-¬pair
+
+-- and with no ordered pair at all there is no minimum either (contrast
+--   `g75-node`/`g75-node-empty`: the same verdict read off the
+--   engine's computation):
+g77-no-min : ¬ MGP g75-S
+g77-no-min = ¬MGP-¬NRP g77-¬nrp-S
+
+-- THE INVERSION RUN ON AN ENGINE WITNESS: at the (76) paired node both
+--   sides are single-tree languages, so the record's minimum can only
+--   come from the cross family - measured by its SHAPE (the boolean
+--   ignores the proof parts, as `g75-min?` does):
+g77-kp : KGap ( g76-a + g76-c ` 3857 )
+g77-kp = g64-kr ( g76-a + g76-c ` 3857 ) refl
+
+g77-kp-min : g75-min? { g76-a + g76-c ` 3857 } g77-kp ≡ true
+g77-kp-min = refl
+
+g77-cross? : { l s : RE } → ( NRP l Sum.⊎ NRP s Sum.⊎ Pair₂ l s )
+  → Bool
+g77-cross? (inj₂ (inj₂ _)) = true
+g77-cross? _               = false
+
+g77-which : g77-cross? (inv-NRP-+ {l = g76-a} {s = g76-c} {loc = 3857}
+                           (proj₁ (g75-mgp g77-kp g77-kp-min)))
+              ≡ true
+g77-which = refl
+
+-- AND THE CONVERSE AT NODE 3: the (76) witness pair IS an ordered pair
+--   at that node, and the fold's verdict there carries a minimum -
+--   which is what the pair law of (76) claimed, now with its reason:
+g77-nrp3 : NRP ( ( g72-a ● g72-S3 ` 3515 )
+                + ( g72-b ● g72-S3 ` 3516 ) ` 3517 )
+g77-nrp3 = nrp-+× {l = ( g72-a ● g72-S3 ` 3515 )}
+                    {s = ( g72-b ● g72-S3 ` 3516 )} {loc = 3517} g76-p3
+
+g77-fold3-min : g75-min?
+                  { ( g72-a ● g72-S3 ` 3515 )
+                  + ( g72-b ● g72-S3 ` 3516 ) ` 3517 }
+                  (g64-just-↓ (+-goM {l = ( g72-a ● g72-S3 ` 3515 )}
+                                     {s = ( g72-b ● g72-S3 ` 3516 )} {3517}
+                                     g73-qa3 g73-qb3) g76-hfold3)
+                ≡ true
+g77-fold3-min = refl
+
+-- MEASURED, AND IT MOVES THE OPEN FORM: (76) left "the descent for a
+--   DECLINE" as the shape nothing reaches. At the BRIDGE it is not
+--   open - the `●` chain over the (75) `+` node publishes TODAY, with
+--   the EMPTY verdict, by its own route (no leg record of the `+` node
+--   is needed):
+g77-z : RE
+g77-z = $ 'z' ` 3861
+
+g77-kz : KGap g77-z
+g77-kz = g64-kr g77-z refl
+
+g77-bridge : is-just (●-min-★rn-go {s = g77-z} {3862} g75-S
+                        (just g77-kz)) ≡ true
+g77-bridge = refl
+
+g77-bridge-empty : g75-min? { g75-S ● g77-z ` 3862 }
+                     (g64-just-↓ (●-min-★rn-go {s = g77-z} {3862} g75-S
+                                              (just g77-kz)) g77-bridge)
+                   ≡ false
+g77-bridge-empty = refl
+
+-- So what IS left is narrow, and it is an ENGINE question, not a
+--   missing theorem: `+-goM`'s answer at that shape is `nothing`
+--   although the record is derivable (`g77-¬nrp-S`), i.e. `+-lb`'s
+--   last branch could answer `just (inj₂ …)` from the data it already
+--   holds (see the SumDriver engine note at `inv-NRP-+`). Changing it
+--   would move `KnownM?` from its star-free fallback onto the fold
+--   path; it publishes no new node, and (77) leaves it as a note.
+```

@@ -5802,6 +5802,29 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   about is a left related THROUGH ITS OWN STRUCTURE - a `●` with a
 --   related factor, or a `+` with a related leg. Nothing in any
 --   battery declines there either.
+--   (87) READS THE BASE CLAUSE AND SHOWS THE FIT IS ALREADY RUNNING.
+--   At a left that is NO LONGER a `●` or a `+` the bridge IS the
+--   plain chain `●-goM-r0` with the left's status DON'T-KNOW - the
+--   clause verbatim, spelled at an instance into a `refl` equation
+--   (§7 (87) `g87-base-i`); the general form with an ARBITRARY chain
+--   witness is FALSE, the chain reads its witness (probe-measured
+--   `UnequalTerms`). And the chain does NOT decline at the two nodes
+--   (87) runs: STAR OVER STAR, the exact-distance arm of `●-goM-d`
+--   runs the (85) FIT - the left's pair at gap 2 against right trees
+--   at length difference 2 - the bridge publishes a record with key 0
+--   and the full machine agrees, kind (ii) (`g87-min`, `g87-kind`);
+--   at THE (85) NODE ITSELF, through the bridge and not the full
+--   search, the (76) fold publishes over the legs' EMPTY verdicts and
+--   the pair it prints IS the one the fit rule builds (`g87-fit-run`,
+--   `g87-fit-same`). So `ZeroGap-●-fit`'s OUTPUT is produced today
+--   by two arms - `●-dist` at a bare related left, the §6.2-sexies
+--   fold at a `+` root - and what remains for the rule is only its
+--   own wiring as a search arm, its added value limited to shapes
+--   those arms miss. No counterexample to `Row★-core-free` either
+--   time; at base-clause lefts its `h` is now EXACTLY the plain
+--   chain declining with a don't-know status - the bridge adds
+--   nothing there, as its own comment says, it exists for the
+--   recursion.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -7583,6 +7606,24 @@ Closed here:
    (`g86-kind`). What `Row★-core-free` still asks about is a left
    related through its own structure: a `●` with a related factor, or
    a `+` with a related leg.
+   (87) READS THE BRIDGE'S BASE CLAUSE — and the residual's SHAPE
+   changes with it. At a left that is no longer `●`/`+` the bridge is
+   the plain chain `●-goM-r0` with the left's status DON'T-KNOW; the
+   equation is the clause verbatim and holds AT INSTANCES by refl
+   (`g87-base-i`), but NOT in general with an arbitrary chain witness
+   — the chain reads its witness (probe `UnequalTerms`). The chain
+   declines at NO node (87) runs: at star-over-star the
+   exact-distance arm (`●-dist` inside `●-goM-d`) balances the left's
+   pair against right trees and publishes a ZERO record through the
+   bridge, the full machine agreeing at kind (ii) (`g87-min`,
+   `g87-kind`); at the (85) node the bridge — not the full search —
+   publishes through the (76) fold over the legs' EMPTY verdicts, and
+   the pair it prints is exactly the one `ZeroGap-●-fit` builds
+   (`g87-fit-run`, `g87-fit-same`): the fit's output is ENGINE
+   BEHAVIOUR today (`●-dist` at a bare related left, the fold at a
+   `+` root), and only the rule's own wiring remains open. No
+   `Row★-core-free` counterexample: at base-clause lefts `h` IS the
+   statement that the don't-know chain declines.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

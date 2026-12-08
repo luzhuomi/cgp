@@ -11129,3 +11129,153 @@ g86-agree = proj₂ (●-min-★rn-go-¬rp {s = r32-d2★} {4483} g86-l2
 --   related leg. No node in ANY battery declines there either; the
 --   general law for those lefts is still the open question.
 ```
+
+```agda
+-- ## (87) THE (85) FIT IS ALREADY RUNNING: THE BRIDGE'S BASE CLAUSE
+--   IS THE PLAIN CHAIN, AND AT BOTH ENDS OF THE FAMILY THE CHAIN
+--   PRINTS THE FIT PAIR. (85) left `ZeroGap-●-fit` as theory: the
+--   rule that balances a left pair against two right trees. (87)
+--   measures where that PAIR already comes from: the bridge's base
+--   clause (a left that is no longer `●` or `+`) is the plain record
+--   chain `●-goM-r0` run with the left's status DON'T-KNOW - that is
+--   the clause verbatim, and spelled at an instance it is a `refl`
+--   (`g87-base-i`). MEASURED MECHANISM NOTE: the GENERAL form of that
+--   equation - with an ARBITRARY pair-witness for the chain - is
+--   FALSE: at the auxiliary-function level the chain reads its witness
+--   and the two sides differ (`UnequalTerms` in the probe). Only the
+--   witness `rp?` itself builds makes the two sides one value.
+--   STAR OVER STAR (`g87-star-n`): the chain does NOT decline - the
+--   exact-distance arm of `●-goM-d` runs the FIT (the left's pair at
+--   gap 2 against right trees at length difference 2, a `seq₁`-swap
+--   pair at gap 0) - the bridge publishes, its record has key 0
+--   (`g87-min`), and the full machine agrees at the node: kind (ii),
+--   the zero test true (`g87-kind ≡ 2`). The (85) CLASS, at a
+--   star-containing node, found by the engine, not by hand.
+--   THE (85) NODE ITSELF (`g85-n`), through the BRIDGE - not the
+--   full search: the left is a `+`, its legs are pair-free, their
+--   verdicts are EMPTY (the (85) right), and the (76) fold publishes
+--   on that PAIR data. The record the bridge prints has key 0
+--   (`g87-min85`) and its pair is the hand-written node pair
+--   (`g87-fit-run`) - the very one the fit rule builds
+--   (`g87-fit-same`). So the fit's OUTPUT is produced today by two
+--   arms: `●-dist` at a bare related left, the §6.2-sexies fold at a
+--   `+` root. What remains open for the RULE is only its own wiring
+--   as a search arm, and its added value is limited to shapes those
+--   arms miss.
+--   `Row★-core-free`: NO counterexample either time - the bridge
+--   declines at NEITHER node (`g87-h✗`, `g87-h85✗`). What (87) does
+--   change is the SHAPE of the question at base-clause lefts: by the
+--   equation above, the bridge declining there IS the plain chain
+--   declining with a don't-know status - the bridge adds nothing, as
+--   its own code comment says; it exists for the recursion.
+
+-- (A) THE BASE CLAUSE, SPELLED OUT. The star's own pair, the one
+--   `rp?` builds, and the equation: bridge = chain.
+g87-rp-d2★ : RP r32-d2★
+g87-rp-d2★ = ( ListU {r = r32-d2} {nε-r32-d2} {loc = 1710}
+                 (anyTree r32-d2 ∷ [])
+               , ( ListU {r = r32-d2} {nε-r32-d2} {loc = 1710} []
+                 , GreedyOrder.sub (GreedyOrder.star-cons-nil
+                     {r32-d2} {1710} {nε-r32-d2} {anyTree r32-d2} {[]}) ) )
+
+g87-star-n : RE
+g87-star-n = ( r32-d2★ ● r32-d2★ ` 4510 )
+
+g87-base-i : ●-min-★rn-go {s = r32-d2★} {4510} r32-d2★ (just g85-ksr)
+             ≡ ●-goM-r0 {l = r32-d2★} {s = r32-d2★} {4510} nothing
+                 (just g85-ksr) g87-rp-d2★
+g87-base-i = refl
+
+-- (B) THE NODE PUBLISHES A ZERO RECORD, BY THE BRIDGE. The pair the
+--   chain found, written by hand for the absurd branches: the
+--   `seq₁`-SWAP of the star's own pair across the two factors, both
+--   node trees at length 2.
+g87-nt1 : U r32-d2★
+g87-nt1 = ListU {r = r32-d2} {nε-r32-d2} {loc = 1710}
+            ( PairU {l = r32-d} {r = r32-d} {loc = 1707}
+                (LetterU 'd') (LetterU 'd') ∷ [])
+
+g87-nt0 : U r32-d2★
+g87-nt0 = ListU {r = r32-d2} {nε-r32-d2} {loc = 1710} []
+
+g87-nu : U g87-star-n
+g87-nu = PairU {l = r32-d2★} {r = r32-d2★} {loc = 4510} g87-nt1 g87-nt0
+
+g87-nv : U g87-star-n
+g87-nv = PairU {l = r32-d2★} {r = r32-d2★} {loc = 4510} g87-nt0 g87-nt1
+
+g87-nd : g87-star-n ⊢ g87-nu >ᵍ g87-nv
+g87-nd = GreedyOrder.sub
+         (GreedyOrder.seq₁ {l = r32-d2★} {r = r32-d2★} {loc = 4510}
+           {v₁ = g87-nt1} {v₁' = g87-nt0} {v₂ = g87-nt0} {v₂' = g87-nt1}
+           (GreedyOrder.sub (GreedyOrder.star-cons-nil
+              {r32-d2} {1710} {nε-r32-d2}
+              {PairU {l = r32-d} {r = r32-d} {loc = 1707}
+                  (LetterU 'd') (LetterU 'd')} {[]})))
+
+g87-nrp : NRP g87-star-n
+g87-nrp = g87-nu , ( g87-nv , ( g87-nd , ≤-refl ) )
+
+g87-w : KGap g87-star-n
+g87-w = g64-just-↓ (●-min-★rn-go {s = r32-d2★} {4510} r32-d2★
+                                 (just g85-ksr)) refl
+
+g87-eq : ●-min-★rn-go {s = r32-d2★} {4510} r32-d2★ (just g85-ksr)
+         ≡ just g87-w
+g87-eq = refl
+
+g87-rec : MGP g87-star-n
+g87-rec with g87-w
+...   | inj₁ m = m
+...   | inj₂ ¬m = ⊥-elim (¬m g87-nrp)
+
+g87-min : keyN { g87-star-n } (proj₁ g87-rec) ≡ 0
+g87-min = refl
+
+-- and the FULL machine at the node: the class is real, not an
+--   artifact of the don't-know chain.
+g87-kind : g80-kind g87-star-n ≡ 2
+g87-kind = refl
+
+-- the `nothing` hypothesis, REFUTED at the node (the shape
+--   `Row★-core-free`'s `h` would need):
+g87-h✗ : ( e : ●-min-★rn-go {s = r32-d2★} {4510} r32-d2★
+             (just g85-ksr) ≡ nothing ) → ⊥
+g87-h✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e
+                          (subst (λ z → is-just z ≡ true) g87-eq refl)))
+
+-- (C) THE (85) NODE THROUGH THE BRIDGE.
+g87-ks-s : KGap g85-s
+g87-ks-s = g64-kr g85-s refl
+
+g87-w85 : KGap g85-n
+g87-w85 = g64-just-↓ (●-min-★rn-go {s = g85-s} {4500} g85-l
+                                   (just g87-ks-s)) refl
+
+g87-eq85 : ●-min-★rn-go {s = g85-s} {4500} g85-l (just g87-ks-s)
+           ≡ just g87-w85
+g87-eq85 = refl
+
+g87-rec85 : MGP g85-n
+g87-rec85 with g87-w85
+...   | inj₁ m = m
+...   | inj₂ ¬m = ⊥-elim (¬m g85-pair)
+
+g87-min85 : keyN { g85-n } (proj₁ g87-rec85) ≡ 0
+g87-min85 = refl
+
+-- THE WITNESS IDENTITY: the pair the bridge prints IS (85)'s hand
+--   pair - and it is what the fit RULE builds, so engine, rule and
+--   hand all agree at this node.
+g87-fit-run : proj₁ (proj₁ g87-rec85) ≡ g85-u
+g87-fit-run = refl
+
+g87-fit-same : proj₁ (proj₁ g85-fit) ≡ proj₁ (proj₁ g87-rec85)
+g87-fit-same = refl
+
+g87-h85✗ : ( e : ●-min-★rn-go {s = g85-s} {4500} g85-l
+              (just g87-ks-s) ≡ nothing ) → ⊥
+g87-h85✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e
+                           (subst (λ z → is-just z ≡ true) g87-eq85
+                              refl)))
+```

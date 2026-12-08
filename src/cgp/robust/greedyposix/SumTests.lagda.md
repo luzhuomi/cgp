@@ -58,6 +58,7 @@ open Descend
         ; TopLong●; TopLong-●→; topLong→crossSS
         ; sp-●-liftL; sp-●-liftR; lp-●-liftL; lp-●-liftR
         ; sp-★-lift; lp-★-lift; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
+        ; RP-●¬
         ; len-single)
 
 import cgp.robust.greedyposix.MinGap as MinGap
@@ -10474,9 +10475,10 @@ g83-¬r34-d2★ = zeroMin?-no (g64-kr r34-d2★ refl) refl
 g83-¬R3★ : ¬ ZeroGap g64-R3★
 g83-¬R3★ = zeroMin?-no (g64-kr g64-R3★ refl) refl
 
--- THE LIMIT NODES, DERIVED OUTSIDE THE CLASS: a letter left, and a
---   pair-free concatenation left, over a kind-(iii) right; and a thin
---   right of (80)'s class, whose no-zero-pair is its own.
+-- THE LIMIT NODES, DERIVED OUTSIDE THE CLASS: a letter left, and
+--   another letter left over a kind-(iii) right; and a thin
+--   right of (80)'s class, whose no-zero-pair is its own. (84) measures
+--   these three lefts: all are letters, and all are pair-free.
 g83-ltr : RE
 g83-ltr = ( $ 'g' ` 4460 )
 
@@ -10561,4 +10563,155 @@ g83-code =
 --   the boundary; the right's class is.
 g83-code-val : g83-code + 10000000 ≡ 10000111
 g83-code-val = refl
+```
+
+```agda
+-- ## (84) THE PUBLICATION QUESTION (83) LEAVES IS ANSWERED AT A
+--   PAIR-FREE LEFT, AND THE VERDICT'S KIND TRAVELS THROUGH SUCH A LEFT.
+--   (83) closed the CLASS question at those nodes — no zero-pair rule
+--   reaches them — and named what remains: a rule that PUBLISHES a
+--   record at a language with no gap-zero pair. Such a rule is the
+--   `●` clause's FIRST arm, and it was always there: at a left the
+--   engine's `rp?` declines, the node is evaluated as `●-go ¬rl
+--   (KnownM? s)` (SumCompose §6, `KnownM?`'s `●` clause), which
+--   publishes at EITHER polarity
+--   of the right's verdict (`mgp-●ʳ` lifts an `inj₁` record past the
+--   left, `inv-NRP-●` composes an `inj₂` verdict). So the right's
+--   MINIMUM never enters the computation: the hypothesis is only that
+--   its verdict EXISTS. That is `●-row★-¬rp` in SumDriver, and it is
+--   exactly the complementary case of `●-row★-rn-0` — that one asks the
+--   ZERO TEST and is good at ANY left, this one asks no test and is
+--   good only at a pair-free left. Consequence, computed here: the four
+--   (83) limit nodes PUBLISH records, their rows are discharged with no
+--   zero pair in sight, and the (80) KIND of the right is reproduced at
+--   the node digit for digit — through a pair-free left the verdict
+--   travels unchanged, kind (iii) included. The `3` digits are the new
+--   objects: records whose minimum is POSITIVE, at nodes (83) proved have
+--   no gap-zero pair. What the lemma does NOT reach is a left WITH an
+--   ordered pair (its hypothesis fails there, measured at `g84-rp-L1`);
+--   those nodes are settled by the record-level rules, and the value is
+--   measured at `g84-kind-L1`, not derived.
+
+-- THE (83) LEFTS ARE PAIR-FREE, from the engine's own test (`rp?` is
+--   complete) — and the test's value, measured: all three are letters.
+g84-rp-letter : is-yes? (rp? g83-ltr) ≡ false
+g84-rp-letter = refl
+
+g84-rp-f : is-yes? (rp? r32-f) ≡ false
+g84-rp-f = refl
+
+g84-rp-o : is-yes? (rp? r34-o) ≡ false
+g84-rp-o = refl
+
+g84-¬rp-letter : ¬ RP g83-ltr
+g84-¬rp-letter = ¬rp-witness (rp? g83-ltr) g84-rp-letter
+
+g84-¬rp-f : ¬ RP r32-f
+g84-¬rp-f = ¬rp-witness (rp? r32-f) g84-rp-f
+
+g84-¬rp-o : ¬ RP r34-o
+g84-¬rp-o = ¬rp-witness (rp? r34-o) g84-rp-o
+
+-- THE HYPOTHESIS, measured: the kind-(iii) and thin rights of (83) all
+--   carry a verdict. (83) proved the class question is empty at those
+--   nodes; it said nothing about their records — this is the half that
+--   was missing.
+g84-rec-d2★ : is-just (KnownM? r32-d2★) ≡ true
+g84-rec-d2★ = refl
+
+g84-rec-R3★ : is-just (KnownM? g64-R3★) ≡ true
+g84-rec-R3★ = refl
+
+g84-rec-r34-d2★ : is-just (KnownM? r34-d2★) ≡ true
+g84-rec-r34-d2★ = refl
+
+g84-rec-r34-d2 : is-just (KnownM? r34-d2) ≡ true
+g84-rec-r34-d2 = refl
+
+-- THE FOUR (83) LIMIT ROWS, DISCHARGED — no zero test, no class, no
+--   hypothesis about the left's own record.
+g84-row-letter : ( e : KnownM? ( g83-ltr ● r32-d2★ ` 4461 ) ≡ nothing ) → ⊥
+g84-row-letter = ●-row★-¬rp g84-¬rp-letter refl
+
+g84-row-letter2 : ( e : KnownM? ( r32-f ● g64-R3★ ` 4462 ) ≡ nothing ) → ⊥
+g84-row-letter2 = ●-row★-¬rp g84-¬rp-f refl
+
+g84-row-cat : ( e : KnownM? ( r34-o ● r34-d2★ ` 4464 ) ≡ nothing ) → ⊥
+g84-row-cat = ●-row★-¬rp g84-¬rp-o refl
+
+g84-row-thin : ( e : KnownM? ( r32-f ● r34-d2 ` 4465 ) ≡ nothing ) → ⊥
+g84-row-thin = ●-row★-¬rp g84-¬rp-f refl
+
+-- AND THE RECORDS THEMSELVES, computed at the four nodes. Read with
+--   (83), which at 4461 and 4462 derives the engine's zero test FALSE
+--   (`g83-zm-letter`, `g83-zm-letter2`) and at 4464 derives the node
+--   OUTSIDE the class (`g83-¬ZG-cat`): the engine holds a record at
+--   those nodes AND its minimum is POSITIVE. That is the object (83)
+--   said no zero-pair rule could ever produce. The fourth node,
+--   `r32-f ● r34-d2`, is the kind-(i) case — the table below gives the
+--   digit `1` on both sides of it, and the pair-freeness that decides
+--   that digit is derived a few lines further down.
+g84-rec-node-letter : is-just (KnownM? ( g83-ltr ● r32-d2★ ` 4461 )) ≡ true
+g84-rec-node-letter = refl
+
+g84-rec-node-R3 : is-just (KnownM? ( r32-f ● g64-R3★ ` 4462 )) ≡ true
+g84-rec-node-R3 = refl
+
+g84-rec-node-cat : is-just (KnownM? ( r34-o ● r34-d2★ ` 4464 )) ≡ true
+g84-rec-node-cat = refl
+
+g84-rec-node-thin : is-just (KnownM? ( r32-f ● r34-d2 ` 4465 )) ≡ true
+g84-rec-node-thin = refl
+
+-- THE KIND TABLE, one digit per field, at the (83) nodes: the left is
+--   the pair-free `r32-f`, the rights are (83)'s seven, in (83)'s order.
+--   Same digits on both sides — 3 3 3 1 2 2 2 — so through a pair-free
+--   left the (80) classification is PRESERVED, including the positive
+--   minimum. (83) computed the CLASS bit at these nodes; here the whole
+--   verdict, not just the class, is what travels.
+g84-codeR : ℕ
+g84-codeR =
+    g80-kind r32-d2★ Nat.* 1000000
+  Nat.+ g80-kind r34-d2★ Nat.* 100000
+  Nat.+ g80-kind g64-R3★ Nat.* 10000
+  Nat.+ g80-kind r34-d2 Nat.* 1000
+  Nat.+ g80-kind g82-R2★ Nat.* 100
+  Nat.+ g80-kind Semilinear.mc2 Nat.* 10
+  Nat.+ g80-kind r32-S7
+
+g84-codeN : ℕ
+g84-codeN =
+    g80-kind (g83-node r32-d2★) Nat.* 1000000
+  Nat.+ g80-kind (g83-node r34-d2★) Nat.* 100000
+  Nat.+ g80-kind (g83-node g64-R3★) Nat.* 10000
+  Nat.+ g80-kind (g83-node r34-d2) Nat.* 1000
+  Nat.+ g80-kind (g83-node g82-R2★) Nat.* 100
+  Nat.+ g80-kind (g83-node Semilinear.mc2) Nat.* 10
+  Nat.+ g80-kind (g83-node r32-S7)
+
+g84-codeR-val : g84-codeR ≡ 3331222
+g84-codeR-val = refl
+
+g84-codeN-val : g84-codeN ≡ 3331222
+g84-codeN-val = refl
+
+-- THE KIND-(i) HALF, DERIVED rather than measured: pair-freeness itself
+--   composes through a `●` — Descend's `inv-●-der`, read by its own
+--   `RP-●¬`, sends any ordered pair of the node to a pair of one of the
+--   two factors, so two pair-free factors give a pair-free node. That is
+--   why the `1` digit above is not an accident of the scan.
+g84-¬rp-node : ¬ RP ( r32-f ● r34-o ` 4480 )
+g84-¬rp-node p = RP-●¬ p g84-¬rp-f g84-¬rp-o
+
+-- THE LIMIT OF THE LEMMA, MEASURED: at a left WITH an ordered pair the
+--   hypothesis fails, and nothing above applies. The node is settled
+--   anyway, with a POSITIVE minimum — which arm answers there is not
+--   read in this battery — so this is not a counterexample to the row:
+--   it is the case the lemma does not speak about, and it is what
+--   `Row★-core-free` keeps being asked at.
+g84-rp-L1 : is-yes? (rp? r32-L1) ≡ true
+g84-rp-L1 = refl
+
+g84-kind-L1 : g80-kind ( r32-L1 ● r32-d2★ ` 4481 ) ≡ 3
+g84-kind-L1 = refl
 ```

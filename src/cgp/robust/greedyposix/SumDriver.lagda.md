@@ -4857,6 +4857,34 @@ Closure-0 = ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
 ...     | just m  = just≢nothing e
 ...     | nothing = ●-rn-go-0 ks z l h
 
+-- THE ROW AT A PAIR-FREE LEFT: THE PUBLICATION RULE (83) ASKS FOR. A
+--   language with no gap-zero pair cannot be reached by a zero-pair
+--   rule, so at those nodes only a rule that PRODUCES a record can
+--   settle the row — and the engine already has one, the `●` branch's
+--   FIRST arm: when `rp? l` answers `no`, `KnownM?` (SumCompose §6)
+--   evaluates the node as `●-go ¬rl (KnownM? s)`, and
+--   that publishes at EITHER polarity of the right's verdict — an
+--   `inj₁` record is lifted past the left by MinGap's `mgp-●ʳ`, an
+--   `inj₂` verdict is composed by `inv-NRP-●`. So the right's MINIMUM
+--   never enters: the only hypothesis is that its verdict EXISTS. It is
+--   COMPLEMENTARY to `●-row★-rn-0` above: that one asks the ZERO TEST
+--   and is good at ANY left, this one asks no test and is good only at a
+--   pair-free left. `●-go-≢nothing` is this content at a fixed right
+--   record; here it is the row. The `yes rp` arm needs no argument:
+--   `rp?` DECIDES `RP`, and its `yes` branch carries the witness
+--   (Descend builds it through `rp-●ˡ`/`rp-●ʳ` from a side's pair),
+--   which is what the hypothesis rejects.
+-- Used by: §7 (84) of `SumTests` (the (83) limit nodes, discharged).
+●-row★-¬rp : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ RP l )
+  → ( p : is-just (KnownM? s) ≡ true )
+  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-¬rp {l} {s} {loc} ¬rl p e
+    with rp? l | KnownM? l | KnownM? s
+...   | no ¬rl₂ | _  | just k = ●-go-≢nothing ¬rl₂ k e
+...   | no ¬rl₂ | _  | nothing = ⊥-elim (¬f≡t p)
+...   | yes rp  | _  | _ = ⊥-elim (¬rl rp)
+
 -- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
 
 -- The chain at a RELATED left ENDS in the exact star-free search:
@@ -5673,6 +5701,30 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   disjointness to a theorem. THE LIMIT IS THE SAME ONE, measured again
 --   at `g82-arm-R2`: the right's class is now free to construct, the
 --   LEFT's shape is still a hypothesis.
+--   (84) ANSWERS THE PUBLICATION QUESTION AT A PAIR-FREE LEFT, AND THE
+--   ANSWER IS THE `●` CLAUSE'S FIRST ARM. At a left the `rp?` test
+--   declines, `KnownM?` (§6) evaluates the node as `●-go ¬rl (KnownM? s)`,
+--   and that publishes at EITHER polarity of the right's verdict:
+--   MinGap's `mgp-●ʳ` lifts an `inj₁` record past the left,
+--   `inv-NRP-●` composes an `inj₂` verdict. The right's MINIMUM is never
+--   read, so the row there needs only that its verdict EXISTS
+--   (`●-row★-¬rp`); its `yes rp` arm needs no argument either, that
+--   branch of `rp?` carrying an `RP l` witness the hypothesis rejects.
+--   It is the exact complement
+--   of `●-row★-rn-0` — that one asks the ZERO TEST at ANY left, this
+--   one asks no test at a pair-free left. So the (83) nodes ARE settled:
+--   §7 (84) discharges their four rows and computes the (80) KIND at
+--   them, and through a pair-free left the verdict is REPRODUCED digit
+--   for digit (`g84-codeR ≡ g84-codeN ≡ 3331222`) — kind (iii)
+--   included, those `3`s being records whose minimum is POSITIVE at
+--   nodes (83) proved carry no gap-zero pair. THE OPEN CELL IS
+--   UNCHANGED, and it is a law question, not a missing publication: the
+--   lemma's hypothesis fails at a left WITH an ordered pair, and §7 (84)
+--   measures that such a node publishes too, with a positive minimum
+--   (`g84-rp-L1`, `g84-kind-L1`) — which arm answers there is not read
+--   in this battery. So what `Row★-core-free` is asked for is the
+--   bridge's decline at a RELATED left over a kind-(iii) right, where
+--   every node probed so far does publish.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -7279,6 +7331,23 @@ Closed here:
    such rule reaches those nodes. What remains for the row at them is a
    PUBLICATION question — a rule that produces a record at a language
    with no gap-zero pair.
+   (84) ANSWERS THAT QUESTION AT A PAIR-FREE LEFT, AND IT IS THE `●`
+   CLAUSE'S FIRST ARM: at a left `rp?` declines the node is evaluated as
+   `●-go ¬rl (KnownM? s)`, which publishes at EITHER polarity of the
+   right's verdict (`mgp-●ʳ` lifts a record past the left, `inv-NRP-●`
+   composes the pair-free verdict), so the right's MINIMUM never enters
+   and the row needs only that its verdict EXISTS — `●-row★-¬rp`, the
+   exact complement of `●-row★-rn-0` (that one asks the zero test at any
+   left, this one asks no test at a pair-free left). §7 (84) discharges
+   the four (83) limit rows and computes the (80) kind at those nodes:
+   the right and the node give the SAME digit string, `g84-codeR ≡
+   g84-codeN ≡ 3331222` — through a pair-free left the verdict is
+   reproduced, positive minimum included, which is the record no zero-pair
+   rule can produce. The residual is the other half of the split, a left
+   WITH an ordered pair over a kind-(iii) right, where `Row★-core-free`
+   is still asked; measured there too (`g84-rp-L1`, `g84-kind-L1`), that
+   node publishes as well, at a positive minimum — so the missing piece
+   there is the LAW about the bridge, not a publication.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

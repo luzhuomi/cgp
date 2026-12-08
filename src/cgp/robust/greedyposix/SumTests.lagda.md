@@ -11024,3 +11024,108 @@ g85-rn-L1 : is-just (●-min-★rn-go {s = r32-d2★} {4481} r32-L1
 g85-rn-L1 = ●-min-★rn-sum-pub r32-b2 r32-b 1720 (just g85-ksr)
               g85-rpL1 refl g85-kl refl g85-kz refl g85-hrec
 ```
+
+```agda
+-- ## (86) THE BRIDGE AT A PAIR-FREE LEFT IS A LAW: NO MEASUREMENT AT
+--   THE LEGS IS NEEDED, ONLY THE ABSENCE OF THEIR PAIRS. Every bridge
+--   law so far is HYPOTHESIS-INDEXED: `●-min-★rn-sum` takes the fold
+--   result as a bit, (75) replaced it with RECORD data at the legs
+--   (`●-min-★rn-sum-pub`), (76) with PAIR data (`●-min-★rn-sum-pair`).
+--   `SumDriver` now proves `●-min-★rn-go-¬rp`: over a left that
+--   carries NO ordered pair the bridge forwards the right's OWN
+--   minimum through `mgp-●ʳ`/`mgp-inv-assoc` and publishes it - at
+--   EVERY location, for EVERY right status with a minimum. The
+--   induction has no `+` or `*` case because there is none to make:
+--   `rp?` answers `yes` at every `+` (cross pair) and every `*`
+--   (star-cons-nil pair), and the two clauses are closed by exactly
+--   those witnesses. The battery below reads the (84) family's left
+--   as CLASS data instead of record data, and runs the unmetered
+--   half of the law - a `●`-chain of two pair-free factors - at a
+--   NEW location.
+
+-- THE (84) NODE, DERIVED FROM CLASS DATA. `r32-L1 = r32-b2 + r32-b`
+--   IS related - always: the cross pair is its pair, `rp?` answers
+--   `yes` at EVERY `+` (`g86-rp-L1`); but (85) measured that its two
+--   LEGS carry NO ordered pair (`g85-¬rp-b2`, `g85-¬rp-b`). That is
+--   exactly the hypothesis of `●-min-★rn-go-+¬rp`, and its conclusion
+--   is the (84) publication bit `g85-rn` - the SAME fact, with the
+--   records `g85-kl`/`g85-kz`/`g85-hrec` of the (75) law REPLACED by
+--   the absence of pairs. A star left is related the same way
+--   (`g86-rp-d2★`): the law's hypothesis NEVER holds there, which is
+--   why the proof's star and `+` clauses are refuted, not run.
+g86-rp-L1 : is-yes? (rp? r32-L1) ≡ true
+g86-rp-L1 = refl
+
+g86-rp-d2★ : is-yes? (rp? r32-d2★) ≡ true
+g86-rp-d2★ = refl
+
+g86-rn-L1 : is-just (●-min-★rn-go {s = r32-d2★} {4481} r32-L1
+                     (just g85-ksr)) ≡ true
+g86-rn-L1 = ●-min-★rn-go-+¬rp {s = r32-d2★} {4481} r32-b2 r32-b 1720
+              g85-ksr g85-mgp-r g85-¬rp-b2 g85-¬rp-b
+
+-- and the `nothing` hypothesis, REFUTED at the (84) node by the class
+--   rule directly (`Row★-core-free`'s `h` cannot hold here):
+g86-free-L1 : ( e : ●-min-★rn-go {s = r32-d2★} {4481} r32-L1
+                 (just g85-ksr) ≡ nothing ) → ⊥
+g86-free-L1 e = ⊥-elim (●-row★-rn-+ {s = r32-d2★} {4481} r32-b2 r32-b
+                                  1720 g85-ksr g85-mgp-r g85-¬rp-b2
+                                  g85-¬rp-b e)
+
+-- THE UNMETERED CLASS: a left whose OWN structure carries no pair -
+--   the `●` of two pair-free factors, at a fresh location. The
+--   machine agrees: `rp? (x ● y)` runs the factors' decisions and
+--   answers `no`, so `¬ RP g86-l2` is read off, not assumed.
+g86-l2 : RE
+g86-l2 = ( r32-b2 ● r32-b ` 1721 )
+
+g86-¬rp-l2 : ¬ RP g86-l2
+g86-¬rp-l2 = ¬rp-witness (rp? g86-l2) refl
+
+-- THE NEW NODE: this left under the same star right. The FULL
+--   machine publishes end-to-end (`g86-kr` - at a derivation-free
+--   left the `●-go` clause composes the star's own status), and the
+--   BRIDGE publishes by the law with NO measurement at all:
+g86-kr : is-just (KnownM? ( g86-l2 ● r32-d2★ ` 4483 )) ≡ true
+g86-kr = refl
+
+g86-rn : is-just (●-min-★rn-go {s = r32-d2★} {4483} g86-l2
+                  (just g85-ksr)) ≡ true
+g86-rn = ●-min-★rn-go-¬rp-pub {s = r32-d2★} {4483} g86-l2 g85-ksr
+           g85-mgp-r g86-¬rp-l2
+
+-- the machine's OWN value at the bridge call - it does not merely
+--   publish, it publishes a RECORD with a POSITIVE minimum (the
+--   star's own minimum is positive, and the law's witness is built
+--   from it):
+g86-w : KGap ( g86-l2 ● r32-d2★ ` 4483 )
+g86-w = g64-just-↓ (●-min-★rn-go {s = r32-d2★} {4483} g86-l2
+                                 (just g85-ksr)) refl
+
+g86-eq : ●-min-★rn-go {s = r32-d2★} {4483} g86-l2 (just g85-ksr)
+         ≡ just g86-w
+g86-eq = refl
+
+g86-kind : g80-kind ( g86-l2 ● r32-d2★ ` 4483 ) ≡ 3
+g86-kind = refl
+
+-- THE LAW IS WITNESS-EQUAL AT THIS NODE: the record the induction
+--   BUILDS (`mgp-●ʳ` twice and `mgp-inv-assoc` twice over the
+--   star's own minimum) IS the record the bridge prints.
+g86-mq : MGP ( g86-l2 ● r32-d2★ ` 4483 )
+g86-mq = proj₁ (●-min-★rn-go-¬rp {s = r32-d2★} {4483} g86-l2 g85-ksr
+                    g85-mgp-r g86-¬rp-l2)
+
+g86-agree : ●-min-★rn-go {s = r32-d2★} {4483} g86-l2 (just g85-ksr)
+            ≡ just (inj₁ g86-mq)
+g86-agree = proj₂ (●-min-★rn-go-¬rp {s = r32-d2★} {4483} g86-l2
+                                 g85-ksr g85-mgp-r g86-¬rp-l2)
+
+-- WHAT REMAINS OPEN, SHRUNKEN. `Row★-core-free` asked whether the
+--   bridge declines ANYWHERE. It cannot at a pair-free left, and it
+--   cannot at a `+`-rooted left with pair-free legs - both classes
+--   are now laws. The remaining class is a left related THROUGH ITS
+--   OWN STRUCTURE: a `●` with a related factor, or a `+` with a
+--   related leg. No node in ANY battery declines there either; the
+--   general law for those lefts is still the open question.
+```

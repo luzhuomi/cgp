@@ -5781,6 +5781,27 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   star scans decline, and the ONE arm that answers is `●-min-pair-go`,
 --   the §6.3 PAIR-SET pool. Nothing in this battery declines at the
 --   bridge, and no law about it at a related left is known.
+--   (86) NARROWS THE CELL BY A LAW THAT USES NO DATA AT ALL: over a
+--   left with NO ordered pair the bridge ALWAYS publishes, and what it
+--   publishes is the right's OWN minimum (`●-min-★rn-go-¬rp`, with the
+--   `●`-node helper `●-min-★rn-go-●`). At ε and letters `rp?` answers
+--   `no` and the bridge's clause IS `●-go`, which `mgp-●ʳ` forwards;
+--   the induction has NO `+` or `*` case because the hypothesis FAILS
+--   there - `rp?` answers `yes` at every `+` (the cross pair) and
+--   every `*` (the star-cons-nil pair) - so the pair-free lefts are
+--   exactly ε, the letters, and `●` of such. §7 (86) reads the (84)
+--   family as CLASS data: `r32-L1` IS related - always, by the cross
+--   pair - but its two legs are the (85) pair-free regexes, so
+--   `●-min-★rn-go-+¬rp` derives the (84) bridge bit from the LEGS'
+--   pair-freeness instead of their (75) records, and `●-row★-rn-+`
+--   REFUTES the `h` below at that whole class. The law then runs at a
+--   NEW location over a left whose own structure is pair-free - a
+--   `●`-chain of the two (84) legs: the full machine publishes at it,
+--   the bridge publishes by the law, and the law's WITNESS is the
+--   record the bridge prints. The cell `Row★-core-free` now asks
+--   about is a left related THROUGH ITS OWN STRUCTURE - a `●` with a
+--   related factor, or a `+` with a related leg. Nothing in any
+--   battery declines there either.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -6393,6 +6414,127 @@ noSide-⊥ {r} kr hn ns
   = ●-min-★rn-sum {s} {loc} a b loc₂ ks rp hrl (just kl) h1 (just kz) h2
       (+-goM-pub⊎ {l = ( a ● s ` loc )} {s = ( b ● s ` suc loc )}
                   {loc = suc (suc loc)} kl kz hrec)
+
+-- THE BRIDGE AT A PAIR-FREE LEFT, AS A LAW (§7 (86)). Every earlier
+--   bridge law is HYPOTHESIS-INDEXED: (75) and (76) discharge the
+--   fold's decline-risk from RECORD data or PAIR data AT THE LEGS.
+--   This one reads the LEFT ALONE. A left carries NO related pair
+--   only if it is ε, a letter, or a `●` of two such factors: `rp?`
+--   answers `yes` AT EVERY `+` (the cross pair) and AT EVERY `*`
+--   (the star-cons-nil pair) - the two refuted clauses below are
+--   exactly those, closed by the witnesses `rp?` itself builds. Over
+--   such a left the bridge PEELS the `●`-chain and forwards the
+--   right's OWN minimum through `mgp-●ʳ`/`mgp-inv-assoc`: it CANNOT
+--   decline, and what it publishes is a MINIMUM, not merely a
+--   record. The `●` helper is the induction step at a `●` node:
+--   publishing legs, publishing node (the same split the bridge's
+--   own clause makes, with the `inj₂` leg case closed by the leg
+--   record). Used by: ●-min-★rn-go-¬rp.
+●-min-★rn-go-● : ∀ { s : RE } { loc : ℕ } ( x y : RE ) ( loc₂ : ℕ )
+  ( ks : KGap s )
+  → ( m₂ : MGP ( y ● s ` loc ) )
+  → ( h1 : ●-min-★rn-go {s} {loc} y (just ks) ≡ just (inj₁ m₂) )
+  → ( m₃ : MGP ( x ● ( y ● s ` loc ) ` loc₂ ) )
+  → ( h2 : ●-min-★rn-go {s = ( y ● s ` loc )} {loc = loc₂} x (just (inj₁ m₂))
+           ≡ just (inj₁ m₃) )
+  → Σ[ mq ∈ MGP ( ( x ● y ` loc₂ ) ● s ` loc ) ]
+      ( ●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) (just ks)
+        ≡ just (inj₁ mq) )
+●-min-★rn-go-● {s} {loc} x y loc₂ ks m₂ h1 m₃ h2
+    with ●-min-★rn-go {s} {loc} y (just ks) | h1
+...   | nothing | ()
+...   | just (inj₁ m₂′) | refl
+      with ●-min-★rn-go {s = ( y ● s ` loc )} {loc = loc₂} x (just (inj₁ m₂′))
+        | h2
+...     | nothing | ()
+...     | just (inj₂ ¬nrp) | _ = ⊥-elim (¬nrp (proj₁ m₃))
+...     | just (inj₁ m₃′) | refl
+          = mgp-inv-assoc {x} {y} {s} {loc₂} {loc} m₃′ , refl
+
+-- THE LAW: at a left that carries NO related pair the bridge
+--   publishes over ANY right status that carries a minimum, and what
+--   it publishes is a MINIMUM. Base ε and letter: `rp?` genuinely
+--   answers `no` and the bridge's own `●-go` clause forwards the
+--   record through `mgp-●ʳ`. Star and `+`: the hypothesis is refuted
+--   by the pair `rp?` builds there. `●`: the induction, with the
+--   pair-freeness of BOTH factors read off `¬ RP (x ● y)` through
+--   `rp-●ˡ`/`rp-●ʳ` and the new right status for the far-left leg
+--   from `mgp-●ʳ`. Used by: ●-min-★rn-go-¬rp-pub, §7 (86).
+●-min-★rn-go-¬rp : ∀ { s : RE } { loc : ℕ } ( l : RE ) ( ks : KGap s )
+  → ( m : MGP s ) → ( ¬rl : ¬ RP l )
+  → Σ[ mq ∈ MGP ( l ● s ` loc ) ]
+      ( ●-min-★rn-go {s} {loc} l (just ks) ≡ just (inj₁ mq) )
+●-min-★rn-go-¬rp {s} {loc} ε ks m ¬rl with rp? ε | ks
+...   | no ¬rε | inj₁ mq = mgp-●ʳ {l = ε} {s} {loc} ¬rε mq , refl
+...   | no ¬rε | inj₂ ¬ns = ⊥-elim (¬ns (proj₁ m))
+...   | yes rε | _ = ⊥-elim (¬rl rε)
+●-min-★rn-go-¬rp {s} {loc} ( $ c ` l₁ ) ks m ¬rl
+    with rp? ( $ c ` l₁ ) | ks
+...   | no ¬r$ | inj₁ mq = mgp-●ʳ {l = ( $ c ` l₁ )} {s} {loc} ¬r$ mq , refl
+...   | no ¬r$ | inj₂ ¬ns = ⊥-elim (¬ns (proj₁ m))
+...   | yes r$ | _ = ⊥-elim (¬rl r$)
+●-min-★rn-go-¬rp {s} {loc} ( mp * nε ` l₁ ) ks m ¬rl
+    with rp? ( mp * nε ` l₁ ) | ks
+...   | no ¬r★ | _ = ⊥-elim (¬r★ ( ListU {r = mp} {nε} {loc = l₁}
+                      (anyTree mp ∷ []) , ( ListU {r = mp} {nε} {loc = l₁} []
+                        , GreedyOrder.sub (GreedyOrder.star-cons-nil
+                            {mp} {l₁} {nε} {anyTree mp} {[]}) ) ))
+...   | yes r★ | _ = ⊥-elim (¬rl r★)
+●-min-★rn-go-¬rp {s} {loc} ( x ● y ` loc₂ ) ks m ¬rl
+    with (●-min-★rn-go-¬rp {s} {loc} y ks m
+           (λ q → ¬rl (Descend.rp-●ʳ {l = x} {s = y} {loc = loc₂} q)))
+...   | ( m₂ , h1 )
+      with (●-min-★rn-go-¬rp {s = ( y ● s ` loc )} {loc = loc₂} x (inj₁ m₂)
+             (mgp-●ʳ {l = y} {s} {loc}
+                (λ q → ¬rl (Descend.rp-●ʳ {l = x} {s = y} {loc = loc₂} q)) m)
+             (λ q → ¬rl (Descend.rp-●ˡ {l = x} {s = y} {loc = loc₂} q)))
+...     | ( m₃ , h2 ) = ●-min-★rn-go-● {s} {loc} x y loc₂ ks m₂ h1 m₃ h2
+●-min-★rn-go-¬rp {s} {loc} ( a + b ` loc₂ ) ks m ¬rl
+    = ⊥-elim (¬rl ( LeftU (anyTree a) , ( RightU (anyTree b)
+                    , GreedyOrder.sub (GreedyOrder.choice-lr {a} {b} {loc₂}
+                                        {anyTree a} {anyTree b}) ) ))
+
+-- the bit form; and the SAME conclusion at a RELATED `+` left - such
+--   a left IS related (the cross pair is its pair), so only the two
+--   LEGS must be pair-free, and publication then comes from the
+--   record data the law produces for them (§7 (75)). Used by:
+--   ●-row★-rn-+, §7 (86).
+●-min-★rn-go-¬rp-pub : ∀ { s : RE } { loc : ℕ } ( l : RE )
+  ( ks : KGap s ) → ( m : MGP s ) → ( ¬rl : ¬ RP l )
+  → is-just (●-min-★rn-go {s} {loc} l (just ks)) ≡ true
+●-min-★rn-go-¬rp-pub {s} {loc} l ks m ¬rl
+    with ●-min-★rn-go-¬rp {s} {loc} l ks m ¬rl
+...   | ( mq , e ) = subst (λ z → is-just z ≡ true) (sym e) refl
+
+●-min-★rn-go-+¬rp : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
+  ( ks : KGap s ) → ( m : MGP s )
+  → ( ¬ra : ¬ RP a ) → ( ¬rb : ¬ RP b )
+  → is-just (●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) (just ks)) ≡ true
+●-min-★rn-go-+¬rp {s} {loc} a b loc₂ ks m ¬ra ¬rb
+    with (●-min-★rn-go-¬rp {s} {loc} a ks m ¬ra)
+      | (●-min-★rn-go-¬rp {s} {suc loc} b ks m ¬rb)
+...   | ( m₂ , h1 ) | ( m₃ , h2 ) with rp? ( a + b ` loc₂ ) in hrl
+...   | yes rp = ●-min-★rn-sum-pub {s} {loc} a b loc₂ (just ks) rp hrl
+                   (inj₁ m₂) h1 (inj₁ m₃) h2 (inj₁ m₂)
+...   | no ¬rab = ⊥-elim (¬rab ( LeftU (anyTree a)
+                    , ( RightU (anyTree b)
+                      , GreedyOrder.sub (GreedyOrder.choice-lr {a} {b} {loc₂}
+                                          {anyTree a} {anyTree b}) ) ))
+
+-- `Row★-core-free`'s `nothing` hypothesis, REFUTED at that whole
+--   class: at a `+`-rooted left with pair-free legs the bridge
+--   NEVER declines. What stays open is a left that is related
+--   through its own structure - `●` with a related factor, or a `+`
+--   with a related leg. Used by: §7 (86).
+●-row★-rn-+ : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
+  ( ks : KGap s ) → ( m : MGP s )
+  → ( ¬ra : ¬ RP a ) → ( ¬rb : ¬ RP b )
+  → ( h : ●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) (just ks)
+          ≡ nothing ) → ⊥
+●-row★-rn-+ {s} {loc} a b loc₂ ks m ¬ra ¬rb h
+    = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) h
+                      (●-min-★rn-go-+¬rp {s} {loc} a b loc₂ ks m
+                         ¬ra ¬rb)))
 
 -- THE BOUNDS SCAN AT A CROSS PAIR (§7 (76)). (75) left one shape
 --   uncovered: TWO EMPTY VERDICTS, no minimum anywhere, and there the
@@ -7423,6 +7565,24 @@ Closed here:
    names the publisher among the record-level arms: the §6.3 pair-set
    pool, every other arm declining. No node in this battery declines at
    the bridge; the law `Row★-core-free` asks for is still unnamed.
+   (86) PROVES THAT LAW FOR EVERY LEFT WITH NO PAIR, AND THE PROOF
+   USES NO DATA — only the ABSENCE of pairs. `●-min-★rn-go-¬rp` (with
+   the bridge-clause helper `●-min-★rn-go-●`): over a pair-free left
+   the bridge forwards the right's MINIMUM through `mgp-●ʳ`/
+   `mgp-inv-assoc` and publishes it, at every location and every right
+   status; the induction has no `+` or `*` case because the hypothesis
+   is REFUTED there by the very pairs `rp?` builds — the pair-free
+   lefts are exactly ε, the letters and `●` of such. Corollary
+   `●-min-★rn-go-+¬rp`: at a `+`-rooted left — always related — with
+   pair-free LEGS the bridge publishes; §7 (86) derives the (84) node's
+   bridge bit `g85-rn` from the legs' CLASS data alone (`g86-rn-L1`)
+   and refutes the decline at it (`g86-free-L1`, `●-row★-rn-+`). The
+   battery also runs the law at a pair-free `●`-chain left, where the
+   record the law BUILDS is the record the bridge prints (`g86-agree`)
+   and the full machine publishes too, at a positive minimum
+   (`g86-kind`). What `Row★-core-free` still asks about is a left
+   related through its own structure: a `●` with a related factor, or
+   a `+` with a related leg.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

@@ -103,7 +103,9 @@ open Semilinear
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
-        ; Side-pmp; side-form?; meet-cat-pair; meet-pmp; lb-minVal)
+        ; Side-pmp; Side-bdd; side-form?; meet-cat-pair; meet-pmp
+        ; lb-minVal; ⊕-liftˡ; ⊕-liftʳ; ∪-liftˡ; ∪-liftʳ
+        ; mon; pt; AllP; Tot; addP≡*; suc-*-≡)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -128,7 +130,7 @@ open NatProperties
         ; +-assoc; +-suc; +-identityʳ; +-cancelˡ-≤; +-cancelˡ-<
         ; m∸n+n≡m; m+n∸n≡m
         ; m+n∸m≡n; m+[n∸m]≡n; ∸-+-assoc
-        ; *-monoʳ-≤; ∸-monoˡ-<
+        ; *-monoʳ-≤; *-comm; ∸-monoˡ-<
         ; m≤m⊔n; m≤n⊔m; ⊔-lub; +-∸-assoc )
 
 import Data.Sum as Sum
@@ -5137,8 +5139,10 @@ flat?-¬zm {s} fv ¬rs with rp? s | KnownM? s
 --   class right is unbounded by meaning — so at a star left the two
 --   classes cover the two halves of the right-status question in the
 --   batteries, (69) bounded and (81) periodic, and no right is in
---   both. A right whose `Sem-side` produces NO side is in neither:
---   that is the §9 item the (63) block records, not a third class.
+--   both. A right whose `Sem-side` produces NO side is in NEITHER test:
+--   that is the §9 item the (63) block records. It is not a third class:
+--   the block below reaches it, by CONSTRUCTING the period from the
+--   right's own body instead of deciding it.
 --   WHAT IT DOES NOT DO, and this is the honest limit: the rule needs
 --   the LEFT to be ` m ★ ` with `m` pair-free, so it is a rule about a
 --   NODE SHAPE plus a right class, not a right-factor class like (79)
@@ -5153,8 +5157,12 @@ flat?-¬zm {s} fv ¬rs with rp? s | KnownM? s
 -- THE CLASS: the right's window language has a period `p ≥ 1` with a
 --   member `b` and all of `b + p · m` — `Semilinear Side-pmp`, the
 --   datum the (63) construction consumes. Inhabiting it PROVES the
---   language unbounded, so it is disjoint from a bound by meaning.
--- Used by: per?-witness, ZeroGap-★per.
+--   language unbounded, so it is disjoint from a bound by meaning
+--   (`Periodic-¬bdd`). THE CLASS, NOT THE TEST, IS THE HYPOTHESIS of
+--   the rule below: (82) adds the introduction rules that make it
+--   available where `per?` cannot decide it.
+-- Used by: per?-witness, ZeroGap-★per, Periodic-●ˡ/●ʳ/+ˡ/+ʳ,
+--   Periodic-¬bdd, Periodic-★.
 Periodic : RE → Set
 Periodic s = Side-pmp (lenSL s)
 
@@ -5220,6 +5228,118 @@ ZeroGap-★per {m} {s} {loc₂} {loc} nε ¬rp D
 zm?-class : ∀ { r : RE } { p : MGP r } → ZeroGap r
   → ( e : KnownM? r ≡ just (inj₁ p) ) → zm? (KnownM? r) ≡ true
 zm?-class {r} {p} z e rewrite e = zeroMin?-yes p z
+
+
+
+-- ===== THE CLASS IS CLOSED, AND IT IS CREATED AT A STAR — THE ======
+-- ===== RIGHTS THAT HAVE NO SIDE (Semilinear §9) — §7 (82) ==========
+
+-- (81) introduced `Periodic` together with the test `per?`, and every
+--   §7 (81) instance went through that test. That emphasis was WRONG,
+--   and (82) measures why: `per?` is PARTIAL. `Sem-side` declines a
+--   `mon` whose body's own side was declined (Semilinear §9, recorded
+--   by its own `mc2-none`), and such a regex is not bounded either —
+--   §7 (82)'s second table computes the pair of engine bits for every
+--   right the batteries use and the digit for NO SIDE and NO BOUND is
+--   NOT empty (two rights read it). Neither (69) nor (81) applies at
+--   such a right, and the row above it is still asked.
+--   WHAT REPLACES THE TEST IS A CLASS WITH INTRODUCTION RULES: it is
+--   CLOSED under the constructors, and it is CREATED at a star from the
+--   engine's positive-value decision `posVal`, without any side. In
+--   composed form (`ZeroGap-★★`) this is a rule about NODE SHAPES: for
+--   a pair-free body `m` and ANY star right ` s ★ ` whose body has a
+--   positive value, the node ` m ★ ● s ★ ` is in (79)'s class — no
+--   decision about the right is used anywhere in it.
+-- Used by: §7 (82) of `SumTests`; the §6.5 audit.
+
+-- CLOSED: a period on EITHER factor is a period on the node — the
+--   window of a `+` or a `●` inherits the pump of a part (Semilinear
+--   `∪-lift`/`⊕-lift`). This is what gives a COMPOUND right its class
+--   from a FACTOR instead of from a test about itself: §7 (82) derives
+--   the class of the (64) family's `g64-R3 = g64-R3★ ● ( c ● d )` from
+--   the star factor, and the zero pair at the node follows.
+-- Used by: §7 (82) of `SumTests`.
+Periodic-●ˡ : ∀ { l s : RE } { loc : ℕ }
+  → Periodic l → Periodic ( l ● s ` loc )
+Periodic-●ˡ D = ⊕-liftˡ D
+
+Periodic-●ʳ : ∀ { l s : RE } { loc : ℕ }
+  → Periodic s → Periodic ( l ● s ` loc )
+Periodic-●ʳ D = ⊕-liftʳ D
+
+Periodic-+ˡ : ∀ { l s : RE } { loc : ℕ }
+  → Periodic l → Periodic ( l + s ` loc )
+Periodic-+ˡ D = ∪-liftˡ D
+
+Periodic-+ʳ : ∀ { l s : RE } { loc : ℕ }
+  → Periodic s → Periodic ( l + s ` loc )
+Periodic-+ʳ D = ∪-liftʳ D
+
+-- DISJOINT FROM A BOUND, BY MEANING. (81) MEASURED that no bounded
+--   right passes `per?` and that the two classes never meet; this is
+--   the reason, and it says more than the test: a language with a
+--   period carries members above every bound, so NO bound object
+--   (`Semilinear Side-bdd`) can hold for it. §7 (82) uses it at a
+--   letter, the smallest bounded language.
+-- Used by: §7 (82) of `SumTests`.
+Periodic-¬bdd : ∀ { s : RE } → Periodic s → ¬ Side-bdd (lenSL s)
+Periodic-¬bdd {s} ( suc q , ( _ , ( b , ( _ , step ) ) ) ) ( p' , bnd )
+  = ¬lb
+  where
+  u : suc p' Nat.≤ suc q Nat.* suc p'
+  u = subst ( λ z → suc p' Nat.≤ z ) (sym (suc-*-≡ q (suc p')))
+          (m≤m+n (suc p') (q Nat.* suc p'))
+  v : suc q Nat.* suc p' Nat.≤ b Nat.+ suc q Nat.* suc p'
+  v = m≤n+m (suc q Nat.* suc p') b
+  w : b Nat.+ suc q Nat.* suc p' Nat.≤ p'
+  w = bnd (b Nat.+ suc q Nat.* suc p') (step (suc p'))
+  ¬lb : ⊥
+  ¬lb = <-irrefl refl (≤-trans u (≤-trans v w))
+
+-- CREATED AT A STAR: the hypothesis is the package `posVal` returns —
+--   a member of the BODY at a positive length. `repl` repeats that
+--   length, `AllP-repl`/`Tot-repl` make the repetition a multiset of
+--   the body, and `addP≡*`/`suc-*-≡`/`*-comm` put its total in the
+--   period form. NO SIDE IS ASKED anywhere: this is exactly the case
+--   `Sem-side` declines, so it reaches the §9 rights `per?` cannot see.
+--   The period it produces is the member's own length — the pump a star
+--   of a positive-member body has.
+-- Used by: ZeroGap-★★; §7 (82) of `SumTests`.
+Periodic-★ : ∀ { m : RE } { loc : ℕ } ( nε : ε∉ m )
+  → ( d : Σ[ p ∈ ℕ ] ( Sem (lenSL m) p × zero < p ) )
+  → Periodic ( m * nε ` loc )
+Periodic-★ {m} {loc} nε ( p , ( hp , p+ ) )
+  = ( p , ( p+ , ( p , ( base , step ) ) ) )
+  where
+  A : SL
+  A = lenSL m
+  base : Sem (mon A) p
+  base = subst ( Sem (mon A) ) (+-identityʳ p)
+           ( ( p ∷ [] , ( (AllP._∷_ hp AllP.[]) , Tot.cons Tot.nil ) ) )
+  step : ( mk : ℕ ) → Sem (mon A) (p Nat.+ p Nat.* mk)
+  step mk = subst ( Sem (mon A) )
+            ( trans (addP≡* p (suc mk))
+              ( trans (suc-*-≡ mk p) (cong ( p Nat.+_ ) (*-comm mk p)) ) )
+            ( ( repl p (suc mk)
+              , ( AllP-repl p (suc mk) hp , Tot-repl p (suc mk) ) ) )
+
+-- THE COMPOSED RULE, stated once so no instance has to rebuild it: at a
+--   STAR LEFT over a pair-free body and a STAR RIGHT with a positive
+--   body value, the NODE is a gap-zero language. Nothing is asked about
+--   the right's side, its record, or its verdict — so the (79) chain
+--   (`ZeroGap-●ʳ` up any spine, `zm?-class`, `●-row★-rn-0`) discharges
+--   the row above. HONEST LIMIT, measured at `p82-arm-R2` in §7 (82)
+--   and already at (81)'s `g81-arm-S3`: the left's SHAPE is a
+--   hypothesis, and at a letter left the (63) arm's own verdict is
+--   `nothing`.
+-- Used by: §7 (82) of `SumTests`.
+ZeroGap-★★ : ∀ { m s : RE } { loc₂ loc₃ loc : ℕ }
+  → ( nεm : ε∉ m ) → ( ¬rp : ¬ RP m ) → ( nεs : ε∉ s )
+  → ( d : Σ[ p ∈ ℕ ] ( Sem (lenSL s) p × zero < p ) )
+  → ZeroGap ( ( m * nεm ` loc₂ ) ● ( s * nεs ` loc₃ ) ` loc )
+ZeroGap-★★ {m} {s} {loc₂} {loc₃} {loc} nεm ¬rp nεs d
+  = ZeroGap-★per {m} {s * nεs ` loc₃} {loc₂} {loc} nεm ¬rp
+      (Periodic-★ {s} {loc₃} nεs d)
 
 
 
@@ -5445,6 +5565,26 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   verdict is `nothing` (`g81-arm-S3`). So kind (iii) is discharged
 --   under a star-over-pair-free-body left, and the row is still asked
 --   at a positive-minimum right under any other left.
+--   (82) REMOVES THE QUALIFICATION ON THE RIGHT. `per?` is a PARTIAL
+--   test of the class: `Sem-side` declines a star whose body's own side
+--   was declined (Semilinear §9, `mc2-none`) and such a right is not
+--   bounded either — `g82-codeB` computes the pair (side, bounded) for
+--   every right the batteries use and the digit for NO SIDE AND NO BOUND
+--   is not empty (two rights read it; the split is not a case split). At
+--   such a right neither (69) nor (81)'s test applies. The CLASS is
+--   nevertheless there: it is CLOSED under `●`/`+` (`Periodic-●ˡ/●ʳ/+ˡ/+ʳ`)
+--   and CREATED at a star from the engine's positive-value decision
+--   (`Periodic-★`, from `posVal` — the period of a star is the length of
+--   any positive member of its body), and composed (`ZeroGap-★★`) that
+--   is a rule about NODE SHAPES: star over a pair-free body, ANY star
+--   right with a positive body value, and the node is in (79)'s class —
+--   no side, no record, no verdict of the right is read anywhere. §7 (82)
+--   runs it at Semilinear's own `mc2` and at a second no-side star built
+--   there, deriving the zero pair, the record's zero test and the row
+--   discharge at both. `Periodic-¬bdd` also promotes (81)'s measured
+--   disjointness to a theorem. THE LIMIT IS THE SAME ONE, measured again
+--   at `g82-arm-R2`: the right's class is now free to construct, the
+--   LEFT's shape is still a hypothesis.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -7014,6 +7154,27 @@ Closed here:
    measured at `g81-arm-S3` — the same periodic right under a LETTER
    left, where the arm declines. So a positive-minimum right under any
    other left is still the row's open question.
+   (82) WIDENS THAT BITE, AND SHOWS THE TEST WAS THE WRONG HANDLE.
+   `per?` is partial: a star whose body's own side was declined has NO
+   side (Semilinear §9, its `mc2-none`) and is unbounded, so neither
+   (69)'s class nor (81)'s test sees it — `g82-codeB` measures the pair
+   (side, bounded) over the batteries' rights and that combination is
+   non-empty (two rights). The class is there all the same, because it
+   has INTRODUCTION RULES rather than only a decision: it is closed
+   under `●`/`+`, so a compound right gets its period from a FACTOR
+   (the (64) family's `g64-R3`), and it is created at a star from the
+   engine's positive-value decision `posVal` (`Periodic-★` — the period
+   of a star is the length of a positive member of its body), which
+   asks no side at all. Composed (`ZeroGap-★★`) the statement is about
+   NODE SHAPES: ` m ★ ● s ★ ` with `m` pair-free and `s` having any
+   positive member is in (79)'s class, and §7 (82) discharges the row
+   above two such no-side nodes and at a second left over the (34)
+   family's star. `Periodic-¬bdd` turns (81)'s measured disjointness
+   from a bound into a theorem. What stays open is unchanged and is
+   measured again (`g82-arm-R2`): the right's class is now constructible
+   for free, but the LEFT's shape remains the hypothesis, so a
+   positive-minimum right under a left that is not a star over a
+   pair-free body is still the row's question.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

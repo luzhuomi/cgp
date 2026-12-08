@@ -105,7 +105,7 @@ open Semilinear
         ; ★-gap-sem; ★-zero-none
         ; Cat-Meet; meet-bdd-dec; meet-MGP; cat-zero-bdd?
         ; side-form?; cat-zero-side?; cat-zero-pmp
-        ; cat-zero-pmp?; zero-MGP)
+        ; cat-zero-pmp?; zero-MGP; Side-bdd)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -10150,4 +10150,291 @@ g81-arm-n3 ks = refl
 g81-arm-S3 : ( ks : KGap r32-d2★ )
   → is-just (●-min-★meet-go {s = r32-d2★} {1742} r32-f ks) ≡ false
 g81-arm-S3 ks = refl
+```
+
+```agda
+-- ## (82) THE CLASS IS CLOSED AND CREATABLE — THE RIGHTS THAT HAVE
+--   NO SIDE (Semilinear §9). (81) introduced `Periodic` with a test,
+--   `per?`, and every instance went through it. FIRST MEASURED HERE:
+--   THAT TEST IS PARTIAL. `Sem-side` declines a star whose body's own
+--   side was declined (Semilinear records this as `mc2-none`, §9), and
+--   such a right is not bounded — `g82-codeB` computes the pair of
+--   engine bits (side, bounded) for every right the batteries use and
+--   the digit for NO SIDE AND NO BOUND is not empty: two rights read
+--   it. Neither (69)'s class nor (81)'s test applies there, so the row
+--   above such a node is still asked. WHAT REPLACES THE TEST IS THE
+--   CLASS WITH ITS INTRODUCTION RULES (SumDriver): closed under `●`/`+`,
+--   and CREATED at a star from the engine's positive-value decision
+--   `posVal`, with no side anywhere. `ZeroGap-★★` composes the creation
+--   with the (63) rule: at a star left over a pair-free body and ANY
+--   star right whose body has a positive value, the node is in (79)'s
+--   class, and `●-row★-rn-0` discharges the row above it.
+
+-- the engine's positive-value decision, read as a witness: the package
+--   `posVal` returns is the hypothesis of `Periodic-★`. Splitting the
+--   call rewrites the hypothesis (the (81) mechanism).
+g82-pos! : ∀ { m : RE } → ( e : is-just (posVal (lenSL m)) ≡ true )
+  → Σ[ p ∈ ℕ ] ( Sem (lenSL m) p × zero Nat.< p )
+g82-pos! {m} e with posVal (lenSL m)
+... | just d  = d
+... | nothing = ⊥-elim (¬f≡t e)
+
+-- the two engine bits, as tests: does `Sem-side` produce a side, and is the
+--   regex bounded (`bounds` answers `inj₂`)? Used by the scan below.
+g82-side? : ( r : RE ) → Bool
+g82-side? r with Sem-side (lenSL r)
+... | nothing = false
+... | just _  = true
+
+g82-bnd? : ( r : RE ) → Bool
+g82-bnd? r with bounds r
+... | inj₁ _ = false
+... | inj₂ _ = true
+
+
+-- THE §9 NO-SIDE CASE, Semilinear's own: `mc2`, unbounded and with no
+--   side, so `per?` declines and (69) does not apply either. The class
+--   is nevertheless constructed — from the body's member at 3 — and the
+--   whole chain follows: a gap-zero pair at the NODE, the record's zero
+--   test, and the row above.
+g82-mc2-nb : is-just (per? Semilinear.mc2) ≡ false
+g82-mc2-nb = refl
+
+g82-mc2-pos : is-just (posVal (lenSL Semilinear.mc2-b)) ≡ true
+g82-mc2-pos = refl
+
+g82-zg-mc2 : ZeroGap ( r32-d2★ ● Semilinear.mc2 ` 4420 )
+g82-zg-mc2 = ZeroGap-★★ {m = r32-d2} {s = Semilinear.mc2-b}
+                 nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
+                 (RE.ε∉snd (RE.ε∉fst RE.ε∉$))
+                 (g82-pos! {Semilinear.mc2-b} g82-mc2-pos)
+
+g82-mc2-node : is-just (KnownM? ( r32-d2★ ● Semilinear.mc2 ` 4420 ))
+  ≡ true
+g82-mc2-node = refl
+
+g82-zm-mc2 : zm? (KnownM? ( r32-d2★ ● Semilinear.mc2 ` 4420 )) ≡ true
+g82-zm-mc2 = zm?-class g82-zg-mc2 refl
+
+g82-row-mc2 : ( e : KnownM? ( r34-bcs ● ( r32-d2★ ● Semilinear.mc2
+                ` 4420 ) ` 4423 ) ≡ nothing ) → ⊥
+g82-row-mc2 = ●-row★-rn-0 g82-zm-mc2
+
+-- A SECOND NO-SIDE STAR, independent of the one Semilinear records:
+--   `(( ( a b )★ + c ) ● ( d e ) )★`. The inner star's body does not
+--   reach 1, so its side is declined and the union, the concatenation
+--   and the outer star all lose their sides; and the outer body's
+--   minimum is 2, so `mon-cat-1`/`hb-mon-1` do not fire either.
+g82-R2a : RE
+g82-R2a = ( ( $ 'a' ` 4440 ) ● ( $ 'b' ` 4441 ) ` 4442 )
+
+g82-R2b : RE
+g82-R2b = ( g82-R2a * ( RE.ε∉fst RE.ε∉$ ) ` 4443 )
+
+g82-Lb2 : RE
+g82-Lb2 = ( ( g82-R2b + ( $ 'c' ` 4444 ) ` 4445 )
+          ● ( ( $ 'd' ` 4446 ) ● ( $ 'e' ` 4447 ) ` 4448 ) ` 4449 )
+
+nε-g82-Lb2 : ε∉ g82-Lb2
+nε-g82-Lb2 = RE.ε∉snd (RE.ε∉fst RE.ε∉$)
+
+g82-R2★ : RE
+g82-R2★ = ( g82-Lb2 * nε-g82-Lb2 ` 4450 )
+
+g82-R2★-none : Sem-side (lenSL g82-R2★) ≡ nothing
+g82-R2★-none = refl
+
+g82-R2★-nb : is-just (per? g82-R2★) ≡ false
+g82-R2★-nb = refl
+
+g82-R2★-bnd : g82-bnd? g82-R2★ ≡ false
+g82-R2★-bnd = refl
+
+g82-zg-R2 : ZeroGap ( r32-d2★ ● g82-R2★ ` 4451 )
+g82-zg-R2 = ZeroGap-★★ {m = r32-d2} {s = g82-Lb2}
+                nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
+                nε-g82-Lb2 (g82-pos! {g82-Lb2} refl)
+
+g82-R2-node : is-just (KnownM? ( r32-d2★ ● g82-R2★ ` 4451 )) ≡ true
+g82-R2-node = refl
+
+g82-zm-R2 : zm? (KnownM? ( r32-d2★ ● g82-R2★ ` 4451 )) ≡ true
+g82-zm-R2 = zm?-class g82-zg-R2 refl
+
+g82-row-R2 : ( e : KnownM? ( r34-bcs ● ( r32-d2★ ● g82-R2★ ` 4451 )
+              ` 4452 ) ≡ nothing ) → ⊥
+g82-row-R2 = ●-row★-rn-0 g82-zm-R2
+
+-- THE RULE WITHOUT A NEW REGEX: the (34) family's star under a
+--   DIFFERENT pair-free star left — no `per?`, no right verdict, just
+--   the body's positive value.
+g82-d2★-pos : is-just (posVal (lenSL r34-d2)) ≡ true
+g82-d2★-pos = refl
+
+g82-zg-r34 : ZeroGap ( r32-d2★ ● r34-d2★ ` 4453 )
+g82-zg-r34 = ZeroGap-★★ {m = r32-d2} {s = r34-d2}
+                 nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
+                 nε-r34-d2 (g82-pos! {r34-d2} g82-d2★-pos)
+
+g82-zm-r34 : zm? (KnownM? ( r32-d2★ ● r34-d2★ ` 4453 )) ≡ true
+g82-zm-r34 = zm?-class g82-zg-r34 refl
+
+g82-row-r34 : ( e : KnownM? ( r34-bcs ● ( r32-d2★ ● r34-d2★ ` 4453 )
+                ` 4454 ) ≡ nothing ) → ⊥
+g82-row-r34 = ●-row★-rn-0 g82-zm-r34
+
+-- THE CLASS OF A COMPOUND RIGHT IS BUILT FROM A FACTOR, not decided at
+--   the right itself: `g64-R3 = g64-R3★ ● ( c ● d )`. (81) decided the
+--   class at `g64-R3` by `per?`; here the period is TRANSPORTED, and
+--   the (64) family's unbounded node gets its zero pair that way.
+g82-P-R3★ : Periodic g64-R3★
+g82-P-R3★ = per?-witness {s = g64-R3★} refl
+
+g82-R3t : RE
+g82-R3t = ( ( $ 'c' ` 3172 ) ● ( $ 'd' ` 3173 ) ` 3174 )
+
+g82-P-R3 : Periodic g64-R3
+g82-P-R3 = Periodic-●ˡ {l = g64-R3★} {s = g82-R3t} {loc = 3175} g82-P-R3★
+
+g82-zg-n3-d : ZeroGap g64-n3
+g82-zg-n3-d = ZeroGap-★per {m = g64-Lb} {g64-R3} {3189} {3191}
+                  (RE.ε∉fst RE.ε∉$) (¬rp-witness (rp? g64-Lb) g81-¬Lb)
+                  g82-P-R3
+
+-- A RIGHT THAT IS A CONCATENATION CARRYING A STAR: the class of
+--   `r32-S1 = r32-d2★ ● f` comes from its left factor.
+g82-zg-cat : ZeroGap ( r32-d2★ ● r32-S1 ` 4421 )
+g82-zg-cat = ZeroGap-★per {m = r32-d2} {r32-S1} {1710} {4421}
+                 nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
+                 (Periodic-●ˡ {l = r32-d2★} {s = r32-f} {loc = 1740}
+                    (per?-witness {s = r32-d2★} g81-cls-d2★))
+
+g82-cat-node : is-just (KnownM? ( r32-d2★ ● r32-S1 ` 4421 )) ≡ true
+g82-cat-node = refl
+
+g82-zm-cat : zm? (KnownM? ( r32-d2★ ● r32-S1 ` 4421 )) ≡ true
+g82-zm-cat = zm?-class g82-zg-cat refl
+
+g82-row-cat : ( e : KnownM? ( r34-bcs ● ( r32-d2★ ● r32-S1 ` 4421 )
+                ` 4422 ) ≡ nothing ) → ⊥
+g82-row-cat = ●-row★-rn-0 g82-zm-cat
+
+-- MEASURED THE OTHER WAY, and the prediction was WRONG: `(( a b )★ ● d)★`
+--   is NOT a blind spot. Its body is PUMPED, and `Sem-side`'s mon
+--   clause for that case (`hb-mon-pmp`) decides a side, so `per?`
+--   succeeds; the constructed class agrees with the decided one. So the
+--   no-side case is narrow — a declined side inside a UNION or a `●`
+--   under a star, with the star's own body not reaching 1 — but it is
+--   not empty, and the two rights above are it.
+g82-Nb : RE
+g82-Nb = ( ( ( ( $ 'a' ` 4430 ) ● ( $ 'b' ` 4431 ) ` 4432 )
+              * ( RE.ε∉fst RE.ε∉$ ) ` 4433 )
+          ● ( $ 'd' ` 4434 ) ` 4435 )
+
+g82-Nb★ : RE
+g82-Nb★ = ( g82-Nb * ( RE.ε∉snd RE.ε∉$ ) ` 4436 )
+
+g82-Nb★-side : is-just (Sem-side (lenSL g82-Nb★)) ≡ true
+g82-Nb★-side = refl
+
+g82-Nb★-per : is-just (per? g82-Nb★) ≡ true
+g82-Nb★-per = refl
+
+g82-Nb★-kind : g80-kind g82-Nb★ ≡ 2
+g82-Nb★-kind = refl
+
+g82-P-Nb★ : Periodic g82-Nb★
+g82-P-Nb★ = Periodic-★ {m = g82-Nb} {loc = 4436} (RE.ε∉snd RE.ε∉$)
+              (g82-pos! {g82-Nb} refl)
+
+-- AND THE CLASS IS DISJOINT FROM A BOUND BY MEANING, not by
+--   measurement: (81) measured that no bounded right passes `per?`;
+--   `Periodic-¬bdd` is the reason. At the smallest bounded language —
+--   one letter — no period exists.
+g82-d : RE
+g82-d = ( $ 'd' ` 4439 )
+
+g82-d-bdd : Side-bdd (lenSL g82-d)
+g82-d-bdd = ( suc zero
+            , λ n eq → subst ( λ z → z Nat.≤ suc zero ) eq ≤-refl )
+
+g82-¬d : ¬ Periodic g82-d
+g82-¬d D = Periodic-¬bdd {g82-d} D g82-d-bdd
+
+-- THE LIMIT, UNCHANGED AND MEASURED AGAIN: the new premise is the
+--   RIGHT, but the rule is still about the NODE. The same no-side star
+--   right under a LETTER left — the (32) node `r32-S3` — is outside it:
+--   the (63) arm's own verdict is `nothing` (as at (81)'s `g81-arm-S3`).
+g82-arm-R2 : ( ks : KGap g82-R2★ )
+  → is-just (●-min-★meet-go {s = g82-R2★} {1742} r32-f ks) ≡ false
+g82-arm-R2 ks = refl
+
+-- THE SCAN, TWO TABLES, one digit per field, over the fifteen rights
+--   the batteries use (plus the two no-side stars built here).
+--   `g82-fieldA r = kind · 2 + (per? succeeds)` — as in (81);
+--   `g82-fieldB r = (Sem-side produces) · 2 + (bounded)`.
+--   order: r32-d2★ r34-d2★ r34-bc★ r34-bcdf★ r32-mb★ g64-R3 g64-R3★
+--          g64-R5 g64-R1 r32-FL r34-d2 r34-o r32-S7 Semilinear.mc2
+--          g82-R2★
+g82-fieldA : ( r : RE ) → ℕ
+g82-fieldA r = g80-kind r Nat.* 2 Nat.+ g81-bit (is-just (per? r))
+
+g82-fieldB : ( r : RE ) → ℕ
+g82-fieldB r = g81-bit (g82-side? r) Nat.* 2 Nat.+ g81-bit (g82-bnd? r)
+
+g82-cl : ( n : ℕ ) → ℕ
+g82-cl n = n Nat.∸ ( n Nat.∸ 9 )
+
+g82-codeA : ℕ
+g82-codeA =
+    g82-cl (g82-fieldA r32-d2★) Nat.* 100000000000000
+  Nat.+ g82-cl (g82-fieldA r34-d2★) Nat.* 10000000000000
+  Nat.+ g82-cl (g82-fieldA r34-bc★) Nat.* 1000000000000
+  Nat.+ g82-cl (g82-fieldA r34-bcdf★) Nat.* 100000000000
+  Nat.+ g82-cl (g82-fieldA r32-mb★) Nat.* 10000000000
+  Nat.+ g82-cl (g82-fieldA g64-R3) Nat.* 1000000000
+  Nat.+ g82-cl (g82-fieldA g64-R3★) Nat.* 100000000
+  Nat.+ g82-cl (g82-fieldA g64-R5) Nat.* 10000000
+  Nat.+ g82-cl (g82-fieldA g64-R1) Nat.* 1000000
+  Nat.+ g82-cl (g82-fieldA r32-FL) Nat.* 100000
+  Nat.+ g82-cl (g82-fieldA r34-d2) Nat.* 10000
+  Nat.+ g82-cl (g82-fieldA r34-o) Nat.* 1000
+  Nat.+ g82-cl (g82-fieldA r32-S7) Nat.* 100
+  Nat.+ g82-cl (g82-fieldA Semilinear.mc2) Nat.* 10
+  Nat.+ g82-cl (g82-fieldA g82-R2★)
+
+g82-codeA-val : g82-codeA ≡ 775557752222544
+g82-codeA-val = refl
+
+g82-codeB : ℕ
+g82-codeB =
+    g82-cl (g82-fieldB r32-d2★) Nat.* 100000000000000
+  Nat.+ g82-cl (g82-fieldB r34-d2★) Nat.* 10000000000000
+  Nat.+ g82-cl (g82-fieldB r34-bc★) Nat.* 1000000000000
+  Nat.+ g82-cl (g82-fieldB r34-bcdf★) Nat.* 100000000000
+  Nat.+ g82-cl (g82-fieldB r32-mb★) Nat.* 10000000000
+  Nat.+ g82-cl (g82-fieldB g64-R3) Nat.* 1000000000
+  Nat.+ g82-cl (g82-fieldB g64-R3★) Nat.* 100000000
+  Nat.+ g82-cl (g82-fieldB g64-R5) Nat.* 10000000
+  Nat.+ g82-cl (g82-fieldB g64-R1) Nat.* 1000000
+  Nat.+ g82-cl (g82-fieldB r32-FL) Nat.* 100000
+  Nat.+ g82-cl (g82-fieldB r34-d2) Nat.* 10000
+  Nat.+ g82-cl (g82-fieldB r34-o) Nat.* 1000
+  Nat.+ g82-cl (g82-fieldB r32-S7) Nat.* 100
+  Nat.+ g82-cl (g82-fieldB Semilinear.mc2) Nat.* 10
+  Nat.+ g82-cl (g82-fieldB g82-R2★)
+
+g82-codeB-val : g82-codeB ≡ 222222223333200
+g82-codeB-val = refl
+
+-- READ. Table B: `3` = a side AND a bound (the bounded rights — a side
+--   may be a BOUND, which is what `side-form?`'s `inj₂` answers), `2` =
+--   a side and unbounded, `0` = NO SIDE and unbounded — and `0` OCCURS,
+--   at `Semilinear.mc2` and at `g82-R2★`. `1` (bounded, no side) does
+--   not occur among these: every bounded right here gets a side from the
+--   engine. So the engine's two bits are not a case split, and the cell
+--   the split misses is the one the two rights above cover. Table A: the
+--   same two rights read `4` — a record at a ZERO key, and OUT of the
+--   class as `per?` decides it. That is the gap this increment closes:
+--   out of the test, in the class.
 ```

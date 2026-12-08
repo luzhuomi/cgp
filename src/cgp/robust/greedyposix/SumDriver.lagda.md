@@ -102,7 +102,8 @@ open Semilinear
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
-        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d)
+        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
+        ; Side-pmp; side-form?; meet-cat-pair; meet-pmp; lb-minVal)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -5004,7 +5005,11 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   (i) NO related pair — `flat?-known`, `●-row★-flat-0`, no right-side
 --   hypothesis at all; (ii) `inj₁` with a gap-ZERO minimum — (79),
 --   `●-rn-go-0`/`●-row★-rn-0`; (iii) `inj₁` with a POSITIVE minimum —
---   the row's residual, and now the ONLY kind left. §7 (80) classifies
+--   the row's residual, and now the ONLY kind left (the block BELOW,
+--   (81), reaches into it from the node side: a PERIODIC right under a
+--   star over a pair-free body gives the NODE a gap-zero pair, which
+--   is (79)'s class (`Periodic`, `ZeroGap-★per`) — but a positive
+--   minimum under a non-star left stays open. §7 (80) classifies
 --   the battery's right factors with the computable `g80-kind`: a letter
 --   and a letter concatenation are (i), a star over a `+` body is (ii),
 --   a bare star is (iii); and it derives, instead of measuring, that
@@ -5105,6 +5110,117 @@ flat?-¬zm {s} fv ¬rs with rp? s | KnownM? s
 ... | no ¬rp | just (inj₁ ( p , _ ))
       = ⊥-elim (¬rp (proj₁ p , (proj₁ (proj₂ p)
         , proj₁ (proj₂ (proj₂ p)))))
+
+-- ===== THE THIRD RIGHT-FACTOR CLASS: A RIGHT WITH A PERIOD WINDOW ====
+-- ===== SIDE, AND THE ZERO PAIR IT GIVES UNDER A STAR — §7 (81) ======
+
+-- (80) ended the case analysis of a right factor's verdict in one open
+--   cell: kind (iii), an `inj₁` record at a POSITIVE minimum. That is
+--   exactly where the (63) criterion lives — the battery's kind-(iii)
+--   rights are all stars (`r32-d2★`, `r34-d2★`, `g64-R3`), and a star
+--   is periodic. So the question is not whether the row can read a
+--   zero minimum there: the RIGHT has none. It is whether the NODE
+--   gets one, and (63) says when: the right's WINDOW LANGUAGE carries
+--   a PERIOD with a member — the engine already computes that, as the
+--   `inj₁` answer of `side-form?` on its own `Sem-side` verdict — and
+--   the left is a star over a PAIR-FREE body. Then the construction
+--   (`Semilinear meet-pmp`/`meet-cat-pair`) gives the node a pair at
+--   gap ZERO: the node is IN (79)'s class. That is the composable form
+--   of the criterion, and it is what a search rule cannot give: the
+--   rule `●-min-★meet-go` publishes a record at the node, while this
+--   says the node is a gap-zero language, which (79)'s `ZeroGap-●ʳ`
+--   then pads through ANY spine above it and `zeroMin?-yes` turns back
+--   into the engine's test (`zm?-class`).
+--   THE CLASS IS DECIDABLE AND IT IS THE ENGINE'S OWN: `per?` packages
+--   the two calls the rule reads. Its boundary is measured, and it is
+--   DISJOINT from (69)'s class: a bounded right has no period, and a
+--   class right is unbounded by meaning — so at a star left the two
+--   classes cover the two halves of the right-status question in the
+--   batteries, (69) bounded and (81) periodic, and no right is in
+--   both. A right whose `Sem-side` produces NO side is in neither:
+--   that is the §9 item the (63) block records, not a third class.
+--   WHAT IT DOES NOT DO, and this is the honest limit: the rule needs
+--   the LEFT to be ` m ★ ` with `m` pair-free, so it is a rule about a
+--   NODE SHAPE plus a right class, not a right-factor class like (79)
+--   and (80). It discharges the row at every node OVER such a node
+--   (through (79)), and it does not reach a kind-(iii) right under a
+--   non-star left. §7 (81) computes the class bit of every right the
+--   batteries use: the three kind-(iii) rights are all in it, and the
+--   pair-free single-valued rights of (80) are all outside it.
+-- Used by: §7 (81) of `SumTests`; the §6.5 audit (the residual, and
+--   the class that reaches it).
+
+-- THE CLASS: the right's window language has a period `p ≥ 1` with a
+--   member `b` and all of `b + p · m` — `Semilinear Side-pmp`, the
+--   datum the (63) construction consumes. Inhabiting it PROVES the
+--   language unbounded, so it is disjoint from a bound by meaning.
+-- Used by: per?-witness, ZeroGap-★per.
+Periodic : RE → Set
+Periodic s = Side-pmp (lenSL s)
+
+-- THE TEST: the two calls the search rule `●-min-★meet-go` reads, in
+--   one package. `nothing` means the engine cannot see a period — at a
+--   BOUNDED side (`side-form?` answers `inj₂`) it deliberately declines
+--   and (62)/(69) decide there.
+-- Used by: per?-witness; §7 (81) of `SumTests`.
+per? : ( s : RE ) → Maybe (Periodic s)
+per? s with Sem-side (lenSL s)
+... | nothing    = nothing
+... | just sd with side-form? sd
+...   | inj₁ D   = just D
+...   | inj₂ _   = nothing
+
+-- the test ⟶ the class. Splitting a value BOUND IN THE HYPOTHESIS is
+--   what makes this statable: `z` mentions the call, so its type is
+--   rewritten. A Bool copy of the test would not be (the (80) lesson).
+--   MEASURED LIMIT: the with-abstraction makes the ARGUMENT's expected
+--   type the with-APPLICATION `is-just (per? s | Sem-side …)`, and a
+--   defined call does not unify with it, so an instance has to PIN the
+--   right (`per?-witness {s = r32-d2★} …`) — see §7 (81).
+-- Used by: ZeroGap-★per instances in §7 (81).
+per?-witness : ∀ { s : RE } ( z : is-just (per? s) ≡ true ) → Periodic s
+per?-witness {s} z with per? s
+... | just D  = D
+... | nothing = ⊥-elim (¬f≡t z)
+
+-- the same reading of the engine's `Dec`, for the body's pair-freeness
+--   the rule asks. NOTE (measured): splitting the CALL of a concrete
+--   regex does not do this — `with rp? r34-d2` keeps the abstract
+--   `yes` case (`CoverageIssue: Dec.constructor does (Nullary.ofʸ a)`),
+--   because with-abstraction never evaluates the decision; only a
+--   variable argument gets the hypothesis rewritten.
+-- Used by: the ZeroGap-★per instances in §7 (81).
+¬rp-witness : ∀ { r : RE } ( d : Dec (RP r) )
+  → ( z : is-yes? d ≡ false ) → ¬ RP r
+¬rp-witness {r} d z with d
+... | no ¬rp = ¬rp
+... | yes rp = ⊥-elim (¬t≡f z)
+
+-- THE CLASS RULE: a periodic right under a star over a pair-free body
+--   puts the NODE in (79)'s class. This is the (63) construction —
+--   `meet-pmp` turns the period into a pump pair of the cat, and
+--   `meet-cat-pair` needs the body's pairs absent, which is exactly
+--   the hypothesis. Nothing about the node's record is asked: a
+--   gap-zero PAIR is the claim, and (79) already showed a record of
+--   such a language passes the engine's zero test.
+-- Used by: §7 (81) of `SumTests`.
+ZeroGap-★per : ∀ { m s : RE } { loc₂ loc : ℕ }
+  → ( nε : ε∉ m ) → ( ¬rp : ¬ RP m ) → Periodic s
+  → ZeroGap ( ( m * nε ` loc₂ ) ● s ` loc )
+ZeroGap-★per {m} {s} {loc₂} {loc} nε ¬rp D
+    = meet-cat-pair {r = m} {s} {nε} {loc = loc₂} {loc₂ = loc}
+        ( λ u v der → ¬rp ( u , ( v , der ) ) )
+        (meet-pmp {r = m} {nε} {loc = loc₂} (lb-minVal m nε) (lenSL s) D)
+
+-- and the ENGINE half of the chain: at a published record of a
+--   gap-zero language the zero test passes — so (79)'s corollary
+--   `●-row★-rn-0` fires at every node above, with no measurement of
+--   the verdict and no hypothesis about that node's left.
+-- Used by: §7 (81) of `SumTests`.
+zm?-class : ∀ { r : RE } { p : MGP r } → ZeroGap r
+  → ( e : KnownM? r ≡ just (inj₁ p) ) → zm? (KnownM? r) ≡ true
+zm?-class {r} {p} z e rewrite e = zeroMin?-yes p z
+
 
 
 -- The reduction, SHARPENED: one hypothesis, and it is asked ONLY AT A
@@ -5309,6 +5425,26 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   publishes through `●-goM-flat` and at (ii) the bridge does — and
 --   §7 (80) computes the kind of every right factor the batteries use
 --   (`g80-kind`).
+--   (81) REACHES INTO (iii), FROM THE OTHER SIDE OF THE NODE. A
+--   positive minimum IN THE RIGHT stops the bridge, but it is no
+--   obstacle if the NODE gets a zero pair of its own: the (63)
+--   construction gives one whenever the right's WINDOW LANGUAGE has a
+--   period with a member (`Periodic`, decided by `per?` — the very pair
+--   of calls `●-min-★meet-go` reads) and the left is ` m ★ ` with `m`
+--   pair-free (`ZeroGap-★per`). The node is then in (79)'s class: its
+--   record passes the zero test (`zm?-class`), and every node above it
+--   is discharged by `●-row★-rn-0` with no hypothesis about that left
+--   (§7 (81): the (32)/(33) family's `r32-d2★ ● r32-d2★` and the (64)
+--   family's two UNBOUNDED nodes). MEASURED COVERAGE, `g81-map`: all
+--   three kind-(iii) rights the batteries use are IN this class, every
+--   (80) right is OUT of it (a period on a bounded window language is
+--   impossible — the class boundary is (69)'s boundary), and the two
+--   classes overlap only at kind (ii). THE LIMIT, MEASURED TOO: the
+--   rule reads the LEFT's shape as much as the right's class — at the
+--   same periodic right under a LETTER left (`r32-S3`) the arm's own
+--   verdict is `nothing` (`g81-arm-S3`). So kind (iii) is discharged
+--   under a star-over-pair-free-body left, and the row is still asked
+--   at a positive-minimum right under any other left.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -6861,7 +6997,23 @@ Closed here:
    (`flat?-known`), and `●-row★-flat-0` is `●-row★-flat` with the
    right's record hypothesis REMOVED; `flat?-¬zm` proves the two classes
    are disjoint, which is also why (i) still needs the left's record.
-   The row therefore reaches `Row★-core-free` at kind (iii) only.
+   The row therefore reaches `Row★-core-free` at kind (iii) only — and
+   (81) takes a first bite out of THAT cell: the (63) criterion, read
+   as a class rule instead of a search rule, says a right whose WINDOW
+   LANGUAGE has a period with a member (`Periodic`, decided by `per?`)
+   gives the NODE a gap-zero pair whenever the left is ` m ★ ` with `m`
+   pair-free (`ZeroGap-★per`), so the node is in (79)'s class and every
+   node above it is discharged by `●-row★-rn-0` — §7 (81) at the (32)
+   and (33) families' own `r32-d2★ ● r32-d2★` and at the (64) family's
+   two UNBOUNDED nodes. `g81-map` computes kind × class-bit for every
+   right the batteries use: the three kind-(iii) rights are ALL in this
+   class, and (69)'s bounded right plus (80)'s single-valued ones are
+   all outside it — the class boundary is a period, so the two are
+   disjoint by meaning, not by measurement. The cell is NOT closed: the
+   rule's hypothesis is a NODE shape (a star over a pair-free body),
+   measured at `g81-arm-S3` — the same periodic right under a LETTER
+   left, where the arm declines. So a positive-minimum right under any
+   other left is still the row's open question.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

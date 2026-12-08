@@ -9998,3 +9998,156 @@ g80-pad-keep = refl
 g80-pad-lose : is-just (flatVal? ( r34-bc★ ● r34-l ` 2261 )) ≡ false
 g80-pad-lose = refl
 ```
+
+```agda
+-- ## (81) THE THIRD CLASS: A RIGHT WITH A PERIOD WINDOW SIDE.
+--   (80) left one open cell: kind (iii), a right record whose minimum
+--   is POSITIVE. The (63) criterion lives exactly there: a periodic
+--   right under a star over a pair-free body gives the NODE a pair at
+--   gap zero, i.e. puts the node in (79)'s class (SumDriver
+--   `ZeroGap-★per`). Class membership is computed by `per?`, the two
+--   calls the search rule `●-min-★meet-go` reads.
+--   CLASSIFIED FIRST. Field per right, one digit: `kind * 2 + class`
+--   with the (80) classifier `g80-kind` and the class bit of `per?`.
+g81-bit : Bool → ℕ
+g81-bit true  = 1
+g81-bit false = 0
+
+g81-field : ( r : RE ) → ℕ
+g81-field r = g80-kind r Nat.* 2 Nat.+ g81-bit (is-just (per? r))
+
+g81-clamp : ( n : ℕ ) → ℕ
+g81-clamp n = n Nat.∸ ( n Nat.∸ 9 )
+
+--   digit order: r32-d2★ r34-d2★ r34-bc★ r34-bcdf★ r32-mb★ g64-R3
+--   g64-R5 g64-R1 r32-FL r34-d2 r34-o r32-S7
+g81-map : ℕ
+g81-map =
+    g81-clamp (g81-field r32-d2★) Nat.* 100000000000
+  Nat.+ g81-clamp (g81-field r34-d2★) Nat.* 10000000000
+  Nat.+ g81-clamp (g81-field r34-bc★) Nat.* 1000000000
+  Nat.+ g81-clamp (g81-field r34-bcdf★) Nat.* 100000000
+  Nat.+ g81-clamp (g81-field r32-mb★) Nat.* 10000000
+  Nat.+ g81-clamp (g81-field g64-R3) Nat.* 1000000
+  Nat.+ g81-clamp (g81-field g64-R5) Nat.* 100000
+  Nat.+ g81-clamp (g81-field g64-R1) Nat.* 10000
+  Nat.+ g81-clamp (g81-field r32-FL) Nat.* 1000
+  Nat.+ g81-clamp (g81-field r34-d2) Nat.* 100
+  Nat.+ g81-clamp (g81-field r34-o) Nat.* 10
+  Nat.+ g81-clamp (g81-field r32-S7)
+
+g81-map-val : g81-map ≡ 775557522225
+g81-map-val = refl
+
+--   READ: `7` = kind (iii) AND in the class — the three starred rights
+--   `r32-d2★`, `r34-d2★`, `g64-R3`, the whole kind-(iii) terrain the
+--   (32)/(33)/(64) batteries run into; `5` = kind (ii) and in the
+--   class (the classes OVERLAP: a gap-zero star is periodic too);
+--   `2` = kind (i) and OUT of the class — the bounded and
+--   single-valued rights, which is (69)'s and (80)'s terrain. So every
+--   right the batteries use lies in one of the three discharge classes,
+--   and `r32-S7` — a NODE used as a right factor — is itself in the
+--   class, which is what makes the rule iterate.
+g81-cls-d2★ : is-just (per? r32-d2★) ≡ true
+g81-cls-d2★ = refl
+g81-cls-r34-d2★ : is-just (per? r34-d2★) ≡ true
+g81-cls-r34-d2★ = refl
+g81-cls-R3 : is-just (per? g64-R3) ≡ true
+g81-cls-R3 = refl
+g81-cls-R5 : is-just (per? g64-R5) ≡ true
+g81-cls-R5 = refl
+g81-cls-S7 : is-just (per? r32-S7) ≡ true
+g81-cls-S7 = refl
+
+--   THE BOUNDARY, AND IT IS (69)'s: no period on a bounded window
+--   language, so a bounded right is out — and the pair-free
+--   single-valued rights of (80) are out too.
+g81-no-R1 : is-just (per? g64-R1) ≡ false
+g81-no-R1 = refl
+g81-no-FL : is-just (per? r32-FL) ≡ false
+g81-no-FL = refl
+g81-no-d2 : is-just (per? r34-d2) ≡ false
+g81-no-d2 = refl
+g81-no-o : is-just (per? r34-o) ≡ false
+g81-no-o = refl
+
+-- THE CLASS RULE, AT WORK. Bodies pair-free (the rule's hypothesis,
+--   read out of the engine's `rp?` by `¬rp-witness`), rights in the
+--   class: the node gets a gap-zero PAIR. At the (32)/(33) family's
+--   own nodes and at the (64) family's two UNBOUNDED nodes.
+g81-¬r32-d2 : is-yes? (rp? r32-d2) ≡ false
+g81-¬r32-d2 = refl
+g81-¬r34-d2 : is-yes? (rp? r34-d2) ≡ false
+g81-¬r34-d2 = refl
+g81-¬Lb : is-yes? (rp? g64-Lb) ≡ false
+g81-¬Lb = refl
+
+g81-zg-S7 : ZeroGap r32-S7
+g81-zg-S7 = ZeroGap-★per {m = r32-d2} {r32-d2★} {1710} {1746}
+                nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
+                (per?-witness {s = r32-d2★} g81-cls-d2★)
+
+g81-zg-S2 : ZeroGap r33-S2
+g81-zg-S2 = ZeroGap-★per {m = r32-d2} {r32-d2★} {1710} {1931}
+                nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
+                (per?-witness {s = r32-d2★} g81-cls-d2★)
+
+g81-zg-r34 : ZeroGap ( r34-d2★ ● r34-d2★ ` 4401 )
+g81-zg-r34 = ZeroGap-★per {m = r34-d2} {r34-d2★} {2205} {4401}
+                 nε-r34-d2 (¬rp-witness (rp? r34-d2) g81-¬r34-d2)
+                 (per?-witness {s = r34-d2★} g81-cls-r34-d2★)
+
+g81-zg-n3 : ZeroGap g64-n3
+g81-zg-n3 = ZeroGap-★per {m = g64-Lb} {g64-R3} {3189} {3191}
+                (RE.ε∉fst RE.ε∉$) (¬rp-witness (rp? g64-Lb) g81-¬Lb)
+                (per?-witness {s = g64-R3} g81-cls-R3)
+
+g81-zg-n5 : ZeroGap g64-n5
+g81-zg-n5 = ZeroGap-★per {m = g64-Lb} {g64-R5} {3189} {3192}
+                (RE.ε∉fst RE.ε∉$) (¬rp-witness (rp? g64-Lb) g81-¬Lb)
+                (per?-witness {s = g64-R5} g81-cls-R5)
+
+-- THE ITERATION: (79)'s padding carries the zero pair through ANY
+--   spine, so the node ABOVE is a gap-zero language too — and its
+--   record, once published, passes the zero test (`zm?-class`), which
+--   is the hypothesis (79)'s corollary needs. Nothing is asked about
+--   the left of that node: the row is DISCHARGED there.
+g81-zg-above : ZeroGap ( r34-bcs ● r32-S7 ` 4402 )
+g81-zg-above = ZeroGap-●ʳ g81-zg-S7
+
+g81-zm-S7 : zm? (KnownM? r32-S7) ≡ true
+g81-zm-S7 = zm?-class g81-zg-S7 refl
+
+g81-zm-above : zm? (KnownM? ( r34-d2★ ● r34-d2★ ` 4401 )) ≡ true
+g81-zm-above = zm?-class g81-zg-r34 refl
+
+g81-zm-n3 : zm? (KnownM? g64-n3) ≡ true
+g81-zm-n3 = zm?-class g81-zg-n3 refl
+
+g81-row-S7 : ( e : KnownM? ( r34-bcs ● r32-S7 ` 4402 ) ≡ nothing ) → ⊥
+g81-row-S7 = ●-row★-rn-0 g81-zm-S7
+
+g81-row-n3 : ( e : KnownM? ( r34-bcs ● g64-n3 ` 4403 ) ≡ nothing ) → ⊥
+g81-row-n3 = ●-row★-rn-0 g81-zm-n3
+
+-- THE SEARCH RULE IS TOTAL IN THE RIGHT'S STATUS — it never reads it,
+--   so at a class right over a pair-free star body the (63) arm
+--   publishes at EVERY right status. This is where these records come
+--   from: the criterion's own construction, not a pool scan.
+g81-arm-S7 : ( ks : KGap r32-d2★ )
+  → is-just (●-min-★meet-go {s = r32-d2★} {1746} r32-d2★ ks) ≡ true
+g81-arm-S7 ks = refl
+g81-arm-n3 : ( ks : KGap g64-R3 )
+  → is-just (●-min-★meet-go {s = g64-R3} {3191} g64-L★ ks) ≡ true
+g81-arm-n3 ks = refl
+
+-- AND THE LIMIT, MEASURED: the rule is NOT a right-factor class. The
+--   SAME class right under a LETTER left — `r32-S3 = r32-f ● r32-d2★`,
+--   a (32) node — is outside it: the arm's own verdict is `nothing`,
+--   because its hypothesis is the LEFT's shape as much as the right's
+--   class. So kind (iii) is discharged under a star left and stays
+--   open elsewhere.
+g81-arm-S3 : ( ks : KGap r32-d2★ )
+  → is-just (●-min-★meet-go {s = r32-d2★} {1742} r32-f ks) ≡ false
+g81-arm-S3 ks = refl
+```

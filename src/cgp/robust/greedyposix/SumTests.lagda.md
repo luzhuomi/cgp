@@ -9506,7 +9506,10 @@ g75-free2 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true)
 --   computation. The two nodes differ OUTSIDE the records: at node 3
 --   the cross-pair family is NON-empty and the scan finds an anchor,
 --   at `g75-S` it is empty and the fold declines. A law that covers
---   node 3 must speak about PAIRS, not about records.
+--   node 3 must speak about PAIRS, not about records. (76) answers
+--   exactly that: `g76-p3` is such a pair, `g76-hfold3`/`g76-rn3`
+--   discharge node 3 from it, and `g76-¬pair` proves the pair family
+--   here really is empty - the boundary stays where (75) put it.
 g75-qa3-just : is-just g73-qa3 ≡ true
 g75-qa3-just = refl
 
@@ -9530,4 +9533,154 @@ g75-za3 = refl
 
 g75-zb3 : is-just (zeroMin? g75-kb3) ≡ false
 g75-zb3 = refl
+```
+```agda
+-- ## (76) THE BOUNDS SCAN AT A CROSS PAIR: the shape (74) and (75)
+--   both miss, reached. A record says what a side's MINIMUM is; the
+--   scan only needs an ANCHOR - a pair of trees is weaker data and it
+--   is exactly what the window searches for. `SumDriver`'s
+--   `+-lb-pub×` (`gapped≤MaxLen`: at a bounded left a pair's gap is
+--   below that left's own maximum) publishes `+-lb` on ANY records,
+--   `+-go-pub×`/`+-goM-pub×` lift that to the dispatch and the fold
+--   (a `MaxLen` evidence rules the unbounded arm out, `¬ub-of-ml`),
+--   and `●-min-★rn-sum-pair` is the `+` law with pair data in place
+--   of `hfold`. FIRST the strict extension, measured: two sides whose
+--   records are both the EMPTY verdict - (75)'s record law does NOT
+--   apply - and a cross pair of gap `0`.
+
+g76-a : RE
+g76-a = ( $ 'a' ` 3851 ) ● ( $ 'b' ` 3852 ) ` 3853
+
+g76-c : RE
+g76-c = ( $ 'c' ` 3854 ) ● ( $ 'd' ` 3855 ) ` 3856
+
+g76-ka : KGap g76-a
+g76-ka = g64-kr g76-a refl
+
+g76-kc : KGap g76-c
+g76-kc = g64-kr g76-c refl
+
+-- NO minimum on either side (the (75) law's hypothesis fails here):
+g76-sha : g75-min? {g76-a} g76-ka ≡ false
+g76-sha = refl
+
+g76-shc : g75-min? {g76-c} g76-kc ≡ false
+g76-shc = refl
+
+-- and the pair, at gap `0` (equal lengths), plus the maximum evidence
+--   that says which arm of `bounds` the dispatch takes:
+g76-ta : U g76-a
+g76-ta = PairU (LetterU 'a') (LetterU 'b')
+
+g76-tc : U g76-c
+g76-tc = PairU (LetterU 'c') (LetterU 'd')
+
+g76-p0 : Pair₂ g76-a g76-c
+g76-p0 = g76-ta , ( g76-tc , ≤-refl )
+
+g76-ml-ac : MaxLen g76-a 2
+g76-ml-ac = StarBound.ml-● StarBound.ml-$ StarBound.ml-$
+
+-- THE FOLD PUBLISHES, by the pair law alone:
+g76-fold-pair : is-just (+-goM {l = g76-a} {s = g76-c} {3857}
+                              (just g76-ka) (just g76-kc)) ≡ true
+g76-fold-pair = +-goM-pub× {l = g76-a} {s = g76-c} {loc = 3857}
+                          g76-ka g76-kc g76-ml-ac g76-p0
+
+-- THE CAUSE OF THE (75) DECLINE, AS A THEOREM. `+-lb-¬pair` is the
+--   other half of the pair law at two EMPTY verdicts: a `nothing`
+--   there says the pair family is EMPTY - not merely unpopulated by
+--   the witnesses one tried. Read at the (75) counterexample, that is
+--   a statement about ALL of its tree pairs:
+g76-¬rp : { r : RE } → ( kr : KGap r ) → ( p : g75-min? kr ≡ false )
+  → ¬ NRP r
+g76-¬rp (inj₁ pL) ()
+g76-¬rp (inj₂ ¬n) _ = ¬n
+
+g76-ml-a1 : MaxLen g75-a (suc zero)
+g76-ml-a1 = StarBound.ml-$
+
+g76-lb-decl : +-lb {l = g75-a} {s = g75-b} {loc = 3805} {suc zero}
+                (inj₂ (g76-¬rp g75-ka refl)) (inj₂ (g76-¬rp g75-kb refl))
+                g76-ml-a1
+              ≡ nothing
+g76-lb-decl = refl
+
+g76-¬pair : ¬ Pair₂ g75-a g75-b
+g76-¬pair = +-lb-¬pair (g76-¬rp g75-ka refl) (g76-¬rp g75-kb refl)
+                       g76-ml-a1 g76-lb-decl
+
+-- NODE 3 OF THE (72)/(73) FAMILY, the shape neither (74) nor (75)
+--   reaches: its legs publish, both records are the EMPTY verdict
+--   (`g75-sha3`/`g75-shb3`) and neither carries a zero minimum
+--   (`g75-za3`/`g75-zb3`) - so `g73-hfold3` stayed a computation. The
+--   pair data is available and cheap: one tree of each leg, of the
+--   same length (`g72-S3`'s right branch, length 4, under both
+--   letter-pairs), and the maximum evidence for the left leg.
+g76-th3 : U g72-h3
+g76-th3 = PairU (PairU (LetterU 'h') (LetterU 'i')) (LetterU 'j')
+
+g76-tS3 : U g72-S3
+g76-tS3 = RightU (PairU (LetterU 'g') g76-th3)
+
+g76-u3 : U ( g72-a ● g72-S3 ` 3515 )
+g76-u3 = PairU (PairU (LetterU 'a') (LetterU 'b')) g76-tS3
+
+g76-v3 : U ( g72-b ● g72-S3 ` 3516 )
+g76-v3 = PairU (PairU (LetterU 'c') (LetterU 'd')) g76-tS3
+
+g76-p3 : Pair₂ ( g72-a ● g72-S3 ` 3515 ) ( g72-b ● g72-S3 ` 3516 )
+g76-p3 = g76-u3 , ( g76-v3 , ≤-refl )
+
+g76-ml-a3 : MaxLen g72-a 2
+g76-ml-a3 = StarBound.ml-● StarBound.ml-$ StarBound.ml-$
+
+g76-ml-h3 : MaxLen g72-h3 3
+g76-ml-h3 = StarBound.ml-● (StarBound.ml-● StarBound.ml-$ StarBound.ml-$)
+                      StarBound.ml-$
+
+g76-ml-g : MaxLen ( ( $ 'g' ` 3511 ) ● g72-h3 ` 3513 ) 4
+g76-ml-g = StarBound.ml-● StarBound.ml-$ g76-ml-h3
+
+g76-ml-S3 : MaxLen g72-S3 4
+g76-ml-S3 = StarBound.ml-+ (StarBound.ml-● StarBound.ml-$ StarBound.ml-$)
+                            g76-ml-g
+
+g76-ml3 : MaxLen ( g72-a ● g72-S3 ` 3515 ) 6
+g76-ml3 = StarBound.ml-● g76-ml-a3 g76-ml-S3
+
+-- THE FOLD AT NODE 3, as a theorem of the pair law (contrast
+--   `g73-hfold3`: the same proposition by computing the fold, and
+--   `g74-hfold`: node 1, by a zero minimum):
+g76-hfold3 : is-just (+-goM {l = ( g72-a ● g72-S3 ` 3515 )}
+                              {s = ( g72-b ● g72-S3 ` 3516 )} {3517}
+                              g73-qa3 g73-qb3) ≡ true
+g76-hfold3 = +-goM-pub× {l = ( g72-a ● g72-S3 ` 3515 )}
+                          {s = ( g72-b ● g72-S3 ` 3516 )} {loc = 3517}
+                          g75-ka3 g75-kb3 g76-ml3 g76-p3
+
+-- THE NODE, with NO evaluation of the node and NO evaluation of the
+--   fold: the legs are the (73) equations, the fold hypothesis is the
+--   pair data. That leaves four routes to this node - engine refl
+--   (`g72-rn3`), tree + computed fold (`g73-rn3`), tree + record law
+--   at the minimum-carrying nodes (`g75-rn2`), tree + PAIR law here:
+g76-rn3 : is-just (●-min-★rn-go {s = g72-S3} {3515} g72-L+
+                     (just g72-ks3)) ≡ true
+g76-rn3 = ●-min-★rn-sum-pair g72-a g72-b 3507 (just g72-ks3) g72-rp1 refl
+                            g75-ka3 refl g75-kb3 refl g76-ml3 g76-p3
+
+g76-free3 : ( e : ●-min-★rn-go {s = g72-S3} {3515} g72-L+
+              (just g72-ks3) ≡ nothing ) → ⊥
+g76-free3 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true)
+                                  e g76-rn3))
+
+-- WHAT (76) DOES NOT REACH, and it is the same boundary (75) measured,
+--   now stated as a theorem: `g76-¬pair` says the (75) node has NO
+--   cross pair, so no pair law can reach its fold either - while the
+--   node's own verdict IS the empty one (`g75-node`, `g75-node-empty`).
+--   The remaining open form is the DESCENT FOR A DECLINE: both legs
+--   empty-verdict records, no minimum, no pair. And the pair law is
+--   not the general one either: at a bounded RIGHT `+-rb` anchors at
+--   `keyN` of a KNOWN child minimum (that is (75)'s hypothesis), and
+--   at two unbounded sides `+-ub` builds its own pair (`pair₂-ub`).
 ```

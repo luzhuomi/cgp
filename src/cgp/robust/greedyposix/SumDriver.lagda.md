@@ -91,7 +91,7 @@ open WindowDecide
         ; minDiff⊎-lb?; minDiff⊎-rb?)
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
-open LenSearch using ( at-dec)
+open LenSearch using ( at-dec; lenU)
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
@@ -5192,6 +5192,22 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 --   Mechanism, correcting (74): a with-PATTERN supplies no equation
 --   for a term written INSIDE the clause body, only context
 --   hypotheses are refined; `with … in e` names the equation.
+--
+--   UPDATE (§7 (76)) — THE MISSING ANCHOR IS THE PAIR ITSELF, AND AS
+--   A HYPOTHESIS IT IS A LAW. `+-lb-pub×`: at a bounded left the
+--   window is closed by the left's own maximum (`gapped≤MaxLen`), so
+--   a cross pair of trees makes `minDiff⊎-lb?`'s no-pair side
+--   impossible and `+-lb` publishes on ANY records - the two empty
+--   verdicts above included. The complement `+-lb-¬pair` says that at
+--   two empty verdicts a decline IS the absence of a pair: the
+--   counterexample, stated as a law. Lifted to the dispatch
+--   (`+-go-pub×`, a `MaxLen` evidence rules the unbounded arm out by
+--   `¬ub-of-ml`) and to the fold (`+-goM-pub×`), and `●-min-★rn-sum-pair`
+--   is the `+` law with pair data in place of `hfold` - §7 (76) runs
+--   it at the (73) family's node 3, the shape (74) and (75) both miss.
+--   Not covered by a pair: `+-rb` (its anchor is `keyN` of a KNOWN
+--   child minimum - the (75) hypothesis) and `+-ub` (it builds its own
+--   pair, `pair₂-ub`).
 
 -- the bridge's SPINE clause, as a law: publishing legs, publishing
 --   node. The legs are named by EQUATION hypotheses about the calls
@@ -5279,6 +5295,11 @@ rn?-+-yes a b loc₂ = refl
 --   The hypothesis IS derivable from record data: `●-min-★rn-sum-pub`
 --   replaces `hfold` by "one leg record carries a minimum"
 --   (`+-goM-pub⊎`), and the (74) zero laws cover the gap-zero case.
+--   UPDATE (§7 (76)): the hypothesis is ALSO derivable from PAIR data
+--   at two empty verdicts — `●-min-★rn-sum-pair` replaces `hfold` by a
+--   `MaxLen` evidence for the left leg plus a `Pair₂` witness
+--   (`+-goM-pub×`). The two forms cover the anchored shapes; the
+--   minimum-free, pair-free one is the counterexample above.
 ●-min-★rn-sum : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
   ( ks : Maybe ( KGap s ) ) ( rp : RP ( a + b ` loc₂ ) )
   → ( hrl : rp? ( a + b ` loc₂ ) ≡ yes rp )
@@ -5528,6 +5549,121 @@ noSide-⊥ {r} kr hn ns
   = ●-min-★rn-sum {s} {loc} a b loc₂ ks rp hrl (just kl) h1 (just kz) h2
       (+-goM-pub⊎ {l = ( a ● s ` loc )} {s = ( b ● s ` suc loc )}
                   {loc = suc (suc loc)} kl kz hrec)
+
+-- THE BOUNDS SCAN AT A CROSS PAIR (§7 (76)). (75) left one shape
+--   uncovered: TWO EMPTY VERDICTS, no minimum anywhere, and there the
+--   scan declined because NOTHING ANCHORED IT - no pair in either side
+--   and no cross pair. So the third form of data is the pair itself:
+--   weaker than a record (it asks no verdict at all) and it is exactly
+--   what the scan searches for. At a bounded LEFT the window is closed
+--   by the bound `jl` of `l`, so `minDiff⊎-lb?` cannot answer its
+--   no-pair side (`gapped≤MaxLen`: a pair's gap is below the left's
+--   own maximum, since the difference is dominated by the left
+--   length), and `+-lb` publishes on ANY records - the two empty
+--   verdicts of (75) included. The complement is exact at two empty
+--   verdicts: declining there implies no pair (`+-lb-¬pair`), which is
+--   the (75) counterexample read back.
+--   NON-VACUOUS WHERE THE RECORD LAW IS NOT: `($ a ● $ b)` +
+--   `($ c ● $ d)` carries the EMPTY verdict on both sides (so
+--   `+-goM-pub⊎` does not apply, §7 (76) measures both shapes) and a
+--   cross pair of gap `0`, and the fold publishes. A `MaxLen` evidence
+--   is a hypothesis, not a decoration: it says which arm of `bounds`
+--   the dispatch takes, and it is consistent - a maximum evidence and
+--   unboundedness are exclusive (`¬ub-of-ml`: the growth pump of the
+--   unbounded side outruns the bound). The right-bounded arm is NOT
+--   covered by a pair: `+-rb` anchors at `keyN` of a KNOWN child
+--   minimum, so there the (75) record hypothesis is the live one, and
+--   at two unbounded sides `+-ub` builds its own pair (`pair₂-ub`).
+-- Used by: `+-goM-pub×`, `●-min-★rn-sum-pair`, §7 (76).
+
+gapped≤MaxLen : ∀ { l s : RE } { jl : ℕ } → ( p : Pair₂ l s )
+  → ( m₁ : MaxLen l jl ) → gapped p Nat.≤ jl
+gapped≤MaxLen {l} {s} ( u , ( v , _ ) ) m₁
+  = ≤-trans (m∸n≤m (lenU {l} u) (lenU {s} v)) (len-MaxLen m₁ u)
+
+-- a MAXIMUM evidence and unboundedness are exclusive: `bounds` really
+--   does choose between them. Used by: `+-go-pub×`.
+¬suc≤ : ∀ { n : ℕ } → suc n Nat.≤ n → ⊥
+¬suc≤ {zero} ()
+¬suc≤ {suc n} (s≤s le) = ¬suc≤ {n} le
+
+¬ub-of-ml : ∀ { r : RE } { k : ℕ } → MaxLen r k → Unbounded r → ⊥
+¬ub-of-ml {r} {k} m₁ h with bigTree r h k
+... | v , le = ¬suc≤ (≤-trans le (len-MaxLen m₁ v))
+
+-- THE PAIR LAW: the left-bounded scan publishes whenever a pair of
+--   gap below the bound exists - whatever the two records say.
++-lb-pub× : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( m₁ : MaxLen l jl )
+  → ( p : Pair₂ l s )
+  → is-just (+-lb {l} {s} {loc} {jl} kl ks m₁) ≡ true
++-lb-pub× {l} {s} {loc} {jl} kl ks m₁ p
+    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
+... | inj₁ md = refl
+... | inj₂ P = ⊥-elim (P p (gapped≤MaxLen p m₁))
+
+-- and the other half at two EMPTY verdicts: there the pair is not just
+--   sufficient, its absence is what makes the scan decline (the (75)
+--   counterexample, stated as a law).
++-lb-¬pair : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
+  → ( ¬nl : ¬ NRP l ) → ( ¬ns : ¬ NRP s ) → ( m₁ : MaxLen l jl )
+  → ( e : +-lb {l} {s} {loc} {jl} (inj₂ ¬nl) (inj₂ ¬ns) m₁ ≡ nothing )
+  → ¬ Pair₂ l s
++-lb-¬pair {l} {s} {loc} {jl} ¬nl ¬ns m₁ e p
+    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
+... | inj₁ md = just≢nothing e
+... | inj₂ P = P p (gapped≤MaxLen p m₁)
+
+-- the dispatch, at a bounded left: the pair chooses the arm and the
+--   `MaxLen` evidence rules the unbounded arm out.
++-go-pub× : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s )
+  → ( m₁ : MaxLen l jl ) → ( p : Pair₂ l s )
+  → is-just (+-go { l } { s } { loc } kl ks) ≡ true
++-go-pub× {l} {s} {loc} {jl} kl ks m₁ p with bounds l
+... | inj₂ ( jl₁ , ( u , ( n₁ , _ ) ) ) = +-lb-pub× kl ks n₁ p
++-go-pub× {l} {s} {loc} {jl} kl ks m₁ p | inj₁ hl
+  = ⊥-elim (¬ub-of-ml m₁ hl)
+
+-- THE FOLD AT A PAIR: mirrors the fold's leading tests as the (74)
+--   and (75) fold laws do; the zero arms are `refl`, the fourth arm
+--   hands the pair to the dispatch.
++-goM-pub× : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s )
+  → ( m₁ : MaxLen l jl ) → ( p : Pair₂ l s )
+  → is-just (+-goM { l } { s } { loc } (just kl) (just ks)) ≡ true
++-goM-pub× {l} {s} {loc} {jl} kl ks m₁ p
+    with at-dec l zero | at-dec s zero | zeroMin? { l } kl | zeroMin? { s } ks
+... | yes u₀ | yes v₀ | _ | _ = refl
+... | yes u₀ | no ¬v | just ( q , eq ) | _ = refl
+... | no ¬u | yes v₀ | just ( q , eq ) | _ = refl
+... | no ¬u | no ¬v | just ( q , eq ) | _ = refl
+... | yes u₀ | no ¬v | nothing | just ( q , eq ) = refl
+... | no ¬u | yes v₀ | nothing | just ( q , eq ) = refl
+... | no ¬u | no ¬v | nothing | just ( q , eq ) = refl
+... | yes u₀ | no ¬v | nothing | nothing = +-go-pub× kl ks m₁ p
+... | no ¬u | yes v₀ | nothing | nothing = +-go-pub× kl ks m₁ p
+... | no ¬u | no ¬v | nothing | nothing = +-go-pub× kl ks m₁ p
+
+-- The `+` law with the fold hypothesis replaced by PAIR data: the two
+--   legs publish as records, and a cross pair of trees at the bounded
+--   left leg anchors the scan. This is what §7 (76) uses to turn
+--   `g73-hfold3` - the one computation the (73)/(74) descent tree
+--   could not reach - into a theorem.
+●-min-★rn-sum-pair : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
+  ( ks : Maybe ( KGap s ) ) ( rp : RP ( a + b ` loc₂ ) )
+  → ( hrl : rp? ( a + b ` loc₂ ) ≡ yes rp )
+  → ( kl : KGap ( a ● s ` loc ) )
+  → ( h1 : ●-min-★rn-go {s} {loc} a ks ≡ just kl )
+  → ( kz : KGap ( b ● s ` suc loc ) )
+  → ( h2 : ●-min-★rn-go {s} {suc loc} b ks ≡ just kz )
+  → { jl : ℕ } ( m₁ : MaxLen ( a ● s ` loc ) jl )
+  → ( p : Pair₂ ( a ● s ` loc ) ( b ● s ` suc loc ) )
+  → is-just (●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) ks) ≡ true
+●-min-★rn-sum-pair {s} {loc} a b loc₂ ks rp hrl kl h1 kz h2 {jl} m₁ p
+  = ●-min-★rn-sum {s} {loc} a b loc₂ ks rp hrl (just kl) h1 (just kz) h2
+      (+-goM-pub× {l = ( a ● s ` loc )} {s = ( b ● s ` suc loc )}
+                  {loc = suc (suc loc)} {jl = jl} kl kz m₁ p)
 
 -- The record pool of the distance rule only ADDS: `●-or` keeps the
 --   first answer and falls through to the second on `nothing`, so the
@@ -6249,9 +6385,17 @@ Closed here:
    note also corrects (74): a with-PATTERN supplies no equation for a
    term written INSIDE the clause body, only context hypotheses are
    refined — `with … in e` names the equation, and that closes the
-   `+-ub` leaves. The
-   open FORMS — the fold's scan at TWO empty verdicts, the descent for
-   DECLINES, a class
+   `+-ub` leaves. (76) closes the ANCHOR half of that gap: the pair
+   itself becomes the hypothesis (`gapped≤MaxLen`, `+-lb-pub×` — at a
+   bounded left a pair of trees IS the witness the scan searches for,
+   whatever the records say), with the exact complement at two empty
+   verdicts (`+-lb-¬pair`) and the lift
+   `+-go-pub×`/`+-goM-pub×`/`●-min-★rn-sum-pair` — §7 (76) discharges
+   the (73) family's node 3, the shape (74) and (75) both miss, from
+   PAIR data.
+   The open FORMS — the descent for DECLINES (a node that publishes the
+   EMPTY verdict while both legs' records are empty and no pair anchors
+   a scan, §7 (75)), a class
    statement for the whole chain — are where the hypothesis can still
    hold, and they are the terrain of the right-side rules.
   The don't-know §7 (25)

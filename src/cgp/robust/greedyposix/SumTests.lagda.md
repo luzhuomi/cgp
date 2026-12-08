@@ -10438,3 +10438,127 @@ g82-codeB-val = refl
 --   class as `per?` decides it. That is the gap this increment closes:
 --   out of the test, in the class.
 ```
+
+```agda
+-- ## (83) THE CLASS REFLECTS THROUGH A PAIR-FREE LEFT — THE LIMIT OF
+--   (81)/(82) IS A FACT, NOT A MISSING RULE. Both stopped at the same
+--   place: the rule needs the left to be a star over a pair-free body,
+--   and the stop was measured as a decline of the arm (`g81-arm-S3`,
+--   `g82-arm-R2`). What that boundary IS is now a theorem, in two
+--   halves. (79)'s `ZeroGap-●ʳ` pads a zero pair past ANY left. The
+--   REVERSE holds at a pair-free left (`ZeroGap-●-inv`): MinGap's
+--   `inv-NRP-●` reads any ordered pair at the node back as a pair of
+--   the RIGHT factor with its gap NOT INCREASED, because the `seq₁`
+--   branch would itself be a related pair of the left — so a pair at
+--   gap zero reflects to a pair at gap zero. AT A PAIR-FREE LEFT THE
+--   CLASS IS EXACTLY THE RIGHT'S.
+--   THE CONSEQUENCE FOR THE RESIDUAL: a kind-(iii) right has NO zero
+--   pair AT ALL — its test is false, and the test is false exactly when
+--   no zero pair exists (`zeroMin?-no`, the negative of (79)'s
+--   `zeroMin?-yes`) — so at a pair-free left such a node is PROVABLY outside (79)'s
+--   class, and its engine test is provably false (`zeroMin?-no`,
+--   `zm?-no`). The arm's decline there is the truth about the language:
+--   no extension of the zero-pair construction reaches those nodes, so
+--   their row can only be discharged by a rule that PUBLISHES a record
+--   (the (80) route), never by a gap-zero pair.
+
+-- NO ZERO PAIR AT A kind-(iii) RIGHT: from its record's own verdict,
+--   whose minimum bounds every pair. Three of them: exactly the rights
+--   the (81)/(82) rules use as star rights.
+g83-¬d2★ : ¬ ZeroGap r32-d2★
+g83-¬d2★ = zeroMin?-no (g64-kr r32-d2★ refl) refl
+
+g83-¬r34-d2★ : ¬ ZeroGap r34-d2★
+g83-¬r34-d2★ = zeroMin?-no (g64-kr r34-d2★ refl) refl
+
+g83-¬R3★ : ¬ ZeroGap g64-R3★
+g83-¬R3★ = zeroMin?-no (g64-kr g64-R3★ refl) refl
+
+-- THE LIMIT NODES, DERIVED OUTSIDE THE CLASS: a letter left, and a
+--   pair-free concatenation left, over a kind-(iii) right; and a thin
+--   right of (80)'s class, whose no-zero-pair is its own.
+g83-ltr : RE
+g83-ltr = ( $ 'g' ` 4460 )
+
+g83-¬ZG-letter : ¬ ZeroGap ( g83-ltr ● r32-d2★ ` 4461 )
+g83-¬ZG-letter zg = g83-¬d2★
+                      (ZeroGap-●-inv (¬rp-witness (rp? g83-ltr) refl) zg)
+
+g83-¬ZG-letter2 : ¬ ZeroGap ( r32-f ● g64-R3★ ` 4462 )
+g83-¬ZG-letter2 zg = g83-¬R3★
+                       (ZeroGap-●-inv (¬rp-witness (rp? r32-f) refl) zg)
+
+g83-rp-o : is-yes? (rp? r34-o) ≡ false
+g83-rp-o = refl
+
+g83-¬ZG-cat : ¬ ZeroGap ( r34-o ● r34-d2★ ` 4464 )
+g83-¬ZG-cat zg = g83-¬r34-d2★
+                   (ZeroGap-●-inv (¬rp-witness (rp? r34-o) g83-rp-o) zg)
+
+g83-¬ZG-thin : ¬ ZeroGap ( r32-f ● r34-d2 ` 4465 )
+g83-¬ZG-thin zg = zeroMin?-no (g64-kr r34-d2 refl) refl
+                    (ZeroGap-●-inv (¬rp-witness (rp? r32-f) refl) zg)
+
+-- AND THE ENGINE TEST AT THOSE NODES, DERIVED — the (81)/(82) arm
+--   declines were measurements; these are consequences of the language.
+g83-zm-letter : zm? (KnownM? ( g83-ltr ● r32-d2★ ` 4461 )) ≡ false
+g83-zm-letter = zm?-no (KnownM? ( g83-ltr ● r32-d2★ ` 4461 )) g83-¬ZG-letter
+
+g83-zm-letter2 : zm? (KnownM? ( r32-f ● g64-R3★ ` 4462 )) ≡ false
+g83-zm-letter2 = zm?-no (KnownM? ( r32-f ● g64-R3★ ` 4462 )) g83-¬ZG-letter2
+
+-- THE OTHER DIRECTION, SO THE BOUNDARY IS NOT "EXOTIC RIGHT": the (82)
+--   no-side star HAS a zero pair of its own (its record's minimum is at
+--   gap zero), so it is IN the class, and padding puts every node over
+--   it in the class too — at ANY left, pair-free or not. The rule's
+--   hypothesis is about the RIGHT'S class, and `ZeroGap-●-inv` says
+--   nothing more can be true at a pair-free left.
+g83-zg-R2★ : ZeroGap g82-R2★
+g83-zg-R2★ = zeroMin?-witness (g64-kr g82-R2★ refl) refl
+
+g83-zg-R2-node : ZeroGap ( g83-ltr ● g82-R2★ ` 4466 )
+g83-zg-R2-node = ZeroGap-●ʳ g83-zg-R2★
+
+g83-zm-R2-node : zm? (KnownM? ( g83-ltr ● g82-R2★ ` 4466 )) ≡ true
+g83-zm-R2-node = zm?-class g83-zg-R2-node refl
+
+-- THE ROUND TRIP, at a pair-free left: padding then reflecting is the
+--   class of the right — the equivalence SumDriver states in two
+--   lemmas, run at a concrete node.
+g83-zg-pad : ZeroGap ( r32-f ● r32-S7 ` 4463 )
+g83-zg-pad = ZeroGap-●ʳ g81-zg-S7
+
+g83-zg-back : ZeroGap r32-S7
+g83-zg-back = ZeroGap-●-inv (¬rp-witness (rp? r32-f) refl) g83-zg-pad
+
+g83-zm-pad : zm? (KnownM? ( r32-f ● r32-S7 ` 4463 )) ≡ true
+g83-zm-pad = zm?-class g83-zg-pad refl
+
+-- THE TABLE THE THEOREM PREDICTS, computed: at ONE pair-free left (a
+--   letter), the node's zero test over the rights the earlier blocks
+--   use. order: r32-d2★ r34-d2★ g64-R3★ r34-d2 g82-R2★ mc2 r32-S7.
+g83-node : ( s : RE ) → RE
+g83-node s = ( r32-f ● s ` 4470 )
+
+g83-zmbit : ( s : RE ) → Bool
+g83-zmbit s = zm? (KnownM? (g83-node s))
+
+g83-code : ℕ
+g83-code =
+    g81-bit (g83-zmbit r32-d2★) Nat.* 1000000
+  Nat.+ g81-bit (g83-zmbit r34-d2★) Nat.* 100000
+  Nat.+ g81-bit (g83-zmbit g64-R3★) Nat.* 10000
+  Nat.+ g81-bit (g83-zmbit r34-d2) Nat.* 1000
+  Nat.+ g81-bit (g83-zmbit g82-R2★) Nat.* 100
+  Nat.+ g81-bit (g83-zmbit Semilinear.mc2) Nat.* 10
+  Nat.+ g81-bit (g83-zmbit r32-S7)
+
+-- the leading `1` is a place marker: the seven digits are
+--   0 0 0 0 1 1 1. At a LETTER left the node's test is the right's own
+--   class, in both directions — kind-(iii) and thin rights give `0`
+--   (derived above), and the class rights, INCLUDING the (82) no-side
+--   star, give `1` (padding, then `zm?-class`). The left's shape is not
+--   the boundary; the right's class is.
+g83-code-val : g83-code + 10000000 ≡ 10000111
+g83-code-val = refl
+```

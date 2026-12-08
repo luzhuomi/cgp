@@ -5328,10 +5328,13 @@ Periodic-★ {m} {loc} nε ( p , ( hp , p+ ) )
 --   body value, the NODE is a gap-zero language. Nothing is asked about
 --   the right's side, its record, or its verdict — so the (79) chain
 --   (`ZeroGap-●ʳ` up any spine, `zm?-class`, `●-row★-rn-0`) discharges
---   the row above. HONEST LIMIT, measured at `p82-arm-R2` in §7 (82)
+--   the row above. HONEST LIMIT, measured at `g82-arm-R2` in §7 (82)
 --   and already at (81)'s `g81-arm-S3`: the left's SHAPE is a
 --   hypothesis, and at a letter left the (63) arm's own verdict is
---   `nothing`.
+--   `nothing`. (83) says what that limit IS: at a pair-free left the
+--   class is the RIGHT'S (`ZeroGap-●-inv`), and a kind-(iii) right has
+--   no zero pair at all — so the rule is not missing a case, and at
+--   such a node no zero-pair construction can help.
 -- Used by: §7 (82) of `SumTests`.
 ZeroGap-★★ : ∀ { m s : RE } { loc₂ loc₃ loc : ℕ }
   → ( nεm : ε∉ m ) → ( ¬rp : ¬ RP m ) → ( nεs : ε∉ s )
@@ -5340,6 +5343,74 @@ ZeroGap-★★ : ∀ { m s : RE } { loc₂ loc₃ loc : ℕ }
 ZeroGap-★★ {m} {s} {loc₂} {loc₃} {loc} nεm ¬rp nεs d
   = ZeroGap-★per {m} {s * nεs ` loc₃} {loc₂} {loc} nεm ¬rp
       (Periodic-★ {s} {loc₃} nεs d)
+
+
+
+-- ===== THE CLASS REFLECTS THROUGH A PAIR-FREE LEFT: THE LIMIT OF ====
+-- ===== (81)/(82) IS A FACT, NOT A MISSING RULE — §7 (83) ===========
+
+-- (81) and (82) both ended at the SAME place: the rule needs the left
+--   to be a star over a pair-free body, measured as a decline of the
+--   arm (`g81-arm-S3`, `g82-arm-R2`). (83) shows what that boundary
+--   IS. (79)'s `ZeroGap-●ʳ` pads a zero pair past ANY left; the other
+--   direction holds whenever the left is PAIR-FREE: MinGap's
+--   `inv-NRP-●` reads any ordered pair at the node back as a pair of
+--   the RIGHT factor with its gap NOT INCREASED — the `seq₁` branch
+--   would itself be a related pair of the left, which is what `¬ RP l`
+--   excludes. A pair at gap zero therefore reflects to a pair at gap
+--   zero. AT A PAIR-FREE LEFT THE CLASS IS THE RIGHT'S, exactly:
+--   `ZeroGap-●ʳ` one way with no hypothesis, `ZeroGap-●-inv` the other.
+--   CONSEQUENCE, and it is the honest answer about the residual cell:
+--   a kind-(iii) right has NO zero pair at all — its test is false, and
+--   the test is false exactly when no zero pair exists (`zeroMin?-no`
+--   below, the negative of (79)'s `zeroMin?-yes`) — so at a pair-free
+--   left such a node is NOT in (79)'s class, and its engine test is
+--   provably false (`zm?-no`). The arm's decline at those nodes is the
+--   truth about the language, not a gap in the criterion: no extension
+--   of the zero-pair construction reaches them, and a discharge of
+--   `Row★-core-free` there must come from a rule that PUBLISHES a
+--   record (the (80) route), not from a zero pair.
+-- Used by: §7 (83) of `SumTests`; the §6.5 audit.
+
+-- THE REFLECTION.
+ZeroGap-●-inv : ∀ { l s : RE } { loc : ℕ } → ( ¬rl : ¬ RP l )
+  → ZeroGap ( l ● s ` loc ) → ZeroGap s
+ZeroGap-●-inv {l} {s} {loc} ¬rl ( q , eq ) = q₂ , ≤-antisym g≤₀ z≤n
+  where
+  w : Σ[ q₂ ∈ NRP s ] (gapP s (proj₁ q₂ , proj₁ (proj₂ q₂))
+        Nat.≤ gapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) ))
+  w = inv-NRP-● {l} {s} {loc} ¬rl q
+  q₂ : NRP s
+  q₂ = proj₁ w
+  g≤₀ : gapP s (proj₁ q₂ , proj₁ (proj₂ q₂)) Nat.≤ zero
+  g≤₀ = subst ( λ z → gapP s (proj₁ q₂ , proj₁ (proj₂ q₂)) Nat.≤ z )
+          eq (proj₂ w)
+
+-- THE TEST, NEGATIVE: at a verdict the zero test is false exactly when
+--   no zero pair exists (`zeroMin?-witness` and `zeroMin?-yes` are the
+--   two directions; the `inj₂` verdict has no pair at all). So the
+--   engine's bit and the class agree in BOTH polarities — (80)'s
+--   `flat?-¬zm` and (79)'s `zm?-class` were only half of it.
+-- Used by: §7 (83) of `SumTests`.
+zeroMin?-no : ∀ { r : RE } ( ks : KGap r )
+  → ( z : is-just (zeroMin? { r } ks) ≡ false ) → ¬ ZeroGap r
+zeroMin?-no {r} (inj₁ p) z ( q , eq )
+  = ¬f≡t (trans (sym z) (zeroMin?-yes p ( q , eq )))
+zeroMin?-no {r} (inj₂ ¬nrp) z ( q , eq ) = ¬nrp q
+
+zeroMin?-no-2 : ∀ { r : RE } ( ks : KGap r ) → ¬ ZeroGap r
+  → is-just (zeroMin? { r } ks) ≡ false
+zeroMin?-no-2 {r} (inj₁ p) ¬zg with keyN { r } (proj₁ p) ≤? zero
+... | yes p₀ = ⊥-elim (¬zg ( proj₁ p , ≤-antisym p₀ z≤n ))
+... | no ¬p₀ = refl
+zeroMin?-no-2 {r} (inj₂ ¬nrp) ¬zg = refl
+
+-- and at the record as the engine hands it out (`Maybe` level), which
+--   is the form the row's corollaries consume.
+zm?-no : ∀ { r : RE } ( kr : Maybe ( KGap r ) ) → ¬ ZeroGap r
+  → zm? kr ≡ false
+zm?-no nothing  ¬zg = refl
+zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 
 
 
@@ -5565,6 +5636,23 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   verdict is `nothing` (`g81-arm-S3`). So kind (iii) is discharged
 --   under a star-over-pair-free-body left, and the row is still asked
 --   at a positive-minimum right under any other left.
+--   (83) SHOWS THAT LAST SENTENCE IS PARTLY WRONG, AND WHERE IT IS RIGHT.
+--   At a PAIR-FREE left the class does not need a rule: it REFLECTS
+--   (`ZeroGap-●-inv`, from MinGap `inv-NRP-●` — the pair at the node
+--   re-reads as a pair of the right, its gap not increased, because the
+--   other branch would be a related pair of the left). With (79)'s
+--   padding that is an EQUIVALENCE: at a pair-free left the node is in
+--   the class exactly when the right is. And a kind-(iii) right has no
+--   zero pair AT ALL — its test is false and the test is false exactly
+--   when no zero pair exists (`zeroMin?-no`). So at a pair-free left
+--   such a node is PROVABLY outside the class, the engine test there is
+--   provably false, and §7 (83)'s table computes it: at one letter left
+--   the node's test reproduces the right's own class bit (0 for the
+--   kind-(iii) and thin rights, 1 for every class right INCLUDING the
+--   (82) no-side star). The open cell is therefore NOT "a stronger
+--   zero-pair construction is missing": no such construction reaches
+--   those nodes. What is open is a PUBLICATION question — which rule
+--   publishes a record at a node whose language has no gap-zero pair.
 --   (82) REMOVES THE QUALIFICATION ON THE RIGHT. `per?` is a PARTIAL
 --   test of the class: `Sem-side` declines a star whose body's own side
 --   was declined (Semilinear §9, `mc2-none`) and such a right is not
@@ -7174,7 +7262,23 @@ Closed here:
    measured again (`g82-arm-R2`): the right's class is now constructible
    for free, but the LEFT's shape remains the hypothesis, so a
    positive-minimum right under a left that is not a star over a
-   pair-free body is still the row's question.
+   pair-free body is still what `Row★-core-free` is asked about.
+   (83) ESTABLISHES WHAT THAT RESIDUAL IS. The class has a CONVERSE at
+   pair-free lefts (`ZeroGap-●-inv`: MinGap's `inv-NRP-●` re-reads a
+   pair at the node as a pair of the right, its gap not increased, the
+   other branch being a related pair of the left), which with (79)'s
+   padding makes the class at a pair-free left EQUIVALENT to the class
+   of the right; and the zero test is false exactly when no zero pair
+   exists (`zeroMin?-no`, the negative of `zeroMin?-yes`). A kind-(iii)
+   right has no zero pair at all, so at a pair-free left its node is
+   PROVABLY outside the class and its test is provably false — §7 (83)
+   derives the test's value at four such nodes and computes it at one
+   letter left over seven rights (`g82`-style table, value 10000111 with
+   a marker digit: 0 for the kind-(iii) and thin rights, 1 for every
+   class right). So the open cell is not a missing zero-pair rule: no
+   such rule reaches those nodes. What remains for the row at them is a
+   PUBLICATION question — a rule that produces a record at a language
+   with no gap-zero pair.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

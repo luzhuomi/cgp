@@ -11688,3 +11688,53 @@ g90-¬rp-d2 : ¬ RP ( r32-d ● r32-d ` 1707 )
 g90-¬rp-d2 q = RP-●¬ q (λ ( u , ( v , d ) ) → no-RP-$ u v d)
                   (λ ( u , ( v , d ) ) → no-RP-$ u v d)
 ```
+
+```agda
+-- ## (91) THE ORACLE IS TOTAL AT THE STAR FAMILY — NO RIGHT HYPOTHESIS.
+--   (90)'s list-law lifts through `KnownM?`'s OWN `●` clause
+--   (SumDriver `KnownM?-★rel`): at a node whose left is a star over
+--   a body with an ORDER pair, the oracle NEVER declines. The mirror
+--   runs the clause one with-level at a time: `rp?`-no at the star
+--   is absurd (structural pair); a declining left record is
+--   `★-knownM`'s contradiction; past the published record the clause
+--   EXPOSES `●-goM`'s first scrutinee, whose decline
+--   `zeroMin?≢no-★rel` refutes — so the clause's BRIDGE arm, the
+--   (89) decline, is never REACHED. The right's record, its
+--   decidability, its shape: none is read. The star-with-related-
+--   body family is OFF the row's open list entirely.
+
+-- (A) THE (89) NODE: the don't-know PREDICATE there is now REFUTED
+--   BY LAW, letter right and measured bridge decline where (89) left
+--   them; and the HEADLINE verdict at that node, printed for the
+--   first time.
+g91-row-mb : ( e : KnownM? ( r32-mb★ ● r32-b ` 4613 ) ≡ nothing ) → ⊥
+g91-row-mb = KnownM?-★rel {s = r32-b} {4613}
+               ( r32-b + r32-b2 ` 1711 )
+               (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712 g90-rp-mb
+
+g91-dec-mb : is-just (dec-Iso? ( r32-mb★ ● r32-b ` 4613 )) ≡ true
+g91-dec-mb = refl
+
+-- (B) A NODE THE BATTERIES NEVER SAW: the same star left over the
+--   (89)-(B) related star-free regex ` c + (c●d) ` — a right whose
+--   every pair FAILS the length test, the shape that made (89)'s
+--   star-free left need the `sfM` arm. The law reads no right
+--   hypothesis; the machine agrees; the headline answers.
+g91-row-rx : ( e : KnownM? ( r32-mb★ ● g89-rx ` 4624 ) ≡ nothing ) → ⊥
+g91-row-rx = KnownM?-★rel {s = g89-rx} {4624}
+               ( r32-b + r32-b2 ` 1711 )
+               (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712 g90-rp-mb
+
+g91-machine-rx : is-just (KnownM? ( r32-mb★ ● g89-rx ` 4624 )) ≡ true
+g91-machine-rx = refl
+
+g91-dec-rx : is-just (dec-Iso? ( r32-mb★ ● g89-rx ` 4624 )) ≡ true
+g91-dec-rx = refl
+
+-- (C) THE LIMIT, AGAIN IN THE HYPOTHESIS: at the PAIR-FREE-body star
+--   ` d2★ ` the body pair does not exist (the (90) control
+--   `g90-¬rp-d2`), its record's zero test is provably NO
+--   (`g83-¬d2★`), and `★-min-bound` says such a star carries NO zero
+--   pair at all — this law does not speak there, and the row at
+--   pair-free-body star lefts stays ON the open list.
+```

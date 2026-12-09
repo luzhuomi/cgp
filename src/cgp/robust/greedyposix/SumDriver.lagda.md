@@ -5895,6 +5895,27 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   `minLen`) — plus lefts related through their own structure (`●`
 --   or `+` with a related factor), which an induction must reach
 --   through the (88) bit-law at the legs.
+--   (91) LIFTS THE FAMILY CLOSEDNESS TO THE ORACLE ITSELF. At the
+--   whole family ` (m ★) ● s ` with a body ORDER pair, `KnownM?`
+--   NEVER declines (`KnownM?-★rel`) — no hypothesis on the right,
+--   not its record, not its decidability. The proof mirrors the
+--   oracle's `●` clause one with-level at a time (the reduce
+--   pattern, and its documented mechanism: unfolding a clause EXPOSES
+--   the next scrutinee — past the published left record the goal
+--   shows `●-goM`'s own zero test, whose `nothing` polarity is
+--   refuted standalone by `zeroMin?≢no-★rel` and whose `just`
+--   polarity publishes the clause). The clause's BRIDGE arm — the
+--   (89) decline — is never REACHED; the star-with-related-body
+--   family is OFF the row's open list entirely. §7 (91) refutes the
+--   don't-know predicate at the (89) node BY LAW (`g91-row-mb`),
+--   prints the headline verdict there for the first time
+--   (`g91-dec-mb`), and settles a node the batteries never saw —
+--   that star left over the (89)-(B) no-slack regex ` c + (c●d) `,
+--   the shape whose star-free version needed the `sfM` arm
+--   (`g91-row-rx`, machine agreement `g91-machine-rx`). WHAT STILL
+--   STAYS OPEN at a star left is the PAIR-FREE body (no order pair,
+--   no zero pair — `★-min-bound` — zero test provably NO) and the
+--   `●`/`+` lefts related through their own structure.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -6733,6 +6754,58 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 ●-row★-core-★ {s} {loc} m nε loc₂ rp rp★ kl ks g h
     = ⊥-elim (¬f≡t (subst (λ w → is-just w ≡ true) g
               (●-goM-pub★ {s} {loc} m nε loc₂ rp kl (just ks) rp★)))
+
+-- helper (§7 (91)): the zero test NEVER FAILS at a star over a body
+--   with an ORDER pair — the (90) refutation named standalone: any
+--   record bounds the swapped zero pair, so its test is YES.
+-- Used by: KnownM?-★rel.
+zeroMin?≢no-★rel : ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( rp : RP m ) → ( kl : KGap ( m * nε ` loc₂ ) )
+  → ( z : zeroMin? { r = ( m * nε ` loc₂ ) } kl ≡ nothing ) → ⊥
+zeroMin?≢no-★rel m nε loc₂ rp (inj₂ ¬nl) z
+    = ⊥-elim (¬nl ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+            , ( ListU {m} {nε} {loc₂} [] , ( GreedyOrder.sub
+                (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {anyTree m} {[]})
+                , z≤n ) ) ))
+zeroMin?≢no-★rel m nε loc₂ rp (inj₁ q) z
+    with star-zeroPair-RP {m} {nε} {loc₂} rp
+... | ( qz , z0 )
+      = ⊥-elim (¬f≡t (subst (λ w → is-just w ≡ true) z
+                 (zeroMin?-min q qz z0)))
+
+-- THE ORACLE IS TOTAL AT THE STAR FAMILY (§7 (91)): at a node whose
+--   left is a star over a body carrying an ORDER pair, `KnownM?`
+--   NEVER declines — NO hypothesis on the right, not its record, not
+--   its decidability. The proof mirrors `KnownM?`'s `●` clause one
+--   with-level at a time (the `●-row★-reduce` pattern): the `no` arm
+--   of `rp?` at the star is absurd against the structural pair; a
+--   declining LEFT record is absurd against `★-knownM`; and past the
+--   published left record the goal EXPOSES `●-goM`'s own first
+--   scrutinee (`zeroMin? kL`), whose `nothing` polarity is refuted
+--   by `zeroMin?≢no-★rel` and whose `just` polarity publishes the
+--   clause outright. The clause's BRIDGE arm — the (89) decline — is
+--   never REACHED: the star-with-related-body family is OFF the
+--   row's open list entirely.
+KnownM?-★rel : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( rp : RP m )
+  → ( e : KnownM? ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
+KnownM?-★rel {s} {loc} m nε loc₂ rp e
+    with rp? ( m * nε ` loc₂ ) | KnownM? ( m * nε ` loc₂ ) in q | KnownM? s
+KnownM?-★rel {s} {loc} m nε loc₂ rp e
+  | no ¬r★ | _ | _
+    = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+            , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
+                (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {anyTree m} {[]}) ) ))
+KnownM?-★rel {s} {loc} m nε loc₂ rp e
+  | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
+KnownM?-★rel {s} {loc} m nε loc₂ rp e
+  | yes r★ | just kL | ks
+    with zeroMin? { r = ( m * nε ` loc₂ ) } kL in z
+KnownM?-★rel {s} {loc} m nε loc₂ rp e
+  | yes r★ | just kL | ks | just ( q₀ , eq ) = just≢nothing e
+KnownM?-★rel {s} {loc} m nε loc₂ rp e
+  | yes r★ | just kL | ks | nothing
+    = ⊥-elim (zeroMin?≢no-★rel m nε loc₂ rp kL z)
 
 -- THE BOUNDS SCAN AT A CROSS PAIR (§7 (76)). (75) left one shape
 --   uncovered: TWO EMPTY VERDICTS, no minimum anywhere, and there the
@@ -7845,6 +7918,18 @@ Closed here:
    (ii)); the pair-free-body control fails the hypothesis (`RP-●¬`
    at two letters) and stays open — `★-min-bound` says its star
    carries NO zero pair.
+   (91) LIFTS THE STAR FAMILY CLOSEDNESS TO THE ORACLE:
+   `KnownM?-★rel` — at ` (m ★) ● s ` with `RP m`, `KnownM?` never
+   declines and NO right hypothesis is read. The `●` clause is
+   mirrored one with-level at a time: the star's structural pair
+   closes the `rp?`-no arm, `★-knownM` the declined-record arm, and
+   past the published record the goal EXPOSES `●-goM`'s first
+   scrutinee, whose decline `zeroMin?≢no-★rel` refutes — so the
+   bridge arm (the (89) decline) is never reached. §7 (91): the
+   don't-know predicate refuted at the (89) node by law, the
+   headline verdict printed there, and a never-measured node (that
+   left over the no-slack ` c + (c●d) `) settled with machine
+   agreement.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

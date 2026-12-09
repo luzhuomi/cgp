@@ -11738,3 +11738,153 @@ g91-dec-rx = refl
 --   pair at all — this law does not speak there, and the row at
 --   pair-free-body star lefts stays ON the open list.
 ```
+
+```agda
+-- ## (92) THE `●`-ROOTED BRIDGE DESCENDS TO A LEG; THE OPEN
+--   FAMILIES MEASURED. PINNING FIRST: the bridge declining at
+--   ` ( x ● y ) ● s ` is EXACTLY a LEG declining (SumDriver
+--   `●-rn-●-desc`) — the row's `h` bit at a left-nested `●` spine
+--   always SITS AT A LEG: the far factor at the original right, or
+--   the near factor at the ACCUMULATED right. MEASUREMENTS SECOND,
+--   at the two families the case map still lists OPEN (`+`/`●` roots
+--   whose factor is related through its own structure): at EVERY
+--   node formed, the oracle AND the bridge publish. The (89) decline
+--   extends NEITHER WAY: at a `●` root it would have to sit at a
+--   leg, and the star-over-the-(89)-body leg over a right that
+--   CARRIES pairs (` L1 `, bounded positive) PUBLISHES
+--   (`g92-leg-rn-bit`) — the (89) decline is a STAR-OVER-LETTER-
+--   RIGHT effect. What stays open at these families is the PROOF,
+--   not the machine: a row law at the spine needs the induction
+--   hypothesis at the leg, and the row's claim is about ONE concrete
+--   residual pair, which does not decompose (recorded).
+
+-- (A) THE DESCENT PINNED at the (89) shape PADDED by one factor: at
+--   ` ( b ● (mb★) ) ● b ` — the (89) right at the node, the (89)
+--   star one factor DEEP — the bridge DECLINES (the computation
+--   runs the clause to the (89) leg-bit), and the lemma turns ANY
+--   such decline into a leg decline.
+g92-n5 : RE
+g92-n5 = ( ( r32-b ● r32-mb★ ` 4612 ) ● r32-b ` 4613 )
+
+g92-n5✗ : ●-min-★rn-go {s = r32-b} {4613} ( r32-b ● r32-mb★ ` 4612 )
+            (just g89-ks-b) ≡ nothing
+g92-n5✗ = refl
+
+g92-pin : Sum._⊎_
+            ( ●-min-★rn-go {s = r32-b} {4613} r32-mb★ (just g89-ks-b)
+              ≡ nothing )
+            ( Σ[ ksr ∈ KGap ( r32-mb★ ● r32-b ` 4613 ) ]
+                ( ( ●-min-★rn-go {s = r32-b} {4613} r32-mb★
+                      (just g89-ks-b) ≡ just ksr )
+                × ( ●-min-★rn-go {s = ( r32-mb★ ● r32-b ` 4613 )}
+                      {4612} r32-b (just ksr) ≡ nothing ) ) )
+g92-pin = ●-rn-●-desc {s = r32-b} {4613} r32-b r32-mb★ 4612
+                      (just g89-ks-b) g92-n5✗
+
+-- (B) THE OPEN FAMILIES: the machine and the bridge at every node
+--   measured. Rights are the two kind-(iii) regexes of (80)/(83):
+--   ` d2★ ` UNBOUNDED with a POSITIVE record, ` L1 ` BOUNDED with a
+--   POSITIVE record. (i) `+` ROOT with the RELATED star leg over
+--   ` d2★ `:
+g92-lx : RE
+g92-lx = ( r32-b + r32-mb★ ` 4630 )
+
+g92-n1 : RE
+g92-n1 = ( g92-lx ● r32-d2★ ` 4631 )
+
+g92-n1-machine : is-just (KnownM? g92-n1) ≡ true
+g92-n1-machine = refl
+
+g92-n1-rn : is-just (●-min-★rn-go {s = r32-d2★} {4631} g92-lx
+                     (just (g64-kr r32-d2★ refl))) ≡ true
+g92-n1-rn = refl
+
+-- (ii) `●` ROOT with the RELATED `+` as far factor, over ` L1 `:
+g92-ly : RE
+g92-ly = ( ( r32-b + r32-b2 ` 1711 ) ● r32-b ` 4632 )
+
+g92-n2 : RE
+g92-n2 = ( g92-ly ● r32-L1 ` 4633 )
+
+g92-n2-machine : is-just (KnownM? g92-n2) ≡ true
+g92-n2-machine = refl
+
+g92-n2-rn : is-just (●-min-★rn-go {s = r32-L1} {4633} g92-ly
+                     (just (g64-kr r32-L1 refl))) ≡ true
+g92-n2-rn = refl
+
+-- (iii) CONTROL, pair-free `●` spine (the (84)/(86) family):
+g92-l3 : RE
+g92-l3 = ( r32-d2 ● r32-b ` 4634 )
+
+g92-n3-machine : is-just (KnownM? ( g92-l3 ● r32-d2★ ` 4635 )) ≡ true
+g92-n3-machine = refl
+
+-- (iv) `●` ROOT whose FAR leg is the (89) star, over ` L1 ` — the
+--   (89) shape one level under the descent. Node PUBLISHES; the
+--   leg's own bridge bit shows the (89) decline does NOT reach the
+--   pair-carrying right:
+g92-l4 : RE
+g92-l4 = ( r32-b ● r32-mb★ ` 4636 )
+
+g92-n4 : RE
+g92-n4 = ( g92-l4 ● r32-L1 ` 4637 )
+
+g92-n4-machine : is-just (KnownM? g92-n4) ≡ true
+g92-n4-machine = refl
+
+g92-n4-rn : is-just (●-min-★rn-go {s = r32-L1} {4637} g92-l4
+                     (just (g64-kr r32-L1 refl))) ≡ true
+g92-n4-rn = refl
+
+g92-leg : RE
+g92-leg = ( r32-mb★ ● r32-L1 ` 4637 )
+
+g92-leg-machine : is-just (KnownM? g92-leg) ≡ true
+g92-leg-machine = refl
+
+g92-leg-rn-bit : is-just (●-min-★rn-go {s = r32-L1} {4637} r32-mb★
+                          (just (g64-kr r32-L1 refl))) ≡ true
+g92-leg-rn-bit = refl
+
+-- (C) THE CONTRAPOSITIVE RULE at the (iv) node, from the DESCENT:
+--   both legs publish, so the don't-know of the bridge there is
+--   REFUTED — the first row-shaped fact at a `●` spine whose legs
+--   are complete. (The leg values are pinned through `g64-just-↓`
+--   and `just-inj`, the (89) extraction pattern.)
+g92-ksr2 : KGap ( r32-mb★ ● r32-L1 ` 4637 )
+g92-ksr2 = g64-just-↓ ( ●-min-★rn-go {s = r32-L1} {4637} r32-mb★
+                          (just (g64-kr r32-L1 refl)) ) g92-leg-rn-bit
+
+g92-n4-leg2 : is-just ( ●-min-★rn-go
+                   {s = ( r32-mb★ ● r32-L1 ` 4637 )} {4636}
+                   r32-b (just g92-ksr2) ) ≡ true
+g92-n4-leg2 = refl
+
+g92-n4-law : ( e : ●-min-★rn-go {s = r32-L1} {4637} g92-l4
+                (just (g64-kr r32-L1 refl)) ≡ nothing ) → ⊥
+g92-n4-law e = g92-case (●-rn-●-desc {s = r32-L1} {4637} r32-b r32-mb★
+                           4636 (just (g64-kr r32-L1 refl)) e)
+  where
+  -- NOTE (measured): consuming the descent through a `with`-split
+  -- would hand back the REFINED witness equations (the occurrences
+  -- get substituted by the split values — the P92 mechanism again);
+  -- an ordinary pattern-matching definition keeps the DECLARED
+  -- types, and the bit contradiction runs on the real calls.
+  g92-case : Sum._⊎_
+             ( ●-min-★rn-go {s = r32-L1} {4637} r32-mb★
+                 (just (g64-kr r32-L1 refl)) ≡ nothing )
+             ( Σ[ ksr ∈ KGap ( r32-mb★ ● r32-L1 ` 4637 ) ]
+                 ( ( ●-min-★rn-go {s = r32-L1} {4637} r32-mb★
+                       (just (g64-kr r32-L1 refl)) ≡ just ksr )
+                 × ( ●-min-★rn-go {s = ( r32-mb★ ● r32-L1 ` 4637 )}
+                       {4636} r32-b (just ksr) ≡ nothing ) ) )
+         → ⊥
+  g92-case (inj₁ q)
+    = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) q g92-leg-rn-bit))
+  g92-case (inj₂ ( ksr , ( q , q₂ ) )) with just-inj q
+  ... | eqk = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) q₂
+              (subst (λ v → is-just (●-min-★rn-go
+                          {s = ( r32-mb★ ● r32-L1 ` 4637 )} {4636}
+                          r32-b (just v)) ≡ true) eqk g92-n4-leg2)))
+```

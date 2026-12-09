@@ -5916,6 +5916,28 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   STAYS OPEN at a star left is the PAIR-FREE body (no order pair,
 --   no zero pair — `★-min-bound` — zero test provably NO) and the
 --   `●`/`+` lefts related through their own structure.
+--   (92) PINS THE BRIDGE AT A `●` SPINE AND MEASURES THE OPEN
+--   FAMILIES. The bridge's own `●` clause is mirrored (`●-rn-●-desc`
+--   — and its measured mechanism note: the with-split refines the
+--   goal's occurrences NOT depending on a Σ-binder pattern variable;
+--   the dependent one stays concrete and comes from the `in`
+--   binding): the bridge declining at ` ( x ● y ) ● s ` is EXACTLY a
+--   leg declining — the far factor at the original right, or the
+--   near factor at the ACCUMULATED right. So the row's `h` bit at a
+--   left-nested spine always SITS AT A LEG, and a padded (89) node
+--   inherits its decline (`g92-n5✗` at ` ( b ● (mb★) ) ● b `).
+--   MEASUREMENTS at the two families the case map still lists —
+--   `+`/`●` roots with a related factor, over the kind-(iii) rights
+--   ` d2★ `/` L1 `: the oracle AND the bridge publish at every node
+--   formed; the (89) star leg over the PAIR-CARRYING ` L1 `
+--   PUBLISHES (`g92-leg-rn-bit`) — the (89) decline is a STAR-OVER-
+--   LETTER-RIGHT effect and reaches NEITHER family. The first
+--   row-shaped fact at a complete-legged spine follows from the
+--   descent (`g92-n4-law`): both legs publish, the don't-know of the
+--   bridge at that node is refuted. What stays open there is the
+--   PROOF, not the machine: a row law at the spine would need the
+--   induction hypothesis AT the leg, and the row's claim is about
+--   ONE concrete residual pair, which does not decompose (recorded).
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -6806,6 +6828,33 @@ KnownM?-★rel {s} {loc} m nε loc₂ rp e
 KnownM?-★rel {s} {loc} m nε loc₂ rp e
   | yes r★ | just kL | ks | nothing
     = ⊥-elim (zeroMin?≢no-★rel m nε loc₂ rp kL z)
+
+-- DESCENT PINNING at a `●` root (§7 (92)): the BRIDGE declining at
+--   ` ( x ● y ) ● s ` is EXACTLY a leg declining — the second factor
+--   at the original right, or the FIRST factor at the ACCUMULATED
+--   right ` y ● s ` (the second leg's value pinned along). This is
+--   the mirror of the bridge's own `●` clause and it says the row's
+--   `h` bit, at a left-nested `●` spine, always SITS AT A LEG: the
+--   (89) decline-shape recurring one level down. Mechanism note
+--   (measured in the P92 probe): the with-split REFINES the goal's
+--   occurrences of the SECOND-leg call (they are independent of the
+--   Σ-binder), but it CANNOT generalise the FIRST-leg call — it
+--   mentions the outer pattern variable under a Σ-binder — so that
+--   equation comes from the `in q₂` binding instead of `refl`.
+●-rn-●-desc : ∀ { s : RE } { loc : ℕ } ( x y : RE ) ( loc₂ : ℕ )
+  → ( ks : Maybe ( KGap s ) )
+  → ( e : ●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) ks ≡ nothing )
+  → ( ●-min-★rn-go {s} {loc} y ks ≡ nothing )
+    ⊎ ( Σ[ ksr ∈ KGap ( y ● s ` loc ) ]
+        ( ( ●-min-★rn-go {s} {loc} y ks ≡ just ksr )
+        × ( ●-min-★rn-go {s = ( y ● s ` loc )} {loc₂} x (just ksr)
+            ≡ nothing ) ) )
+●-rn-●-desc {s} {loc} x y loc₂ ks e with (●-min-★rn-go {s} {loc} y ks)
+... | nothing = inj₁ refl
+... | just ksr with (●-min-★rn-go {s = ( y ● s ` loc )} {loc₂} x (just ksr)) in q₂
+...   | nothing = inj₂ ( ksr , ( refl , q₂ ) )
+...   | just (inj₁ m) = ⊥-elim (just≢nothing e)
+...   | just (inj₂ ¬nrp) = ⊥-elim (just≢nothing e)
 
 -- THE BOUNDS SCAN AT A CROSS PAIR (§7 (76)). (75) left one shape
 --   uncovered: TWO EMPTY VERDICTS, no minimum anywhere, and there the
@@ -7930,6 +7979,17 @@ Closed here:
    headline verdict printed there, and a never-measured node (that
    left over the no-slack ` c + (c●d) `) settled with machine
    agreement.
+   (92) PINS THE BRIDGE AT A `●` SPINE: `●-rn-●-desc` — a bridge
+   decline at ` ( x ● y ) ● s ` is EXACTLY a leg decline (far factor
+   at the original right, or near factor at the accumulated right);
+   the (89) decline propagates through padding (`g92-n5✗`) and the
+   lemma re-reads it as a leg fact (`g92-pin`). MEASUREMENTS at the
+   open families — `+`/`●` roots with related factors over the
+   kind-(iii) rights — show the oracle AND the bridge publishing at
+   every node formed; the (89) star leg over the pair-carrying
+   ` L1 ` publishes (`g92-leg-rn-bit`): the (89) decline is a
+   star-over-letter-right effect. First row-shaped fact at a
+   complete-legged spine (`g92-n4-law`, the descent read backwards).
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

@@ -12424,3 +12424,88 @@ g95-dec1 = refl
 g95-dec3 : is-just (dec-Iso? g95-n3) ≡ true
 g95-dec3 = refl
 ```
+
+```agda
+-- ## (96) THE (95) FAMILY NOW PROVED: THE LAW RESTATES THE
+--   BATTERY. Both laws from SumDriver, instantiated at the (95)
+--   nodes: the row-claim `h` (the bridge declines) is REFUTED BY
+--   LAW at every node the laws reach. The bounded law asks only
+--   that the right carries NO star (`Unbounded` has exactly the
+--   star/●/+ constructors — a star-free shape refutes it by
+--   pattern matching, `g96-¬U*`); the zero-min law asks only the
+--   measured zero bit. THE LIMIT, stated: ` d2★ ● d2★ ` — its
+--   right is UNBOUNDED (no `¬U`: `u-⋆` inhabits) and its record
+--   is POSITIVE (the measured zero test is NO) — neither
+--   hypothesis applies; the chain answers there at a LATER arm
+--   (the node publishes, kind 2, `g95-n3-rn`/`g95-n3-kind`), and
+--   a law for that arm is the family's remaining edge.
+
+-- The boundedness refutations, READ OFF the shapes:
+g96-¬U$ : ∀ { c loc } → Unbounded ( $ c ` loc ) → ⊥
+g96-¬U$ ()
+
+g96-¬U-● : ∀ { l s loc } → ( Unbounded l → ⊥ ) → ( Unbounded s → ⊥ )
+  → Unbounded ( l ● s ` loc ) → ⊥
+g96-¬U-● ¬Ul _ (StarBound.u-●l u) = ¬Ul u
+g96-¬U-● _ ¬Us (StarBound.u-●r u) = ¬Us u
+
+g96-¬U-+ : ∀ { l s loc } → ( Unbounded l → ⊥ ) → ( Unbounded s → ⊥ )
+  → Unbounded ( l + s ` loc ) → ⊥
+g96-¬U-+ ¬Ul _ (StarBound.u-+l u) = ¬Ul u
+g96-¬U-+ _ ¬Us (StarBound.u-+r u) = ¬Us u
+
+g96-¬U-b2 : Unbounded r32-b2 → ⊥
+g96-¬U-b2 = g96-¬U-● g96-¬U$ g96-¬U$
+
+g96-¬U-L1 : Unbounded r32-L1 → ⊥
+g96-¬U-L1 = g96-¬U-+ g96-¬U-b2 g96-¬U$
+
+g96-¬U-rx : Unbounded g89-rx → ⊥
+g96-¬U-rx = g96-¬U-+ g96-¬U$ (g96-¬U-● g96-¬U$ g96-¬U$)
+
+g96-¬U-d2 : Unbounded r32-d2 → ⊥
+g96-¬U-d2 = g96-¬U-● g96-¬U$ g96-¬U$
+
+-- (i) over the LETTER — the (89) right: there a RELATED-body star
+--   declines (`g89-bridge-nothing`); with a PAIR-FREE body the
+--   bridge publishes BY LAW:
+g96-row-n1 : ( h : ●-min-★rn-go {s = r32-b} {4660} r32-d2★
+                 (just g89-ks-b) ≡ nothing ) → ⊥
+g96-row-n1 h = ●-rn-★¬rp r32-d2 nε-r32-d2 1710 g90-¬rp-d2 g89-ks-b
+                 g96-¬U$ h
+
+-- (ii) over ` L1 ` (bounded, pair-carrying):
+g96-row-n2 : ( h : ●-min-★rn-go {s = r32-L1} {4661} r32-d2★
+                 (just g93-ksL1) ≡ nothing ) → ⊥
+g96-row-n2 h = ●-rn-★¬rp r32-d2 nε-r32-d2 1710 g90-¬rp-d2 g93-ksL1
+                 g96-¬U-L1 h
+
+-- (iv) over the ZERO-class right ` r34-S1 ` — UNBOUNDED, the
+--   bounded law silent; the zero-min law answers on the measured
+--   zero bit (kind 2, `g95-n4-kind`):
+g96-row-n4 : ( h : ●-min-★rn-go {s = r34-S1} {4663} r32-d2★
+                 (just (g64-kr r34-S1 refl)) ≡ nothing ) → ⊥
+g96-row-n4 h = ●-rn-★0ʳ r32-d2 nε-r32-d2 1710 (g64-kr r34-S1 refl)
+                 refl h
+
+-- (v) over the (89)-(B) NO-SLACK regex ` c + (c●d) `:
+g96-row-n5 : ( h : ●-min-★rn-go {s = g89-rx} {4664} r32-d2★
+                 (just (g64-kr g89-rx refl)) ≡ nothing ) → ⊥
+g96-row-n5 h = ●-rn-★¬rp r32-d2 nε-r32-d2 1710 g90-¬rp-d2
+                 (g64-kr g89-rx refl) g96-¬U-rx h
+
+-- (vi) over the PAIR-FREE plain right ` d2 ` (the `inj₂` KGap —
+--   NO minimum asked anywhere):
+g96-row-n6 : ( h : ●-min-★rn-go {s = r32-d2} {4665} r32-d2★
+                 (just (g64-kr r32-d2 refl)) ≡ nothing ) → ⊥
+g96-row-n6 h = ●-rn-★¬rp r32-d2 nε-r32-d2 1710 g90-¬rp-d2
+                 (g64-kr r32-d2 refl) g96-¬U-d2 h
+
+-- THE GAP, pinned at node (iii) ` d2★ ● d2★ `: both law
+--   hypotheses FAIL there —
+g96-✗-U3 : ( Unbounded r32-d2★ → ⊥ ) → ⊥
+g96-✗-U3 ¬U = ⊥-elim (¬U StarBound.u-⋆)
+
+g96-✗-z3 : is-just (zeroMin? g93-ksD) ≡ false
+g96-✗-z3 = refl
+```

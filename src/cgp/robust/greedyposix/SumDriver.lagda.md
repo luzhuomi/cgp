@@ -6919,6 +6919,100 @@ KnownM?-★rel {s} {loc} m nε loc₂ rp e
 ...   | just (inj₁ m) = ⊥-elim (just≢nothing e)
 ...   | just (inj₂ ¬nrp) = ⊥-elim (just≢nothing e)
 
+-- THE STAR OVER A PAIR-FREE BODY NEVER DECLINES AT THE BRIDGE
+--   (§7 (96)). (95) MEASURED ` ( m★ ) ● s ` publishing at every
+--   right kind; this is the PROOF. The chain `●-goM-r0` is mirrored
+--   at the goal position, in evaluation order, one arm per split.
+--   Mechanism (measured): case-tree refinement runs freely through
+--   the ORDINARY definitions of the whole arm chain, but is INERT
+--   at a clause's own WITH-application — so the BRIDGE clause is
+--   not entered by case split: at a star the bridge step is pure
+--   CONVERSION (`rp?` of a star IS the explicit pair `W`), and the
+--   core runs at the plain `●-goM-r0` call. The star arm is decided
+--   by splitting ITS internal scrutinees (`rp? m`, `bounds s`)
+--   BEFORE the arm's result: under those the arm evaluates to a
+--   CONSTRUCTOR (`●-min-★` builds the record for EVERY bounded
+--   right — `inj₁ u¬` is its only fall-through, refuted by the
+--   right's UNBOUNDED refutation), which closes the branch. No
+--   hypothesis asks the right for a minimum: the (95) battery
+--   included `inj₂` (no-minimum) rights.
+-- Used by: §7 (96) (SumTests restates the whole (95) battery as
+--   corollaries).
+
+●-rn-★¬rp-core : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( r★ : RP ( m * nε ` loc₂ ) )
+  → ( ¬rm : ¬ RP m )
+  → ( ks : KGap s )
+  → ( ¬Us : Unbounded s → ⊥ )
+  → ( e : ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) r★
+          ≡ nothing )
+  → ⊥
+●-rn-★¬rp-core {s} {loc} m nε loc₂ r★ ¬rm ks ¬Us e with zeroMin? ks
+...   | just ( q , eq ) = just≢nothing e
+...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
+                          nothing r★ ) in qd
+...     | just k = just≢nothing e
+...     | nothing with rp? m
+...       | yes rm = ⊥-elim (¬rm rm)
+...       | no ¬rp with bounds s
+...         | inj₁ hl = ⊥-elim (¬Us hl)
+...         | inj₂ bb with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks )
+...           | just m′ = just≢nothing e
+
+-- THE LAW at a BOUNDED right: the bridge at a star IS the chain
+--   (the conversion step above), then the core.
+●-rn-★¬rp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( ¬rm : ¬ RP m )
+  → ( ks : KGap s )
+  → ( ¬Us : Unbounded s → ⊥ )
+  → ( e : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ nothing )
+  → ⊥
+●-rn-★¬rp {s} {loc} m nε loc₂ ¬rm ks ¬Us e
+    = ●-rn-★¬rp-core m nε loc₂ W ¬rm ks ¬Us (trans (sym step1) e)
+  where
+  W : RP ( m * nε ` loc₂ )
+  W = ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+      , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
+            (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
+              {anyTree m} {[]}) ) )
+  step1 : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) W
+  step1 = refl
+
+-- The SECOND law of the family: at a ZERO-MIN right the chain's
+--   FIRST arm answers — any left shape, any right shape, no
+--   boundedness asked (contrast `●-rn-★¬rp`: disjoint hypotheses,
+--   disjoint content; (95) covered both kinds of right).
+●-rn-★0ʳ-core : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( r★ : RP ( m * nε ` loc₂ ) )
+  → ( ks : KGap s )
+  → ( zb : is-just (zeroMin? ks) ≡ true )
+  → ( e : ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) r★
+          ≡ nothing )
+  → ⊥
+●-rn-★0ʳ-core {s} {loc} m nε loc₂ r★ ks zb e with zeroMin? ks
+...   | just ( q , eq ) = just≢nothing e
+...   | nothing = ⊥-elim (¬f≡t zb)
+
+●-rn-★0ʳ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( ks : KGap s )
+  → ( zb : is-just (zeroMin? ks) ≡ true )
+  → ( e : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ nothing )
+  → ⊥
+●-rn-★0ʳ {s} {loc} m nε loc₂ ks zb e
+    = ●-rn-★0ʳ-core m nε loc₂ W ks zb (trans (sym step1) e)
+  where
+  W : RP ( m * nε ` loc₂ )
+  W = ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+      , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
+            (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
+              {anyTree m} {[]}) ) )
+  step1 : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) W
+  step1 = refl
+
 -- THE BOUNDS SCAN AT A CROSS PAIR (§7 (76)). (75) left one shape
 --   uncovered: TWO EMPTY VERDICTS, no minimum anywhere, and there the
 --   scan declined because NOTHING ANCHORED IT - no pair in either side
@@ -8087,6 +8181,19 @@ Closed here:
    lefts (`KnownM?-★rel`/`●-row★-core-★` ask the absent body
    pair); after (95) the machine speaks at EVERY probed shape —
    every open item is a proof.
+   (96) PROVES THE FIRST LAW FOR THAT FAMILY: at a star over a
+   PAIR-FREE body the bridge NEVER declines — `●-rn-★¬rp` (bounded
+   right: the `Unbounded` refutation is the only hypothesis, NO
+   minimum asked) and `●-rn-★0ʳ` (zero-min right, any shapes). The
+   chain is mirrored at the GOAL position in evaluation order;
+   mechanism measured: refinement is inert only at a clause's own
+   WITH-application, so the bridge step is pure CONVERSION (the
+   star's `rp?` witness is explicit) and the star arm's internal
+   scrutinees are decided BEFORE its result. §7 (96) restates the
+   whole (95) battery as corollaries and PINPOINTS the one node
+   neither hypothesis reaches (` d2★ ● d2★ `: unbounded right with
+   a POSITIVE record, `g96-✗-U3`/`g96-✗-z3`) — the meet arm
+   answers it; its law is the family's remaining edge.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

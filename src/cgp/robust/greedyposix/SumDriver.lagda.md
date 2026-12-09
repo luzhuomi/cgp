@@ -8556,6 +8556,24 @@ Closed here:
    prose tail, so appending a probe block AT EOF puts it in PROSE
    — it "compiles" while checking NOTHING; probe blocks must sit
    inside a code region.
+   (99) THE RESIDUAL HUNT AT THE FAMILY — A MEASURED NEGATIVE
+   (`SumTests` §7 (99)): ten adversarial rights at the
+   pair-free-body star left ` d2★ ` — bare star, star as each
+   child of `●`, `+` into a star, stars over `●` bodies (with and
+   without an order pair), `●` of stars, star over stars — plus a
+   BOUNDED positive-record control. The residual's triple failure
+   (unbounded right, declining zero test, declining pump) NEVER
+   APPEARS: the BRIDGE `●-min-★rn-go` publishes at ALL TEN right
+   records, so `●-row★-rn` discharges every node's decline BY LAW
+   (`g99-row-n1…n10`, the child-known bits all `refl`); the pump
+   declines only at the control, and the zero test passes at the
+   three zero-class rights. MECHANISM: the bridge's KGap argument
+   may be passed RAW (`KnownM? s`, unreduced) — the law's `rn`
+   hypothesis is then the SAME refl as the measured bridge bit;
+   the (98) `g98-hs` bit-helper discharges both child-known
+   hypotheses from bare `refl`. The row's residual stays
+   measured-empty over the enlarged family; the general row
+   remains the research step.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

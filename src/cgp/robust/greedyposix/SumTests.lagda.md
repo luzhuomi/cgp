@@ -12630,3 +12630,245 @@ g98-n7-law h = KnownM?-★pmp r32-d2 nε-r32-d2 1710 (g98-hs g89-kr★)
 --   measured `g95-n*-mach`/`g97-n7-mach` bits are now IMPLIED,
 --   each a specialisation of a law.
 ```
+```agda
+-- ## (99) THE RESIDUAL HUNT AT THE PAIR-FREE-BODY-STAR FAMILY — A
+--   MEASURED NEGATIVE (ten nodes). The (96)/(97)/(98) laws close the
+--   node ` d2★ ● s ` whenever ONE of three facts about the right
+--   holds: the right is BOUNDED (the (96) hypothesis `¬Us`), its
+--   record's zero test PASSES (the value-level zero arm), or its
+--   meet DECISION `cat-zero-pmp?` PUBLISHES (the (97) pump, no
+--   boundedness asked). The row's residual is a right REFUTING ALL
+--   THREE at once. This battery hunts it with ten adversarial rights:
+--   a bare star, a star as each child of `●`, a `+` into a star, a
+--   star over a `●` body (with and without an order pair), `●` of
+--   stars, and a BOUNDED positive-record right as the control.
+--   Locations 5100–5116, 5201–5213 are fresh in the `r32` family.
+
+g99-S1 : RE
+g99-S1 = ( r32-b * RE.ε∉$ ` 5101 )
+g99-S2 : RE
+g99-S2 = ( r32-d2★ ● r32-b ` 5102 )
+g99-S3 : RE
+g99-S3 = ( r32-b + g99-S1 ` 5103 )
+g99-S4 : RE
+g99-S4 = ( r32-d2 ● r32-d2★ ` 5104 )
+g99-S5 : RE
+g99-S5 = ( g99-S1 ● g99-S1 ` 5105 )
+g99-S6 : RE
+g99-S6 = ( ( r32-b ● r32-c ` 5100 ) * (RE.ε∉fst RE.ε∉$) ` 5106 )
+g99-S7 : RE
+g99-S7 = ( ( r32-d2 ● r32-d ` 5110 ) * (RE.ε∉snd RE.ε∉$) ` 5111 )
+g99-S8 : RE
+g99-S8 = ( g99-S6 ● r32-d ` 5112 )
+g99-S9 : RE
+g99-S9 = ( ( r32-b * RE.ε∉$ ` 5113 ) ● r32-d2★ ` 5114 )
+g99-S10 : RE
+g99-S10 = ( r32-d + ( r32-c ● r32-d ` 5115 ) ` 5116 )
+
+g99-n1 : RE
+g99-n1 = ( r32-d2★ ● g99-S1 ` 5201 )
+g99-n2 : RE
+g99-n2 = ( r32-d2★ ● g99-S2 ` 5202 )
+g99-n3 : RE
+g99-n3 = ( r32-d2★ ● g99-S3 ` 5203 )
+g99-n4 : RE
+g99-n4 = ( r32-d2★ ● g99-S4 ` 5204 )
+g99-n5 : RE
+g99-n5 = ( r32-d2★ ● g99-S5 ` 5205 )
+g99-n6 : RE
+g99-n6 = ( r32-d2★ ● g99-S6 ` 5206 )
+g99-n7 : RE
+g99-n7 = ( r32-d2★ ● g99-S7 ` 5210 )
+g99-n8 : RE
+g99-n8 = ( r32-d2★ ● g99-S8 ` 5211 )
+g99-n9 : RE
+g99-n9 = ( r32-d2★ ● g99-S9 ` 5212 )
+g99-n10 : RE
+g99-n10 = ( r32-d2★ ● g99-S10 ` 5213 )
+
+-- The (96) hypothesis `¬Us` FAILS at the nine unbounded rights —
+--   the witnesses inhabit `Unbounded`; it HOLDS at the control
+--   (built from the (96) refutation combinators).
+g99-u1 : Unbounded g99-S1
+g99-u1 = StarBound.u-⋆
+g99-u2 : Unbounded g99-S2
+g99-u2 = StarBound.u-●l StarBound.u-⋆
+g99-u3 : Unbounded g99-S3
+g99-u3 = StarBound.u-+r StarBound.u-⋆
+g99-u4 : Unbounded g99-S4
+g99-u4 = StarBound.u-●r StarBound.u-⋆
+g99-u5 : Unbounded g99-S5
+g99-u5 = StarBound.u-●l StarBound.u-⋆
+g99-u6 : Unbounded g99-S6
+g99-u6 = StarBound.u-⋆
+g99-u7 : Unbounded g99-S7
+g99-u7 = StarBound.u-⋆
+g99-u8 : Unbounded g99-S8
+g99-u8 = StarBound.u-●l StarBound.u-⋆
+g99-u9 : Unbounded g99-S9
+g99-u9 = StarBound.u-●r StarBound.u-⋆
+g99-¬U10 : Unbounded g99-S10 → ⊥
+g99-¬U10 = g96-¬U-+ g96-¬U$ (g96-¬U-● g96-¬U$ g96-¬U$)
+
+-- THE MEASUREMENT. Each vector is, in order: the node publishes;
+--   the BRIDGE `●-min-★rn-go` publishes at the right's record (the
+--   `●-row★-rn` hypothesis); the right's zero test; the pump
+--   decision `cat-zero-pmp?`; the node's record kind is ZERO; the
+--   right's record kind is ZERO. THE RESIDUAL IS NOT REALIZED at
+--   any of the ten: the BRIDGE bit is TRUE everywhere — at all
+--   nine UNBOUNDED rights the PUMP also fires (it declines only at
+--   the bounded control), and the three rights whose zero test
+--   PASSES (S3, S5, S9 — star structure forcing a zero record) are
+--   zero-arm cases anyway; no right defeats all three hypotheses
+--   at once. The vectors are the EXACT measured normal forms
+--   (probe rounds 1–2, P99, corrected in-file).
+
+g99-b1 : List Bool
+g99-b1 =
+    is-just (KnownM? g99-n1) ∷
+    is-just (●-min-★rn-go {s = g99-S1} {5201} r32-d2★
+               (KnownM? g99-S1)) ∷
+    is-just (zeroMin? (g64-kr g99-S1 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5201 g99-S1) ∷
+    (is-yes? (g80-kind g99-n1 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S1 Nat.≟ 2)) ∷ []
+g99-b1✓ : g99-b1 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
+g99-b1✓ = refl
+g99-b2 : List Bool
+g99-b2 =
+    is-just (KnownM? g99-n2) ∷
+    is-just (●-min-★rn-go {s = g99-S2} {5202} r32-d2★
+               (KnownM? g99-S2)) ∷
+    is-just (zeroMin? (g64-kr g99-S2 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5202 g99-S2) ∷
+    (is-yes? (g80-kind g99-n2 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S2 Nat.≟ 2)) ∷ []
+g99-b2✓ : g99-b2 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
+g99-b2✓ = refl
+g99-b3 : List Bool
+g99-b3 =
+    is-just (KnownM? g99-n3) ∷
+    is-just (●-min-★rn-go {s = g99-S3} {5203} r32-d2★
+               (KnownM? g99-S3)) ∷
+    is-just (zeroMin? (g64-kr g99-S3 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5203 g99-S3) ∷
+    (is-yes? (g80-kind g99-n3 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S3 Nat.≟ 2)) ∷ []
+g99-b3✓ : g99-b3 ≡ ( true ∷ true ∷ true ∷ true ∷ true ∷ true ∷ [] )
+g99-b3✓ = refl
+g99-b4 : List Bool
+g99-b4 =
+    is-just (KnownM? g99-n4) ∷
+    is-just (●-min-★rn-go {s = g99-S4} {5204} r32-d2★
+               (KnownM? g99-S4)) ∷
+    is-just (zeroMin? (g64-kr g99-S4 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5204 g99-S4) ∷
+    (is-yes? (g80-kind g99-n4 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S4 Nat.≟ 2)) ∷ []
+g99-b4✓ : g99-b4 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
+g99-b4✓ = refl
+g99-b5 : List Bool
+g99-b5 =
+    is-just (KnownM? g99-n5) ∷
+    is-just (●-min-★rn-go {s = g99-S5} {5205} r32-d2★
+               (KnownM? g99-S5)) ∷
+    is-just (zeroMin? (g64-kr g99-S5 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5205 g99-S5) ∷
+    (is-yes? (g80-kind g99-n5 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S5 Nat.≟ 2)) ∷ []
+g99-b5✓ : g99-b5 ≡ ( true ∷ true ∷ true ∷ true ∷ true ∷ true ∷ [] )
+g99-b5✓ = refl
+g99-b6 : List Bool
+g99-b6 =
+    is-just (KnownM? g99-n6) ∷
+    is-just (●-min-★rn-go {s = g99-S6} {5206} r32-d2★
+               (KnownM? g99-S6)) ∷
+    is-just (zeroMin? (g64-kr g99-S6 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5206 g99-S6) ∷
+    (is-yes? (g80-kind g99-n6 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S6 Nat.≟ 2)) ∷ []
+g99-b6✓ : g99-b6 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
+g99-b6✓ = refl
+g99-b7 : List Bool
+g99-b7 =
+    is-just (KnownM? g99-n7) ∷
+    is-just (●-min-★rn-go {s = g99-S7} {5210} r32-d2★
+               (KnownM? g99-S7)) ∷
+    is-just (zeroMin? (g64-kr g99-S7 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5210 g99-S7) ∷
+    (is-yes? (g80-kind g99-n7 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S7 Nat.≟ 2)) ∷ []
+g99-b7✓ : g99-b7 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
+g99-b7✓ = refl
+g99-b8 : List Bool
+g99-b8 =
+    is-just (KnownM? g99-n8) ∷
+    is-just (●-min-★rn-go {s = g99-S8} {5211} r32-d2★
+               (KnownM? g99-S8)) ∷
+    is-just (zeroMin? (g64-kr g99-S8 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5211 g99-S8) ∷
+    (is-yes? (g80-kind g99-n8 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S8 Nat.≟ 2)) ∷ []
+g99-b8✓ : g99-b8 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
+g99-b8✓ = refl
+g99-b9 : List Bool
+g99-b9 =
+    is-just (KnownM? g99-n9) ∷
+    is-just (●-min-★rn-go {s = g99-S9} {5212} r32-d2★
+               (KnownM? g99-S9)) ∷
+    is-just (zeroMin? (g64-kr g99-S9 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5212 g99-S9) ∷
+    (is-yes? (g80-kind g99-n9 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S9 Nat.≟ 2)) ∷ []
+g99-b9✓ : g99-b9 ≡ ( true ∷ true ∷ true ∷ true ∷ true ∷ true ∷ [] )
+g99-b9✓ = refl
+g99-b10 : List Bool
+g99-b10 =
+    is-just (KnownM? g99-n10) ∷
+    is-just (●-min-★rn-go {s = g99-S10} {5213} r32-d2★
+               (KnownM? g99-S10)) ∷
+    is-just (zeroMin? (g64-kr g99-S10 refl)) ∷
+    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5213 g99-S10) ∷
+    (is-yes? (g80-kind g99-n10 Nat.≟ 2)) ∷
+    (is-yes? (g80-kind g99-S10 Nat.≟ 2)) ∷ []
+g99-b10✓ : g99-b10 ≡ ( true ∷ true ∷ false ∷ false ∷ false ∷ false ∷ [] )
+g99-b10✓ = refl
+
+-- EVERY NODE BY LAW: the measured bridge bits ARE the hypothesis of
+--   `●-row★-rn`, so each node's decline is refuted by the bridge
+--   law itself — the child-known bits are `refl` (every ` KnownM? `
+--   call here answers `just`). The row's residual remains
+--   MEASURED-EMPTY over the enlarged family: no right at this
+--   family's left defeats all three law hypotheses at once.
+
+g99-row-n1 : ( h : KnownM? g99-n1 ≡ nothing ) → ⊥
+g99-row-n1 h = ●-row★-rn {l = r32-d2★} {g99-S1} {5201}
+                 (g98-hs refl) (g98-hs refl) refl h
+g99-row-n2 : ( h : KnownM? g99-n2 ≡ nothing ) → ⊥
+g99-row-n2 h = ●-row★-rn {l = r32-d2★} {g99-S2} {5202}
+                 (g98-hs refl) (g98-hs refl) refl h
+g99-row-n3 : ( h : KnownM? g99-n3 ≡ nothing ) → ⊥
+g99-row-n3 h = ●-row★-rn {l = r32-d2★} {g99-S3} {5203}
+                 (g98-hs refl) (g98-hs refl) refl h
+g99-row-n4 : ( h : KnownM? g99-n4 ≡ nothing ) → ⊥
+g99-row-n4 h = ●-row★-rn {l = r32-d2★} {g99-S4} {5204}
+                 (g98-hs refl) (g98-hs refl) refl h
+g99-row-n5 : ( h : KnownM? g99-n5 ≡ nothing ) → ⊥
+g99-row-n5 h = ●-row★-rn {l = r32-d2★} {g99-S5} {5205}
+                 (g98-hs refl) (g98-hs refl) refl h
+g99-row-n6 : ( h : KnownM? g99-n6 ≡ nothing ) → ⊥
+g99-row-n6 h = ●-row★-rn {l = r32-d2★} {g99-S6} {5206}
+                 (g98-hs refl) (g98-hs refl) refl h
+g99-row-n7 : ( h : KnownM? g99-n7 ≡ nothing ) → ⊥
+g99-row-n7 h = ●-row★-rn {l = r32-d2★} {g99-S7} {5210}
+                 (g98-hs refl) (g98-hs refl) refl h
+g99-row-n8 : ( h : KnownM? g99-n8 ≡ nothing ) → ⊥
+g99-row-n8 h = ●-row★-rn {l = r32-d2★} {g99-S8} {5211}
+                 (g98-hs refl) (g98-hs refl) refl h
+g99-row-n9 : ( h : KnownM? g99-n9 ≡ nothing ) → ⊥
+g99-row-n9 h = ●-row★-rn {l = r32-d2★} {g99-S9} {5212}
+                 (g98-hs refl) (g98-hs refl) refl h
+g99-row-n10 : ( h : KnownM? g99-n10 ≡ nothing ) → ⊥
+g99-row-n10 h = ●-row★-rn {l = r32-d2★} {g99-S10} {5213}
+                  (g98-hs refl) (g98-hs refl) refl h
+```

@@ -7082,6 +7082,249 @@ KnownM?-★rel {s} {loc} m nε loc₂ rp e
           ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) W
   step1 = refl
 
+-- (98) THE ORACLE SIDE OF THE FAMILY: the SAME three laws stated
+--   for the ORACLE `KnownM?` at a pair-free-body star left. The
+--   hypotheses are the ORACLE record bit `hs` (the right's record
+--   exists) plus the same s-level / value-level hypotheses as the
+--   bridge laws; the measured machine bits `g95-n*-mach` become
+--   corollaries. PROOF MECHANISM (measured, P98 rounds 1-9): past
+--   the oracle prefix the refined `e` is the FROZEN with-applica-
+--   tion of the generated clause functions — NO equation bridges
+--   the chain to a plain call. What drives the chain is the case
+--   split ITSELF: writing `with` on the engine's own scrutinees,
+--   in order, reduces the chain arm by arm (measured: every
+--   whole-call split fires the matching engine clause given the
+--   arguments match — the star's RP pair is CONCRETE (built from
+--   `minTree m`, the same witness the `no ¬r★` refutation uses),
+--   so it is spelled, never an opaque pattern variable; a
+--   wildcard-only re-split does NOT fire it). SYNTAX (measured):
+--   once a section descends into a nested `with`, a sibling
+--   section of an outer split ending in a NEW `with` raises
+--   UnexpectedWithPatterns as an ellipsis line — it must be an
+--   EXPLICIT full-pattern-vector clause, the (97) `inj₂ bb`
+--   idiom; hence each `●-goM-r` arm after the first is its own
+--   explicit clause. The deepest `just` arms need not be
+--   completed — the (96)/(97) cores' shape. `●-goM-flat` has no
+--   internal with, so its plain call matches the chain directly.
+KnownM?-★¬rp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( ¬rm : ¬ RP m )
+  → ( ¬Us : Unbounded s → ⊥ )
+  → ( e : KnownM? ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
+KnownM?-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
+    with rp? ( m * nε ` loc₂ ) | KnownM? ( m * nε ` loc₂ ) in q | KnownM? s
+...   | no ¬r★ | _ | _
+    = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+            , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
+                (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
+                  {anyTree m} {[]}) ) ))
+...   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
+...   | yes r★ | just kL | nothing = ⊥-elim (hs refl)
+...   | yes r★ | just kL | just ks₁ with ( zeroMin? kL )
+...     | just ( q₀ , eq ) = just≢nothing e
+...     | nothing with rp? s | flatVal? s
+...       | yes rs | _ with ( zeroMin? ks₁ )
+...         | just ( q₁ , eq₁ ) = just≢nothing e
+...         | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
+                                (just kL)
+                                ( ListU {m} {nε} {loc₂}
+                                  ( proj₁ (proj₂ (minTree m)) ∷ [] )
+                                , ( ListU {m} {nε} {loc₂} []
+                                  , GreedyOrder.sub (GreedyOrder.star-cons-nil
+                                      {m} {loc₂} {nε}
+                                      { proj₁ (proj₂ (minTree m)) }
+                                      {[]} ) ) ) )
+...           | just m₁ = just≢nothing e
+...           | nothing with rp? m
+...             | yes rm = ⊥-elim (¬rm rm)
+...             | no ¬rp with bounds s
+...               | inj₁ hl = ⊥-elim (¬Us hl)
+...               | inj₂ bb with ( ●-min-★-go {s} {loc}
+                                     ( m * nε ` loc₂ ) ks₁ )
+...                 | just m₂ = just≢nothing e
+KnownM?-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
+  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
+  with ( zeroMin? ks₁ )
+...   | just ( q₁ , eq₁ ) = just≢nothing e
+...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
+                          (just kL)
+                          ( ListU {m} {nε} {loc₂}
+                            ( proj₁ (proj₂ (minTree m)) ∷ [] )
+                          , ( ListU {m} {nε} {loc₂} []
+                            , GreedyOrder.sub (GreedyOrder.star-cons-nil
+                                {m} {loc₂} {nε}
+                                { proj₁ (proj₂ (minTree m)) }
+                                {[]} ) ) ) )
+...     | just m₁ = just≢nothing e
+...     | nothing with rp? m
+...       | yes rm = ⊥-elim (¬rm rm)
+...       | no ¬rp with bounds s
+...         | inj₁ hl = ⊥-elim (¬Us hl)
+...         | inj₂ bb with ( ●-min-★-go {s} {loc}
+                               ( m * nε ` loc₂ ) ks₁ )
+...           | just m₂ = just≢nothing e
+KnownM?-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
+  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
+  with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
+           (just kL) ¬rs fv )
+...   | just k = just≢nothing e
+...   | nothing with ( zeroMin? ks₁ )
+...     | just ( q₁ , eq₁ ) = just≢nothing e
+...     | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
+                            (just kL)
+                            ( ListU {m} {nε} {loc₂}
+                              ( proj₁ (proj₂ (minTree m)) ∷ [] )
+                            , ( ListU {m} {nε} {loc₂} []
+                              , GreedyOrder.sub (GreedyOrder.star-cons-nil
+                                  {m} {loc₂} {nε}
+                                  { proj₁ (proj₂ (minTree m)) }
+                                  {[]} ) ) ) )
+...       | just m₁ = just≢nothing e
+...       | nothing with rp? m
+...         | yes rm = ⊥-elim (¬rm rm)
+...         | no ¬rp with bounds s
+...           | inj₁ hl = ⊥-elim (¬Us hl)
+...           | inj₂ bb with ( ●-min-★-go {s} {loc}
+                                  ( m * nε ` loc₂ ) ks₁ )
+...             | just m₂ = just≢nothing e
+
+KnownM?-★pmp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( ¬rm : ¬ RP m )
+  → ( p0 : is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true )
+  → ( e : KnownM? ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
+KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+    with rp? ( m * nε ` loc₂ ) | KnownM? ( m * nε ` loc₂ ) in q | KnownM? s
+...   | no ¬r★ | _ | _
+    = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+            , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
+                (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
+                  {anyTree m} {[]}) ) ))
+...   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
+...   | yes r★ | just kL | nothing = ⊥-elim (hs refl)
+...   | yes r★ | just kL | just ks₁ with ( zeroMin? kL )
+...     | just ( q₀ , eq ) = just≢nothing e
+...     | nothing with rp? s | flatVal? s
+...       | yes rs | _ with ( zeroMin? ks₁ )
+...         | just ( q₁ , eq₁ ) = just≢nothing e
+...         | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
+                                (just kL)
+                                ( ListU {m} {nε} {loc₂}
+                                  ( proj₁ (proj₂ (minTree m)) ∷ [] )
+                                , ( ListU {m} {nε} {loc₂} []
+                                  , GreedyOrder.sub (GreedyOrder.star-cons-nil
+                                      {m} {loc₂} {nε}
+                                      { proj₁ (proj₂ (minTree m)) }
+                                      {[]} ) ) ) )
+...           | just m₁ = just≢nothing e
+...           | nothing with rp? m
+...             | yes rm = ⊥-elim (¬rm rm)
+...             | no ¬rp with bounds s
+...               | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...                 | nothing = ⊥-elim (¬f≡t p0)
+...                 | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
+                                               ( m * nε ` loc₂ ) ks₁ )
+...                   | just m₂ = just≢nothing e
+KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+  | yes r★ | just kL | just ks₁ | nothing | yes rs | _ | nothing
+    | nothing | no ¬rp | inj₂ bb
+  with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks₁ )
+...   | just m₃ = just≢nothing e
+KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
+  with ( zeroMin? ks₁ )
+...   | just ( q₁ , eq₁ ) = just≢nothing e
+...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
+                          (just kL)
+                          ( ListU {m} {nε} {loc₂}
+                            ( proj₁ (proj₂ (minTree m)) ∷ [] )
+                          , ( ListU {m} {nε} {loc₂} []
+                            , GreedyOrder.sub (GreedyOrder.star-cons-nil
+                                {m} {loc₂} {nε}
+                                { proj₁ (proj₂ (minTree m)) }
+                                {[]} ) ) ) )
+...     | just m₁ = just≢nothing e
+...     | nothing with rp? m
+...       | yes rm = ⊥-elim (¬rm rm)
+...       | no ¬rp with bounds s
+...         | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...           | nothing = ⊥-elim (¬f≡t p0)
+...           | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
+                                          ( m * nε ` loc₂ ) ks₁ )
+...             | just m₂ = just≢nothing e
+KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing | nothing
+    | nothing | no ¬rp | inj₂ bb
+  with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks₁ )
+...   | just m₃ = just≢nothing e
+KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
+  with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
+           (just kL) ¬rs fv )
+...   | just k = just≢nothing e
+...   | nothing with ( zeroMin? ks₁ )
+...     | just ( q₁ , eq₁ ) = just≢nothing e
+...     | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
+                            (just kL)
+                            ( ListU {m} {nε} {loc₂}
+                              ( proj₁ (proj₂ (minTree m)) ∷ [] )
+                            , ( ListU {m} {nε} {loc₂} []
+                              , GreedyOrder.sub (GreedyOrder.star-cons-nil
+                                  {m} {loc₂} {nε}
+                                  { proj₁ (proj₂ (minTree m)) }
+                                  {[]} ) ) ) )
+...       | just m₁ = just≢nothing e
+...       | nothing with rp? m
+...         | yes rm = ⊥-elim (¬rm rm)
+...         | no ¬rp with bounds s
+...           | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...             | nothing = ⊥-elim (¬f≡t p0)
+...             | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
+                                            ( m * nε ` loc₂ ) ks₁ )
+...               | just m₂ = just≢nothing e
+KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
+    | nothing | nothing | nothing | no ¬rp | inj₂ bb
+  with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks₁ )
+...   | just m₃ = just≢nothing e
+
+-- (98c) ZERO-MIN right: the value-level bit (the `●-row★-0ʳ`
+--   form — the split's record is not nameable in a signature);
+--   the case refinement rewrites `KnownM? s` inside `z` and the
+--   chain's own `zeroMin?` split refutes it at `nothing`.
+KnownM?-★0ʳ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( z : zm? (KnownM? s) ≡ true )
+  → ( e : KnownM? ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
+KnownM?-★0ʳ {s} {loc} m nε loc₂ hs z e
+    with rp? ( m * nε ` loc₂ ) | KnownM? ( m * nε ` loc₂ ) in q | KnownM? s
+...   | no ¬r★ | _ | _
+    = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+            , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
+                (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
+                  {anyTree m} {[]}) ) ))
+...   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
+...   | yes r★ | just kL | nothing = ⊥-elim (hs refl)
+...   | yes r★ | just kL | just ks₁ with ( zeroMin? kL )
+...     | just ( q₀ , eq ) = just≢nothing e
+...     | nothing with rp? s | flatVal? s
+...       | yes rs | _ with ( zeroMin? ks₁ )
+...         | just ( q₁ , eq₁ ) = just≢nothing e
+...         | nothing = ¬f≡t z
+KnownM?-★0ʳ {s} {loc} m nε loc₂ hs z e
+  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
+  with ( zeroMin? ks₁ )
+...   | just ( q₁ , eq₁ ) = just≢nothing e
+...   | nothing = ¬f≡t z
+KnownM?-★0ʳ {s} {loc} m nε loc₂ hs z e
+  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
+  with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
+           (just kL) ¬rs fv )
+...   | just k = just≢nothing e
+...   | nothing with ( zeroMin? ks₁ )
+...     | just ( q₁ , eq₁ ) = just≢nothing e
+...     | nothing = ¬f≡t z
+
 -- THE BOUNDS SCAN AT A CROSS PAIR (§7 (76)). (75) left one shape
 --   uncovered: TWO EMPTY VERDICTS, no minimum anywhere, and there the
 --   scan declined because NOTHING ANCHORED IT - no pair in either side
@@ -8281,6 +8524,38 @@ Closed here:
    shape-failing padding arms (no splits needed); returning to a
    sibling branch after a nested chain needs the (91) explicit
    full-LHS clause style — dot syntax mis-attaches (measured).
+   (98) THE ORACLE SIDE OF THE FAMILY: `KnownM?-★¬rp`/`KnownM?-★pmp`/
+   `KnownM?-★0ʳ` — the three (95)-battery bits (`g95-n*-mach` and
+   friends) become COROLLARIES of laws stated at the ORACLE
+   `KnownM?` itself, over a pair-free-body star left. Hypotheses:
+   the record bit `hs` plus the same s-level/value-level bits as
+   the bridge laws (`¬rm`/`¬Us`, the `cat-zero-pmp?` bit `p0`, the
+   value-level `zm?` bit `z` — the `●-row★-0ʳ` form). MECHANISM
+   (measured, P98 rounds 1-9): past the oracle prefix the refined
+   `e` is the FROZEN with-application of the generated clause
+   functions — NO equation bridges it to a plain call (the v7
+   delegation to generalized cores died on this: `trans (sym refl)`
+   does not convert a with-app spine), and a re-split whose
+   patterns are only wildcards does NOT fire the engine case tree
+   either. What DOES drive the chain: writing `with` on the
+   engine's OWN scrutinees, in order — each whole-call split fires
+   the matching engine clause, given the ARGUMENTS match: the
+   star's RP pair is CONCRETE (the `minTree`-built witness, same
+   as the `no ¬r★` refutation's) and must be spelled, an opaque
+   pattern variable fails. So each law mirrors the engine case
+   tree IN PLACE; `●-goM-flat` (no internal with) matches as a
+   plain call; its `just` arm refutes directly. SYNTAX learned: a
+   sibling section of an outer split ENDING IN A NEW `with` cannot
+   be an ellipsis line once a deeper nested with has been opened —
+   UnexpectedWithPatterns; it must be an explicit clause restating
+   the FULL pattern vector since the definition head, including
+   EVERY intermediate with-scrutinee (one missing `●-goM-flat`
+   result shifted a 10-pattern vector: WithClausePatternMismatch);
+   the (97) `inj₂ bb` clause is that idiom. A probe note goes on
+   the record: SumDriver's last ``` fence closes at the file's
+   prose tail, so appending a probe block AT EOF puts it in PROSE
+   — it "compiles" while checking NOTHING; probe blocks must sit
+   inside a code region.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

@@ -12568,3 +12568,65 @@ g97-n7-mach = refl
 g97-n7-kind : g80-kind g97-n7 ≡ 2
 g97-n7-kind = refl
 ```
+
+```agda
+-- ## (98) THE ORACLE SIDE OF THE FAMILY, NOW BY LAW: (95) MEASURED
+--   `KnownM?` publishing at every battery node, but the only star
+--   law (91) had, `KnownM?-★rel`, asked the BODY ORDER PAIR these
+--   lefts do not have, so those bits stood as measurements. The
+--   three transfer laws discharge the ORACLE hypothesis directly:
+--   behind the oracle prefix they run the (96)/(97) chain mirror AT
+--   THE STRENGTHENED RECORDS (`just kL`, `just ks₁` — the values
+--   the oracle's own clause computed); every arm closes by the
+--   same hypotheses as the bridge law, and the right-known bit is
+--   discharged by the very measurement that built the right's
+--   KGap. The measured `g95-n*-mach` bits become corollaries.
+
+g98-hs : ∀ { r : RE } → ( p : is-just (KnownM? r) ≡ true )
+       → ( KnownM? r ≡ nothing ) → ⊥
+g98-hs {r} p q = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) q p))
+
+-- (i) the (89) right ` b ` with a PAIR-FREE body — contrast the
+--   (89) node ` d2●★ ● b ` where the oracle DECLINES; the SAME
+--   right under a pair-free-body star publishes by law:
+g98-row-n1 : ( h : KnownM? g95-n1 ≡ nothing ) → ⊥
+g98-row-n1 h = KnownM?-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+                 g90-¬rp-d2 g96-¬U$ h
+
+-- (ii) over ` L1 `:
+g98-row-n2 : ( h : KnownM? g95-n2 ≡ nothing ) → ⊥
+g98-row-n2 h = KnownM?-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+                 g90-¬rp-d2 g96-¬U-L1 h
+
+-- (iii) ★ over ★ — the (97) pump route lifted to the oracle:
+g98-row-n3 : ( h : KnownM? g95-n3 ≡ nothing ) → ⊥
+g98-row-n3 h = KnownM?-★pmp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+                 g90-¬rp-d2 g97-pmp h
+
+-- (iv) over the zero-class right — the value-level zero bit (the
+--   `●-row★-0ʳ` form; the machine's own record answers):
+g98-row-n4 : ( h : KnownM? g95-n4 ≡ nothing ) → ⊥
+g98-row-n4 h = KnownM?-★0ʳ r32-d2 nε-r32-d2 1710 g80-S1 refl h
+
+-- (v) the (89)-(B) no-slack regex:
+g98-row-n5 : ( h : KnownM? g95-n5 ≡ nothing ) → ⊥
+g98-row-n5 h = KnownM?-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+                 g90-¬rp-d2 g96-¬U-rx h
+
+-- (vi) the pair-free plain right:
+g98-row-n6 : ( h : KnownM? g95-n6 ≡ nothing ) → ⊥
+g98-row-n6 h = KnownM?-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+                 g90-¬rp-d2 g96-¬U-d2 h
+
+-- and the never-measured node (iii′) ` d2★ ● mb★ ` of (97),
+--   oracle half — its bit `g89-kr★` is the (89) star-record bit:
+g98-n7-law : ( h : KnownM? g97-n7 ≡ nothing ) → ⊥
+g98-n7-law h = KnownM?-★pmp r32-d2 nε-r32-d2 1710 (g98-hs g89-kr★)
+                 g90-¬rp-d2 g97-pmp7 h
+
+-- THE (95) FAMILY IS NOW CLOSED ON BOTH SIDES: bridge AND oracle
+--   published by LAW at every node of the case map — the kind bits
+--   `g95-*-kind`/`g97-n7-kind` record WHICH arm publishes; the
+--   measured `g95-n*-mach`/`g97-n7-mach` bits are now IMPLIED,
+--   each a specialisation of a law.
+```

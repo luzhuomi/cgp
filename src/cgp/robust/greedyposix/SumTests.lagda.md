@@ -11888,3 +11888,242 @@ g92-n4-law e = g92-case (●-rn-●-desc {s = r32-L1} {4637} r32-b r32-mb★
                           {s = ( r32-mb★ ● r32-L1 ` 4637 )} {4636}
                           r32-b (just v)) ≡ true) eqk g92-n4-leg2)))
 ```
+
+```agda
+-- ## (93) THE (92) FAMILY BY ASCENT — FIRST DERIVATIONS WITH A
+--   STAR LEG OVER A RELATED BODY. The (92) measurements become
+--   COMPOSITIONS of the EXISTING laws (no new lemma). FIRST the
+--   star legs BY VALUE: the bridge at the (89) star ` mb★ `
+--   publishes over BOTH kind-(iii) rights (` L1 ` at 4637, ` d2★ `
+--   at 4632 and 4641) — the (89) decline reaches NEITHER. Each
+--   extraction's discarding branch is closed by a HAND pair at the
+--   star-node: `star-cons-nil` seq₁-lifted at EQUAL right
+--   components (polarity note: `seq₁` is a rule of the raw `>ⁱ`
+--   and asks the OUTER `>` as its premise — the raw constructor
+--   needs its own `sub`). THEN the compositions: `●-min-★rn-go-●-pub`
+--   with (86)'s pair-free law at the NEAR factor publishes the
+--   (92)-(iv) spine (the star sits at the FAR leg);
+--   `●-min-★rn-sum-pub` publishes the (92)-(i) `+` root from the
+--   two leg RECORDS — neither leg asked pair-free; and a
+--   NEVER-BUILT node ` ( b ● (mb★) ) ● (d2★) ` is published the
+--   same way. Machine agreement at both `●` nodes; the FULL VERDICT
+--   prints at the new one. AT EVERY one of these nodes the
+--   `Row★-core-free` RESIDUAL is REFUTED — the bridge's `nothing`
+--   (`h`) is impossible at these residuals, pinned to the machine
+--   records. What stays open is the LAW only (the (92) note): the
+--   row induction would need its claim AT the legs, which does not
+--   decompose.
+-- (M) the star leg machinery: the bridge at the (89) star publishes
+--   over BOTH kind-(iii) rights, at 4632 and 4641 as well as 4637.
+g93-ksL1 : KGap r32-L1
+g93-ksL1 = g64-kr r32-L1 refl
+
+g93-ksD : KGap r32-d2★
+g93-ksD = g64-kr r32-d2★ refl
+
+g93-pnD★ : NRP r32-d2★
+g93-pnD★ = ( ListU {r = r32-d2} {nε-r32-d2} {loc = 1710}
+               (anyTree r32-d2 ∷ [])
+           , ( ListU {r = r32-d2} {nε-r32-d2} {loc = 1710} []
+             , ( GreedyOrder.sub (GreedyOrder.star-cons-nil
+                    {r32-d2} {1710} {nε-r32-d2} {anyTree r32-d2} {[]})
+               , z≤n ) ) )
+
+g93-md : MGP r32-d2★
+g93-md with g93-ksD
+...   | inj₁ m = m
+...   | inj₂ ¬m = ⊥-elim (¬m g93-pnD★)
+
+-- the star-cons pair, seq₁-lifted at EQUAL right components:
+g93-mb : RE
+g93-mb = ( r32-b + r32-b2 ` 1711 )
+
+g93-nε : ε∉ g93-mb
+g93-nε = RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)
+
+g93-★u : U r32-mb★
+g93-★u = ListU {r = g93-mb} {nε = g93-nε} {loc = 1712} (anyTree g93-mb ∷ [])
+
+g93-★v : U r32-mb★
+g93-★v = ListU {r = g93-mb} {nε = g93-nε} {loc = 1712} []
+
+g93-ndL : RE
+g93-ndL = ( r32-mb★ ● r32-L1 ` 4637 )
+
+g93-lvL : ℕ
+g93-lvL = List.foldr (λ _ → suc) 0
+            (proj₁ (flat (PairU {l = r32-mb★} {r = r32-L1} {loc = 4637}
+                            g93-★v (anyTree r32-L1))))
+g93-leL : g93-lvL Nat.≤ List.foldr (λ _ → suc) 0
+            (proj₁ (flat (PairU {l = r32-mb★} {r = r32-L1} {loc = 4637}
+                            g93-★u (anyTree r32-L1))))
+g93-leL = m≤m+n g93-lvL (suc zero)
+
+g93-pnL : NRP g93-ndL
+g93-pnL =
+  ( PairU {l = r32-mb★} {r = r32-L1} {loc = 4637} g93-★u (anyTree r32-L1)
+  , ( PairU {l = r32-mb★} {r = r32-L1} {loc = 4637} g93-★v (anyTree r32-L1)
+    , ( GreedyOrder.sub (GreedyOrder.seq₁
+          {l = r32-mb★} {r = r32-L1} {loc = 4637}
+          {v₁ = g93-★u} {v₁' = g93-★v} {v₂ = anyTree r32-L1}
+          {v₂' = anyTree r32-L1}
+          (GreedyOrder.sub (GreedyOrder.star-cons-nil
+            {g93-mb} {1712} {g93-nε} {anyTree g93-mb} {[]})))
+    , g93-leL ) ) )
+
+g93-wL : KGap g93-ndL
+g93-wL = g64-just-↓ ( ●-min-★rn-go {s = r32-L1} {4637} r32-mb★
+                        (just g93-ksL1) ) g92-leg-rn-bit
+
+g93-recL : MGP g93-ndL
+g93-recL with g93-wL
+...   | inj₁ m = m
+...   | inj₂ ¬m = ⊥-elim (¬m g93-pnL)
+
+g93-h1L : ●-min-★rn-go {s = r32-L1} {4637} r32-mb★ (just g93-ksL1)
+            ≡ just (inj₁ g93-recL)
+g93-h1L = refl
+
+-- (D1) THE (92)-(iv) SPINE, BY LAW: the near factor is pair-free —
+--   (86)'s law supplies h2 — the far leg is the value above. The
+--   (92) node-level measurement becomes a COMPOSITION.
+g93-¬rb : ¬ RP r32-b
+g93-¬rb ( u , ( v , d ) ) = no-RP-$ u v d
+
+g93-n4pub : is-just (●-min-★rn-go {s = r32-L1} {4637}
+                       ( r32-b ● r32-mb★ ` 4636 ) (just g93-ksL1))
+              ≡ true
+g93-n4pub with ●-min-★rn-go-¬rp {s = g93-ndL} {4636}
+                   r32-b (inj₁ g93-recL) g93-recL g93-¬rb
+...   | ( m₃ , h2 ) = ●-min-★rn-go-●-pub {s = r32-L1} {4637}
+                        r32-b r32-mb★ 4636 g93-ksL1 g93-recL g93-h1L
+                        m₃ h2
+
+g93-n4✗ : ( e : ●-min-★rn-go {s = r32-L1} {4637}
+              ( r32-b ● r32-mb★ ` 4636 ) (just g93-ksL1)
+            ≡ nothing ) → ⊥
+g93-n4✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g93-n4pub))
+
+g93-n4res : ( rp : RP ( r32-b ● r32-mb★ ` 4636 ) )
+  → ( kl : KGap ( r32-b ● r32-mb★ ` 4636 ) )
+  → ( h : ●-min-★rn-go {s = r32-L1} {4637}
+            ( r32-b ● r32-mb★ ` 4636 ) (just g93-ksL1) ≡ nothing )
+  → ⊥
+g93-n4res rp kl h = g93-n4✗ h
+
+-- the full machine agrees at the node (control):
+g93-kr4 : is-just (KnownM? ( ( r32-b ● r32-mb★ ` 4636 ) ● r32-L1 ` 4637 ))
+              ≡ true
+g93-kr4 = refl
+
+-- (M2) the star leg over ` d2★ ` at 4632, and its value (the `+`
+--   clause of (92)-(i) reads the branch at suc 4631 = 4632):
+g93-bitD : is-just ( ●-min-★rn-go {s = r32-d2★} {4632} r32-mb★
+                       (just g93-ksD) ) ≡ true
+g93-bitD = refl
+
+g93-wD : KGap ( r32-mb★ ● r32-d2★ ` 4632 )
+g93-wD = g64-just-↓ ( ●-min-★rn-go {s = r32-d2★} {4632} r32-mb★
+                        (just g93-ksD) ) g93-bitD
+
+-- (C) THE (92)-(i) `+` ROOT, BY (75)'s RECORD LAW: the pair-free
+--   leg by (86), the star leg by its value; NEITHER leg is asked to
+--   be pair-free.
+g93-rp+ : RP ( r32-b + r32-mb★ ` 4630 )
+g93-rp+ = g64-rp✓ ( r32-b + r32-mb★ ` 4630 ) refl
+
+g93-n1pub : is-just (●-min-★rn-go {s = r32-d2★} {4631}
+                       ( r32-b + r32-mb★ ` 4630 ) (just g93-ksD))
+              ≡ true
+g93-n1pub with ●-min-★rn-go-¬rp {s = r32-d2★} {4631}
+                   r32-b g93-ksD g93-md g93-¬rb
+...   | ( mq , h1 ) = ●-min-★rn-sum-pub {s = r32-d2★} {4631}
+                        r32-b r32-mb★ 4630 (just g93-ksD) g93-rp+ refl
+                        (inj₁ mq) h1 g93-wD refl (inj₁ mq)
+
+g93-n1✗ : ( e : ●-min-★rn-go {s = r32-d2★} {4631}
+              ( r32-b + r32-mb★ ` 4630 ) (just g93-ksD)
+            ≡ nothing ) → ⊥
+g93-n1✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g93-n1pub))
+
+g93-n1res : ( rp : RP ( r32-b + r32-mb★ ` 4630 ) )
+  → ( kl : KGap ( r32-b + r32-mb★ ` 4630 ) )
+  → ( h : ●-min-★rn-go {s = r32-d2★} {4631}
+            ( r32-b + r32-mb★ ` 4630 ) (just g93-ksD) ≡ nothing )
+  → ⊥
+g93-n1res rp kl h = g93-n1✗ h
+
+-- (D2) A NEW `●` NODE OVER ` d2★ `: ` ( b ● (mb★) ) ● (d2★) ` at
+--   4640/4641 — the same composition.
+g93-lvD : ℕ
+g93-lvD = List.foldr (λ _ → suc) 0
+            (proj₁ (flat (PairU {l = r32-mb★} {r = r32-d2★} {loc = 4641}
+                            g93-★v (anyTree r32-d2★))))
+g93-leD : g93-lvD Nat.≤ List.foldr (λ _ → suc) 0
+            (proj₁ (flat (PairU {l = r32-mb★} {r = r32-d2★} {loc = 4641}
+                            g93-★u (anyTree r32-d2★))))
+g93-leD = m≤m+n g93-lvD (suc zero)
+
+g93-pnD41 : NRP ( r32-mb★ ● r32-d2★ ` 4641 )
+g93-pnD41 =
+  ( PairU {l = r32-mb★} {r = r32-d2★} {loc = 4641} g93-★u (anyTree r32-d2★)
+  , ( PairU {l = r32-mb★} {r = r32-d2★} {loc = 4641} g93-★v (anyTree r32-d2★)
+    , ( GreedyOrder.sub (GreedyOrder.seq₁
+          {l = r32-mb★} {r = r32-d2★} {loc = 4641}
+          {v₁ = g93-★u} {v₁' = g93-★v} {v₂ = anyTree r32-d2★}
+          {v₂' = anyTree r32-d2★}
+          (GreedyOrder.sub (GreedyOrder.star-cons-nil
+            {g93-mb} {1712} {g93-nε} {anyTree g93-mb} {[]})))
+    , g93-leD ) ) )
+
+g93-bitD41 : is-just ( ●-min-★rn-go {s = r32-d2★} {4641} r32-mb★
+                         (just g93-ksD) ) ≡ true
+g93-bitD41 = refl
+
+g93-wD41 : KGap ( r32-mb★ ● r32-d2★ ` 4641 )
+g93-wD41 = g64-just-↓ ( ●-min-★rn-go {s = r32-d2★} {4641} r32-mb★
+                          (just g93-ksD) ) g93-bitD41
+
+g93-recD : MGP ( r32-mb★ ● r32-d2★ ` 4641 )
+g93-recD with g93-wD41
+...   | inj₁ m = m
+...   | inj₂ ¬m = ⊥-elim (¬m g93-pnD41)
+
+g93-h1D : ●-min-★rn-go {s = r32-d2★} {4641} r32-mb★ (just g93-ksD)
+            ≡ just (inj₁ g93-recD)
+g93-h1D = refl
+
+g93-ndD : RE
+g93-ndD = ( ( r32-b ● r32-mb★ ` 4640 ) ● r32-d2★ ` 4641 )
+
+g93-nDpub : is-just (●-min-★rn-go {s = r32-d2★} {4641}
+                       ( r32-b ● r32-mb★ ` 4640 ) (just g93-ksD))
+              ≡ true
+g93-nDpub with ●-min-★rn-go-¬rp
+                   {s = ( r32-mb★ ● r32-d2★ ` 4641 )} {4640}
+                   r32-b (inj₁ g93-recD) g93-recD g93-¬rb
+...   | ( m₃ , h2 ) = ●-min-★rn-go-●-pub {s = r32-d2★} {4641}
+                        r32-b r32-mb★ 4640 g93-ksD g93-recD g93-h1D
+                        m₃ h2
+
+g93-nD✗ : ( e : ●-min-★rn-go {s = r32-d2★} {4641}
+              ( r32-b ● r32-mb★ ` 4640 ) (just g93-ksD)
+            ≡ nothing ) → ⊥
+g93-nD✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g93-nDpub))
+
+g93-nDres : ( rp : RP ( r32-b ● r32-mb★ ` 4640 ) )
+  → ( kl : KGap ( r32-b ● r32-mb★ ` 4640 ) )
+  → ( h : ●-min-★rn-go {s = r32-d2★} {4641}
+            ( r32-b ● r32-mb★ ` 4640 ) (just g93-ksD) ≡ nothing )
+  → ⊥
+g93-nDres rp kl h = g93-nD✗ h
+
+-- the full machine agrees at the new node (control):
+g93-krD : is-just (KnownM? g93-ndD) ≡ true
+g93-krD = refl
+
+-- and the FULL VERDICT prints at a node reached only by the
+--   composition above:
+g93-decD : is-just (dec-Iso? g93-ndD) ≡ true
+g93-decD = refl
+```

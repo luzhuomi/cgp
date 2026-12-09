@@ -5938,6 +5938,30 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   PROOF, not the machine: a row law at the spine would need the
 --   induction hypothesis AT the leg, and the row's claim is about
 --   ONE concrete residual pair, which does not decompose (recorded).
+--   (93) RUNS THE ASCENT LAWS AT THE (92) FAMILY: THE FIRST
+--   DERIVATIONS WHOSE LEGS INCLUDE A STAR OVER A RELATED BODY. No
+--   new lemma — the (92) measurements become COMPOSITIONS. A star
+--   leg must first be had BY VALUE: over ` L1 `, ` d2★ ` the bridge
+--   at the (89) star publishes (records and equations, three
+--   locations) — the (89) decline reaches NEITHER right. The
+--   extraction's discarding branch needs a HAND pair at the star
+--   node: `star-cons-nil` seq₁-lifted at EQUAL right components
+--   (mechanism note: `seq₁` is a rule of the raw `>ⁱ` and asks the
+--   OUTER `>` as its premise, so the raw constructor needs its own
+--   `sub`). THEN THE COMPOSITIONS: `●-min-★rn-go-●-pub` publishes
+--   the (92)-(iv) spine — the near factor ` b ` is pair-free, and
+--   (86)'s law supplies its leg; the star sits at the FAR leg.
+--   `●-min-★rn-sum-pub` publishes the (92)-(i) `+` root from the
+--   two leg RECORDS — NEITHER leg is asked to be pair-free. A
+--   never-built node of the family, ` b ● (mb★) ` over ` d2★ `, is
+--   published the same way; the machine agrees at both `●` nodes
+--   and the full verdict prints at the new one. AT EVERY one of
+--   these nodes the ROW RESIDUAL is REFUTED: `h` — the bridge's
+--   `nothing` — is impossible at the concrete residuals, each
+--   pinned to the machine record. What stays open is the LAW, not
+--   the machine (the (92) note stands): the row induction would
+--   need its claim AT the legs, and the claim is about ONE concrete
+--   pair, which does not decompose.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -7990,6 +8014,18 @@ Closed here:
    ` L1 ` publishes (`g92-leg-rn-bit`): the (89) decline is a
    star-over-letter-right effect. First row-shaped fact at a
    complete-legged spine (`g92-n4-law`, the descent read backwards).
+   (93) RUNS THE ASCENT AT THE (92) FAMILY: first DERIVATIONS with a
+   STAR leg over a related body — star legs BY VALUE over both
+   kind-(iii) rights (discarding branches closed by hand pairs:
+   `star-cons-nil` seq₁-lifted at EQUAL right components, with the
+   `>ⁱ`/`>` polarity note — the raw constructor needs its own
+   `sub`); the `●` spine then published by `●-min-★rn-go-●-pub`
+   (pair-free near factor through (86)'s law), the `+` root by
+   `●-min-★rn-sum-pub` from the two leg records, and a never-built
+   node ` b ● (mb★) ` over ` d2★ ` published, machine-agreed, full
+   verdict printed (`g93-decD`). The row residual `h` is REFUTED at
+   every one of these nodes. No new lemma: the measurements become
+   compositions.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

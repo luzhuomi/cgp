@@ -11613,3 +11613,78 @@ g89-derived : is-just (●-min-★rn-go {s = r32-d2★} {4615} g89-2b
 g89-derived = ●-min-★rn-go-●-pub {s = r32-d2★} {4615} r32-d2★
                 r32-b 4614 g85-ksr g89-m2 g89-h1 g89-m3 g89-h2
 ```
+
+```agda
+-- ## (90) THE STAR CASE OF THE RESIDUAL, CLOSED IN GENERAL.
+--   The new SumDriver laws read the ONE difference between the two
+--   machines: `●-goM` reads the left's record, and the minimality
+--   field of ANY record bounds it ABOVE by every pair of the regex —
+--   in particular by the key-0 pair `star-zeroPair-RP` builds from a
+--   body ORDER pair (the very pair `mgpZ?` publishes through
+--   `lift-swap`), so the record's zero test is YES (`zeroMin?-min`)
+--   and the list's first arm publishes through `mgp-●-0` —
+--   `●-goM-pub★`: at a star left with a RELATED body the list NEVER
+--   declines, over ANY right status and whatever record the left
+--   carries. The bridge reads no such record — that is why (89)
+--   declined and answered — and `●-row★-core-★` closes the whole
+--   family at `Row★-core` without touching the bridge side. The
+--   hypothesis is a body `RP`, not an `NRP`: the swap asks NO length
+--   condition (its sides are EQUAL), so this is exactly the data
+--   `rp?` publishes at a `+`.
+
+-- (A) THE (89) NODE, from the law. The body pair is the cross pair
+--   of ` b + (b●b) ` that `rp?` itself prints — ORDER data: its
+--   lengths are 1 < 2, so it is NOT an `NRP` (that is the shape
+--   (89)-(B) needed `sfM` for at a star-free left); at the star no
+--   such condition is asked anywhere.
+g90-rp-mb : RP ( r32-b + r32-b2 ` 1711 )
+g90-rp-mb = g64-rp✓ ( r32-b + r32-b2 ` 1711 ) refl
+
+g90-pub★ : is-just (●-goM {l = r32-mb★} {s = r32-b} {4613}
+                     (just g89-kl★) (just g89-ks-b) g89-rp★) ≡ true
+g90-pub★ = ●-goM-pub★ {s = r32-b} {4613}
+             ( r32-b + r32-b2 ` 1711 )
+             (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712
+             g90-rp-mb g89-kl★ (just g89-ks-b) g89-rp★
+
+-- THE PAIR OF HYPOTHESES `Row★-core` ASKS IS REFUTED at that node —
+--   and the (89) bridge decline is the SECOND hypothesis: it is the
+--   list side that closes, always, whatever the bridge does.
+g90-core✗ : ( g : ●-goM {l = r32-mb★} {s = r32-b} {4613}
+                  (just g89-kl★) (just g89-ks-b) g89-rp★ ≡ nothing )
+            → ⊥
+g90-core✗ g = ●-row★-core-★ {s = r32-b} {4613}
+                ( r32-b + r32-b2 ` 1711 )
+                (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712
+                g90-rp-mb g89-rp★ g89-kl★ g89-ks-b g g89-bridge-nothing
+
+-- (B) A NEW FACT the batteries never measured: STAR over STAR, both
+--   factors UNBOUNDED — no right hypothesis is read, so the law
+--   covers it; the full machine agrees, at kind (ii) (the node's own
+--   minimum is ZERO, `mgp-●-0` through the first arm).
+g90-nd-★★ : RE
+g90-nd-★★ = ( r32-mb★ ● r32-mb★ ` 4623 )
+
+g90-pub★★ : is-just (●-goM {l = r32-mb★} {s = r32-mb★} {4623}
+                       (just g89-kl★) (just g89-kl★) g89-rp★) ≡ true
+g90-pub★★ = ●-goM-pub★ {s = r32-mb★} {4623}
+              ( r32-b + r32-b2 ` 1711 )
+              (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712
+              g90-rp-mb g89-kl★ (just g89-kl★) g89-rp★
+
+g90-machine★★ : is-just (KnownM? g90-nd-★★) ≡ true
+g90-machine★★ = refl
+
+g90-kind★★ : g80-kind g90-nd-★★ ≡ 2
+g90-kind★★ = refl
+
+-- (C) THE CONTROL: the hypothesis FAILS at a star over a PAIR-FREE
+--   body — no ORDER pair of the body exists at all (`RP-●¬` at two
+--   letters), and the record there is `lift-min`, with the zero test
+--   provably NO (the (83) `g83-¬d2★`). That family is NOT closed
+--   here: its star carries no zero pair (`★-min-bound` — the minimum
+--   is the body's `minLen`), and the row is still asked there.
+g90-¬rp-d2 : ¬ RP ( r32-d ● r32-d ` 1707 )
+g90-¬rp-d2 q = RP-●¬ q (λ ( u , ( v , d ) ) → no-RP-$ u v d)
+                  (λ ( u , ( v , d ) ) → no-RP-$ u v d)
+```

@@ -5870,6 +5870,31 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   (89) also DERIVES (88)'s measured-only node by the ↓-pattern
 --   plus `●-min-★rn-go-●-pub` (`g89-derived`): the projected-Σ
 --   opacity was a probe artifact, not a property of the shape.
+--   (90) CLOSES THE FIRST CASE OF THE SURVIVING TYPE, IN GENERAL. At
+--   a STAR left whose BODY carries an ORDER pair the record list
+--   NEVER declines (`●-goM-pub★`) — over ANY right status, and what-
+--   ever record the left itself carries. The reason is the one diff-
+--   erence between the two machines that (89) measured: the minimality
+--   field of ANY record `kl` puts its gap AT MOST the gap of every
+--   pair of the regex, the swapped body pair `star-zeroPair-RP` is a
+--   pair and sits at gap 0 (the `lift-swap` pair `mgpZ?` publishes),
+--   so the record's OWN zero test is YES (`zeroMin?-min`) and the
+--   list's first arm publishes through `mgp-●-0`. `●-row★-core-★`
+--   lifts this to the residual: at that whole family the two hypoth-
+--   eses CANNOT hold, the bridge side never read — the (89) node is
+--   an INSTANCE of the general form (§7 (90)). The hypothesis asks a
+--   body `RP` with NO length condition (the swap's sides are EQUAL)
+--   — exactly what `rp?` prints at a `+`. A NEW FACT falls out with
+--   no right hypothesis read anywhere: star over star, both UNBOUNDED,
+--   publishes, and the machine agrees at kind (ii) (`g90-pub★★`,
+--   `g90-machine★★`, `g90-kind★★`). WHAT STAYS OPEN is the same
+--   family with a PAIR-FREE body — no order pair of the body exists
+--   (the (90) control `g90-¬rp-d2`), the record is `lift-min` with
+--   its test provably NO ((83)'s `g83-¬d2★`), and NO zero pair of
+--   the star exists at all (`★-min-bound`: the minimum is the body's
+--   `minLen`) — plus lefts related through their own structure (`●`
+--   or `+` with a related factor), which an induction must reach
+--   through the (88) bit-law at the legs.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -6620,6 +6645,94 @@ noSide-⊥ {r} kr hn ns
     = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) h
                       (●-min-★rn-go-+¬rp {s} {loc} a b loc₂ ks m
                          ¬ra ¬rb)))
+
+-- helper (§7 (90)): star body ORDER data swapped to a star pair of
+--   key ZERO — `star-zeroPair` at an `RP` argument: the swap needs NO
+--   length slack (its two sides have EQUAL lengths by construction),
+--   exactly the data the `mgpZ?` `lift-swap` arm consumes.
+-- Used by: ●-goM-pub★.
+star-zeroPair-RP : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( q : RP m ) → Σ[ q ∈ NRP ( m * nε ` loc ) ]
+      ( keyN {m * nε ` loc} q ≡ zero )
+star-zeroPair-RP {m} {nε} {loc} ( u , ( v , d ) )
+    = ( xs , ( ys , ( GreedyOrder.sub (GreedyOrder.star-head d)
+                    , subst (λ z → length (proj₁ (flat {m * nε ` loc} ys)) Nat.≤ z)
+                        (sym eq2) ≤-refl ) ) )
+      , trans (cong₂ _∸_ eq2 (refl {x = length (proj₁ (flat {m * nε ` loc} ys))}))
+              (n∸n≡0 (length (proj₁ (flat {m * nε ` loc} ys))))
+  where
+  xs : U ( m * nε ` loc )
+  xs = ListU {m} {nε} {loc} ( u ∷ v ∷ [] )
+  ys : U ( m * nε ` loc )
+  ys = ListU {m} {nε} {loc} ( v ∷ u ∷ [] )
+  wl2 : ( t s : U m )
+    → wlen {m} (t ∷ s ∷ [])
+      ≡ length (proj₁ (flat {m} t)) + length (proj₁ (flat {m} s))
+  wl2 t s = cong (length (proj₁ (flat {m} t)) +_)
+             (+-identityʳ (length (proj₁ (flat {m} s))))
+  eq-wl : wlen {m} (u ∷ v ∷ []) ≡ wlen {m} (v ∷ u ∷ [])
+  eq-wl = trans (wl2 u v) (trans (sym (+-comm (length (proj₁ (flat {m} v)))
+                                              (length (proj₁ (flat {m} u)))))
+                                  (sym (wl2 v u)))
+  eq2 : length (proj₁ (flat {m * nε ` loc} xs))
+      ≡ length (proj₁ (flat {m * nε ` loc} ys))
+  eq2 = trans (len-ListU {m} {nε} {loc} (u ∷ v ∷ []))
+          (trans eq-wl (sym (len-ListU {m} {nε} {loc} (v ∷ u ∷ []))))
+
+-- helper (§7 (90)): a record that bounds a ZERO pair PASSES its own
+--   zero test: the minimality field transports the pair's equation to
+--   `keyN ≤ zero`, and a YES test is a publication.
+-- Used by: ●-goM-pub★.
+zeroMin?-min : ∀ { r : RE } ( p : MGP r ) → ( q : NRP r )
+  → ( keyN {r} q ≡ zero )
+  → is-just (zeroMin? { r } (inj₁ p)) ≡ true
+zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
+... | yes p0 = refl
+... | no ¬p0
+    = ⊥-elim (¬p0 (subst (λ w → keyN { r } p Nat.≤ w) q0 (minp q)))
+
+-- THE STAR LEFT WITH A RELATED BODY (§7 (90)): the record list
+--   `●-goM` NEVER declines — over ANY right status, and whatever
+--   record the left itself carries. The minimality field of ANY `kl`
+--   bounds it by the swapped zero pair, so its zero test is YES, and
+--   `●-goM`'s first arm publishes through `mgp-●-0`. The `inj₂` arm
+--   is absurd: every star carries the structural pair (`star-cons-nil`).
+-- Used by: ●-row★-core-★, §7 (90).
+●-goM-pub★ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( rp : RP m )
+  → ( kl : KGap ( m * nε ` loc₂ ) )
+  → ( ks : Maybe ( KGap s ) )
+  → ( p : RP ( m * nε ` loc₂ ) )
+  → is-just (●-goM { l = ( m * nε ` loc₂ ) } {s} {loc} (just kl) ks p) ≡ true
+●-goM-pub★ {s} {loc} m nε loc₂ rp kl ks p with kl
+... | inj₂ ¬nl
+    = ⊥-elim (¬nl ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+            , ( ListU {m} {nε} {loc₂} [] , ( GreedyOrder.sub
+                (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {anyTree m} {[]})
+                , z≤n ) ) ))
+... | inj₁ q with zeroMin? (inj₁ q) in z
+...   | just ( q₀ , eq ) = refl
+...   | nothing with star-zeroPair-RP {m} {nε} {loc₂} rp
+...     | ( qz , z0 )
+          = ⊥-elim (¬f≡t (subst (λ w → is-just w ≡ true) z
+                     (zeroMin?-min q qz z0)))
+
+-- THE COROLLARY: the STAR case of `Row★-core` CLOSES — at such a
+--   left the two hypotheses cannot both hold, whatever the bridge
+--   does. This is exactly the (89) node, where the bridge DECLINED
+--   and the list answered; the general form says the list ALWAYS does
+--   (§7 (90)).
+●-row★-core-★ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( rp : RP m )
+  → ( rp★ : RP ( m * nε ` loc₂ ) )
+  → ( kl : KGap ( m * nε ` loc₂ ) ) → ( ks : KGap s )
+  → ( g : ●-goM { l = ( m * nε ` loc₂ ) } {s} {loc}
+              (just kl) (just ks) rp★ ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks) ≡ nothing )
+  → ⊥
+●-row★-core-★ {s} {loc} m nε loc₂ rp rp★ kl ks g h
+    = ⊥-elim (¬f≡t (subst (λ w → is-just w ≡ true) g
+              (●-goM-pub★ {s} {loc} m nε loc₂ rp kl (just ks) rp★)))
 
 -- THE BOUNDS SCAN AT A CROSS PAIR (§7 (76)). (75) left one shape
 --   uncovered: TWO EMPTY VERDICTS, no minimum anywhere, and there the
@@ -7720,6 +7833,18 @@ Closed here:
    (89) also DERIVES (88)'s measured-only `●`-chain node with the
    ↓-extracted verdicts, `refl` equations and `●-min-★rn-go-●-pub`
    (`g89-derived`): the Σ-opacity was a probe artifact.
+   (90) CLOSES THE FIRST CASE OF `Row★-core`, IN GENERAL — the star
+   left with a RELATED body: `star-zeroPair-RP` swaps a body ORDER
+   pair to a key-0 star pair (the `lift-swap` data `mgpZ?` reads),
+   `zeroMin?-min` runs any record bounding a zero pair through its
+   own zero test, and `●-goM-pub★` concludes the record list NEVER
+   declines there — any right status, any left record. `●-row★-core-★`
+   refutes the residual's hypothesis pair at the whole family with
+   the bridge side unread; §7 (90) runs it at the (89) node and at
+   a NEW star-over-star node (both unbounded, machine agrees at kind
+   (ii)); the pair-free-body control fails the hypothesis (`RP-●¬`
+   at two letters) and stays open — `★-min-bound` says its star
+   carries NO zero pair.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

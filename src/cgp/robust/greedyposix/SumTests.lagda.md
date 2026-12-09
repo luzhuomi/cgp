@@ -11441,3 +11441,175 @@ g88-hd✗ : ( e : ●-min-★rn-go {s = g88-mb} {4547} r32-d2★
               (just g88-ks-mb) ≡ nothing ) → ⊥
 g88-hd✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g88-rn-mb))
 ```
+
+```agda
+-- ## (89) THE RESIDUAL TYPE REFUTED — AND THE ONE THAT SURVIVES.
+--   (87)/(88) closed every instance of `Row★-core-free` they could
+--   build and recorded "no counterexample". (89) FINDS ONE: the star
+--   over a RELATED body, ` ( (b + (b●b))★ ) `, over a letter right.
+--   All the premises hold there - the pair `rp?` builds at the star,
+--   both machine verdicts are published records - and the don't-know
+--   bridge DECLINES (`g89-bridge-nothing`). Applying the type to the
+--   instance refutes it (`g89-cex✗`). THE TWO-HYPOTHESIS FORM
+--   SURVIVES the same node: the record list `●-goM`, WITH the left's
+--   own verdict, ANSWERS (the star's zero-minimum record forwards
+--   through `mgp-●-0` - a related-body star's lift-swap pair sits at
+--   gap 0, (32)'s `r32-mb★` observation), and the full machine
+--   publishes (`g89-list-answers`, `g89-machine`). The (34) reduce
+--   through `Row★-core` is the path. TWO MORE MEASUREMENTS: at a
+--   RELATED star-free left whose every pair fails the length test
+--   (` c + (c●d) ` - ordered by `choice-lr`, lengths 1 < 2) over a
+--   no-slack letter right, the chain does NOT decline either: its
+--   `sfM` arm - the COMPLETE star-free machine - answers
+--   (`g89-sf-chain`); the residual, if it exists, sits at STAR
+--   lefts, where related bodies carry zero records the list
+--   forwards. And (88)'s measured-only node ` ( (d2★) ● b ) ● (d2★)
+--   ` is now DERIVED (below): with the leg verdicts taken by
+--   projection-from-concrete (the ↓ pattern, not a Σ-lemma
+--   projection), the equations are `refl`s and the (88) bit-law
+--   composes them - the opacity was a probe artifact, not a property
+--   of the shape.
+
+-- (A) THE COUNTEREXAMPLE. The left is (32)'s `r32-mb★` verbatim:
+--   the star over ` b + (b●b) `, related through its body; the right
+--   is the letter `b`.
+g89-ks-b : KGap r32-b
+g89-ks-b = g64-kr r32-b refl
+
+g89-bridge-nothing : ●-min-★rn-go {s = r32-b} {4613} r32-mb★
+                       (just g89-ks-b) ≡ nothing
+g89-bridge-nothing = refl
+
+g89-rp★ : RP r32-mb★
+g89-rp★ = g64-rp✓ r32-mb★ refl
+
+g89-kr★ : is-just (KnownM? r32-mb★) ≡ true
+g89-kr★ = refl
+
+g89-kl★ : KGap r32-mb★
+g89-kl★ = g64-kr r32-mb★ refl
+
+g89-cex✗ : Row★-core-free → ⊥
+g89-cex✗ row = row {l = r32-mb★} {s = r32-b} {4613}
+                 g89-rp★ g89-kl★ g89-ks-b g89-bridge-nothing
+
+-- WHAT HOLDS AT THE NODE: the list WITH the left's record answers,
+--   and the machine publishes. `Row★-core` is untouched.
+g89-list-answers : is-just (●-goM {l = r32-mb★} {s = r32-b} {4613}
+                              (just g89-kl★) (just g89-ks-b)
+                              g89-rp★) ≡ true
+g89-list-answers = refl
+
+g89-machine : is-just (KnownM? ( r32-mb★ ● r32-b ` 4613 )) ≡ true
+g89-machine = refl
+
+-- (B) THE `sfM` ARM, MEASURED: a related star-free left with NO
+--   length-slack pair over a no-slack right - the shape (89) first
+--   tried for the counterexample - publishes through the complete
+--   star-free arm, not through luck.
+g89-cd : RE
+g89-cd = ( r32-c ● r32-d ` 4618 )
+
+g89-rx : RE
+g89-rx = ( r32-c + g89-cd ` 4619 )
+
+g89-sf-chain : is-just (●-min-★rn-go {s = r32-b} {4620} g89-rx
+                          (just g89-ks-b)) ≡ true
+g89-sf-chain = refl
+
+g89-sf-node : is-just (KnownM? ( g89-rx ● r32-b ` 4621 )) ≡ true
+g89-sf-node = refl
+
+-- (C) (88)'s MEASURED-ONLY NODE, NOW DERIVED: ` ( (d2★) ● b ) ●
+--   (d2★) `. The leg verdicts are extracted by ↓ from CONCRETE
+--   bridge calls (they reduce), the records by with-split on those
+--   values, the equations by `refl` - and `●-min-★rn-go-●-pub`
+--   composes. The NRP pairs below only feed the refuted branches.
+g89-1n : RE
+g89-1n = ( r32-b ● r32-d2★ ` 4615 )
+
+g89-bt : U r32-b
+g89-bt = LetterU 'b'
+
+g89-nrp1 : NRP g89-1n
+g89-nrp1 = ( PairU {l = r32-b} {r = r32-d2★} {loc = 4615} g89-bt g87-nt1
+           , ( PairU {l = r32-b} {r = r32-d2★} {loc = 4615} g89-bt g87-nt0
+             , ( GreedyOrder.sub (GreedyOrder.seq₂ {l = r32-b}
+                       {r = r32-d2★} {loc = 4615}
+                       {v₁ = (g89-bt)} {v₁' = (g89-bt)}
+                       {v₂ = (g87-nt1)} {v₂' = (g87-nt0)} refl
+                       (GreedyOrder.sub (GreedyOrder.star-cons-nil
+                          {r32-d2} {1710} {nε-r32-d2}
+                          {PairU {l = r32-d} {r = r32-d} {loc = 1707}
+                              (LetterU 'd') (LetterU 'd')} {[]})))
+               , s≤s z≤n ) ) )
+
+g89-bit1 : is-just (●-min-★rn-go {s = r32-d2★} {4615} r32-b
+                      (just g85-ksr)) ≡ true
+g89-bit1 = refl
+
+g89-w1 : KGap g89-1n
+g89-w1 = g64-just-↓ (●-min-★rn-go {s = r32-d2★} {4615} r32-b
+                               (just g85-ksr)) refl
+
+g89-m2 : MGP g89-1n
+g89-m2 with g89-w1
+...   | inj₁ m = m
+...   | inj₂ ¬m = ⊥-elim (¬m g89-nrp1)
+
+g89-h1 : ●-min-★rn-go {s = r32-d2★} {4615} r32-b (just g85-ksr)
+           ≡ just (inj₁ g89-m2)
+g89-h1 = refl
+
+g89-2n : RE
+g89-2n = ( r32-d2★ ● g89-1n ` 4614 )
+
+g89-u2 : U g89-2n
+g89-u2 = PairU {l = r32-d2★} {r = g89-1n} {loc = 4614} g87-nt1
+           (PairU {l = r32-b} {r = r32-d2★} {loc = 4615} g89-bt g87-nt0)
+
+g89-v2 : U g89-2n
+g89-v2 = PairU {l = r32-d2★} {r = g89-1n} {loc = 4614} g87-nt0
+           (PairU {l = r32-b} {r = r32-d2★} {loc = 4615} g89-bt g87-nt0)
+
+g89-d2p : g89-2n ⊢ g89-u2 >ᵍ g89-v2
+g89-d2p = GreedyOrder.sub
+          (GreedyOrder.seq₁ {l = r32-d2★} {r = g89-1n} {loc = 4614}
+            {v₁ = (g87-nt1)} {v₁' = (g87-nt0)}
+            {v₂ = (PairU {l = r32-b} {r = r32-d2★} {loc = 4615}
+                g89-bt g87-nt0)}
+            {v₂' = (PairU {l = r32-b} {r = r32-d2★} {loc = 4615}
+                g89-bt g87-nt0)}
+            (GreedyOrder.sub (GreedyOrder.star-cons-nil
+               {r32-d2} {1710} {nε-r32-d2}
+               {PairU {l = r32-d} {r = r32-d} {loc = 1707}
+                   (LetterU 'd') (LetterU 'd')} {[]})))
+
+g89-nrp2 : NRP g89-2n
+g89-nrp2 = g89-u2 , ( g89-v2 , ( g89-d2p , s≤s z≤n ) )
+
+g89-bit2 : is-just (●-min-★rn-go {s = g89-1n} {4614} r32-d2★
+                      (just (inj₁ g89-m2))) ≡ true
+g89-bit2 = refl
+
+g89-w2 : KGap g89-2n
+g89-w2 = g64-just-↓ (●-min-★rn-go {s = g89-1n} {4614} r32-d2★
+                       (just (inj₁ g89-m2))) refl
+
+g89-m3 : MGP g89-2n
+g89-m3 with g89-w2
+...   | inj₁ m = m
+...   | inj₂ ¬m = ⊥-elim (¬m g89-nrp2)
+
+g89-h2 : ●-min-★rn-go {s = g89-1n} {4614} r32-d2★
+           (just (inj₁ g89-m2)) ≡ just (inj₁ g89-m3)
+g89-h2 = refl
+
+g89-2b : RE
+g89-2b = ( r32-d2★ ● r32-b ` 4614 )
+
+g89-derived : is-just (●-min-★rn-go {s = r32-d2★} {4615} g89-2b
+                         (just g85-ksr)) ≡ true
+g89-derived = ●-min-★rn-go-●-pub {s = r32-d2★} {4615} r32-d2★
+                r32-b 4614 g85-ksr g89-m2 g89-h1 g89-m3 g89-h2
+```

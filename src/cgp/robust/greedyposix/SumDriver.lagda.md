@@ -5847,6 +5847,29 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   bit is taken from the machine (`g88-bit-b`). At every instance
 --   the `h` below is refuted (`g88-ha✗`, `g88-hb✗`, `g88-hc✗`,
 --   `g88-hd✗`); the base-clause question stands as (87) left it.
+--   (89) ANSWERS IT — THE TYPE IS REFUTED. The instance: the star
+--   over a RELATED body, ` r32-mb★ `, over a LETTER right (§7 (89)).
+--   Every premise holds - `rp?` builds the star's pair, both machine
+--   verdicts are published records - and the don't-know bridge
+--   DECLINES (`g89-bridge-nothing`): §6.2's scan asks a pair-free
+--   BODY and fails, and no other arm applies; the type applied to
+--   the instance gives `⊥` (`g89-cex✗`). THE OTHER RESIDUAL
+--   SURVIVES THE SAME NODE: the record list `●-goM`, GIVEN THE
+--   LEFT'S OWN VERDICT, ANSWERS - the related-body star's zero-
+--   minimum record forwards through `mgp-●-0` ((32)'s `r32-mb★`
+--   key-0 observation) - and the full machine publishes
+--   (`g89-list-answers`, `g89-machine`): the extra hypothesis of
+--   `Row★-core` is exactly what this shape needs, and the (34)
+--   reduce through `Row★-core` remains the path to the headline.
+--   The same probe also measures the chain's `sfM` arm - the
+--   COMPLETE star-free machine - answering at a related star-free
+--   left with no length-slack pair over a no-slack right
+--   (`g89-sf-chain`): no star-free shape this line probes declines
+--   at the chain; the only left that declined is a STAR one — where
+--   related bodies carry zero records the LIST forwards.
+--   (89) also DERIVES (88)'s measured-only node by the ↓-pattern
+--   plus `●-min-★rn-go-●-pub` (`g89-derived`): the projected-Σ
+--   opacity was a probe artifact, not a property of the shape.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -7679,6 +7702,24 @@ Closed here:
    by MEASUREMENT only — its star leg reads the accumulated right's
    record, and projected Σ-records do not force (`g88-bit-b`). `h`
    refuted at every instance; the cell's question is unchanged.
+   (89) ANSWERS THAT QUESTION — `Row★-core-free` IS REFUTED. The
+   counterexample: star over a RELATED body (`r32-mb★`, (32)'s
+   key-0 record) over a LETTER right — every premise holds, the
+   don't-know bridge declines (`g89-bridge-nothing`), and the type
+   applied to the instance is `⊥` (`g89-cex✗`). The two-hypothesis
+   `Row★-core` SURVIVES the same node: the record list with the
+   left's verdict ANSWERS (the zero-minimum forwards through
+   `mgp-●-0`, `g89-list-answers`) and the machine publishes
+   (`g89-machine`) — the (34) reduce through `Row★-core` is the
+   path. The same battery measures the chain's COMPLETE star-free
+   arm (`sfM`) answering at a related star-free left with no
+   length-slack pair (`g89-sf-chain`): no star-free shape probed
+   here declines at the chain — the only left that declined is a
+   STAR one, where a related body's zero record is exactly what the
+   list forwards.
+   (89) also DERIVES (88)'s measured-only `●`-chain node with the
+   ↓-extracted verdicts, `refl` equations and `●-min-★rn-go-●-pub`
+   (`g89-derived`): the Σ-opacity was a probe artifact.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

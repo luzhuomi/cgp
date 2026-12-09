@@ -5825,6 +5825,28 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   chain declining with a don't-know status - the bridge adds
 --   nothing there, as its own comment says, it exists for the
 --   recursion.
+--   (88) RUNS THE INSTANCES INSIDE THAT CELL: THREE DERIVED, TWO
+--   MEASURED, NO DECLINE. The (86) `●`-helper reads NOTHING but the
+--   two leg equations - no pair-freeness anywhere - so "publishing
+--   legs, publishing node" stands as its own bit law, and with it a
+--   `●`-chain over a star beyond a letter left publishes by pure
+--   DERIVATION: one computed record at the star base (87)'s, (86)'s
+--   law at the letter, and the `●`-step (§7 (88) `g88-rn-a`). A `+`
+--   root WITH A RELATED LEG - a star - publishes through (75)'s
+--   `●-min-★rn-sum-pub`, which asks for leg RECORDS, not
+--   pair-freeness: the star leg's record is (87)'s zero record, the
+--   letter leg's is what (86) builds (`g88-rn-c`). And a star left
+--   over a BOUNDED right whose minimum is POSITIVE: the §6.2 scan
+--   answers - `zeroMin?` says `nothing` at the right and at what the
+--   chain publishes at the node, and the full machine agrees at kind
+--   (iii) (`g88-mb-pos`, `g88-mbN-pos`, `g88-kind-mb`) - the first
+--   kind-(iii) node of this line with a STAR left. One shape stays
+--   MEASURED: the same chain with the star at the FAR LEFT, whose
+--   star leg reads the record the recursion just produced - projected
+--   Σ-records do not force, so no composition law covers it and the
+--   bit is taken from the machine (`g88-bit-b`). At every instance
+--   the `h` below is refuted (`g88-ha✗`, `g88-hb✗`, `g88-hc✗`,
+--   `g88-hd✗`); the base-clause question stands as (87) left it.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -6452,7 +6474,7 @@ noSide-⊥ {r} kr hn ns
 --   record. The `●` helper is the induction step at a `●` node:
 --   publishing legs, publishing node (the same split the bridge's
 --   own clause makes, with the `inj₂` leg case closed by the leg
---   record). Used by: ●-min-★rn-go-¬rp.
+--   record). Used by: ●-min-★rn-go-¬rp, ●-min-★rn-go-●-pub.
 ●-min-★rn-go-● : ∀ { s : RE } { loc : ℕ } ( x y : RE ) ( loc₂ : ℕ )
   ( ks : KGap s )
   → ( m₂ : MGP ( y ● s ` loc ) )
@@ -6473,6 +6495,23 @@ noSide-⊥ {r} kr hn ns
 ...     | just (inj₂ ¬nrp) | _ = ⊥-elim (¬nrp (proj₁ m₃))
 ...     | just (inj₁ m₃′) | refl
           = mgp-inv-assoc {x} {y} {s} {loc₂} {loc} m₃′ , refl
+
+-- The BIT form of that helper: at a `●` root, PUBLISHING LEGS make a
+--   PUBLISHING node. Note what is NOT assumed: no pair-freeness, no
+--   RP data - the hypotheses are the two leg equations alone, so any
+--   way of producing those equations (the (86) law, the (75) fold, a
+--   machine measurement) feeds this. Used by: §7 (88).
+●-min-★rn-go-●-pub : ∀ { s : RE } { loc : ℕ } ( x y : RE ) ( loc₂ : ℕ )
+  ( ks : KGap s )
+  → ( m₂ : MGP ( y ● s ` loc ) )
+  → ( h1 : ●-min-★rn-go {s} {loc} y (just ks) ≡ just (inj₁ m₂) )
+  → ( m₃ : MGP ( x ● ( y ● s ` loc ) ` loc₂ ) )
+  → ( h2 : ●-min-★rn-go {s = ( y ● s ` loc )} {loc = loc₂} x
+             (just (inj₁ m₂)) ≡ just (inj₁ m₃) )
+  → is-just (●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) (just ks)) ≡ true
+●-min-★rn-go-●-pub {s} {loc} x y loc₂ ks m₂ h1 m₃ h2
+    with ●-min-★rn-go-● {s} {loc} x y loc₂ ks m₂ h1 m₃ h2
+...   | ( mq , e ) = subst (λ z → is-just z ≡ true) (sym e) refl
 
 -- THE LAW: at a left that carries NO related pair the bridge
 --   publishes over ANY right status that carries a minimum, and what
@@ -7624,6 +7663,22 @@ Closed here:
    `+` root), and only the rule's own wiring remains open. No
    `Row★-core-free` counterexample: at base-clause lefts `h` IS the
    statement that the don't-know chain declines.
+   (88) RUNS THE INSTANCES INSIDE THAT CELL — THREE DERIVED, TWO
+   MEASURED, NO DECLINE. `●-min-★rn-go-●` assumes NOTHING but two
+   leg equations, so its bit form `●-min-★rn-go-●-pub` states
+   "publishing legs, publishing node" at every `●` root; §7 (88)
+   derives publication for a `●`-chain over a star beyond a letter
+   left from ONE computed record at the star base plus (86)'s law at
+   the letter (`g88-rn-a`), derives it at a `+` root with a STAR leg
+   through `●-min-★rn-sum-pub` over leg RECORDS — (87)'s zero record
+   and (86)'s — asking pair-freeness of NEITHER leg (`g88-rn-c`),
+   and at a STAR left over a bounded POSITIVE-minimum right measures
+   the §6.2 scan answering positively at right and node, the full
+   machine agreeing at kind (iii) (`g88-mb-pos`, `g88-mbN-pos`,
+   `g88-kind-mb`). The chain with the star at the FAR LEFT publishes
+   by MEASUREMENT only — its star leg reads the accumulated right's
+   record, and projected Σ-records do not force (`g88-bit-b`). `h`
+   refuted at every instance; the cell's question is unchanged.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

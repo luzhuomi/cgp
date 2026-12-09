@@ -11279,3 +11279,165 @@ g87-h85✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e
                            (subst (λ z → is-just z ≡ true) g87-eq85
                               refl)))
 ```
+
+```agda
+-- ## (88) THE RESIDUAL CELL INSTANCE BY INSTANCE: WHAT THE EXISTING
+--   LAWS ALREADY DERIVE, AND WHAT ONLY THE MACHINE ANSWERS. The cell
+--   `Row★-core-free` was narrowed by (86) to lefts RELATED THROUGH
+--   THEIR OWN STRUCTURE and by (87) to the plain don't-know chain at
+--   base-clause lefts. Here the shapes inside that cell are run one
+--   by one. THREE PUBLISH BY DERIVATION: the (86) `●`-helper needs
+--   NOTHING but two leg equations, so its bit form
+--   `●-min-★rn-go-●-pub` composes a computed star-base record (87's)
+--   with the (86) law at a letter - a `●`-chain over a star beyond a
+--   letter left publishes with NO measurement (`g88-rn-a`); a `+`
+--   root with a STAR leg publishes through (75)'s record law, which
+--   asks for leg RECORDS, not pair-freeness (`g88-rn-c`); and at a
+--   STAR left over a bounded right whose minimum is POSITIVE the
+--   §6.2 scan answers at right AND node (`g88-mb-pos`,
+--   `g88-mbN-pos`) - a kind-(iii) node with a star left, the full
+--   machine agreeing (`g88-kind-mb`). ONE publishes by MEASUREMENT
+--   only: the same chain with the star at the FAR LEFT - its star
+--   leg reads the record the recursion just produced, and projected
+--   Σ-records do not force, so no composition law covers it
+--   (`g88-bit-b`). At every instance the `nothing` hypothesis of the
+--   open law is REFUTED.
+
+-- (A) ` ( b ● (d2★) ) ● (d2★) `: DERIVED, end to end. The far-right
+--   chain value is (87)'s record at its OWN node (`g87-star-n`, loc
+--   4510); (86)'s law forwards it through the letter at 4541; the
+--   `●`-bit law composes the two. Nothing is measured here.
+g88-2a : RE
+g88-2a = ( r32-b ● r32-d2★ ` 4541 )
+
+g88-2n : RE
+g88-2n = ( g88-2a ● r32-d2★ ` 4510 )
+
+g88-rn-a : is-just (●-min-★rn-go {s = r32-d2★} {4510} g88-2a
+                      (just g85-ksr)) ≡ true
+g88-rn-a with ●-min-★rn-go-¬rp {s = g87-star-n} {4541} r32-b
+                     (inj₁ g87-rec) g87-rec g85-¬rp-b
+...   | ( m₃ , h2 ) = ●-min-★rn-go-●-pub {s = r32-d2★} {4510} r32-b
+                        r32-d2★ 4541 g85-ksr g87-rec g87-eq m₃ h2
+
+g88-ha✗ : ( e : ●-min-★rn-go {s = r32-d2★} {4510} g88-2a
+              (just g85-ksr) ≡ nothing ) → ⊥
+g88-ha✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g88-rn-a))
+
+-- the full machine agrees at the node (control):
+g88-kr-a : is-just (KnownM? g88-2n) ≡ true
+g88-kr-a = refl
+
+-- (B) THE STAR AT THE FAR LEFT: ` ( (d2★) ● b ) ● (d2★) ` - the
+--   letter leg is (86)'s, but the star leg's chain runs over the
+--   ACCUMULATED right with the record the letter step produced; the
+--   bit is MEASURED.
+g88-2b : RE
+g88-2b = ( r32-d2★ ● r32-b ` 4543 )
+
+g88-2nB : RE
+g88-2nB = ( g88-2b ● r32-d2★ ` 4544 )
+
+g88-bit-b : is-just (●-min-★rn-go {s = r32-d2★} {4544} g88-2b
+                       (just g85-ksr)) ≡ true
+g88-bit-b = refl
+
+g88-hb✗ : ( e : ●-min-★rn-go {s = r32-d2★} {4544} g88-2b
+              (just g85-ksr) ≡ nothing ) → ⊥
+g88-hb✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g88-bit-b))
+
+g88-kr-b : is-just (KnownM? g88-2nB) ≡ true
+g88-kr-b = refl
+
+-- (C) A `+` ROOT WITH A STAR LEG: ` ( (d2★) + b ) ● (d2★) ` at the
+--   (87) node's location - (75)'s law consumes the leg RECORDS: the
+--   star leg's is (87)'s zero record verbatim (`g87-w`, `g87-eq`,
+--   and `g87-rec` as `hrec`), the letter leg's reduces at loc 4511 =
+--   suc 4510. NEITHER leg is pair-free in its own right - the star
+--   carries its own pair - and none is asked to be.
+g88-2c : RE
+g88-2c = ( r32-d2★ + r32-b ` 4545 )
+
+g88-rp-+ : RP g88-2c
+g88-rp-+ = g64-rp✓ g88-2c refl
+
+g88-kz-b : KGap ( r32-b ● r32-d2★ ` 4511 )
+g88-kz-b = g64-just-↓ (●-min-★rn-go {s = r32-d2★} {4511} r32-b
+                                  (just g85-ksr)) refl
+
+g88-rn-c : is-just (●-min-★rn-go {s = r32-d2★} {4510} g88-2c
+                      (just g85-ksr)) ≡ true
+g88-rn-c = ●-min-★rn-sum-pub {s = r32-d2★} {4510} r32-d2★ r32-b
+               4545 (just g85-ksr) g88-rp-+ refl g87-w g87-eq
+               g88-kz-b refl (inj₁ g87-rec)
+
+g88-hc✗ : ( e : ●-min-★rn-go {s = r32-d2★} {4510} g88-2c
+              (just g85-ksr) ≡ nothing ) → ⊥
+g88-hc✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g88-rn-c))
+
+-- (D) A kind-(iii) node with a STAR LEFT: ` (d2★) ● ( b + (b●b) ) `.
+--   The right is BOUNDED with a POSITIVE minimum - `zeroMin?` says
+--   `nothing` - and the chain's answer at the node is POSITIVE too:
+--   the §6.2 scan, not a zero balance. The pair below is the
+--   refutation input for extracting the record; `seq₁` orders the
+--   node pair with EQUAL second components.
+g88-mb : RE
+g88-mb = ( r32-b + r32-b2 ` 4546 )
+
+g88-ks-mb : KGap g88-mb
+g88-ks-mb = g64-kr g88-mb refl
+
+g88-mb-pos : zeroMin? { g88-mb } g88-ks-mb ≡ nothing
+g88-mb-pos = refl
+
+g88-nd-mb : RE
+g88-nd-mb = ( r32-d2★ ● g88-mb ` 4547 )
+
+g88-rn-mb : is-just (●-min-★rn-go {s = g88-mb} {4547} r32-d2★
+                       (just g88-ks-mb)) ≡ true
+g88-rn-mb = refl
+
+g88-w-mb : KGap g88-nd-mb
+g88-w-mb = g64-just-↓ (●-min-★rn-go {s = g88-mb} {4547} r32-d2★
+                                   (just g88-ks-mb)) refl
+
+g88-bbt : U g88-mb
+g88-bbt = RightU (PairU {l = r32-b} {r = r32-b} {loc = 1705}
+                     (LetterU 'b') (LetterU 'b'))
+
+g88-u-mb : U g88-nd-mb
+g88-u-mb = PairU {l = r32-d2★} {r = g88-mb} {loc = 4547} g87-nt1 g88-bbt
+
+g88-v-mb : U g88-nd-mb
+g88-v-mb = PairU {l = r32-d2★} {r = g88-mb} {loc = 4547} g87-nt0 g88-bbt
+
+g88-d-mb : g88-nd-mb ⊢ g88-u-mb >ᵍ g88-v-mb
+g88-d-mb = GreedyOrder.sub
+           (GreedyOrder.seq₁ {l = r32-d2★} {r = g88-mb} {loc = 4547}
+             {v₁ = (g87-nt1)} {v₁' = (g87-nt0)} {v₂ = (g88-bbt)}
+             {v₂' = (g88-bbt)}
+             (GreedyOrder.sub (GreedyOrder.star-cons-nil
+                {r32-d2} {1710} {nε-r32-d2}
+                {PairU {l = r32-d} {r = r32-d} {loc = 1707}
+                    (LetterU 'd') (LetterU 'd')} {[]})))
+
+g88-nrp-mb : NRP g88-nd-mb
+g88-nrp-mb = g88-u-mb , ( g88-v-mb , ( g88-d-mb , s≤s (s≤s z≤n) ) )
+
+g88-rec-mb : MGP g88-nd-mb
+g88-rec-mb with g88-w-mb
+...   | inj₁ m = m
+...   | inj₂ ¬m = ⊥-elim (¬m g88-nrp-mb)
+
+g88-mbN-pos : zeroMin? { g88-nd-mb } (inj₁ g88-rec-mb) ≡ nothing
+g88-mbN-pos = refl
+
+-- and the FULL machine at the node: kind (iii), a POSITIVE minimum -
+--   the first such node of this line whose left is a star.
+g88-kind-mb : g80-kind g88-nd-mb ≡ 3
+g88-kind-mb = refl
+
+g88-hd✗ : ( e : ●-min-★rn-go {s = g88-mb} {4547} r32-d2★
+              (just g88-ks-mb) ≡ nothing ) → ⊥
+g88-hd✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g88-rn-mb))
+```

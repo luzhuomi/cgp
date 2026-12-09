@@ -5980,6 +5980,27 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   PUBLISH-claim DECOMPOSES along spines — pair-free peels and
 --   star values compose through the laws; the row's RESIDUAL-PAIR
 --   claim still does not, and the open list is UNCHANGED.
+--   (95) MEASURES THE LAST FAMILY ON THE CASE MAP: STAR OVER A
+--   PAIR-FREE BODY. At ` d2★ ● s ` the row's `rp` HYPOTHESIS
+--   HOLDS (the star-cons pair, read off `rp?`), the left's record
+--   is POSITIVE, and its zero test is provably NO — so, unlike
+--   the (91) family, the BRIDGE ARM IS REACHED and its outcome was
+--   open. MEASURED at six right kinds (letter, pair-carrying
+--   positive, the other star, zero-class right, the (89)-(B)
+--   regex, pair-free plain right): the bridge AND the oracle
+--   PUBLISH at EVERY node; classes recorded — ZERO at ★ over ★
+--   with BOTH bodies pair-free (contrast (90), which asked a
+--   related body), POSITIVE elsewhere; the full verdict prints at
+--   the sharpest nodes. THE ISOLATION: over the letter a star with
+--   a PAIR-CARRYING body declines (`g89-bridge-nothing`) and a
+--   star with a PAIR-FREE body publishes (`g95-n1-rn`); at the
+--   pair-carrying star every OTHER right publishes ((92),(93)) —
+--   the (89) decline is neither a star effect nor a right effect
+--   but a BODY×RIGHT interaction, pinned between two measured
+--   shapes. NO LAW COVERS these lefts — `KnownM?-★rel` and
+--   `●-row★-core-★` ask exactly the body pair that is ABSENT
+--   here. After (95) the MACHINE is silent NOWHERE on the case
+--   map: every remaining open item is a PROOF.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -8054,6 +8075,18 @@ Closed here:
    the near alternative refuted UNCONDITIONALLY (`g94-pin✗`). The
    publish-claim composes along spines; the residual-PAIR claim
    still does not.
+   (95) MEASURES THE LAST CASE-MAP FAMILY — star over a PAIR-FREE
+   body, ` d2★ ● s `, at six right kinds: the bridge AND the
+   oracle publish EVERYWHERE (the bridge arm genuinely reached: the
+   left's zero test provably NO, its RP YES). Classes recorded via
+   kind bits: ZERO at ★ over ★ with both bodies pair-free
+   (contrast (90)), POSITIVE elsewhere; full verdicts print at the
+   sharpest nodes. The (89) decline ISOLATED as a body×right
+   interaction — the same right carries a declining related-body
+   star and a PUBLISHING pair-free-body star. No law covers these
+   lefts (`KnownM?-★rel`/`●-row★-core-★` ask the absent body
+   pair); after (95) the machine speaks at EVERY probed shape —
+   every open item is a proof.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

@@ -12280,3 +12280,147 @@ g94-pin✗ : ( Σ[ ksr ∈ KGap ( r32-mb★ ● r32-b ` 4649 ) ]
 g94-pin✗ ( ksr , ( q , q₂ ) ) =
   ⊥-elim (just≢nothing (trans (sym q) g94-star✗))
 ```
+
+```agda
+-- ## (95) THE LAST CASE-MAP FAMILY MEASURED: STAR OVER A
+--   PAIR-FREE BODY. The left ` d2★ `: its `RP` is YES (the
+--   star-cons pair — the row's `rp` HYPOTHESIS holds here), its
+--   record is `lift-min` POSITIVE (kind 3), and its zero test is
+--   provably NO (`g83-¬d2★`, `★-min-bound`) — so unlike the (91)
+--   family the BRIDGE ARM IS REACHED, and its outcome was the
+--   open fact. MEASURED at six right kinds — letter, pair-carrying
+--   positive, the OTHER star, the zero-class right, the (89)-(B)
+--   no-slack regex, and a pair-free plain right (its `inj₂` KGap
+--   fed in): the bridge AND the oracle PUBLISH at EVERY node.
+--   CLASSES recorded (kind bits): POSITIVE records over the
+--   letter, ` L1 `, the regex and the pair-free right; ZERO
+--   records over the two stars — ★ over ★ with BOTH bodies
+--   pair-free sits at ZERO, no related body needed (contrast (90),
+--   which asked one). THE ISOLATION: over the letter ` b ` a star
+--   with a PAIR-CARRYING body DECLINES (`g89-bridge-nothing`) and
+--   a star with a PAIR-FREE body PUBLISHES (`g95-n1-rn`); at the
+--   pair-carrying star every OTHER right publishes ((92),(93)).
+--   The (89) decline is neither a star effect nor a right effect
+--   — it is a BODY×RIGHT interaction, pinned between the two
+--   measured shapes. Full verdicts print at the family's sharpest
+--   nodes. What stays open: NO LAW covers these lefts
+--   (`KnownM?-★rel` and `●-row★-core-★` both ask exactly the body
+--   pair that is ABSENT) — after (95) the machine is silent
+--   NOWHERE on the case map; every remaining open item is a
+--   PROOF.
+-- The left: ` d2★ ` — star over a PAIR-FREE body. Its record is
+--   `lift-min` with a POSITIVE key (`g84-rec-d2★`, kind 3 by
+--   `g80-k-d2★`-style), its `RP` is YES (the star-cons pair — the
+--   row's `rp` hypothesis holds here), and its zero test is
+--   provably NO (`g83-¬d2★`, `★-min-bound`). So unlike the (91)
+--   family, the BRIDGE ARM IS REACHED: the outcome is the open
+--   fact. MEASURE, both polarities honestly.
+
+g95-rp★ : RP r32-d2★
+g95-rp★ = g64-rp✓ r32-d2★ refl
+
+g95-ks★ : KGap r32-d2★
+g95-ks★ = g64-kr r32-d2★ refl
+
+-- (i) over the LETTER ` b ` — the (89) comparison point (there a
+--   RELATED-body star DECLINED over this right):
+g95-n1 : RE
+g95-n1 = ( r32-d2★ ● r32-b ` 4660 )
+
+g95-n1-rn : is-just ( ●-min-★rn-go {s = r32-b} {4660} r32-d2★
+                        (just g89-ks-b) ) ≡ true
+g95-n1-rn = refl
+
+g95-n1-mach : is-just (KnownM? g95-n1) ≡ true
+g95-n1-mach = refl
+
+-- (ii) over the PAIR-CARRYING bounded-positive ` L1 `:
+g95-n2 : RE
+g95-n2 = ( r32-d2★ ● r32-L1 ` 4661 )
+
+g95-n2-rn : is-just ( ●-min-★rn-go {s = r32-L1} {4661} r32-d2★
+                        (just g93-ksL1) ) ≡ true
+g95-n2-rn = refl
+
+g95-n2-mach : is-just (KnownM? g95-n2) ≡ true
+g95-n2-mach = refl
+
+-- (iii) over the UNBOUNDED-POSITIVE star ` d2★ ` (★ over ★, both
+--   pair-free-body — (90)'s ★★ fact needed related bodies):
+g95-n3 : RE
+g95-n3 = ( r32-d2★ ● r32-d2★ ` 4662 )
+
+g95-n3-rn : is-just ( ●-min-★rn-go {s = r32-d2★} {4662} r32-d2★
+                        (just g93-ksD) ) ≡ true
+g95-n3-rn = refl
+
+g95-n3-mach : is-just (KnownM? g95-n3) ≡ true
+g95-n3-mach = refl
+
+-- (iv) over a ZERO-class right (` r34-S1 `, kind 2 by `g80-k-S1`):
+g95-n4 : RE
+g95-n4 = ( r32-d2★ ● r34-S1 ` 4663 )
+
+g95-n4-rn : is-just ( ●-min-★rn-go {s = r34-S1} {4663} r32-d2★
+                        (just (g64-kr r34-S1 refl)) ) ≡ true
+g95-n4-rn = refl
+
+g95-n4-mach : is-just (KnownM? g95-n4) ≡ true
+g95-n4-mach = refl
+
+-- (v) over the (89)-(B) NO-SLACK regex ` c + (c●d) ` (the (91)
+--   right, pair-carrying):
+g95-n5 : RE
+g95-n5 = ( r32-d2★ ● g89-rx ` 4664 )
+
+g95-n5-rn : is-just ( ●-min-★rn-go {s = g89-rx} {4664} r32-d2★
+                        (just (g64-kr g89-rx refl)) ) ≡ true
+g95-n5-rn = refl
+
+g95-n5-mach : is-just (KnownM? g95-n5) ≡ true
+g95-n5-mach = refl
+
+-- (vi) over a PAIR-FREE plain right (` r32-d2 ` — its KGap is the
+--   `inj₂` ¬NRP option):
+g95-n6 : RE
+g95-n6 = ( r32-d2★ ● r32-d2 ` 4665 )
+
+g95-n6-rn : is-just ( ●-min-★rn-go {s = r32-d2} {4665} r32-d2★
+                        (just (g64-kr r32-d2 refl)) ) ≡ true
+g95-n6-rn = refl
+
+g95-n6-mach : is-just (KnownM? g95-n6) ≡ true
+g95-n6-mach = refl
+
+-- CLASS CAPTURE, measured (the probe device read them all at once):
+--   over the letter and over the pair-carrying/positive rights the
+--   node record is POSITIVE (kind 3); over the star and over the
+--   zero-class right the node record is ZERO (kind 2) — ★ over ★
+--   with BOTH bodies pair-free still sits at ZERO, no related body
+--   needed (contrast (90), which required one):
+g95-n1-kind : g80-kind g95-n1 ≡ 3
+g95-n1-kind = refl
+
+g95-n2-kind : g80-kind g95-n2 ≡ 3
+g95-n2-kind = refl
+
+g95-n3-kind : g80-kind g95-n3 ≡ 2
+g95-n3-kind = refl
+
+g95-n4-kind : g80-kind g95-n4 ≡ 2
+g95-n4-kind = refl
+
+g95-n5-kind : g80-kind g95-n5 ≡ 3
+g95-n5-kind = refl
+
+g95-n6-kind : g80-kind g95-n6 ≡ 3
+g95-n6-kind = refl
+
+-- HEADLINES at the two sharpest nodes — the full verdict prints
+--   for the first time at a pair-free-body star left:
+g95-dec1 : is-just (dec-Iso? g95-n1) ≡ true
+g95-dec1 = refl
+
+g95-dec3 : is-just (dec-Iso? g95-n3) ≡ true
+g95-dec3 = refl
+```

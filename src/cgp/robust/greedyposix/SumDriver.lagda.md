@@ -5962,6 +5962,24 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   the machine (the (92) note stands): the row induction would
 --   need its claim AT the legs, and the claim is about ONE concrete
 --   pair, which does not decompose.
+--   (94) CLOSES THE (93) FAMILY UNDER SPINE PADDING, BOTH
+--   POLARITIES. POSITIVE: one more pair-free factor on the far
+--   side — ` ( ( b ● b ) ● (mb★) ) ● L1 ` — publishes BY LAW: the
+--   same outer `●-min-★rn-go-●-pub`, with the NEW leg kind, the
+--   PAIR-FREE PREFIX ` b ● b ` — (86)'s law runs its `●`-clause
+--   (the two letter peels) INSIDE the composition, and the
+--   prefix's `¬ RP` is READ off the machine's `rp?`
+--   (`¬rp-witness`). The star leg is re-valued at the outer loc;
+--   the machine agrees at the deep node, the full verdict prints,
+--   and the row residual is refuted there. NEGATIVE: the SAME pad
+--   over the letter DECLINES, and `●-rn-●-desc` at that spine
+--   gives the leg-disjunction whose NEAR branch is refuted
+--   UNCONDITIONALLY — its own first component contradicts the star
+--   leg's decline at the original right. The deep decline sits
+--   EXACTLY at the (89) leg, two pads deeper than (92)'s pin. The
+--   PUBLISH-claim DECOMPOSES along spines — pair-free peels and
+--   star values compose through the laws; the row's RESIDUAL-PAIR
+--   claim still does not, and the open list is UNCHANGED.
 Row★-core-free : Set
 Row★-core-free = ∀ { l s : RE } { loc : ℕ }
   → ( rp : RP l )
@@ -8026,6 +8044,16 @@ Closed here:
    verdict printed (`g93-decD`). The row residual `h` is REFUTED at
    every one of these nodes. No new lemma: the measurements become
    compositions.
+   (94) CLOSES THE FAMILY UNDER SPINE PADDING, BOTH POLARITIES: the
+   deep spine ` ( ( b ● b ) ● (mb★) ) ● L1 ` publishes BY LAW —
+   (93)'s composition plus the new leg kind, the PAIR-FREE PREFIX
+   ` b ● b ` through (86)'s law (`¬ RP` read off the machine's
+   `rp?`); machine agreement and the full verdict at the deep node,
+   row residual refuted. Over the letter the same pad DECLINES, and
+   the (92) descent PINS it at the (89) leg at the original right —
+   the near alternative refuted UNCONDITIONALLY (`g94-pin✗`). The
+   publish-claim composes along spines; the residual-PAIR claim
+   still does not.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

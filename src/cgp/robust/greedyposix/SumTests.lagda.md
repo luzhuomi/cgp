@@ -12127,3 +12127,156 @@ g93-krD = refl
 g93-decD : is-just (dec-Iso? g93-ndD) ≡ true
 g93-decD = refl
 ```
+
+```agda
+-- ## (94) THE (93) FAMILY CLOSED UNDER SPINE PADDING — POSITIVE
+--   HALF BY LAW, NEGATIVE HALF PINNED AT THE CARRYING LEG.
+--   POSITIVE: ` ( ( b ● b ) ● (mb★) ) ● L1 ` PUBLISHES BY LAW —
+--   (93)'s outer `●-min-★rn-go-●-pub` plus the NEW leg kind: the
+--   PAIR-FREE PREFIX ` b ● b ` discharged by (86)'s law (its `●`
+--   clause runs the two letter peels INSIDE the composition), the
+--   prefix's `¬ RP` read off the machine's `rp?` (`¬rp-witness`,
+--   the `g86-¬rp-l2` idiom). The star leg is RE-VALUED at the
+--   outer loc (4646: bit, record, equation; the hand pair is (93)'s
+--   at the new loc). Machine agreement, the FULL VERDICT prints at
+--   the deep node, and the `Row★-core-free` residual is refuted
+--   there. NEGATIVE: ` ( ( b ● b ) ● (mb★) ) ● b ` declines — the
+--   computation peels the two pair-free factors and falls to the
+--   (89) leg at the ORIGINAL right (fresh loc 4649). THE PIN ONE
+--   LEVEL DEEPER THAN `g92-pin`: `●-rn-●-desc` at this spine gives
+--   the leg-disjunction, and its NEAR alternative is refuted
+--   UNCONDITIONALLY — the alternative's own first component
+--   contradicts the star leg's decline (`just≢nothing`). The deep
+--   decline sits EXACTLY at the star leg at the original right.
+--   What stays open is UNCHANGED: the row LAW at these lefts (the
+--   (92) non-decomposition note), and the pair-free-body star
+--   family (`★-min-bound`).
+-- (A) THE POSITIVE CLOSURE: ` ( ( b ● b ) ● (mb★) ) ● L1 ` — the
+--   (93) spine with one MORE pair-free factor. The outer law
+--   application is (93)'s; the NEW leg is the pair-free PREFIX
+--   ` b ● b ` — (86)'s law at a MULTI-FACTOR pair-free left, read
+--   off `rp?` (the g86-¬rp-l2 idiom).
+
+-- the star leg at the OUTER loc (a fresh value of the same shape):
+g94-bitL46 : is-just ( ●-min-★rn-go {s = r32-L1} {4646} r32-mb★
+                         (just g93-ksL1) ) ≡ true
+g94-bitL46 = refl
+
+g94-wL46 : KGap ( r32-mb★ ● r32-L1 ` 4646 )
+g94-wL46 = g64-just-↓ ( ●-min-★rn-go {s = r32-L1} {4646} r32-mb★
+                          (just g93-ksL1) ) g94-bitL46
+
+g94-lvL46 : ℕ
+g94-lvL46 = List.foldr (λ _ → suc) 0
+            (proj₁ (flat (PairU {l = r32-mb★} {r = r32-L1} {loc = 4646}
+                            g93-★v (anyTree r32-L1))))
+g94-leL46 : g94-lvL46 Nat.≤ List.foldr (λ _ → suc) 0
+            (proj₁ (flat (PairU {l = r32-mb★} {r = r32-L1} {loc = 4646}
+                            g93-★u (anyTree r32-L1))))
+g94-leL46 = m≤m+n g94-lvL46 (suc zero)
+
+g94-pnL46 : NRP ( r32-mb★ ● r32-L1 ` 4646 )
+g94-pnL46 =
+  ( PairU {l = r32-mb★} {r = r32-L1} {loc = 4646} g93-★u (anyTree r32-L1)
+  , ( PairU {l = r32-mb★} {r = r32-L1} {loc = 4646} g93-★v (anyTree r32-L1)
+    , ( GreedyOrder.sub (GreedyOrder.seq₁
+          {l = r32-mb★} {r = r32-L1} {loc = 4646}
+          {v₁ = g93-★u} {v₁' = g93-★v} {v₂ = anyTree r32-L1}
+          {v₂' = anyTree r32-L1}
+          (GreedyOrder.sub (GreedyOrder.star-cons-nil
+            {g93-mb} {1712} {g93-nε} {anyTree g93-mb} {[]})))
+    , g94-leL46 ) ) )
+
+g94-recL46 : MGP ( r32-mb★ ● r32-L1 ` 4646 )
+g94-recL46 with g94-wL46
+...   | inj₁ m = m
+...   | inj₂ ¬m = ⊥-elim (¬m g94-pnL46)
+
+g94-h1L46 : ●-min-★rn-go {s = r32-L1} {4646} r32-mb★ (just g93-ksL1)
+              ≡ just (inj₁ g94-recL46)
+g94-h1L46 = refl
+
+-- the pair-free PREFIX (the (86) `●`-clause runs INSIDE the law —
+--   the machine's `no` answer read off, not assumed):
+g94-p2 : RE
+g94-p2 = ( r32-b ● r32-b ` 4644 )
+
+g94-¬rp2 : ¬ RP g94-p2
+g94-¬rp2 = ¬rp-witness (rp? g94-p2) refl
+
+g94-n4c : RE
+g94-n4c = ( ( g94-p2 ● r32-mb★ ` 4645 ) ● r32-L1 ` 4646 )
+
+-- THE DEEP SPINE PUBLISHES BY LAW: outer `●-pub` + the prefix leg
+--   by (86)'s law at right ` mb★ ● L1 `:
+g94-n4c-pub : is-just ( ●-min-★rn-go {s = r32-L1} {4646}
+                          ( ( r32-b ● r32-b ` 4644 )
+                          ● r32-mb★ ` 4645 ) (just g93-ksL1) )
+                ≡ true
+g94-n4c-pub with ●-min-★rn-go-¬rp {s = ( r32-mb★ ● r32-L1 ` 4646 )}
+                     {4645} g94-p2 (inj₁ g94-recL46) g94-recL46 g94-¬rp2
+...   | ( m₃ , h2 ) = ●-min-★rn-go-●-pub {s = r32-L1} {4646}
+                        g94-p2 r32-mb★ 4645 g93-ksL1 g94-recL46 g94-h1L46
+                        m₃ h2
+
+-- machine agreement and the FULL VERDICT at the deep node:
+g94-kr4c : is-just (KnownM? g94-n4c) ≡ true
+g94-kr4c = refl
+
+g94-dec4c : is-just (dec-Iso? g94-n4c) ≡ true
+g94-dec4c = refl
+
+-- residual refuted at the deep node (`Row★-core-free`'s shape):
+g94-n4c✗ : ( e : ●-min-★rn-go {s = r32-L1} {4646}
+                ( ( r32-b ● r32-b ` 4644 ) ● r32-mb★ ` 4645 )
+                (just g93-ksL1) ≡ nothing ) → ⊥
+g94-n4c✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e
+                            g94-n4c-pub))
+
+g94-n4cres : ( rp : RP ( ( r32-b ● r32-b ` 4644 ) ● r32-mb★ ` 4645 ) )
+  → ( kl : KGap ( ( r32-b ● r32-b ` 4644 ) ● r32-mb★ ` 4645 ) )
+  → ( h : ●-min-★rn-go {s = r32-L1} {4646}
+            ( ( r32-b ● r32-b ` 4644 ) ● r32-mb★ ` 4645 )
+            (just g93-ksL1) ≡ nothing )
+  → ⊥
+g94-n4cres rp kl h = g94-n4c✗ h
+
+-- (B) THE NEGATIVE CLOSURE, PINNED: ` ( ( b ● b ) ● (mb★) ) ● b `
+--   over the letter — the (89) shape TWO pads deeper. The star leg
+--   at the ORIGINAL right declines (fresh loc):
+g94-star✗ : ●-min-★rn-go {s = r32-b} {4649} r32-mb★ (just g89-ks-b)
+              ≡ nothing
+g94-star✗ = refl
+
+-- the WHOLE spine declines (the computation peels the two pair-free
+--   factors and falls to the star leg):
+g94-neg✗ : ●-min-★rn-go {s = r32-b} {4649}
+             ( ( r32-b ● r32-b ` 4647 ) ● r32-mb★ ` 4648 )
+             (just g89-ks-b) ≡ nothing
+g94-neg✗ = refl
+
+-- THE PIN: the (92) descent at this spine — the near alternative
+--   is refuted UNCONDITIONALLY, so the decline sits EXACTLY at the
+--   star leg at the original right:
+g94-pin : Sum._⊎_
+            ( ●-min-★rn-go {s = r32-b} {4649} r32-mb★ (just g89-ks-b)
+              ≡ nothing )
+            ( Σ[ ksr ∈ KGap ( r32-mb★ ● r32-b ` 4649 ) ]
+                ( ( ●-min-★rn-go {s = r32-b} {4649} r32-mb★
+                      (just g89-ks-b) ≡ just ksr )
+                × ( ●-min-★rn-go {s = ( r32-mb★ ● r32-b ` 4649 )}
+                      {4648} ( r32-b ● r32-b ` 4647 ) (just ksr)
+                    ≡ nothing ) ) )
+g94-pin = ●-rn-●-desc {s = r32-b} {4649} ( r32-b ● r32-b ` 4647 )
+                        r32-mb★ 4648 (just g89-ks-b) g94-neg✗
+
+g94-pin✗ : ( Σ[ ksr ∈ KGap ( r32-mb★ ● r32-b ` 4649 ) ]
+              ( ( ●-min-★rn-go {s = r32-b} {4649} r32-mb★
+                    (just g89-ks-b) ≡ just ksr )
+              × ( ●-min-★rn-go {s = ( r32-mb★ ● r32-b ` 4649 )}
+                    {4648} ( r32-b ● r32-b ` 4647 ) (just ksr)
+                  ≡ nothing ) ) )
+         → ⊥
+g94-pin✗ ( ksr , ( q , q₂ ) ) =
+  ⊥-elim (just≢nothing (trans (sym q) g94-star✗))
+```

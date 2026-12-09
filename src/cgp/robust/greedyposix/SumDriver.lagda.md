@@ -104,6 +104,7 @@ open Semilinear
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
+        ; cat-zero-pmp?
         ; Side-pmp; Side-bdd; side-form?; meet-cat-pair; meet-pmp
         ; lb-minVal; ⊕-liftˡ; ⊕-liftʳ; ∪-liftˡ; ∪-liftʳ
         ; mon; pt; AllP; Tot; addP≡*; suc-*-≡)
@@ -7013,6 +7014,74 @@ KnownM?-★rel {s} {loc} m nε loc₂ rp e
           ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) W
   step1 = refl
 
+-- THE THIRD LAW OF THE FAMILY (§7 (97)): the MEET ARM. (96) asked
+--   the right BOUNDED; its gap was the UNBOUNDED right whose
+--   record is POSITIVE — ` d2★ ● d2★ `, answered only by the
+--   meet arm `●-min-★meet-go`, whose single decision
+--   `cat-zero-pmp?` (Semilinear: PUMP DESCRIPTOR of the right +
+--   PAIR-FREE body of the left ⟹ the cat's zero pair, built).
+--   The law takes that decision as the hypothesis; the right's
+--   boundedness, its body, even its OWN zero status are NOT
+--   asked. Proof mechanism adds one measured fact to (96): at the
+--   UNBOUNDED branch the chain AUTO-REDUCES through the star arm
+--   (engine declines under `inj₁`) and the three shape-failing
+--   padding arms — no splits for them; only the neutral
+--   `cat-zero-pmp?` needs splitting (bit refutes its `nothing`;
+--   its `just` makes the meet arm a CONSTRUCTOR). The bounded
+--   branch keeps (96)'s forced star arm — and returning to it
+--   after the nested chain needs (91)'s EXPLICIT full-LHS clause
+--   style: the dot syntax mis-attaches a sibling branch to the
+--   nearest with-group (measured twice).
+-- Used by: §7 (97) (node (iii) of the (95) battery restated as a
+--   corollary; a never-measured ★-over-★-related-body node).
+
+●-rn-★pmp-core : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( r★ : RP ( m * nε ` loc₂ ) )
+  → ( ¬rm : ¬ RP m )
+  → ( ks : KGap s )
+  → ( p0 : is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true )
+  → ( e : ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) r★
+          ≡ nothing )
+  → ⊥
+●-rn-★pmp-core {s} {loc} m nε loc₂ r★ ¬rm ks p0 e with zeroMin? ks
+...   | just ( q , eq ) = just≢nothing e
+...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
+                          nothing r★ )
+...     | just k = just≢nothing e
+...     | nothing with rp? m
+...       | yes rm = ⊥-elim (¬rm rm)
+...       | no ¬rp with bounds s
+...         | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...           | nothing = ⊥-elim (¬f≡t p0)
+...           | just ( p , peq ) with ( ●-min-★meet-go {s} {loc}
+                                          ( m * nε ` loc₂ ) ks )
+...             | just m″ = just≢nothing e
+
+●-rn-★pmp-core {s} {loc} m nε loc₂ r★ ¬rm ks p0 e
+    | nothing | nothing | no ¬rp | inj₂ bb
+    with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks )
+...   | just m′ = just≢nothing e
+
+-- THE LAW: bridge = chain (the (96) conversion step), then core.
+●-rn-★pmp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( ¬rm : ¬ RP m )
+  → ( ks : KGap s )
+  → ( p0 : is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true )
+  → ( e : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ nothing )
+  → ⊥
+●-rn-★pmp {s} {loc} m nε loc₂ ¬rm ks p0 e
+    = ●-rn-★pmp-core m nε loc₂ W ¬rm ks p0 (trans (sym step1) e)
+  where
+  W : RP ( m * nε ` loc₂ )
+  W = ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+      , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
+            (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
+              {anyTree m} {[]}) ) )
+  step1 : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) W
+  step1 = refl
+
 -- THE BOUNDS SCAN AT A CROSS PAIR (§7 (76)). (75) left one shape
 --   uncovered: TWO EMPTY VERDICTS, no minimum anywhere, and there the
 --   scan declined because NOTHING ANCHORED IT - no pair in either side
@@ -8194,6 +8263,24 @@ Closed here:
    neither hypothesis reaches (` d2★ ● d2★ `: unbounded right with
    a POSITIVE record, `g96-✗-U3`/`g96-✗-z3`) — the meet arm
    answers it; its law is the family's remaining edge.
+   (97) CLOSES THAT EDGE: `●-rn-★pmp` — the MEET-ARM law: at the
+   star over the PAIR-FREE body over any right whose meet
+   DECISION `cat-zero-pmp?` publishes (pump descriptor of the
+   right + pair-free body — the (64) computed decision; the
+   right's boundedness, body and zero status NOT asked), the
+   bridge never declines. Node (iii) ` d2★ ● d2★ ` restated as a
+   corollary (`g97-row-n3`); the decision bit at the node is
+   `refl` (no hand hypotheses — the (64) mechanism). A
+   NEVER-MEASURED shape published by the law AND machine-agreed:
+   ` d2★ ● mb★ ` — star over a pair-free body over a star with a
+   RELATED body, the (89) left's own body (`g97-n7-*`). THE
+   (95) BATTERY IS NOW FULLY DERIVED: bounded rights by (96),
+   zero-min rights by (96), pump-descriptor rights by (97).
+   Mechanism note added to the record: at the unbounded branch
+   the chain auto-reduces through the declining star arm and the
+   shape-failing padding arms (no splits needed); returning to a
+   sibling branch after a nested chain needs the (91) explicit
+   full-LHS clause style — dot syntax mis-attaches (measured).
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

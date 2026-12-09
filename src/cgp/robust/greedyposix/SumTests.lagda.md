@@ -12509,3 +12509,62 @@ g96-✗-U3 ¬U = ⊥-elim (¬U StarBound.u-⋆)
 g96-✗-z3 : is-just (zeroMin? g93-ksD) ≡ false
 g96-✗-z3 = refl
 ```
+
+```agda
+-- ## (97) THE (96) GAP CLOSED BY LAW: node (iii) ` d2★ ● d2★ ` —
+--   the only battery node NEITHER (96) law reached (unbounded
+--   right, zero test NO) — falls to the MEET-ARM law `●-rn-★pmp`.
+--   The hypothesis is the meet DECISION `cat-zero-pmp?` — the (64)
+--   mechanism, run here at the battery's own pair: at a PAIR-FREE
+--   body the right's PUMP DESCRIPTOR is the whole input, and a
+--   star right carries one ALWAYS (Semilinear: a period leaf
+--   anywhere → the construction, always YES) whatever its body.
+--   Together the three laws — bounded right (`●-rn-★¬rp`), zero-min
+--   right (`●-rn-★0ʳ`), pump-descriptor right (`●-rn-★pmp`) —
+--   cover EVERY node of the (95) battery: the whole case-map
+--   family of star-over-pair-free-body lefts is now DERIVED, not
+--   just measured.
+
+g97-pmp : is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 4662 r32-d2★)
+            ≡ true
+g97-pmp = refl
+
+-- (iii) `g95-n3-rn` restated as a COROLLARY (compare `g96-row-n*`):
+g97-row-n3 : ( h : ●-min-★rn-go {s = r32-d2★} {4662} r32-d2★
+                 (just g93-ksD) ≡ nothing ) → ⊥
+g97-row-n3 h = ●-rn-★pmp r32-d2 nε-r32-d2 1710 g90-¬rp-d2 g93-ksD
+                 g97-pmp h
+
+-- THE LAW BEYOND THE BATTERY — a NEVER-MEASURED node: star over a
+--   PAIR-FREE body over a star over a RELATED body ` mb★ ` (the
+--   (89) left's own body!): the arm asks NOTHING of the right's
+--   body, and the (91)/(89) machinery supplies its record. Law +
+--   measurement + oracle all agree at the new shape:
+g97-n7 : RE
+g97-n7 = ( r32-d2★ ● r32-mb★ ` 4666 )
+
+g97-ksmb★ : KGap r32-mb★
+g97-ksmb★ = g64-kr r32-mb★ g89-kr★
+
+g97-pmp7 : is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 4666 r32-mb★)
+             ≡ true
+g97-pmp7 = refl
+
+g97-n7-law : ( h : ●-min-★rn-go {s = r32-mb★} {4666} r32-d2★
+                 (just g97-ksmb★) ≡ nothing ) → ⊥
+g97-n7-law h = ●-rn-★pmp r32-d2 nε-r32-d2 1710 g90-¬rp-d2 g97-ksmb★
+                 g97-pmp7 h
+
+g97-n7-rn : is-just ( ●-min-★rn-go {s = r32-mb★} {4666} r32-d2★
+                        (just g97-ksmb★) ) ≡ true
+g97-n7-rn = refl
+
+g97-n7-mach : is-just (KnownM? g97-n7) ≡ true
+g97-n7-mach = refl
+
+-- CLASS AGREEMENT: the meet arm publishes a ZERO record — the
+--   machine's own class read at the new node matches (compare
+--   `g95-n3-kind`, same arm at node (iii)):
+g97-n7-kind : g80-kind g97-n7 ≡ 2
+g97-n7-kind = refl
+```

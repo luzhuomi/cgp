@@ -6201,6 +6201,55 @@ Row★-rn-arms→base arms {l} {s} {loc} ly ks h
 ...               | just m = just≢nothing h
 ...               | nothing = arms ly ks z₀ z₁ z₂ z₃ z₄ z₅ z₆ z₇
 
+-- THE LOCALIZATION THAT SURVIVES (this increment): the row needs the
+--   RECORD-BEARING chain, not the record-free one. Unfolding the list
+--   engine through its own pre-arm clauses — `●-goM` (left zero test)
+--   then `●-goM-r` (the flat-value lift `rp? s | flatVal? s |
+--   ●-goM-flat`) — every list decline REVEALS the decline of
+--   `●-goM-r0 (just kl) (just ks) rp` (the just arms contradict the
+--   list hypothesis by their own clauses — the flat arm publishes for
+--   ANY record verdict, `inj₁` or `inj₂`), and that call is the
+--   (102) chain, ARMED with the left's own record at its two kl
+--   arms. The bridge hypothesis is never used: list-totality alone
+--   kills the residual. MEASURED at (89) — the one node ever
+--   measured to decline the RECORD-FREE chain (§7 (104)): the armed
+--   chain PUBLISHES there, at its first armed arm, the distance lift
+--   `●-goM-d` fed the left's key-0 record (`g104-arm1`); the
+--   pair-set arm still declines (`g104-arm7`, bit `false`), and the
+--   five scans and the right zero test take no `kl` — they are off
+--   by the (103) octad. So this claim, unlike the record-free one,
+--   is UNREFUTED at every measured node.
+Row★-chain-rec : Set
+Row★-chain-rec = ∀ { l s : RE } { loc : ℕ }
+  → ( p : RP l ) → ( kl : KGap l ) → ( ks : KGap s )
+  → ( e : ●-goM-r0 {l} {s} {loc} (just kl) (just ks) p ≡ nothing )
+  → ⊥
+
+-- The unfolding, as a case walk mirroring (102): split the list
+--   engine's two pre-arm scrutinees; the just branches are refuted
+--   by the engine's own clauses (`mgp-●-0` publishes; `●-goM-flat`
+--   publishes for ANY `just` record, by its `inj₁`/`inj₂` clauses —
+--   so `kl` is split too); what remains IS the armed chain decline,
+--   fed to the claim as-is.
+Row★-chain-rec-core : Row★-chain-rec → Row★-core
+Row★-chain-rec-core rec {l} {s} {loc} rp kl ks g h
+    with zeroMin? {r = l} kl
+... | just ( q , eq ) = just≢nothing g
+... | nothing with rp? s | flatVal? s
+...   | yes rp₁ | _ = rec rp kl ks g
+...   | no ¬rs | nothing = rec rp kl ks g
+...   | no ¬rs | just ( n , fv ) with kl
+...     | inj₁ q₀ = just≢nothing g
+...     | inj₂ q₀ = just≢nothing g
+
+-- THE HEADLINE, END TO END, with a LIVE antecedent: the row follows
+--   from the record-bearing chain's totality (contrast
+--   `Row★-rn-complete`, whose antecedent (89) refuted). At
+--   zero-minimum rights the claim's zero arm publishes for ANY `kl`
+--   — `goM-r0-0ʳ` already has that arm for every left.
+Row★-chain-rec-row : Row★-chain-rec → ●-Row★
+Row★-chain-rec-row rec = ●-row★-reduce (Row★-chain-rec-core rec)
+
 -- THE RESIDUAL AT A BARE-STAR LEFT, DISCHARGED ARM BY ARM (this
 --   increment). `Row★-core-free` (68) asks for ONE decline: the
 --   re-association bridge's. At the left shape `(m ★) ` loc₂` the
@@ -8850,6 +8899,37 @@ Closed here:
    residual form must be checked against the file's OWN
    counterexamples before being called open — the (89) node
    predated (100)-(102) and sat 3500 lines away.
+   (104) THE ROW LOCALIZES TO THE RECORD-BEARING CHAIN
+   (`Row★-chain-rec` + `Row★-chain-rec-core` + `Row★-chain-rec-row`):
+   unfolding the list engine through its OWN pre-arm clauses
+   (`●-goM`'s left zero test, then `●-goM-r`'s flat-value lift)
+   shows every list decline REVEALS a decline of
+   `●-goM-r0 (just kl) (just ks) rp` — the (102) chain ARMED with
+   the left's record at its two kl arms (the just branches are
+   refuted by the engine's own clauses: `mgp-●-0` publishes, and
+   `●-goM-flat` publishes for ANY record verdict, `inj₁` AND `inj₂`,
+   so the split on `kl`'s constructor is what closes the flat
+   branch). Hence `Row★-core` needs no bridge reasoning at all —
+   the bridge hypothesis is never used — and with the existing
+   reduce, `Row★-chain-rec-row`: the row's totality follows from
+   ONE armed engine call. UNLIKE the record-free claim this one is
+   UNREFUTED at every measured node, and §7 (104) measures it AT
+   (89), the node that killed the record-free chain: all eight
+   record-free arms were off ((103) octad); arming the two kl arms
+   makes the DISTANCE LIFT publish (`g104-arm1` — the left's key-0
+   record feeds `●-dist`'s pool, the same data `g89-list-answers`
+   runs through) while the pair-set arm stays off (`g104-arm7`,
+   bit `false`); the armed chain PUBLISHES (`g104-klc`). At
+   zero-minimum rights the armed chain's zero arm publishes for ANY
+   `kl` — `goM-r0-0ʳ` already proves that arm for every left. So
+   the program's open question is now exactly: at a related left
+   with a ZERO-FREE left record (`zeroMin? kl ≡ nothing` — the
+   armed claim's remaining territory, since (89)-type lefts are
+   answered at the list's first arm), the record-armed chain never
+   declines. MECHANISM: the (102) split-mechanism carries the
+   unfolding; nested with-clauses must be written with the OUTER
+   branches BEFORE the inner `with` (a nested `with` closes the
+   clause chain — measured `UnexpectedWithPatterns`).
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

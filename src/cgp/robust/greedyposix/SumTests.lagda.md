@@ -13076,3 +13076,32 @@ g103-rn-arms✗ arms = arms {l = r32-mb★} {r32-b} {4613}
                        refl g89-ks-b
                        refl refl refl refl refl refl refl refl
 ```
+
+```agda
+-- ## (104) THE RECORD-BEARING CHAIN AT THE (89) NODE — the live
+--   antecedent of `Row★-chain-rec`. (103) measured all eight arms of
+--   the RECORD-FREE chain OFF at (89); (104) re-runs the two arms
+--   that the left's record arms (`●-goM-d`, `●-min-pair-go`) with
+--   `just g89-kl★`: the distance lift PUBLISHES (`g104-arm1`) — it
+--   is the arm that answers — the pair-set arm still declines
+--   (`g104-arm7`, measured bit `false`). So the armed chain
+--   PUBLISHES at (89) (`g104-klc`): the record-armed localization
+--   survives the one node that killed the record-free claim. The
+--   left's own zero test is ON (`g104-klz`) — the list's zero arm,
+--   what `g89-list-answers` runs through.
+
+g104-klz : is-just (zeroMin? g89-kl★) ≡ true
+g104-klz = refl
+
+g104-klc : is-just (●-goM-r0 {l = r32-mb★} {s = r32-b} {4613}
+                      (just g89-kl★) (just g89-ks-b) g89-rp★) ≡ true
+g104-klc = refl
+
+g104-arm1 : is-just (●-goM-d {l = r32-mb★} {s = r32-b} {4613}
+                       (just g89-kl★) g89-rp★) ≡ true
+g104-arm1 = refl
+
+g104-arm7 : is-just (●-min-pair-go {s = r32-b} {4613} r32-mb★
+                       (just g89-kl★) g89-ks-b) ≡ false
+g104-arm7 = refl
+```

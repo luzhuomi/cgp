@@ -13105,3 +13105,51 @@ g104-arm7 : is-just (●-min-pair-go {s = r32-b} {4613} r32-mb★
                        (just g89-kl★) g89-ks-b) ≡ false
 g104-arm7 = refl
 ```
+
+```agda
+-- ## (105) THE CLASS ROUTER `●-row★-core-★-cls`, INSTANTIATED ON
+--   ITS BRANCHES — the `Row★-core` hypothesis pair refuted at
+--   bare-star lefts by ONE call, the family chosen by the router's
+--   own `rp? m` split. The class argument is a pattern (bit or
+--   refutation), never an equation: at a `⊥` goal no with-split
+--   abstracts occurrences, so the (102) bridging is unavailable
+--   here (measured); patterns carry data and the proof needs none.
+
+-- Branch 1, the (90) path — the (89) node itself: the router's
+--   split finds the RELATED body; the class argument is never read.
+--   (The list side closes at this node ALWAYS — restating
+--   `g90-core✗` through the router.)
+g105-core-n89 : ( g : ●-goM {l = r32-mb★} {s = r32-b} {4613}
+                    (just g89-kl★) (just g89-ks-b) g89-rp★ ≡ nothing )
+              → ⊥
+g105-core-n89 g = ●-row★-core-★-cls {s = r32-b} {4613}
+                    ( r32-b + r32-b2 ` 1711 )
+                    (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712
+                    g89-rp★ g89-kl★ g89-ks-b g g89-bridge-nothing
+                    (inj₂ (inj₁ g96-¬U$))
+
+-- Branch 2, the (96) bounded path — (95)-node (i): pair-free body
+--   over the BOUNDED letter right.
+g105-core-n1 : ( g : ●-goM {l = r32-d2★} {s = r32-b} {4660}
+                   (just g93-ksD) (just g89-ks-b) (g64-rp✓ r32-d2★ refl)
+                   ≡ nothing )
+             → ( h : ●-min-★rn-go {s = r32-b} {4660} r32-d2★
+                       (just g89-ks-b) ≡ nothing )
+             → ⊥
+g105-core-n1 g h = ●-row★-core-★-cls {s = r32-b} {4660}
+                     r32-d2 nε-r32-d2 1710 (g64-rp✓ r32-d2★ refl)
+                     g93-ksD g89-ks-b g h (inj₂ (inj₁ g96-¬U$))
+
+-- Branch 3, the (97) meet-decision path — node (iii): pair-free
+--   body over the star right, UNBOUNDED, answered by the (64)
+--   computed decision bit `g97-pmp`.
+g105-core-n3 : ( g : ●-goM {l = r32-d2★} {s = r32-d2★} {4662}
+                   (just g93-ksD) (just g93-ksD) (g64-rp✓ r32-d2★ refl)
+                   ≡ nothing )
+             → ( h : ●-min-★rn-go {s = r32-d2★} {4662} r32-d2★
+                       (just g93-ksD) ≡ nothing )
+             → ⊥
+g105-core-n3 g h = ●-row★-core-★-cls {s = r32-d2★} {4662}
+                     r32-d2 nε-r32-d2 1710 (g64-rp✓ r32-d2★ refl)
+                     g93-ksD g93-ksD g h (inj₂ (inj₂ g97-pmp))
+```

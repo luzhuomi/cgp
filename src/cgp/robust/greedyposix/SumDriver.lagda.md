@@ -7288,6 +7288,43 @@ KnownM?-★rel {s} {loc} m nε loc₂ rp e
           ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) W
   step1 = refl
 
+-- THE STAR-LEFT RESIDUAL CLOSED BY ONE CLASS ROUTER (this
+--   increment). `Row★-core`'s hypothesis pair, AT A BARE-STAR LEFT,
+--   is refuted WITHOUT knowing which family the node is in: the
+--   split on `rp? m` chooses between the (90) related-body law
+--   (`●-row★-core-★`, no right hypothesis at all) and the (96)/
+--   (97) pair-free trichotomy — the right's own zero bit, the
+--   boundedness refutation, or the (64) meet decision. The class
+--   argument is the TRICHOTOMY ITSELF (a bit or a refutation, by
+--   pattern — no with-split: at a goal of `⊥` no occurrence gets
+--   abstracted, so pattern equations could not bridge the engine's
+--   with-applications — measured, and unlike (102), where the
+--   hypothesis being refined did the bridging). The remaining
+--   cell — UNBOUNDED right, meet decision declining, zero-test
+--   declining — is the (80) "rights the descriptor cannot describe"
+--   terrain: no law reaches it, and no measured node is a don't-know
+--   there (the (95) battery's rights all satisfy one class:
+--   §7 (105) instantiates the router on branches 1-3).
+●-row★-core-★-cls : ∀ { s : RE } { loc : ℕ }
+  ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( rp★ : RP ( m * nε ` loc₂ ) )
+  → ( kl : KGap ( m * nε ` loc₂ ) ) → ( ks : KGap s )
+  → ( g : ●-goM { l = ( m * nε ` loc₂ ) } {s} {loc}
+              (just kl) (just ks) rp★ ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ nothing )
+  → ( cls : ( is-just ( zeroMin? {r = s} ks ) ≡ true )
+          Sum.⊎ ( ( Unbounded s → ⊥ )
+                  Sum.⊎ ( is-just ( cat-zero-pmp? m nε loc₂ loc s )
+                          ≡ true ) ) )
+  → ⊥
+●-row★-core-★-cls {s} {loc} m nε loc₂ rp★ kl ks g h cls with rp? m
+... | yes rp = ●-row★-core-★ {s} {loc} m nε loc₂ rp rp★ kl ks g h
+... | no ¬rm with cls
+...   | inj₁ zb        = ●-rn-★0ʳ {s} {loc} m nε loc₂ ks zb h
+...   | inj₂ (inj₁ ¬Us) = ●-rn-★¬rp {s} {loc} m nε loc₂ ¬rm ks ¬Us h
+...   | inj₂ (inj₂ p0)  = ●-rn-★pmp {s} {loc} m nε loc₂ ¬rm ks p0 h
+
 -- (98) THE ORACLE SIDE OF THE FAMILY: the SAME three laws stated
 --   for the ORACLE `KnownM?` at a pair-free-body star left. The
 --   hypotheses are the ORACLE record bit `hs` (the right's record
@@ -8930,6 +8967,30 @@ Closed here:
    unfolding; nested with-clauses must be written with the OUTER
    branches BEFORE the inner `with` (a nested `with` closes the
    clause chain — measured `UnexpectedWithPatterns`).
+   (105) THE STAR LEFT SIDE OF THE ROW CLOSED BY ONE ROUTER
+   (`●-row★-core-★-cls` + §7 (105) instances): the `Row★-core`
+   hypothesis pair AT A BARE-STAR LEFT is refuted by ONE call — the
+   split on `rp? m` chooses the (90) related-body law (no right
+   hypothesis; such lefts' records are never zero-free,
+   `star-zeroPair-RP` + `zeroMin?-min`) or the (96)/(97)
+   trichotomy (right zero bit | boundedness refutation | (64) meet
+   decision). The class argument is the trichotomy AS A PATTERN
+   (bit or refutation), never an equation through a with-split: at
+   a goal of `⊥` NO occurrence is abstracted, and a pattern
+   equation cannot bridge the engine's frozen with-applications
+   (measured `UnequalTerms`; contrast (102), where the hypothesis
+   being refined did the bridging). Instances: (89) through the
+   (90) path (restating `g90-core✗` via the router), (95)-node (i)
+   through the bounded path, node (iii) through the meet-decision
+   path. The family's remaining cell — unbounded right, meet
+   decision declining, zero test declining — is the (80) "rights
+   the descriptor cannot describe" terrain: no law reaches it, and
+   no measured node is a don't-know there (every battery right
+   satisfies one class). WITH (104), the row's open-claim territory
+   is now: COMPOSITE (`●`/`+`) lefts over kind-(iii) rights, and
+   star lefts over non-descriptor rights. File note: the driver's
+   laws live in ONE huge ```agda region — an insertion there must
+   add NO fence (fence parity breaks parsing far away; measured).
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

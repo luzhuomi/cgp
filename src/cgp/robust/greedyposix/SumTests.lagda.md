@@ -13373,3 +13373,150 @@ g107-core-n7 : ( g : ●-goM {l = r32-b + r32-mb★ ` 4630}
 g107-core-n7 g h = ●-row★-core-0ˡ-cls ( r32-b + r32-mb★ ` 4630 )
                      g107-rpX g107-klX g93-ksD g h g107-zc4
 ```
+
+```agda
+-- ## (108) THE BRIDGE-SIDE DESCENT ROUTER AT `●` SPINES — THE
+--   FRONTIER FAMILY'S REMAINING HALF. (107) closed composite
+--   lefts with a gap-zero FACTOR. What remains there: composite
+--   lefts all of whose factors are zero-pair-free, over
+--   kind-(iii) rights — exactly the family (83) proved no
+--   zero-pair rule reaches. The (92) note ("the pair claim does
+--   not decompose") is sidestepped by the higher-order form:
+--   `●-row★-core-●-never` refutes the residual at ` x ● y ` if
+--   given REFUTER FUNCTIONS for the two leg bridges — the far leg
+--   at the original right (refuter: (86) at a pair-free leg, the
+--   (97) meet-decision law at a classed star leg), the near leg
+--   at the PRODUCED record ` kr ` (refuter: the same laws at the
+--   accumulator). All hypotheses are locally computable; the
+--   chain side and `g` are never read. The `+` root runs on
+--   (75)'s existing record law (its clause falls through to the
+--   plain chain — the fold is refuted from a leg record carrying
+--   a MINIMUM, which the (86) leg supplies).
+
+-- Class bits at the new locations (computed; guesses of `true`
+--   below are MEASURED claims).
+g108-pmp50 : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 4750
+                        ( r32-b ● r32-d2★ ` 4751 ) )
+              ≡ true
+g108-pmp50 = refl
+
+g108-pmp53 : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 4753
+                        r32-d2★ )
+              ≡ true
+g108-pmp53 = refl
+
+-- (A) `( d2★ ● b ) ● d2★ ` at 4750/4751 — star at the NEAR
+--   factor: the far leg (the letter) is refuted by (86); the
+--   near star leg by the (97) law at the accumulator — the
+--   accumulator NODE is the near-bridge position, location 4750,
+--   and the bit `g108-pmp50` is computed there.
+g108-hyA : ●-min-★rn-go {s = r32-d2★} {4751} r32-b (just g93-ksD)
+           ≡ nothing → ⊥
+g108-hyA e with ●-min-★rn-go-¬rp {s = r32-d2★} {4751}
+                   r32-b g93-ksD g93-md g93-¬rb
+...   | ( mq , hq ) = ⊥-elim (just≢nothing (trans (sym hq) e))
+
+g108-hxA : ( kr : KGap ( r32-b ● r32-d2★ ` 4751 ) )
+         → ( e : ●-min-★rn-go {s = r32-d2★} {4751} r32-b
+                  (just g93-ksD) ≡ just kr )
+         → ( h : ●-min-★rn-go {s = r32-b ● r32-d2★ ` 4751} {4750}
+                  r32-d2★ (just kr) ≡ nothing )
+         → ⊥
+g108-hxA kr e h = ●-rn-★pmp {s = r32-b ● r32-d2★ ` 4751} {4750}
+                    r32-d2 nε-r32-d2 1710 g90-¬rp-d2 kr g108-pmp50 h
+
+g108-core-A : ( rp : RP ( r32-d2★ ● r32-b ` 4750 ) )
+            → ( kl : KGap ( r32-d2★ ● r32-b ` 4750 ) )
+            → ( g : ●-goM {l = r32-d2★ ● r32-b ` 4750} {s = r32-d2★}
+                      {4751} (just kl) (just g93-ksD) rp ≡ nothing )
+            → ( h : ●-min-★rn-go {s = r32-d2★} {4751}
+                      ( r32-d2★ ● r32-b ` 4750 ) (just g93-ksD)
+                      ≡ nothing )
+            → ⊥
+g108-core-A rp kl g h = ●-row★-core-●-never r32-d2★ r32-b 4750 rp kl
+                          g93-ksD g h g108-hyA g108-hxA
+```
+
+```agda
+-- (B) `( b ● d2★ ) ● d2★ ` at 4752/4753 — star at the FAR
+--   factor: the far leg (the star over ` d2★ `) is refuted by the
+--   (97) law at the ORIGINAL right, bit `g108-pmp53`; the near
+--   leg (the letter) by (86) at the accumulator — the near
+--   refuter splits the produced record `kr` by pattern, and its
+--   `inj₂` clause needs no record at all: the bridge at a letter
+--   IS the `●-go` clause, which publishes at BOTH polarities.
+g108-hyB : ●-min-★rn-go {s = r32-d2★} {4753} r32-d2★ (just g93-ksD)
+           ≡ nothing → ⊥
+g108-hyB e = ●-rn-★pmp {s = r32-d2★} {4753} r32-d2 nε-r32-d2 1710
+               g90-¬rp-d2 g93-ksD g108-pmp53 e
+
+g108-hxB : ( kr : KGap ( r32-d2★ ● r32-d2★ ` 4753 ) )
+         → ( e : ●-min-★rn-go {s = r32-d2★} {4753} r32-d2★
+                  (just g93-ksD) ≡ just kr )
+         → ( h : ●-min-★rn-go {s = r32-d2★ ● r32-d2★ ` 4753} {4752}
+                  r32-b (just kr) ≡ nothing )
+         → ⊥
+g108-hxB (inj₁ m′) e h with ●-min-★rn-go-¬rp
+                             {s = r32-d2★ ● r32-d2★ ` 4753} {4752}
+                             r32-b (inj₁ m′) m′ g93-¬rb
+...   | ( mq , hq ) = ⊥-elim (just≢nothing (trans (sym hq) h))
+g108-hxB (inj₂ n′) e h
+    with ●-min-★rn-go {s = r32-d2★ ● r32-d2★ ` 4753} {4752}
+         r32-b (just (inj₂ n′))
+...   | just m₃ = just≢nothing h
+
+g108-core-B : ( rp : RP ( r32-b ● r32-d2★ ` 4752 ) )
+            → ( kl : KGap ( r32-b ● r32-d2★ ` 4752 ) )
+            → ( g : ●-goM {l = r32-b ● r32-d2★ ` 4752} {s = r32-d2★}
+                      {4753} (just kl) (just g93-ksD) rp ≡ nothing )
+            → ( h : ●-min-★rn-go {s = r32-d2★} {4753}
+                      ( r32-b ● r32-d2★ ` 4752 ) (just g93-ksD)
+                      ≡ nothing )
+            → ⊥
+g108-core-B rp kl g h = ●-row★-core-●-never r32-b r32-d2★ 4752 rp kl
+                          g93-ksD g h g108-hyB g108-hxB
+
+-- (C) THE `+` ROOT `( d2★ + b ) ● d2★ ` at 4754/4755 — NO new
+--   law: the (75) record composition, with the star leg's value
+--   taken by with-split (its decline refuted by the (97) law at
+--   4755, bit `g108-pmp55`) and the letter leg by (86) — the
+--   leg record carrying a minimum is exactly what (75) asks.
+g108-pmp55 : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 4755
+                        r32-d2★ )
+              ≡ true
+g108-pmp55 = refl
+
+g108-rp+ : RP ( r32-d2★ + r32-b ` 4754 )
+g108-rp+ = g64-rp✓ ( r32-d2★ + r32-b ` 4754 ) refl
+
+g108-pubC : is-just (●-min-★rn-go {s = r32-d2★} {4755}
+                      ( r32-d2★ + r32-b ` 4754 ) (just g93-ksD))
+            ≡ true
+g108-pubC with (●-min-★rn-go {s = r32-d2★} {4755} r32-d2★
+                  (just g93-ksD)) in q
+        | ●-min-★rn-go-¬rp {s = r32-d2★} {4756} r32-b g93-ksD
+                             g93-md g93-¬rb
+... | nothing        | ( mq , h2 )
+    = ⊥-elim (●-rn-★pmp {s = r32-d2★} {4755} r32-d2 nε-r32-d2
+                1710 g90-¬rp-d2 g93-ksD g108-pmp55 q)
+... | just (inj₁ m₁) | ( mq , h2 )
+    = ●-min-★rn-sum-pub {s = r32-d2★} {4755} r32-d2★ r32-b 4754
+        (just g93-ksD) g108-rp+ refl (inj₁ m₁) q (inj₁ mq) h2
+        (inj₁ m₁)
+... | just (inj₂ n₁) | ( mq , h2 )
+    = ●-min-★rn-sum-pub {s = r32-d2★} {4755} r32-d2★ r32-b 4754
+        (just g93-ksD) g108-rp+ refl (inj₂ n₁) q (inj₁ mq) h2
+        (inj₂ mq)
+
+g108-core-C : ( rp : RP ( r32-d2★ + r32-b ` 4754 ) )
+            → ( kl : KGap ( r32-d2★ + r32-b ` 4754 ) )
+            → ( g : ●-goM {l = r32-d2★ + r32-b ` 4754} {s = r32-d2★}
+                      {4755} (just kl) (just g93-ksD) rp ≡ nothing )
+            → ( h : ●-min-★rn-go {s = r32-d2★} {4755}
+                      ( r32-d2★ + r32-b ` 4754 ) (just g93-ksD)
+                      ≡ nothing )
+            → ⊥
+g108-core-C rp kl g h = ⊥-elim (¬f≡t
+                                  (subst (λ z → is-just z ≡ true) h
+                                         g108-pubC))
+```

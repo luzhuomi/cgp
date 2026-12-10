@@ -7400,6 +7400,61 @@ ZeroGap-+ʳ {l} {s} {loc} ( q , eq )
 ●-row★-core-0ˡ-cls {s} {loc} l rp (inj₂ ¬nrp) ks g h zc
     = ⊥-elim (¬nrp (proj₁ zc))
 
+-- THE BRIDGE-SIDE DESCENT ROUTER AT A `●` SPINE (this increment).
+--   The (92) note said the row's induction is blocked because the
+--   PAIR claim does not decompose at a spine. TRUE — but the
+--   BRIDGE claim does: `●-rn-●-desc` (92) pins every spine decline
+--   at a LEG decline, and the leg refuters that exist — (86) at a
+--   pair-free leg (the right's MINIMUM is its only hypothesis),
+--   the (96)/(97) trichotomy at a classed star leg — ask ONLY
+--   data present at the leg: the right's record `ks` (the original
+--   one at the far factor, the PRODUCED one `kr` at the near
+--   factor) and a computed class bit. So a HIGHER-ORDER claim —
+--   a pair of refuter FUNCTIONS, far and near, the near one a
+--   family over the produced record — closes the spine, and it
+--   composes: at a nested spine the leg refuters are the same
+--   construction one level down. No new engine facts; the whole
+--   content is the right INDUCTIVE FORM of a claim the (92) note
+--   said had none. The `+` root needs no descent law: its clause
+--   falls through to the plain chain, and (75)'s `●-min-★rn-sum-
+--   pub` already refutes the fall-through risk from leg DATA
+--   (a leg record carrying a minimum) — §7 (108) runs it there.
+-- Used by: §7 (108) of `SumTests`.
+●-rn-go-never-● : ∀ { s : RE } { loc : ℕ } ( x y : RE ) ( loc₂ : ℕ )
+  → ( ks : KGap s )
+  → ( hy : ●-min-★rn-go {s} {loc} y (just ks) ≡ nothing → ⊥ )
+  → ( hx : ( kr : KGap ( y ● s ` loc ) )
+         → ( e : ●-min-★rn-go {s} {loc} y (just ks) ≡ just kr )
+         → ( h : ●-min-★rn-go {s = ( y ● s ` loc )} {loc₂} x (just kr)
+                 ≡ nothing )
+         → ⊥ )
+  → ( h : ●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) (just ks)
+          ≡ nothing )
+  → ⊥
+●-rn-go-never-● {s} {loc} x y loc₂ ks hy hx h
+    with ●-rn-●-desc {s} {loc} x y loc₂ (just ks) h
+... | inj₁ e₁              = hy e₁
+... | inj₂ (kr , (e₁ , e₂)) = hx kr e₁ e₂
+
+-- the pair form: the residual at a spine left is refuted given
+--   the two leg refuters (the chain hypothesis `g` never read).
+●-row★-core-●-never : ∀ { s : RE } { loc : ℕ } ( x y : RE ) ( loc₂ : ℕ )
+  → ( rp : RP ( x ● y ` loc₂ ) )
+  → ( kl : KGap ( x ● y ` loc₂ ) ) → ( ks : KGap s )
+  → ( g : ●-goM {l = ( x ● y ` loc₂ )} {s} {loc} (just kl) (just ks) rp
+          ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) (just ks)
+          ≡ nothing )
+  → ( hy : ●-min-★rn-go {s} {loc} y (just ks) ≡ nothing → ⊥ )
+  → ( hx : ( kr : KGap ( y ● s ` loc ) )
+         → ( e : ●-min-★rn-go {s} {loc} y (just ks) ≡ just kr )
+         → ( h : ●-min-★rn-go {s = ( y ● s ` loc )} {loc₂} x (just kr)
+                 ≡ nothing )
+         → ⊥ )
+  → ⊥
+●-row★-core-●-never x y loc₂ rp kl ks g h hy hx
+    = ●-rn-go-never-● x y loc₂ ks hy hx h
+
 -- (98) THE ORACLE SIDE OF THE FAMILY: the SAME three laws stated
 --   for the ORACLE `KnownM?` at a pair-free-body star left. The
 --   hypotheses are the ORACLE record bit `hs` (the right's record
@@ -9126,6 +9181,45 @@ Closed here:
    kind-(iii) right (`ZeroGap-●-inv` + `zeroMin?-no`, (83)) —
    the remaining family is exactly the one (83) proved no
    zero-pair construction can reach.
+   (108) THE BRIDGE-SIDE DESCENT ROUTER `●-rn-go-never-●` +
+   pair form `●-row★-core-●-never` (`SumTests` §7 (108)): the
+   (92) note — "the row's claim does not decompose at a spine" —
+   is true OF THE PAIR; the BRIDGE claim DOES decompose, and the
+   leg refuters exist, asking only locally present data: (86) at
+   a pair-free leg (its `inj₂`-right case needs no record at all
+   — the bridge at a letter IS the `●-go` clause, publishing at
+   both polarities, measured by the with-split firing on a closed
+   call), the (97) meet-decision law at a classed star leg. So a
+   HIGHER-ORDER pair of refuter functions — the near one a family
+   over the PRODUCED record `kr`, split by pattern — refutes the
+   residual at any spine whose legs admit refuters, and the form
+   COMPOSES to any nesting depth (the instances below run it at
+   depth 2). The `+` root needs NO new law: its clause falls
+   through to the plain chain, and (75)'s record law refutes the
+   fall-through from leg data — a leg record carrying a MINIMUM,
+   which (86) supplies. MEASURED notes: the meet decision's last
+   location argument is the node where the bridge RUNS — for the
+   near leg that is the ACCUMULATOR's position `loc₂`, not the
+   outer node's (a first guess at the wrong location gave
+   `UnequalTerms` on the two node types); a nested `with` on a
+   Σ-valued helper inside a `with` branch closes the clause chain
+   — the descent and the leg helper go in ONE group (one pattern
+   vector). INSTANCES — the three (92)-(B) shapes of the LAST
+   open family, every factor zero-pair-free (letters and the
+   pair-free-body star ` d2★ `, POSITIVE record) over the
+   kind-(iii) right ` d2★ `: star at the NEAR factor
+   (` g108-core-A `, accumulator bit `g108-pmp50`), star at the
+   FAR factor (` g108-core-B `, bit `g108-pmp53`), and the `+`
+   root (` g108-core-C `, bridge publishes by composition
+   `g108-pubC`). All three meet-decision bits compute ON.
+   TERRITORY AFTER (108): the residual pair is refuted at every
+   left whose leaves are pair-free or classed star factors —
+   every CONSTRUCTED star factor has met the (96)/(97)
+   trichotomy — and related-body stars are on the left-class
+   route ((107), their `ZeroGap` carries through `●` and `+`).
+   The only left shape still legally open is one carrying a
+   pair-free-body star factor over an UNBOUNDED right at which
+   the meet decision declines: cell 2's shape AT A FACTOR.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

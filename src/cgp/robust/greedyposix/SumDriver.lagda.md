@@ -74,7 +74,7 @@ import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
   using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
-        ; nrp-●ʳ-pad; gap-●-pad
+        ; nrp-●ʳ-pad; gap-●-pad; nrp-●ˡ-pad
         ; nrp-●ˡ-fit; gap-●ˡ-fit
         ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
         ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
@@ -7325,6 +7325,81 @@ KnownM?-★rel {s} {loc} m nε loc₂ rp e
 ...   | inj₂ (inj₁ ¬Us) = ●-rn-★¬rp {s} {loc} m nε loc₂ ¬rm ks ¬Us h
 ...   | inj₂ (inj₂ p0)  = ●-rn-★pmp {s} {loc} m nε loc₂ ¬rm ks p0 h
 
+-- THE LEFT-CLASS RULES (this increment, §7 (107)). (79) built the
+--   class `ZeroGap` and ran it through a RIGHT factor
+--   (`ZeroGap-●ʳ`); the mirror rules for the LEFT side were used
+--   only in batteries, one node at a time. They are three lines
+--   each on machinery that already exists: a star with an ORDERED
+--   pair body is a gap-zero language (`star-zeroPair-RP`, (90), as
+--   a class rule); a zero pair pads PAST A NEAR factor as exactly
+--   as it pads past a far one (MinGap `nrp-●ˡ-pad` +
+--   `gap-●-padˡ`); a sum INHERITS the class of either leg
+--   (Descend `nrp-+ˡ`/`nrp-+ʳ`, and `keyN` of an injected pair IS
+--   the leg's key, `flat-LeftU-len`/`flat-RightU-len` cancelling).
+-- With them the class calculus reaches every COMPOSITE left that
+-- contains one gap-zero factor — the (92)/(93) family — upward
+-- through `●` and `+` in any order.
+ZeroGap-★rel : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( q : RP m ) → ZeroGap ( m * nε ` loc )
+ZeroGap-★rel q = star-zeroPair-RP q
+
+ZeroGap-●ˡ : ∀ { l s : RE } { loc : ℕ }
+  → ZeroGap l → ZeroGap ( l ● s ` loc )
+ZeroGap-●ˡ {l} {s} {loc} ( q , eq )
+    = nrp-●ˡ-pad {l} {s} {loc} {anyTree s} q
+      , trans (MinGap.gap-●-padˡ {l} {s} {loc} {anyTree s} q) eq
+
+ZeroGap-+ˡ : ∀ { l s : RE } { loc : ℕ }
+  → ZeroGap l → ZeroGap ( l + s ` loc )
+ZeroGap-+ˡ {l} {s} {loc} ( q , eq )
+    = nrp-+ˡ {l} {s} {loc} q
+      , trans (cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {proj₁ q})
+                          (flat-LeftU-len {l} {s} {loc} {proj₁ (proj₂ q)}))
+              eq
+
+ZeroGap-+ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ZeroGap s → ZeroGap ( l + s ` loc )
+ZeroGap-+ʳ {l} {s} {loc} ( q , eq )
+    = nrp-+ʳ {l} {s} {loc} q
+      , trans (cong₂ _∸_ (flat-RightU-len {l} {s} {loc} {proj₁ q})
+                          (flat-RightU-len {l} {s} {loc} {proj₁ (proj₂ q)}))
+              eq
+
+-- THE ROW'S RESIDUAL PAIR, REFUTED BY THE LEFT'S CLASS — the left-
+--   side twin of the (105) router, and it needs NO case map on the
+--   right: at a left in (79)'s class that OWNS a published record,
+--   the record's zero test cannot decline — the argument is (79)'s
+--   `zeroMin?-yes` at the `inj₁` verdict and the class's pair
+--   refuting the `inj₂` verdict on the spot — and a PASSED left
+--   zero test fires the list's FIRST arm, mirroring the (104)
+--   case walk. ORDER MATTERS, measured: match `kl` by CONSTRUCTOR
+--   pattern in the clause left-hand side (its occurrences in `g`
+--   refine), THEN split the engine's own scrutinee `zeroMin?
+--   (inj₁ p)` at the refined argument, so the `●-goM` clause
+--   under `g` fires; the combined-group form `with zeroMin? kl
+--   in z₀ | kl` left that clause FROZEN as a with-application
+--   (`UnequalTerms`). The class is passed AS DATA (a Σ) and
+--   consumed at the two refutation branches; `h` is never read.
+-- Used by: §7 (107) of `SumTests` (the (89) node through a SECOND
+--   route, the (92)-(A) padded node — its bridge decline is LIVE,
+--   `g92-n5✗` — so this is the first law at that node — and two
+--   kind-(iii) nodes of the (92)-(B) family through `ZeroGap-●ˡ`
+--   and `ZeroGap-+ʳ`).
+●-row★-core-0ˡ-cls : ∀ { s : RE } { loc : ℕ } ( l : RE )
+  → ( rp : RP l ) → ( kl : KGap l ) → ( ks : KGap s )
+  → ( g : ●-goM {l} {s} {loc} (just kl) (just ks) rp ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing )
+  → ( zc : ZeroGap l )
+  → ⊥
+●-row★-core-0ˡ-cls {s} {loc} l rp (inj₁ p) ks g h zc
+    with zeroMin? {r = l} (inj₁ p) in z₀
+... | just w  = just≢nothing g
+... | nothing = ⊥-elim
+                  (¬f≡t (subst (λ x → is-just x ≡ true) z₀
+                               (zeroMin?-yes p zc)))
+●-row★-core-0ˡ-cls {s} {loc} l rp (inj₂ ¬nrp) ks g h zc
+    = ⊥-elim (¬nrp (proj₁ zc))
+
 -- (98) THE ORACLE SIDE OF THE FAMILY: the SAME three laws stated
 --   for the ORACLE `KnownM?` at a pair-free-body star left. The
 --   hypotheses are the ORACLE record bit `hs` (the right's record
@@ -8988,7 +9063,11 @@ Closed here:
    no measured node is a don't-know there (every battery right
    satisfies one class). WITH (104), the row's open-claim territory
    is now: COMPOSITE (`●`/`+`) lefts over kind-(iii) rights, and
-   star lefts over non-descriptor rights. File note: the driver's
+   star lefts over non-descriptor rights. (CORRECTION (107): the
+   COMPOSITE-left sentence holds only for lefts ALL of whose
+   factors are zero-pair-free; a composite containing ONE gap-zero
+   factor is closed by the left-class rule, see the (107) entry.)
+   File note: the driver's
    laws live in ONE huge ```agda region — an insertion there must
    add NO fence (fence parity breaks parsing far away; measured).
    (106) FRONTIER CELL 2 HUNTED AND FOUND MEASURED-EMPTY
@@ -9015,7 +9094,39 @@ Closed here:
    (`zero-free ∧ Unbounded → Sem-side publishes`-style) would
    settle the star side of the row by law — natural next step;
    the cell itself is now a legal open shape, not a measured one.
-  The don't-know §7 (25)
+   (107) THE LEFT-CLASS ROUTER `●-row★-core-0ˡ-cls` — THE FIRST
+   LAWS AT THE (92) COMPOSITE-LEFT FAMILY (`SumTests` §7 (107)):
+   the (105) twin through the LEFT side. At a left that IS a
+   gap-zero language (`ZeroGap`, (79)) AND carries a published
+   record, the record's zero test cannot decline (`zeroMin?-yes`
+   at the `inj₁` verdict; the class's pair refutes an `inj₂`
+   verdict on the spot), and the passed test fires the list's
+   FIRST arm — so no residual PAIR assembles, and the bridge
+   hypothesis is never read. The CLASS CALCULUS gains its left-
+   side rules, each a line on existing machinery: `ZeroGap-★rel`
+   ((90)'s `star-zeroPair-RP` as a class rule), `ZeroGap-●ˡ`
+   (MinGap `nrp-●ˡ-pad` + `gap-●-padˡ` — the near factor pads
+   exactly like the far one), `ZeroGap-+ˡ`/`-+ʳ` (Descend
+   `nrp-+ˡ`/`+ʳ`, `keyN` of an injected pair IS the leg's key).
+   INSTANCES: (89) refuted through a SECOND independent route
+   (class vs (90)'s chain law); the (92)-(A) padded node — its
+   bridge decline is LIVE (`g92-n5✗`), the only measured decline
+   outside (89), and its records/pair publish (measured refls) —
+   the first law at that node; two (92)-(B) kind-(iii) nodes,
+   star at the NEAR factor and the `+` root, through
+   `ZeroGap-●ˡ`/`-+ʳ`. MECHANISM (measured): the case walk
+   matches `kl` by CONSTRUCTOR pattern in the left-hand side,
+   THEN splits the engine's own scrutinee at the refined
+   argument — the combined form `with zeroMin? kl in z₀ | kl`
+   leaves the `●-goM` clause under `g` FROZEN (`UnequalTerms`).
+   TERRITORY AFTER (107): COMPOSITE lefts ALL of whose factors
+   are zero-pair-free, over kind-(iii) rights; star lefts over
+   non-descriptor rights (measured-empty, (106)). A zero-pair
+   class CANNOT live at a pair-free left's node over a
+   kind-(iii) right (`ZeroGap-●-inv` + `zeroMin?-no`, (83)) —
+   the remaining family is exactly the one (83) proved no
+   zero-pair construction can reach.
+   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent
   data (`desc-cls`/`win-cc`, Semilinear §8) and §7 (25) answers `0`

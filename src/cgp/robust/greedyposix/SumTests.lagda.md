@@ -13265,3 +13265,111 @@ g106-pmp2 : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 5317 g106-S2 )
               ≡ true
 g106-pmp2 = refl
 ```
+
+```agda
+-- ## (107) THE RESIDUAL PAIR REFUTED BY THE LEFT'S CLASS — THE
+--   COMPOSITE-LEFT FRONTIER, CELL 1'S ZERO-GAP FAMILY. The (105)
+--   router closed star lefts through the RIGHT side (zero bit /
+--   boundedness / meet decision). The mirror resource is the LEFT's
+--   own (79) class: at a left that IS a gap-zero language AND
+--   carries a published record, the record's zero test cannot
+--   decline (`zeroMin?-yes` / the class refutes an `inj₂` verdict)
+--   — and the passed test fires the list's first arm (`●-row★-
+--   core-0ˡ-cls`), so no residual PAIR assembles there whatever
+--   the right or the bridge does. The class calculus (driver, same
+--   increment) now covers COMPOSITE lefts: a related-body star is
+--   in the class (`ZeroGap-★rel`, (90)'s pair rule as a class
+--   rule), and the class passes through `●` on EITHER side and
+--   through `+` from EITHER leg (`ZeroGap-●ˡ`/`-+ˡ`/`-+ʳ`, with
+--   `ZeroGap-●ʳ` from (79)). §7 (107) runs the law at the (89)
+--   node through a SECOND route and at the (92) open family — the
+--   (92)-(A) padded node is the headline: its bridge decline is
+--   LIVE (`g92-n5✗`, the one measured decline outside (89)), so
+--   its residual pair was never refuted by any bridge-side law —
+--   the left-class rule is the first law at that node.
+
+-- THE CLASS at the (89) star and up/through the composites.
+g107-zc1 : ZeroGap r32-mb★
+g107-zc1 = ZeroGap-★rel g90-rp-mb
+
+g107-zc2 : ZeroGap ( r32-b ● r32-mb★ ` 4612 )
+g107-zc2 = ZeroGap-●ʳ g107-zc1
+
+g107-zc3 : ZeroGap ( r32-mb★ ● r32-b ` 4740 )
+g107-zc3 = ZeroGap-●ˡ g107-zc1
+
+g107-zc4 : ZeroGap ( r32-b + r32-mb★ ` 4630 )
+g107-zc4 = ZeroGap-+ʳ g107-zc1
+
+-- the class, reflected on the records (what the (79) corollary
+--   consumes): these lefts' zero tests pass — no measurement, a
+--   CONSEQUENCE of the class.
+g107-zm2 : zm? (KnownM? ( r32-b ● r32-mb★ ` 4612 )) ≡ true
+g107-zm2 = zm?-class g107-zc2 refl
+
+-- The (89) node again — the ONE node with a measured bridge
+--   decline — refuted through the list side and the left's class:
+--   a SECOND, independent route (the (105) one used the (90)
+--   related-body law; the two read different hypotheses).
+g107-core-n89 : ( g : ●-goM {l = r32-mb★} {s = r32-b} {4613}
+                     (just g89-kl★) (just g89-ks-b) g89-rp★ ≡ nothing )
+               → ⊥
+g107-core-n89 g = ●-row★-core-0ˡ-cls r32-mb★ g89-rp★ g89-kl★ g89-ks-b
+                    g g89-bridge-nothing g107-zc1
+
+-- THE (92)-(A) PADDED NODE — the headline. Its bridge DECLINES
+--   (`g92-n5✗`), so no bridge-side law ever applied to its
+--   residual; the left-class rule refutes the pair. The left's
+--   record exists (the `refl` in `g107-klR` below MEASURES that
+--   bit), its pair too.
+g107-klR : KGap ( r32-b ● r32-mb★ ` 4612 )
+g107-klR = g64-kr ( r32-b ● r32-mb★ ` 4612 ) refl
+
+g107-rpR : RP ( r32-b ● r32-mb★ ` 4612 )
+g107-rpR = g64-rp✓ ( r32-b ● r32-mb★ ` 4612 ) refl
+
+g107-core-n5 : ( g : ●-goM {l = r32-b ● r32-mb★ ` 4612} {s = r32-b}
+                    {4613}
+                    (just g107-klR) (just g89-ks-b) g107-rpR ≡ nothing )
+             → ⊥
+g107-core-n5 g = ●-row★-core-0ˡ-cls ( r32-b ● r32-mb★ ` 4612 )
+                   g107-rpR g107-klR g89-ks-b g g92-n5✗ g107-zc2
+
+-- THE (92)-(B) OPEN FAMILY, two shapes over the kind-(iii) right
+--   ` d2★ ` (UNBOUNDED, POSITIVE record — the (105) routers do
+--   not reach these lefts at all): a `●` spine with the star at
+--   the NEAR factor (class by `ZeroGap-●ˡ`), and the (92)-(i)
+--   `+` root (class by `ZeroGap-+ʳ`). The hypotheses `g`, `h` are
+--   taken as given — the law shows NO such pair can be assembled.
+g107-klS : KGap ( r32-mb★ ● r32-b ` 4740 )
+g107-klS = g64-kr ( r32-mb★ ● r32-b ` 4740 ) refl
+
+g107-rpS : RP ( r32-mb★ ● r32-b ` 4740 )
+g107-rpS = g64-rp✓ ( r32-mb★ ● r32-b ` 4740 ) refl
+
+g107-core-n6 : ( g : ●-goM {l = r32-mb★ ● r32-b ` 4740}
+                    {s = r32-d2★} {4741}
+                    (just g107-klS) (just g93-ksD) g107-rpS ≡ nothing )
+             → ( h : ●-min-★rn-go {s = r32-d2★} {4741}
+                       ( r32-mb★ ● r32-b ` 4740 ) (just g93-ksD)
+                       ≡ nothing )
+             → ⊥
+g107-core-n6 g h = ●-row★-core-0ˡ-cls ( r32-mb★ ● r32-b ` 4740 )
+                     g107-rpS g107-klS g93-ksD g h g107-zc3
+
+g107-klX : KGap ( r32-b + r32-mb★ ` 4630 )
+g107-klX = g64-kr ( r32-b + r32-mb★ ` 4630 ) refl
+
+g107-rpX : RP ( r32-b + r32-mb★ ` 4630 )
+g107-rpX = g64-rp✓ ( r32-b + r32-mb★ ` 4630 ) refl
+
+g107-core-n7 : ( g : ●-goM {l = r32-b + r32-mb★ ` 4630}
+                    {s = r32-d2★} {4631}
+                    (just g107-klX) (just g93-ksD) g107-rpX ≡ nothing )
+             → ( h : ●-min-★rn-go {s = r32-d2★} {4631}
+                       ( r32-b + r32-mb★ ` 4630 ) (just g93-ksD)
+                       ≡ nothing )
+             → ⊥
+g107-core-n7 g h = ●-row★-core-0ˡ-cls ( r32-b + r32-mb★ ` 4630 )
+                     g107-rpX g107-klX g93-ksD g h g107-zc4
+```

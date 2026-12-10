@@ -3750,6 +3750,11 @@ r33-Trn e = ●-row★-rn just≢nothing just≢nothing r33-rn₁ e
 --     star scans compare AST source locations, so a bridge publication
 --     is a fact about a specific AST, not about the shape: the coverage
 --     this battery establishes is for the ASTs it actually builds.
+--     (CORRECTION, §7 (100): this probe was never kept and its
+--     arithmetic does not reconcile — `1048575` is all-published at
+--     CORRECT weights (this mask weights node 12 by `2248`, so all
+--     published here is `1048775`); re-measured faithfully, the −2000
+--     shift has ALL twenty bridge bits publishing. Not a decline.)
 --   * `r34-resid-is : r34-resid ≡ 0` — THE HEADLINE (`r34-resid?` is
 --     the same predicate as `r32-row✗?` in (32)/(33): instance ∧ both
 --     branches decline): at no node do
@@ -12871,4 +12876,156 @@ g99-row-n9 h = ●-row★-rn {l = r32-d2★} {g99-S9} {5212}
 g99-row-n10 : ( h : KnownM? g99-n10 ≡ nothing ) → ⊥
 g99-row-n10 h = ●-row★-rn {l = r32-d2★} {g99-S10} {5213}
                   (g98-hs refl) (g98-hs refl) refl h
+```
+
+```agda
+-- ## (100) THE (34) LOCATION CAVEAT RE-MEASURED (settles `Row★-core-
+--   free`). §7 (34)'s CAVEAT claims the identical battery at source
+--   locations 200-249 has the bridge DECLINING at two nodes — which
+--   would REFUTE `Row★-core-free` (the row's one-decline sharpening:
+--   the bridge never declines at a related left over a published
+--   right record). But the caveat's arithmetic does not reconcile:
+--   `r34-rn` weights node 12 by `2248` (a typo for `2048`), so the
+--   full-location all-published value is `1048775`, and `1048575` is
+--   all-published at CORRECT weights — not a two-bit clearing under
+--   either weighting. The lowered probe was never kept in the file.
+--   This block rebuilds the (34) battery EXACTLY, shifted by −2000
+--   (letters to 200-203, internals to 204-226, nodes to 230-249 —
+--   identical ASTs, shifted sources), and re-measures the bridge mask
+--   and the residual mask at CORRECT weights.
+
+lo34-i : RE
+lo34-i = $ 'i' ` 200
+lo34-l : RE
+lo34-l = $ 'l' ` 201
+lo34-m : RE
+lo34-m = $ 'm' ` 202
+lo34-o : RE
+lo34-o = $ 'o' ` 203
+lo34-d2 : RE
+lo34-d2 = ( lo34-m ● lo34-m ` 204 )
+nε-lo34-d2 : ε∉ lo34-d2
+nε-lo34-d2 = RE.ε∉snd RE.ε∉$
+lo34-d2★ : RE
+lo34-d2★ = ( lo34-d2 * nε-lo34-d2 ` 205 )
+lo34-bc : RE
+lo34-bc = ( RE._+_`_ lo34-i lo34-l 206 )
+nε-lo34-bc : ε∉ lo34-bc
+nε-lo34-bc = RE.ε∉_+_ RE.ε∉$ RE.ε∉$
+lo34-bc★ : RE
+lo34-bc★ = ( lo34-bc * nε-lo34-bc ` 207 )
+lo34-bcs : RE
+lo34-bcs = ( lo34-i ● lo34-l ` 208 )
+lo34-dfs : RE
+lo34-dfs = ( lo34-m ● lo34-o ` 224 )
+lo34-bcdf : RE
+lo34-bcdf = ( RE._+_`_ lo34-bcs lo34-dfs 225 )
+nε-lo34-bcdf : ε∉ lo34-bcdf
+nε-lo34-bcdf = RE.ε∉_+_ (RE.ε∉fst RE.ε∉$) (RE.ε∉fst RE.ε∉$)
+lo34-bcdf★ : RE
+lo34-bcdf★ = ( lo34-bcdf * nε-lo34-bcdf ` 226 )
+lo34-L1 : RE
+lo34-L1 = lo34-bc★
+lo34-L2 : RE
+lo34-L2 = lo34-bcdf★
+lo34-L3 : RE
+lo34-L3 = ( ( lo34-d2★ ● lo34-o ` 209 ) * RE.ε∉snd RE.ε∉$ ` 210 )
+lo34-L4 : RE
+lo34-L4 = ( RE._+_`_ lo34-bc★ lo34-m 211 )
+lo34-L5 : RE
+lo34-L5 = ( lo34-bc★ ● lo34-o ` 212 )
+nε-lo34-d2cc : ε∉ ( RE._+_`_ lo34-d2 ( lo34-l ● lo34-l ` 213 ) 213 )
+nε-lo34-d2cc = RE.ε∉_+_ nε-lo34-d2 (RE.ε∉fst RE.ε∉$)
+lo34-L6 : RE
+lo34-L6 = ( ( RE._+_`_ lo34-d2 ( lo34-l ● lo34-l ` 213 ) 213 )
+              * nε-lo34-d2cc ` 214 )
+lo34-S1 : RE
+lo34-S1 = ( lo34-bc★ ● lo34-o ` 220 )
+lo34-S2 : RE
+lo34-S2 = ( lo34-o ● lo34-bc★ ` 221 )
+lo34-S3 : RE
+lo34-S3 = ( lo34-bcdf★ ● lo34-m ` 222 )
+lo34-S4 : RE
+lo34-S4 = ( RE._+_`_ lo34-bc★ lo34-d2★ 223 )
+lo34-N01 : RE
+lo34-N01 = ( lo34-L1 ● lo34-S1 ` 230 )
+lo34-N02 : RE
+lo34-N02 = ( lo34-L1 ● lo34-S2 ` 231 )
+lo34-N03 : RE
+lo34-N03 = ( lo34-L1 ● lo34-S3 ` 232 )
+lo34-N04 : RE
+lo34-N04 = ( lo34-L1 ● lo34-S4 ` 233 )
+lo34-N05 : RE
+lo34-N05 = ( lo34-L2 ● lo34-S1 ` 234 )
+lo34-N06 : RE
+lo34-N06 = ( lo34-L2 ● lo34-S2 ` 235 )
+lo34-N07 : RE
+lo34-N07 = ( lo34-L2 ● lo34-S3 ` 236 )
+lo34-N08 : RE
+lo34-N08 = ( lo34-L2 ● lo34-S4 ` 237 )
+lo34-N09 : RE
+lo34-N09 = ( lo34-L3 ● lo34-S1 ` 238 )
+lo34-N10 : RE
+lo34-N10 = ( lo34-L3 ● lo34-S2 ` 239 )
+lo34-N11 : RE
+lo34-N11 = ( lo34-L3 ● lo34-S3 ` 240 )
+lo34-N12 : RE
+lo34-N12 = ( lo34-L3 ● lo34-S4 ` 241 )
+lo34-N13 : RE
+lo34-N13 = ( lo34-L4 ● lo34-S1 ` 242 )
+lo34-N14 : RE
+lo34-N14 = ( lo34-L4 ● lo34-S3 ` 243 )
+lo34-N15 : RE
+lo34-N15 = ( lo34-L5 ● lo34-S1 ` 244 )
+lo34-N16 : RE
+lo34-N16 = ( lo34-L5 ● lo34-S2 ` 245 )
+lo34-N17 : RE
+lo34-N17 = ( lo34-L5 ● lo34-S3 ` 246 )
+lo34-N18 : RE
+lo34-N18 = ( lo34-L5 ● lo34-S4 ` 247 )
+lo34-N19 : RE
+lo34-N19 = ( lo34-L6 ● lo34-S1 ` 248 )
+lo34-N20 : RE
+lo34-N20 = ( lo34-L6 ● lo34-S3 ` 249 )
+
+-- the two masks, CORRECT weights (bit k = 2^k): bridge publication,
+--   and the residual conjunction (instance ∧ `●-goM` ∧ bridge all
+--   declining). THE RESULT, MEASURED: `lo34-rn ≡ 1048575` — ALL
+--   TWENTY bridge bits publish at the shifted battery — and the
+--   residual is empty there too. The (34) CAVEAT was an artifact:
+--   the `r34-rn` mask weights node 12 by `2248`, so its
+--   all-published value is `1048775`; `1048575` is the CORRECT
+--   all-published value, not a two-bit clearing. The bridge gate
+--   of (34) therefore holds at BOTH AST layouts, and `Row★-core-
+--   free` — the row's one-decline sharpening — stands UNREFUTED:
+--   no measured node anywhere declines the bridge at a related
+--   left over a published right record. It remains the row's open
+--   question (and, per the (80) kind-split, it is only needed at
+--   POSITIVE-record rights).
+lo34-rn : ℕ
+lo34-rn = r34-bit (r34-rn? lo34-L1 lo34-S1 230) * 1 + r34-bit (r34-rn? lo34-L1 lo34-S2 231) * 2
+  + r34-bit (r34-rn? lo34-L1 lo34-S3 232) * 4 + r34-bit (r34-rn? lo34-L1 lo34-S4 233) * 8
+  + r34-bit (r34-rn? lo34-L2 lo34-S1 234) * 16 + r34-bit (r34-rn? lo34-L2 lo34-S2 235) * 32
+  + r34-bit (r34-rn? lo34-L2 lo34-S3 236) * 64 + r34-bit (r34-rn? lo34-L2 lo34-S4 237) * 128
+  + r34-bit (r34-rn? lo34-L3 lo34-S1 238) * 256 + r34-bit (r34-rn? lo34-L3 lo34-S2 239) * 512
+  + r34-bit (r34-rn? lo34-L3 lo34-S3 240) * 1024 + r34-bit (r34-rn? lo34-L3 lo34-S4 241) * 2048
+  + r34-bit (r34-rn? lo34-L4 lo34-S1 242) * 4096 + r34-bit (r34-rn? lo34-L4 lo34-S3 243) * 8192
+  + r34-bit (r34-rn? lo34-L5 lo34-S1 244) * 16384 + r34-bit (r34-rn? lo34-L5 lo34-S2 245) * 32768
+  + r34-bit (r34-rn? lo34-L5 lo34-S3 246) * 65536 + r34-bit (r34-rn? lo34-L5 lo34-S4 247) * 131072
+  + r34-bit (r34-rn? lo34-L6 lo34-S1 248) * 262144 + r34-bit (r34-rn? lo34-L6 lo34-S3 249) * 524288
+lo34-rn-is : lo34-rn ≡ 1048575
+lo34-rn-is = refl
+lo34-resid : ℕ
+lo34-resid = r34-bit (r34-resid? lo34-L1 lo34-S1 230) * 1 + r34-bit (r34-resid? lo34-L1 lo34-S2 231) * 2
+  + r34-bit (r34-resid? lo34-L1 lo34-S3 232) * 4 + r34-bit (r34-resid? lo34-L1 lo34-S4 233) * 8
+  + r34-bit (r34-resid? lo34-L2 lo34-S1 234) * 16 + r34-bit (r34-resid? lo34-L2 lo34-S2 235) * 32
+  + r34-bit (r34-resid? lo34-L2 lo34-S3 236) * 64 + r34-bit (r34-resid? lo34-L2 lo34-S4 237) * 128
+  + r34-bit (r34-resid? lo34-L3 lo34-S1 238) * 256 + r34-bit (r34-resid? lo34-L3 lo34-S2 239) * 512
+  + r34-bit (r34-resid? lo34-L3 lo34-S3 240) * 1024 + r34-bit (r34-resid? lo34-L3 lo34-S4 241) * 2048
+  + r34-bit (r34-resid? lo34-L4 lo34-S1 242) * 4096 + r34-bit (r34-resid? lo34-L4 lo34-S3 243) * 8192
+  + r34-bit (r34-resid? lo34-L5 lo34-S1 244) * 16384 + r34-bit (r34-resid? lo34-L5 lo34-S2 245) * 32768
+  + r34-bit (r34-resid? lo34-L5 lo34-S3 246) * 65536 + r34-bit (r34-resid? lo34-L5 lo34-S4 247) * 131072
+  + r34-bit (r34-resid? lo34-L6 lo34-S1 248) * 262144 + r34-bit (r34-resid? lo34-L6 lo34-S3 249) * 524288
+lo34-resid-is : lo34-resid ≡ zero
+lo34-resid-is = refl
 ```

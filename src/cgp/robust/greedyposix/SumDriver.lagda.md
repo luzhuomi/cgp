@@ -257,7 +257,10 @@ So the row's content at every probed instance is: one of the eight rules
 of `●-goM` fires. Measured caveat: the same battery at source locations 200-249
 lower has the bridge DECLINING at two of its nodes — the star scans
 compare AST source locations, so this coverage is a fact about the ASTs
-built, not about the shape. The chain is now being converted into
+built, not about the shape. (CORRECTED, §7 (100) of `SumTests`: that
+probe was never kept and does not reconcile arithmetically; re-measured
+faithfully at −2000, the bridge publishes at ALL twenty — see the (100)
+audit entry.) The chain is now being converted into
 theorems link by link, and the SOUNDNESS half is COMPLETE: `●-goM-0ˡ` —
 a related left with a ZERO-minimum record makes `●-goM` publish outright,
 no hypothesis about the right needed — `●-goM-0ʳ`, the right's zero
@@ -1667,6 +1670,8 @@ a theorem. The book-keeping:
    source locations 200-249 lower gives `1048575` — the bridge DECLINES
    at two nodes there — so bridge coverage is a property of the AST built,
    not of the shape; the star scans compare AST source locations.
+   (CORRECTION, (100) below: that probe was a mask-weight artifact —
+   re-measured, the shift publishes at all twenty.)
  * THE CONJECTURE AS A MASK, AND IT IS ZERO EVERYWHERE (this increment):
    `r32-row✗?` (SumTests (32), shared by (33)) computes the row's
    COUNTEREXAMPLE predicate directly — related left, `sf?` declining at
@@ -4311,7 +4316,9 @@ zm? nothing  = false
 --   DECLINING at two of its nodes — the star scans compare AST source
 --   locations, so a bridge publication is a fact about a specific AST,
 --   not about the shape, and this gate is only as wide as the ASTs the
---   engine is handed.
+--   engine is handed. (CORRECTED, §7 (100) of `SumTests`: the shifted
+--   battery publishes at ALL twenty — the caveat was a mask-weight
+--   artifact; the gate holds at both layouts.)
 -- Used by: §7 (33) and §7 (34) of `SumTests` (`r33-Trn`, `r34-Trn`);
 --   §8 (the shape the open row still has).
 ●-row★-rn : ∀ { l s : RE } { loc : ℕ }
@@ -8574,6 +8581,28 @@ Closed here:
    hypotheses from bare `refl`. The row's residual stays
    measured-empty over the enlarged family; the general row
    remains the research step.
+   (100) THE ROW'S SHARPENING STANDS — A RECORDED REFUTATION WAS AN
+   ARTIFACT (`SumTests` §7 (100)): the (34) battery's location caveat
+   claimed the identical battery shifted to source locations 200-249
+   has the bridge DECLINING at two nodes — which would REFUTE
+   `Row★-core-free`, the row's one-decline sharpening and headline
+   open question. The claim never reconciled arithmetically: the
+   `r34-rn` mask weights node 12 by `2248` (left in place — its
+   all-published value `1048775` is self-consistent), and `1048575`
+   is all-published at CORRECT weights, not a two-bit clearing; the
+   probe itself was never kept in the file. §7 (100) rebuilds the
+   battery EXACTLY, shifted by −2000 (letters 200-203, internals
+   204-226, nodes 230-249), and measures both masks at correct
+   weights: `lo34-rn ≡ 1048575` — every bridge bit publishes at the
+   shifted ASTs — and `lo34-resid ≡ 0`. So the bridge gate holds at
+   BOTH layouts, no measured node anywhere declines the bridge at a
+   related left over a published right record, and `Row★-core-free`
+   stands UNREFUTED and open (needed only at positive-record rights,
+   per the (80) kind-split). Correction pointers go to the three
+   texts that carried the claim; the (33) battery has no such claim
+   of its own — all three mentions trace to this one probe. At these
+   twenty nodes a uniform location shift changed no scan decision
+   (measured); no general shift-invariance of the scans is claimed.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

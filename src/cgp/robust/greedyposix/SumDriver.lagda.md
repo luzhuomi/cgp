@@ -487,7 +487,9 @@ bridge's. Measured: the bridge ANSWERS at every node of the (64)
 family (§7 (68), `g68-rn ≡ 7`) — matching the (64) masks, whose
 answering arms are all record-free. Proving `Row★-core-free` — or
 finding a node where it fails — is now the headline's remaining
-question. That decline has now been DISCHARGED on the first node
+question. (ANSWERED AT (89): a failing node was FOUND —
+`g89-cex✗`; the surviving open form is the two-hypothesis
+`Row★-core`, see (103).) That decline has now been DISCHARGED on the first node
 class: the bare-star left over a BOUNDED right. At that shape the
 bridge is not a recursion but the record-free chain at the star's
 STRUCTURAL pair (`●-min-★rn-base★`); two of that chain's arms are
@@ -6127,11 +6129,11 @@ Row★-rn-never = ∀ { l : RE } { s : RE } { loc : ℕ }
 ...     | nothing = ●-rn-go-never-go {s = ( y ● s ` loc )} {l₂} ksr
                       base x e₂
 
--- THE FACTORIZATION: base ⇒ never ⇒ the sharpened row. With (80)'s
---   kind-split the row needs `Row★-core-free` at positive-record
---   rights only; `Row★-rn-base` is UNREFUTED at every measured node
---   (and the (69)/(79) class theorems are exactly its proofs at
---   bounded and gap-zero rights, at bare-star bases).
+-- THE FACTORIZATION: base ⇒ never ⇒ the sharpened row. (CORRECTION,
+--   (103): the antecedent is REFUTED at the (89) node —
+--   `g103-rn-base✗`/`g103-rn-never✗` — so this chain is VALID but
+--   VACUOUS; the surviving open form is the two-hypothesis
+--   `Row★-core`.)
 ●-rn-go-induction : Row★-rn-base → Row★-rn-never
 ●-rn-go-induction base {l} {s} {loc} ks h = ●-rn-go-never-go ks base l h
 
@@ -6139,11 +6141,14 @@ Row★-core-free-rn : Row★-rn-never → Row★-core-free
 Row★-core-free-rn never rp kl ks h = never ks h
 
 -- THE C-REDUCTION, END TO END: the record-free chain never declining
---   at the bases IS the headline. Every don't-know of `KnownM?` at
---   ANY regex reduces, through the bridge's own recursion and the
---   (80) dispatch, to one declining call of `●-goM-r0` at a base.
---   This is the sharpest form of the row's open question on record:
---   ONE engine call, at a base, with no hypotheses about the left.
+--   at the bases gives totality. (CORRECTION, (103): this form is
+--   VALID BUT VACUOUS — the antecedent is refuted at (89),
+--   `g103-rn-base✗`. The surviving open form is the two-hypothesis
+--   `Row★-core`, whose residual (list AND bridge declining) is
+--   measured EMPTY at every battery; (101)'s induction does not
+--   transfer to it, because the list hypothesis lives at the TOP
+--   left while the bridge recursion descends to sub-lefts (reason,
+--   not a proved obstruction).)
 Row★-rn-complete : Row★-rn-base
                  → ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
 Row★-rn-complete base = KnownM-known-sf
@@ -8743,7 +8748,13 @@ Closed here:
    BOTH layouts, no measured node anywhere declines the bridge at a
    related left over a published right record, and `Row★-core-free`
    stands UNREFUTED and open (needed only at positive-record rights,
-   per the (80) kind-split). Correction pointers go to the three
+   per the (80) kind-split). (CORRECTION, (103): the last clauses
+   overreach — the (89) node IS a measured bridge decline at a related
+   left over a published right record (`g89-bridge-nothing`) and
+   refutes the bare `Row★-core-free` (`g89-cex✗`); the claim stands
+   only scoped to the (33)/(34)-style battery nodes, and the
+   SURVIVING open form is the two-hypothesis `Row★-core`.)
+   Correction pointers go to the three
    texts that carried the claim; the (33) battery has no such claim
    of its own — all three mentions trace to this one probe. At these
    twenty nodes a uniform location shift changed no scan decision
@@ -8768,7 +8779,15 @@ Closed here:
    are exactly `Row★-rn-base` at bare-star bases over bounded and
    gap-zero rights; (96)/(97) refute `Row★-rn-never` directly at
    their star classes; the base is UNREFUTED at every measured node
-   ((100) removed the only candidate). MECHANISM (P101, measured):
+   ((100) removed the only candidate). (CORRECTION, (103): the
+   unrefutedness clauses are FALSE as stated — (89) refutes
+   `Row★-rn-base`/`Row★-rn-never` at its node (`g103-rn-base✗`,
+   `g103-rn-never✗`: at a star left the bridge IS the base chain
+   call), so `Row★-rn-complete` is VACUOUS; (96)/(97) do not refute
+   the never-claim, they PROVE it at their class. What survives
+   unrefuted at every measured node is the two-hypothesis
+   `Row★-core` (at (89) the list answers, `g89-list-answers`; the
+   list-AND-bridge residual measures 0 at every battery, (99)/(100)).) MECHANISM (P101, measured):
    the base chain call in a GOAL must name the pair as `rp?✓ l refl`
    — the projection of the SAME `rp?` evaluation the engine performs;
    a yes-branch witness BOUND BY A SPLIT does not convert against
@@ -8798,7 +8817,39 @@ Closed here:
    bounded rights for every body; `Row★-rn-arms` is unrefuted at
    every measured node — (100) found no node where all eight decline
    together, and the batteries' bridge bits are the compiled
-   conjunction.
+   conjunction. (CORRECTION, (103): the last clause is FALSE —
+   (89) is a measured node where ALL EIGHT arms decline together
+   (`g103-rn-arms✗`, eight `refl` arm bits at `r32-mb★ ● r32-b`);
+   `Row★-rn-arms→base` stands but with a refuted antecedent. The
+   list-AND-bridge residual of `Row★-core` remains measured-empty
+   everywhere — that is the surviving form.)
+   (103) SCOPE CORRECTION, MEASURED AT THE COUNTEREXAMPLE
+   (`SumTests` §7 (103)): the (100)-(102) claims that the bridge
+   never declines at a related left over a published right record,
+   and that `Row★-rn-base`/`Row★-rn-never`/`Row★-rn-arms` are
+   unrefuted, were FALSE UNSCOPED: the (89) node — the star
+   ` r32-mb★ ` over the letter ` r32-b ` — IS that measurement
+   (`g89-bridge-nothing`), and at a star left the bridge IS the
+   base chain call, so the (89) instance refutes all four free
+   forms with direct `refl` measurements: `g103-chain-nothing` (the
+   chain at the `rp?✓` pair, no conversion work — the (101)
+   shared-projection mechanism makes `refl` go through),
+   `g103-rn-base✗`, `g103-rn-never✗`, and `g103-rn-arms✗` — EIGHT
+   `refl` arm bits: at (89) ALL EIGHT (102) arms decline together
+   (the star scans ask a pair-free body and fail, per (89); the
+   pair-scan declines too). `Row★-rn-complete` is therefore
+   VACUOUS, and `Row★-rn-arms→base` valid-but-unused. THE
+   SURVIVING OPEN FORM IS THE TWO-HYPOTHESIS `Row★-core`: at (89)
+   the record list WITH the left's zero record ANSWERS
+   (`g89-list-answers`), and the list-AND-bridge residual measures
+   `0` at every battery ((33)/(34)/(99)/(100) masks). The scoped
+   claims stand: no such decline at the (33)/(34)-style battery
+   nodes (`lo34-rn`), none at the (99) family (`g99-*`). Also
+   corrected in place: (96)/(97) do not refute the never-claim,
+   they PROVE it at their classes. Lesson recorded: a sharpened
+   residual form must be checked against the file's OWN
+   counterexamples before being called open — the (89) node
+   predated (100)-(102) and sat 3500 lines away.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

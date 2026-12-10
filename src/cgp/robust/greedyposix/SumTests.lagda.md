@@ -13001,7 +13001,10 @@ lo34-N20 = ( lo34-L6 ● lo34-S3 ` 249 )
 --   no measured node anywhere declines the bridge at a related
 --   left over a published right record. It remains the row's open
 --   question (and, per the (80) kind-split, it is only needed at
---   POSITIVE-record rights).
+--   POSITIVE-record rights). (CORRECTION, (103) below: the
+--   unscoped clauses overreach — the (89) node measures exactly
+--   that decline and refutes the bare form; what this battery
+--   establishes is the ABSENCE of such a decline at its own nodes.)
 lo34-rn : ℕ
 lo34-rn = r34-bit (r34-rn? lo34-L1 lo34-S1 230) * 1 + r34-bit (r34-rn? lo34-L1 lo34-S2 231) * 2
   + r34-bit (r34-rn? lo34-L1 lo34-S3 232) * 4 + r34-bit (r34-rn? lo34-L1 lo34-S4 233) * 8
@@ -13028,4 +13031,48 @@ lo34-resid = r34-bit (r34-resid? lo34-L1 lo34-S1 230) * 1 + r34-bit (r34-resid? 
   + r34-bit (r34-resid? lo34-L6 lo34-S1 248) * 262144 + r34-bit (r34-resid? lo34-L6 lo34-S3 249) * 524288
 lo34-resid-is : lo34-resid ≡ zero
 lo34-resid-is = refl
+```
+
+```agda
+-- ## (103) SCOPE CORRECTION FOR (100)-(102): THE REFUTATION EXISTS,
+--   AND IT IS THE (89) NODE. (100) closed with "no measured node
+--   anywhere declines the bridge at a related left over a published
+--   right record" and (101)/(102) recorded the base claim as
+--   UNREFUTED - both FALSE as stated: the (89) counterexample is
+--   exactly that measurement (`g89-bridge-nothing`, related star
+--   `r32-mb★`, published letter record `g89-ks-b`), and at a star
+--   left the bridge IS the base chain call (`●-min-★rn-base★`), so
+--   (89) refutes `Row★-core-free`, `Row★-rn-never`, `Row★-rn-base`
+--   AND `Row★-rn-arms` - all eight arms decline TOGETHER there.
+--   The claims stand only SCOPED to the (33)/(34)-style battery
+--   nodes (`lo34-rn ≡ 1048575`, `g99-*`: no decline at THOSE
+--   nodes). THE SURVIVING FORM IS THE TWO-HYPOTHESIS `Row★-core`:
+--   at (89) the record list with the left's record ANSWERS
+--   (`g89-list-answers`), so the residual "list AND bridge
+--   declining" stays measured-empty everywhere ((99)/(100) masks
+--   `≡ 0`), exactly as the (34) reduce has always used it. The
+--   (101)/(102) reductions remain valid implications but have a
+--   REFUTED antecedent - `Row★-rn-complete` is vacuous. Direct
+--   measurements at the (89) node, no conversion work needed (all
+--   `refl`):
+
+g103-chain-nothing : ●-goM-r0 {l = r32-mb★} {s = r32-b} {4613}
+                      nothing (just g89-ks-b) (rp?✓ r32-mb★ refl)
+                    ≡ nothing
+g103-chain-nothing = refl
+
+g103-rn-base✗ : Row★-rn-base → ⊥
+g103-rn-base✗ rowbase = rowbase {l = r32-mb★} {r32-b} {4613}
+                          refl g89-ks-b g103-chain-nothing
+
+g103-rn-never✗ : Row★-rn-never → ⊥
+g103-rn-never✗ never = never {l = r32-mb★} {r32-b} {4613}
+                         g89-ks-b g89-bridge-nothing
+
+-- All eight (102) arm bits at the node, each computed `refl` - the
+--   octuple decline that (102)'s entry claimed unmeasured:
+g103-rn-arms✗ : Row★-rn-arms → ⊥
+g103-rn-arms✗ arms = arms {l = r32-mb★} {r32-b} {4613}
+                       refl g89-ks-b
+                       refl refl refl refl refl refl refl refl
 ```

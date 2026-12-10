@@ -13153,3 +13153,115 @@ g105-core-n3 g h = ●-row★-core-★-cls {s = r32-d2★} {4662}
                      r32-d2 nε-r32-d2 1710 (g64-rp✓ r32-d2★ refl)
                      g93-ksD g93-ksD g h (inj₂ (inj₂ g97-pmp))
 ```
+
+```agda
+-- ## (106) FRONTIER CELL 2, MEASURED — A MEASURED-EMPTY HUNT.
+--   (105) left one star-left cell without law: an UNBOUNDED right
+--   whose meet decision `cat-zero-pmp?` DECLINES and whose record
+--   zero test declines. Reading `cat-zero-pmp?` structurally: the
+--   meet arm declines at BOUNDED descriptors and EXACTLY at
+--   DESCRIPTOR-UNDECIDABLE rights (`Sem-side (lenSL s) ≡ nothing`)
+--   — the (80)/§9 terrain. The hunt: (a) the §9 measured
+--   undecidable regex ` mc2 ` completes the row INSTANCE (its
+--   record EXISTS) but NOT the cell — its record carries a ZERO
+--   minimum, so the right-zero arm (the (79) class) answers at
+--   ` d2★ ● mc2 `: every bit of the octad beyond arm 0 is moot,
+--   and the bridge, the ARMED chain and the full machine all
+--   publish. (b) The cell needs kind (iii) (ZERO-free record) =
+--   one word per length; the constructed zero-free unbounded
+--   language (parity-shifted pumps, one word per length) turns
+--   out DESCRIBABLE — the descriptor merges the union — and its
+--   node is answered by the meet arm. (c) Grammar note: nested
+--   stars cannot even be written — ` _*_`_ asks `ε∉ r` and any
+--   inner star contains ε — so the exotic-pump syntax that could
+--   break the descriptor over a single-word pump does not exist.
+--   MEASURED CONCLUSION: no constructed right inhabits the cell;
+--   every undecidable right found carries same-length collisions
+--   (a zero minimum, answered at arm 0), and every zero-free
+--   unbounded right found is pump-describable (the meet arm
+--   publishes). The cell remains a legal open shape, not a
+--   measured one.
+
+g106-S : RE
+g106-S = Semilinear.mc2
+
+g106-nd : is-just (Sem-side (lenSL g106-S)) ≡ false
+g106-nd = refl
+
+g106-ub : Unbounded g106-S
+g106-ub = StarBound.u-⋆
+
+g106-pmp : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 5301 g106-S )
+             ≡ false
+g106-pmp = refl
+
+-- the right's own record: does the oracle stall at it?
+g106-hs? : is-just (KnownM? g106-S) ≡ true
+g106-hs? = refl
+```
+
+```agda
+-- the record EXISTS (`g106-hs?`) — so the row instance is complete.
+g106-ks : KGap g106-S
+g106-ks = g64-kr g106-S g106-hs?
+
+-- the zero test, the bridge, and the ARMED chain at the node —
+--   guesses of `true` below; measured values read from the errors.
+g106-zm : is-just (zeroMin? g106-ks) ≡ true
+g106-zm = refl
+
+g106-rn : is-just ( ●-min-★rn-go {s = g106-S} {5301} r32-d2★
+                      (just g106-ks) ) ≡ true
+g106-rn = refl
+
+g106-klc : is-just ( ●-goM-r0 {l = r32-d2★} {s = g106-S} {5301}
+                       (just g93-ksD) (just g106-ks)
+                       (g64-rp✓ r32-d2★ refl) ) ≡ true
+g106-klc = refl
+
+-- and the full machine at the node:
+g106-mach : is-just (KnownM? ( r32-d2★ ● g106-S ` 5301 )) ≡ true
+g106-mach = refl
+```
+
+```agda
+-- mc2 does NOT complete the cell: its record carries a ZERO minimum
+--   (`g106-zm` = ON) — the (79) value-level class answers the row
+--   instance there, at the RIGHT-zero arm (`g106-rn`, `g106-klc`,
+--   `g106-mach` all ON). The cell needs kind (iii): a ZERO-FREE
+--   record. Zero-free = ONE word per length. Construction (b):
+--   even-length powers of ` a a ` plus odd-length ` b ( a a )ᵏ ` —
+--   disjoint length sets, one word per length, pumps parity-shifted
+--   (the merge the descriptor would have to do).
+
+g106-A : RE
+g106-A = ( ( $ 'a' ` 5310 ) ● ( $ 'a' ` 5311 ) ` 5312 )
+
+g106-A★ : RE
+g106-A★ = ( g106-A * ( RE.ε∉fst RE.ε∉$ ) ` 5313 )
+
+g106-B : RE
+g106-B = ( ( $ 'b' ` 5314 ) ● g106-A★ ` 5315 )
+
+g106-S2 : RE
+g106-S2 = ( g106-A★ + g106-B ` 5316 )
+
+g106-nd2 : is-just (Sem-side (lenSL g106-S2)) ≡ true
+g106-nd2 = refl
+
+g106-ub2 : Unbounded g106-S2
+g106-ub2 = StarBound.u-+l StarBound.u-⋆
+
+-- does the oracle publish its record? (MEASURED, the guess flipped:
+--   the descriptor DOES merge the parity-shifted pumps — a negative
+--   for the construction search: the zero-free unbounded languages
+--   built here are all DESCRIBABLE.)
+g106-hs2? : is-just (KnownM? g106-S2) ≡ true
+g106-hs2? = refl
+
+-- and the meet arm publishes at a node over S2 — the (97) law
+--   covers this shape too:
+g106-pmp2 : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 5317 g106-S2 )
+              ≡ true
+g106-pmp2 = refl
+```

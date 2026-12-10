@@ -8991,6 +8991,30 @@ Closed here:
    star lefts over non-descriptor rights. File note: the driver's
    laws live in ONE huge ```agda region — an insertion there must
    add NO fence (fence parity breaks parsing far away; measured).
+   (106) FRONTIER CELL 2 HUNTED AND FOUND MEASURED-EMPTY
+   (`SumTests` §7 (106)): the (105) star-left cell — UNBOUNDED
+   right, meet decision declining, zero test declining — reads
+   structurally as `Sem-side (lenSL s) ≡ nothing` (the descriptor-
+   undecidable rights; `cat-zero-pmp?` declines at exactly those
+   and at bounded descriptors). MEASURED: (a) the §9 undecidable
+   regex `mc2` COMPLETES a row instance at a pair-free-body star
+   (its record exists, `g106-hs?`) but not the cell — the record
+   carries a ZERO minimum (`g106-zm`), the right-zero arm answers,
+   and bridge, ARMED chain and machine all publish at ` d2★ ● mc2 `
+   (`g106-rn`/`g106-klc`/`g106-mach`). (b) Constructed zero-free
+   unbounded rights (parity-shifted pumps, one word per length)
+   are all DESCRIBABLE (`g106-nd2` flipped: the descriptor merges
+   the union) and their nodes are answered by the MEET arm
+   (`g106-pmp2`). (c) Grammar fact: a star cannot be a star BODY
+   — `ε∉` has no star constructor — so single-word-pump languages
+   have no exotic pump syntax left to break the descriptor on.
+   Evidence pattern (measured, not theorem): undecidable ⇒ same-
+   length collisions ⇒ zero-min record ⇒ arm 0 answers;
+   zero-free ⇒ one word per length ⇒ pump-describable ⇒ meet arm
+   answers. A law closing that dichotomy
+   (`zero-free ∧ Unbounded → Sem-side publishes`-style) would
+   settle the star side of the row by law — natural next step;
+   the cell itself is now a legal open shape, not a measured one.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

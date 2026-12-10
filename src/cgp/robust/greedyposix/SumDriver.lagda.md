@@ -6150,6 +6150,52 @@ Row★-rn-complete base = KnownM-known-sf
                           (●-row★-reduce-free
                             (Row★-core-free-rn (●-rn-go-induction base)))
 
+-- THE BASE CLAIM SPLIT INTO THE CHAIN'S EIGHT NAMED ARMS (this
+--   increment). `●-goM-r0` at a published record is a with-tree over
+--   EIGHT calls: the right's zero test, the distribution lift, then
+--   the six `●` scans (★, seq, tail, spine, meet, pair). Declining
+--   the chain means declining ALL of them; the arms hypothesis says
+--   exactly that, per name:
+Row★-rn-arms : Set
+Row★-rn-arms = ∀ { l s : RE } { loc : ℕ }
+  → ( ly : is-yes? (rp? l) ≡ true ) → ( ks : KGap s )
+  → ( g₀ : zeroMin? {s} ks ≡ nothing )
+  → ( g₁ : ●-goM-d {l} {s} {loc} nothing (rp?✓ l ly) ≡ nothing )
+  → ( g₂ : ●-min-★-go {s} {loc} l ks ≡ nothing )
+  → ( g₃ : ●-min-★seq-go {s} {loc} l ks ≡ nothing )
+  → ( g₄ : ●-min-★tail-go {s} {loc} l ks ≡ nothing )
+  → ( g₅ : ●-min-★spine-go {s} {loc} l ks ≡ nothing )
+  → ( g₆ : ●-min-★meet-go {s} {loc} l ks ≡ nothing )
+  → ( g₇ : ●-min-pair-go {s} {loc} l nothing ks ≡ nothing )
+  → ⊥
+
+-- The split works at a SCHEMATIC left, right and location (P102,
+--   measured): unlike the (69) arm DISCHARGE, which needed the scans'
+--   VALUES and failed at schematic inputs, this split only needs each
+--   arm's `nothing` verdict as an equation — the chain's own with-tree
+--   supplies the reductions, and each equation is about the SOURCE
+--   call (Agda checks the declared types against the pattern refls).
+Row★-rn-arms→base : Row★-rn-arms → Row★-rn-base
+Row★-rn-arms→base arms {l} {s} {loc} ly ks h
+    with zeroMin? {s} ks in z₀
+... | just ( q , eq ) = just≢nothing h
+... | nothing with ●-goM-d {l} {s} {loc} nothing (rp?✓ l ly) in z₁
+...   | just k = just≢nothing h
+...   | nothing with ●-min-★-go {s} {loc} l ks in z₂
+...     | just m = just≢nothing h
+...     | nothing with ●-min-★seq-go {s} {loc} l ks in z₃
+...       | just m = just≢nothing h
+...       | nothing with ●-min-★tail-go {s} {loc} l ks in z₄
+...         | just m = just≢nothing h
+...         | nothing with ●-min-★spine-go {s} {loc} l ks in z₅
+...           | just m = just≢nothing h
+...           | nothing with ●-min-★meet-go {s} {loc} l ks in z₆
+...             | just m = just≢nothing h
+...             | nothing with ●-min-pair-go {s} {loc} l nothing ks
+                        in z₇
+...               | just m = just≢nothing h
+...               | nothing = arms ly ks z₀ z₁ z₂ z₃ z₄ z₅ z₆ z₇
+
 -- THE RESIDUAL AT A BARE-STAR LEFT, DISCHARGED ARM BY ARM (this
 --   increment). `Row★-core-free` (68) asks for ONE decline: the
 --   re-association bridge's. At the left shape `(m ★) ` loc₂` the
@@ -8728,6 +8774,31 @@ Closed here:
    a yes-branch witness BOUND BY A SPLIT does not convert against
    the chain call inside an assumption's normal form (the engine's
    pair normalizes further).
+   (102) THE BASE CLAIM SPLIT INTO THE CHAIN'S EIGHT NAMED ARMS
+   (`Row★-rn-arms` + `Row★-rn-arms→base`): `●-goM-r0` at a published
+   record is a with-tree over eight calls — the right's zero test
+   `zeroMin?`, the distribution lift `●-goM-d`, and the six `●` scans
+   `●-min-★-go`, `●-min-★seq-go`, `●-min-★tail-go`,
+   `●-min-★spine-go`, `●-min-★meet-go`, `●-min-pair-go` (their
+   source-level order is SumCompose's chain case tree, 7271). The
+   reduction proves the base claim from the eight named arm declines,
+   progressively splitting each call — and (P102, MEASURED) the split
+   fires ALL EIGHT arms at a SCHEMATIC left, right and location:
+   unlike the (69) arm DISCHARGE, which needed scan VALUES and failed
+   at schematic inputs, the split only consumes each arm's `nothing`
+   verdict as an equation from its own pattern-refl; Agda checks the
+   declared equation types against those refls, and they are about
+   the SOURCE calls (each intermediate `just` arm is closed by
+   `just≢nothing h`, which requires the chain to reduce through
+   exactly that arm — so the eight-level walk is genuinely the
+   chain's own case tree). Effect: the single open engine call is
+   now a conjunction of EIGHT NAMED decision procedures; future
+   per-arm batteries measure one name at a time and the arm
+   discharges by name. (69)/(71) already discharge the scan arms at
+   bounded rights for every body; `Row★-rn-arms` is unrefuted at
+   every measured node — (100) found no node where all eight decline
+   together, and the batteries' bridge bits are the compiled
+   conjunction.
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

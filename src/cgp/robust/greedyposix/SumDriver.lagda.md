@@ -6051,6 +6051,105 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 ●-row★-reduce-free-row : Row★-core-free → ●-Row★
 ●-row★-reduce-free-row c = ●-row★-reduce (λ rp kl ks g h → c rp kl ks h)
 
+-- THE ROW FACTORED THROUGH THE BRIDGE'S OWN RECURSION (this
+--   increment). The bridge recurses on STRICT SUBTERMS of its left at
+--   `●` and `+`, so a bridge decline at ANY left either descends to a
+--   base call, or IS the record-free chain `●-goM-r0 … nothing ks rl`
+--   run with the pair `rp?` computes (the base clause's `yes`, or the
+--   `+` clause after its legs published and `+-goM` declined). The
+--   `no ¬rl` arms of a STAR and a `+` are UNREACHABLE — both shapes
+--   carry a structural pair (`star-cons-nil` over `anyTree`,
+--   `choice-lr` over `anyTree`) — and the plain `no` arm is closed by
+--   `●-go-≢nothing` (a theorem, §6.5-(79)). So `Row★-core-free`
+--   follows from ONE claim about one engine call at a base:
+-- The pair the engine's chain calls consume — read off the SAME
+--   `rp?` evaluation the bridge performs. NOTE (MEASURED, (101)): the
+--   yes-branch witness BOUND BY A SPLIT does NOT convert with the
+--   chain call inside an assumption's normal form — the engine's pair
+--   reduces further (its `anyTree` components normalize); this shared
+--   projection is what makes the two sides read the same term.
+rp?✓ : ( l : RE ) → ( p : is-yes? (rp? l) ≡ true ) → RP l
+rp?✓ l p with rp? l | p
+... | yes rp | refl = rp
+
+-- Row★-rn-base : Set
+Row★-rn-base = ∀ { l s : RE } { loc : ℕ }
+  → ( ly : is-yes? (rp? l) ≡ true ) → ( ks : KGap s )
+  → ( h : ●-goM-r0 {l} {s} {loc} nothing (just ks) (rp?✓ l ly)
+          ≡ nothing ) → ⊥
+
+-- The chain claim read WITHOUT the pair hypothesis: the bridge needs
+--   no `RP` data, so neither does the row through it.
+-- Row★-rn-never : Set
+Row★-rn-never = ∀ { l : RE } { s : RE } { loc : ℕ }
+  → ( ks : KGap s )
+  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
+
+-- THE INDUCTION (mirrors `●-rn-go-0`'s case walk, with the zero-class
+--   parameter REPLACED by the base hypothesis).
+●-rn-go-never-go : ∀ { s : RE } { loc : ℕ }
+  → ( ks : KGap s ) → ( base : Row★-rn-base ) → ( l : RE )
+  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
+●-rn-go-never-go {s} {loc} ks base ε h
+    = ●-go-≢nothing {l = ε} (λ ( u , ( v , d ) ) → no-RP-ε u v d) ks h
+●-rn-go-never-go {s} {loc} ks base ( $ c ` l₁ ) h
+    = ●-go-≢nothing {l = ( $ c ` l₁ )} (λ ( u , ( v , d ) )
+        → no-RP-$ u v d) ks h
+●-rn-go-never-go {s} {loc} ks base ( m * nε ` l₁ ) h
+    with rp? ( m * nε ` l₁ )
+... | no ¬rl = ⊥-elim (¬rl ( ListU {m} {nε} {l₁} (anyTree m ∷ [])
+          , ( ListU {m} {nε} {l₁} [] , GreedyOrder.sub
+              (GreedyOrder.star-cons-nil {m} {l₁} {nε} {anyTree m} {[]}) ) ))
+... | yes rl = base refl ks h
+●-rn-go-never-go {s} {loc} ks base ( a + b ` l₂ ) h
+    with rp? ( a + b ` l₂ )
+...   | no ¬rl = ⊥-elim (¬rl ( LeftU (anyTree a)
+            , ( RightU (anyTree b) , GreedyOrder.sub
+                (GreedyOrder.choice-lr {a} {b} {l₂} {anyTree a}
+                  {anyTree b}) ) ))
+...   | yes _ with ●-min-★rn-go {s} {loc} a (just ks) in e₂
+...     | nothing = ●-rn-go-never-go {s} {loc} ks base a e₂
+...     | just ka with ●-min-★rn-go {s} {suc loc} b (just ks) in e₃
+...       | nothing = ●-rn-go-never-go {s} {suc loc} ks base b e₃
+...       | just kb with +-goM {l = ( a ● s ` loc )}
+                              {s = ( b ● s ` suc loc )}
+                              {suc (suc loc)} (just ka) (just kb) in e₄
+...         | just (inj₁ m)    = just≢nothing h
+...         | just (inj₂ ¬nrp) = just≢nothing h
+...         | nothing          = base refl ks h
+●-rn-go-never-go {s} {loc} ks base ( x ● y ` l₂ ) h
+    with ●-min-★rn-go {s} {loc} y (just ks) in e₁
+...   | nothing = ●-rn-go-never-go {s} {loc} ks base y e₁
+...   | just ksr with ●-min-★rn-go {s = ( y ● s ` loc )} {l₂} x (just ksr)
+                       in e₂
+...     | just (inj₁ m)    = just≢nothing h
+...     | just (inj₂ ¬nrp) = just≢nothing h
+...     | nothing = ●-rn-go-never-go {s = ( y ● s ` loc )} {l₂} ksr
+                      base x e₂
+
+-- THE FACTORIZATION: base ⇒ never ⇒ the sharpened row. With (80)'s
+--   kind-split the row needs `Row★-core-free` at positive-record
+--   rights only; `Row★-rn-base` is UNREFUTED at every measured node
+--   (and the (69)/(79) class theorems are exactly its proofs at
+--   bounded and gap-zero rights, at bare-star bases).
+●-rn-go-induction : Row★-rn-base → Row★-rn-never
+●-rn-go-induction base {l} {s} {loc} ks h = ●-rn-go-never-go ks base l h
+
+Row★-core-free-rn : Row★-rn-never → Row★-core-free
+Row★-core-free-rn never rp kl ks h = never ks h
+
+-- THE C-REDUCTION, END TO END: the record-free chain never declining
+--   at the bases IS the headline. Every don't-know of `KnownM?` at
+--   ANY regex reduces, through the bridge's own recursion and the
+--   (80) dispatch, to one declining call of `●-goM-r0` at a base.
+--   This is the sharpest form of the row's open question on record:
+--   ONE engine call, at a base, with no hypotheses about the left.
+Row★-rn-complete : Row★-rn-base
+                 → ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
+Row★-rn-complete base = KnownM-known-sf
+                          (●-row★-reduce-free
+                            (Row★-core-free-rn (●-rn-go-induction base)))
+
 -- THE RESIDUAL AT A BARE-STAR LEFT, DISCHARGED ARM BY ARM (this
 --   increment). `Row★-core-free` (68) asks for ONE decline: the
 --   re-association bridge's. At the left shape `(m ★) ` loc₂` the
@@ -8603,6 +8702,32 @@ Closed here:
    of its own — all three mentions trace to this one probe. At these
    twenty nodes a uniform location shift changed no scan decision
    (measured); no general shift-invariance of the scans is claimed.
+   (101) THE OPEN QUESTION FACTORED THROUGH THE BRIDGE'S OWN
+   RECURSION (`Row★-rn-base` + `●-rn-go-induction` + `Row★-rn-complete`):
+   the bridge recurses on STRICT SUBTERMS of its left at `●` and `+`,
+   and every non-recursive arm is a theorem or a base chain call:
+   the no-RP arms by `●-go-≢nothing` (star and `+` no-arms are
+   UNREACHABLE — both shapes carry a structural pair: `star-cons-nil`
+   and `choice-lr` over `anyTree`), the publication arms by
+   `just≢nothing h`, the remaining arms exactly the record-free chain
+   `●-goM-r0 … nothing ks (rp? …)` at a base or after a declined
+   `+-goM`. So ONE claim — the chain never declines at ANY left with
+   the pair `rp?` computes (`Row★-rn-base`) — gives the bridge
+   never declining (`Row★-rn-never`, via the induction
+   `●-rn-go-induction`, a case walk mirroring `●-rn-go-0`), gives
+   `Row★-core-free`, and with the existing reduces gives the FULL
+   TOTALITY of the record oracle (`Row★-rn-complete`) — the
+   sharpest localization of the row's open question on record: one
+   engine call, at a base, no hypotheses about the left. (69)/(79)
+   are exactly `Row★-rn-base` at bare-star bases over bounded and
+   gap-zero rights; (96)/(97) refute `Row★-rn-never` directly at
+   their star classes; the base is UNREFUTED at every measured node
+   ((100) removed the only candidate). MECHANISM (P101, measured):
+   the base chain call in a GOAL must name the pair as `rp?✓ l refl`
+   — the projection of the SAME `rp?` evaluation the engine performs;
+   a yes-branch witness BOUND BY A SPLIT does not convert against
+   the chain call inside an assumption's normal form (the engine's
+   pair normalizes further).
   The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

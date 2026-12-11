@@ -13520,3 +13520,93 @@ g108-core-C rp kl g h = ⊥-elim (¬f≡t
                                   (subst (λ z → is-just z ≡ true) h
                                          g108-pubC))
 ```
+
+```agda
+-- ## (109) THE DESCRIPTOR DICHOTOMY, NAMED — `Dich` DISCHARGED AT
+--   ALL THREE RIGHT KINDS; UNDER THE CLAIM THE STAR SIDE CLOSES BY
+--   LAW. (A) half of the decomposition as a THEOREM at a closed
+--   unbounded right: a bounded descriptor form is IMPOSSIBLE at
+--   ` d2★ ` — no `Side-bdd` witness exists (`sd-bdd-¬ub`: the
+--   length-set bound is refuted by the tree `bigTree` grows past
+--   it). This is not a measurement: no `side-form?` split is
+--   needed — the nonexistence is proved.
+g109-ub-d2★ : Unbounded r32-d2★
+g109-ub-d2★ = StarBound.u-⋆
+
+g109-β-d2★ : ( b : Semilinear.Side-bdd (lenSL r32-d2★) ) → ⊥
+g109-β-d2★ b = sd-bdd-¬ub b g109-ub-d2★
+
+-- (B) the claim DISCHARGED at a DESCRIPTOR-PUBLISHED right —
+--   node (iii) of the (95) family (` d2★ ● d2★ `): the meet bit
+--   computes ON (`g97-pmp`), so a declining decision is absurd
+--   immediately; the pair is then refuted by the law
+--   `●-row★-core-★-Dich`, which never asks which class the node
+--   is in. The leg's class argument — what (96)/(97)/(105) take
+--   by pattern and the (108) router consumes — is now COMPUTED
+--   (`★-cls-Dich`), not carried by hand.
+g109-dich-n3 : Dich r32-d2 nε-r32-d2 1710 4662 r32-d2★ g93-ksD
+g109-dich-n3 hl eq z = ⊥-elim (¬f≡t (subst (λ x → is-just x ≡ true)
+                                             eq g97-pmp))
+
+g109-n3✗ : ( g : ●-goM {l = r32-d2★} {s = r32-d2★} {4662}
+               (just g93-ksD) (just g93-ksD) (g64-rp✓ r32-d2★ refl)
+               ≡ nothing )
+         → ( h : ●-min-★rn-go {s = r32-d2★} {4662} r32-d2★
+                   (just g93-ksD) ≡ nothing )
+         → ⊥
+g109-n3✗ g h = ●-row★-core-★-Dich {s = r32-d2★} {4662} r32-d2
+                 nε-r32-d2 1710 (g64-rp✓ r32-d2★ refl)
+                 g93-ksD g93-ksD g h g109-dich-n3
+
+g109-cls-n3 : ( is-just ( zeroMin? {r = r32-d2★} g93-ksD ) ≡ true )
+            Sum.⊎ ( ( Unbounded r32-d2★ → ⊥ )
+                  Sum.⊎ ( is-just ( cat-zero-pmp? r32-d2 nε-r32-d2
+                                    1710 4662 r32-d2★ ) ≡ true ) )
+g109-cls-n3 = ★-cls-Dich {s = r32-d2★} {4662} r32-d2 nε-r32-d2 1710
+                g90-¬rp-d2 g93-ksD g109-dich-n3
+
+-- (C) the claim DISCHARGED at the UNDECIDABLE right `mc2` — the
+--   descriptor DECLINES there (`g106-nd` = OFF) and the meet bit
+--   declines (`g106-pmp` = OFF), yet the record carries a ZERO
+--   minimum (`g106-zm` = ON): the dichotomy's other half holds at
+--   the one undecidable right on file, and the pair is refuted at
+--   ` d2★ ● mc2 ` by the law.
+g109-dich-mc : Dich r32-d2 nε-r32-d2 1710 5301 g106-S g106-ks
+g109-dich-mc hl eq z = ⊥-elim (¬f≡t (subst (λ x → is-just x ≡ true) z
+                                        g106-zm))
+
+g109-mc✗ : ( rp★ : RP r32-d2★ ) → ( kl : KGap r32-d2★ )
+         → ( g : ●-goM {l = r32-d2★} {s = g106-S} {5301}
+                   (just kl) (just g106-ks) rp★ ≡ nothing )
+         → ( h : ●-min-★rn-go {s = g106-S} {5301} r32-d2★
+                   (just g106-ks) ≡ nothing )
+         → ⊥
+g109-mc✗ rp★ kl g h = ●-row★-core-★-Dich {s = g106-S} {5301} r32-d2
+                        nε-r32-d2 1710 rp★ kl g106-ks g h g109-dich-mc
+
+-- (D) the claim DISCHARGED at a BOUNDED right — the (89) node:
+--   `Unbounded` of a LETTER is absurd, so the claim is vacuous and
+--   the law routes the node through the `bounds` dichotomy and the
+--   (90) path without ever reading the claim.
+g109-dich-b : Dich ( r32-b + r32-b2 ` 1711 )
+                 (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712 4613 r32-b
+                 g89-ks-b
+g109-dich-b ()
+
+g109-n89✗ : ( g : ●-goM {l = r32-mb★} {s = r32-b} {4613}
+                (just g89-kl★) (just g89-ks-b) g89-rp★ ≡ nothing )
+          → ( h : ●-min-★rn-go {s = r32-b} {4613} r32-mb★
+                    (just g89-ks-b) ≡ nothing )
+          → ⊥
+g109-n89✗ g h = ●-row★-core-★-Dich {s = r32-b} {4613}
+                  ( r32-b + r32-b2 ` 1711 )
+                  (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712
+                  g89-rp★ g89-kl★ g89-ks-b g h g109-dich-b
+
+-- MEASURED: the claim discharges at all three right kinds — the
+--   bounded one by an absurd `Unbounded`, the descriptor-published
+--   one by the ON decision bit, the undecidable one by its
+--   zero-minimum record. The open content of `Dich` is exactly
+--   the half (106) could only state as a pattern: an unbounded
+--   right whose descriptor declines must carry a zero minimum.
+```

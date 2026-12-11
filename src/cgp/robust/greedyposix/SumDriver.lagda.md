@@ -7739,6 +7739,123 @@ gapped≤MaxLen {l} {s} ( u , ( v , _ ) ) m₁
 ¬ub-of-ml {r} {k} m₁ h with bigTree r h k
 ... | v , le = ¬suc≤ (≤-trans le (len-MaxLen m₁ v))
 
+-- THE DESCRIPTOR DICHOTOMY — THE LAST CELL, NAMED (this increment,
+--   §7 (109)). After (96)/(97)/(105)/(108) the star side of the row
+--   has ONE open shape: an UNBOUNDED right, a ZERO-FREE record, and
+--   the meet decision DECLINING — cell 2 itself, and its avatars at
+--   the factors of a composite left (the (108) legs). The refusal
+--   modes of the meet decision separate: the PAIR-BODY mode is
+--   refuted by the leg's class argument (the (90) path); the
+--   BOUNDED-DESCRIPTOR mode is refuted by a theorem (`sd-bdd-¬ub`:
+--   `bigTree` grows a tree past the descriptor's bound and `len∈`
+--   describes its length in the descriptor's own `Sem`); only the
+--   mode where the descriptor itself declines is open. At a VARIABLE
+--   right the engine cannot decompose the decision call — measured:
+--   `lenSL` recurses over the syntax, so `Sem-side (lenSL s)` is
+--   STUCK at a variable and its internal values never become
+--   equation-visible — so the residual claim is stated ONCE, and
+--   NAMED: `Dich`. It is the (106) evidence pattern as a
+--   proposition: at an unbounded right, a declining decision (at a
+--   pair-free body) FORCES a zero-minimum record. The two laws
+--   below show exactly what it buys: `●-row★-core-★-Dich` refutes
+--   the bare-star pair given it, and `★-cls-Dich` COMPUTES the
+--   class argument of every (108) star leg given it — under the
+--   named claim every left shape closes. MEASURED status (battery):
+--   the claim discharges at all three right kinds — bounded (its
+--   `Unbounded` is absurd), descriptor-published (the decision bit
+--   computes ON), and undecidable `mc2` (its record carries the
+--   zero minimum, `g106-zm`); no right on file refutes it.
+
+-- The bounded form of the descriptor and unboundedness are
+--   exclusive: a bound `u` on the length set is refuted by the
+--   tree `bigTree` grows past `u`. (Half of the decomposition
+--   above — at a CLOSED right the bounded mode is decided away by
+--   this line; §7 (109) exercises it at ` d2★ `.)
+-- Used by: §7 (109).
+sd-bdd-¬ub : ∀ { s : RE } → ( b : Side-bdd (lenSL s) ) → ( hl : Unbounded s )
+  → ⊥
+sd-bdd-¬ub {s} ( u , bA ) hl with bigTree s hl u
+...   | ( v , lv ) = ⊥-elim (¬suc≤ (≤-trans (s≤s (bA (lenU {s} v)
+                                                    (len∈ {s} v))) lv))
+
+-- THE NAMED CLAIM: at an UNBOUNDED right, over a body with no
+--   related pair (the leg's class argument lives in the CALLER —
+--   see the two consumers), a declining meet decision is
+--   incompatible with a zero-free record.
+Dich : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
+  → ( ks : KGap s ) → Set
+Dich m nε loc₂ loc s ks = ( hl : Unbounded s )
+  → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
+  → zeroMin? {r = s} ks ≡ nothing → ⊥
+
+-- The bare-star pair, refuted GIVEN the named claim: the class
+--   calculus (the `bounds` dichotomy through `¬ub-of-ml`, the (90)
+--   path at a related body, the (97) computed decision) constructs
+--   the (105) class argument everywhere `Dich` is not needed; at
+--   the unbounded branch with a declining decision `Dich`
+--   completes the refutation. ORDER and FORM (measured, two
+--   facts): (i) the split on the right's zero test must come
+--   LAST — `●-min-★rn-go` NORMALIZES to a chain whose first arm
+--   is that test, so splitting it earlier rewrites the normal
+--   form of the hypothesis `h` (the P92 refinement phenomenon)
+--   and `h` can no longer be passed to the other laws; at the
+--   final split nothing is passed on, and the `just` polarity
+--   contradicts `h` right there (the (96) engine mechanism);
+--   (ii) the bits feeding the EXTERNALLY-declared (105) router
+--   are TRANSPORTS along the `in`-equation — `refl` at such a
+--   goal is wrong at a `just` polarity (the occurrence unfolds
+--   to the unresolved internal with-application:
+--   `UnequalTerms`), the (102) bridging works. (At the
+--   computer's OWN declared result type the occurrences DO
+--   rewrite through the clause guard — `★-cls-Dich` uses `refl`
+--   at its own polarities; the two regimes differ, measured.)
+●-row★-core-★-Dich : ∀ { s : RE } { loc : ℕ }
+  ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( rp★ : RP ( m * nε ` loc₂ ) )
+  → ( kl : KGap ( m * nε ` loc₂ ) ) → ( ks : KGap s )
+  → ( g : ●-goM { l = ( m * nε ` loc₂ ) } {s} {loc}
+              (just kl) (just ks) rp★ ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ nothing )
+  → ( dich : Dich m nε loc₂ loc s ks )
+  → ⊥
+●-row★-core-★-Dich {s} {loc} m nε loc₂ rp★ kl ks g h dich
+    with bounds s | rp? m
+...   | inj₂ ( _ , ( _ , ( mk , _ ) ) ) | _
+      = ●-row★-core-★-cls m nε loc₂ rp★ kl ks g h
+        (inj₂ (inj₁ (¬ub-of-ml mk)))
+...   | inj₁ hl | yes rp
+      = ●-row★-core-★ {s} {loc} m nε loc₂ rp rp★ kl ks g h
+...   | inj₁ hl | no ¬rm with cat-zero-pmp? m nε loc₂ loc s in p0
+...     | just w₂ = ●-row★-core-★-cls m nε loc₂ rp★ kl ks g h
+                    (inj₂ (inj₂ (subst (λ x → is-just x ≡ true)
+                                       (sym p0) refl)))
+...     | nothing with zeroMin? {r = s} ks
+...       | just w  = ⊥-elim (just≢nothing h)
+...       | nothing = ⊥-elim (dich hl refl refl)
+
+-- The class argument of a star leg (the argument (96)/(97)/(105)
+--   take by pattern and the (108) router's legs consume), COMPUTED
+--   from the named claim: under `Dich` no bridge-side leg needs a
+--   hand-supplied bit any more. (The refutation `¬rp` of the
+--   body's pair is a parameter — at a PAIRED body the claim is
+--   not the right statement, and the (90) path answers instead.)
+★-cls-Dich : ∀ { s : RE } { loc : ℕ }
+  ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( ¬rm : ¬ RP m ) → ( ks : KGap s )
+  → ( dich : Dich m nε loc₂ loc s ks )
+  → ( is-just ( zeroMin? {r = s} ks ) ≡ true )
+    Sum.⊎ ( ( Unbounded s → ⊥ )
+          Sum.⊎ ( is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true ) )
+★-cls-Dich {s} {loc} m nε loc₂ ¬rm ks dich
+    with bounds s | zeroMin? {r = s} ks
+...   | _ | just w  = inj₁ refl
+...   | inj₂ ( _ , ( _ , ( mk , _ ) ) ) | nothing
+      = inj₂ (inj₁ (¬ub-of-ml mk))
+...   | inj₁ hl | nothing with cat-zero-pmp? m nε loc₂ loc s
+...     | just w₂ = inj₂ (inj₂ refl)
+...     | nothing = ⊥-elim (dich hl refl refl)
+
 -- THE PAIR LAW: the left-bounded scan publishes whenever a pair of
 --   gap below the bound exists - whatever the two records say.
 +-lb-pub× : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
@@ -9220,6 +9337,38 @@ Closed here:
    The only left shape still legally open is one carrying a
    pair-free-body star factor over an UNBOUNDED right at which
    the meet decision declines: cell 2's shape AT A FACTOR.
+   (109) THE DESCRIPTOR DICHOTOMY, NAMED (`Dich`) — THE STAR
+   CELL REDUCED TO ONE PROPOSITION (`SumTests` §7 (109)): that
+   last shape's refusal modes separate BY LAW — the pair-body mode
+   is the (90) path; the bounded-DESCRIPTOR mode is refuted by the
+   theorem `sd-bdd-¬ub` (`bigTree` grows a tree past the
+   descriptor's bound, `len∈` describes its length in the
+   descriptor's own `Sem`; §7 (109) PROVES no bounded side exists
+   at ` d2★ ` — not a measurement); what remains is stated ONCE,
+   NAMED: `Dich` — at an unbounded right over a pair-free body, a
+   declining meet decision forces a zero-minimum record: (106)'s
+   evidence pattern as a proposition. Two laws price the claim:
+   `●-row★-core-★-Dich` refutes the bare-star pair given it, and
+   `★-cls-Dich` COMPUTES the (105)-class argument every (108)
+   star leg consumes — under `Dich` every left shape closes by
+   law. The claim DISCHARGES at all three right kinds (§7 (109)):
+   bounded (the (89) node — `Unbounded` of a letter is absurd),
+   descriptor-published (node (iii) — the ON bit `g97-pmp` makes
+   a decline absurd; its class argument now COMPUTED,
+   `g109-cls-n3`), and undecidable `mc2` (zero-min record
+   `g106-zm` — the pair refuted at ` d2★ ● mc2 `). No right on
+   file refutes `Dich`; the open half is exactly (106)'s
+   "undecidable ⇒ same-length collisions". MEASURED notes:
+   `●-min-★rn-go` NORMALIZES to a chain whose first arm is
+   `zeroMin? ks`, so a with-split of that test rewrites the
+   NORMAL FORM of hypotheses mentioning the chain (P92 again) —
+   split it LAST, only where no chain hypothesis is passed on
+   (then the `just` polarity contradicts `h` directly, the (96)
+   mechanism); at a split's OWN polarity the goal's occurrences
+   rewrite through the clause guard (`refl`), while at a call to
+   an externally-declared parameter they stay unresolved
+   (transport via the `in`-equation, (102)); `cong suc` cannot
+   lift `_≤_` — `s≤s` is the constructor.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

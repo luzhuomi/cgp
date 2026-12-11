@@ -13570,10 +13570,12 @@ g109-cls-n3 = ★-cls-Dich {s = r32-d2★} {4662} r32-d2 nε-r32-d2 1710
 --   declines (`g106-pmp` = OFF), yet the record carries a ZERO
 --   minimum (`g106-zm` = ON): the dichotomy's other half holds at
 --   the one undecidable right on file, and the pair is refuted at
---   ` d2★ ● mc2 ` by the law.
+--   ` d2★ ● mc2 ` by the law. (110): the discharge now runs BY
+--   LAW from the zero-pair CLASS (`ZeroGap→Dich` + the (83)
+--   witness lemma), not from a hand-carried bit.
 g109-dich-mc : Dich r32-d2 nε-r32-d2 1710 5301 g106-S g106-ks
-g109-dich-mc hl eq z = ⊥-elim (¬f≡t (subst (λ x → is-just x ≡ true) z
-                                        g106-zm))
+g109-dich-mc = ZeroGap→Dich {m = r32-d2} nε-r32-d2 1710 5301
+                 g106-S g106-ks (zeroMin?-witness g106-ks g106-zm)
 
 g109-mc✗ : ( rp★ : RP r32-d2★ ) → ( kl : KGap r32-d2★ )
          → ( g : ●-goM {l = r32-d2★} {s = g106-S} {5301}
@@ -13609,4 +13611,28 @@ g109-n89✗ g h = ●-row★-core-★-Dich {s = r32-b} {4613}
 --   zero-minimum record. The open content of `Dich` is exactly
 --   the half (106) could only state as a pattern: an unbounded
 --   right whose descriptor declines must carry a zero minimum.
+
+-- (110) THE CLASS AS A LAW — TWO TERMS. (i) the zero-pair CLASS
+--   witness at the undecidable right, PACKAGED from the measured
+--   positive test — the (83) `zeroMin?-witness` reads it out of
+--   the ON bit `g106-zm`; the class, not the bit, is what
+--   discharges the claim ((C) above now runs on it). (ii) the law
+--   COMPOSES with the (81)/(82) class constructors: the padded
+--   right ` d2★ ● mc2 ` of (82) carries its zero pair by
+--   `ZeroGap-★★`, takes its record from the (64) oracle readback
+--   (`g82-mc2-node` = ON), and the claim holds at an outer node
+--   over it WITHOUT one measured bit read — `Dich` for EVERY
+--   zero-pair-carrying right, at EVERY record form.
+g110-q : ZeroGap g106-S
+g110-q = zeroMin?-witness g106-ks g106-zm
+
+g110-dich-mcr : Dich r32-d2 nε-r32-d2 1710 5302
+                  ( r32-d2★ ● Semilinear.mc2 ` 4420 )
+                  (g64-kr ( r32-d2★ ● Semilinear.mc2 ` 4420 )
+                     g82-mc2-node)
+g110-dich-mcr = ZeroGap→Dich {m = r32-d2} nε-r32-d2 1710 5302
+                  ( r32-d2★ ● Semilinear.mc2 ` 4420 )
+                  (g64-kr ( r32-d2★ ● Semilinear.mc2 ` 4420 )
+                     g82-mc2-node)
+                  g82-zg-mc2
 ```

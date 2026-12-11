@@ -7788,6 +7788,33 @@ Dich m nε loc₂ loc s ks = ( hl : Unbounded s )
   → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
   → zeroMin? {r = s} ks ≡ nothing → ⊥
 
+-- THE CLAIM, DISCHARGED BY A CLASS. (110): a right whose
+--   related-pair class CONTAINS a zero pair refutes zero-freeness
+--   of EVERY record — the engine's zero test answers on all of
+--   them, so `Dich` holds at every record FORM of such a right.
+--   The class argument of the (105)/(107)/(109)
+--   calculus was hand-carried at measured records; this makes the
+--   discharge a LAW from a constructed pair. The `inj₁` form
+--   needs ONE bridge, measured: the claim's third argument is a
+--   `Maybe` equation (`zeroMin? ks ≡ nothing`) while the (83)
+--   pair of lemmas answers in `Bool` bits (`is-just … ≡ true`);
+--   the two polarities meet through the head of `just`
+--   (`Maybe-polarity` below, one `rewrite`). The `inj₂` form is
+--   ABSURD in this hypothesis — the constructed pair inhabits the class the
+--   verdict denies.
+-- Used by: §7 (110).
+Maybe-polarity : {A : Set} {a : Maybe A}
+  → is-just a ≡ true → a ≡ nothing → ⊥
+Maybe-polarity {a = a} i j rewrite j = ¬f≡t i
+
+ZeroGap→Dich : ∀ { m : RE } ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
+  → ( ks : KGap s ) → ( zq : Σ[ q ∈ NRP s ] ( keyN { s } q ≡ zero ) )
+  → Dich m nε loc₂ loc s ks
+ZeroGap→Dich {m} nε loc₂ loc s (inj₁ p) zq hl eq z₀
+    = Maybe-polarity (zeroMin?-yes {r = s} p zq) z₀
+ZeroGap→Dich {m} nε loc₂ loc s (inj₂ ¬nrp) ( q , eq ) hl eq₂ z₀
+    = ⊥-elim (¬nrp q)
+
 -- The bare-star pair, refuted GIVEN the named claim: the class
 --   calculus (the `bounds` dichotomy through `¬ub-of-ml`, the (90)
 --   path at a related body, the (97) computed decision) constructs
@@ -9369,6 +9396,25 @@ Closed here:
    an externally-declared parameter they stay unresolved
    (transport via the `in`-equation, (102)); `cong suc` cannot
    lift `_≤_` — `s≤s` is the constructor.
+   (110) THE CLAIM DISCHARGED BY THE ZERO-PAIR CLASS (`ZeroGap→Dich`,
+   `SumTests` §7 (110)): `Dich`'s third hypothesis — a record with
+   no zero minimum — is refuted BY LAW at any right carrying a
+   CONSTRUCTED zero pair: the class `ZeroGap` IS `zeroMin?`'s
+   `just` payload, so `zeroMin?-yes` answers the test on EVERY
+   record (`inj₁` form) and the `inj₂` verdict is absurd in the
+   witness itself. §7 (110) builds the witness at `mc2` from the
+   (106) bit (`zeroMin?-witness g106-ks g106-zm`) and re-derives
+   the (109) `mc2` discharge from the law. MEASURED: the claim's
+   hypothesis is a `Maybe` equation while the (83) lemmas answer in
+   `Bool` bits — the polarities meet only through the head of
+   `just` (one `rewrite`, `Maybe-polarity`); an `is-just`-bridge
+   through the SEARCH value type-checks only at the `just`
+   polarity — the zero test reads the RECORD, not the search.
+   TERRITORY AFTER (110): `Dich` now holds at every right on file
+   whose pair class is nonempty AT A CONSTRUCTED WITNESS or whose
+   descriptor publishes; the only shape that could still refute it
+   is an UNBOUNDED right that is zero-pair-FREE with a DECLINING
+   descriptor — no such grammar exists on file.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

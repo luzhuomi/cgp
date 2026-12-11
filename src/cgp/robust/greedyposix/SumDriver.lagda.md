@@ -7787,6 +7787,9 @@ sd-bdd-¬ub {s} ( u , bA ) hl with bigTree s hl u
 --   the left); both consumers guard the `no ¬rp` polarity, which
 --   is the only mode the claim is asked in. (112): AT THAT MODE
 --   the claim IS a theorem — `Dich-pf`, the semilinear core.
+--   (113): the honest FORMS — `Dich-β` (witness-absence in place
+--   of `Unbounded`, a strict generalization) and `Dich-rp⊎` (the
+--   unconditional content as a CASE SUM).
 Dich : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s ) → Set
 Dich m nε loc₂ loc s ks = ( hl : Unbounded s )
@@ -7950,6 +7953,84 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
     | inj₁ D | yes rp₂ = ⊥-elim (¬rm rp₂)
 Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
     | inj₁ D | no ¬rm″ = ⊥-elim (just≢nothing eq)
+
+-- THE HONEST WEAKENING (113): the claim's `Unbounded s` argument
+--   is consumed by EXACTLY ONE proof arm — refuting the
+--   BOUNDED-descriptor decline reason through `sd-bdd-¬ub`. The
+--   claim stated at that refutation ITSELF — no `Side-bdd`
+--   witness exists (the (109)(A) `β`-name for that nonexistence)
+--   — is a STRICT generalization: witness-absence is derivable
+--   without the `Unbounded` vocabulary (the (109) battery item
+--   `g109-β-d2★` at ` d2★ ` IS such a proof).
+Dich-β : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
+  → ( ks : KGap s ) → Set
+Dich-β m nε loc₂ loc s ks = ( ¬b : ( b : Side-bdd (lenSL s) ) → ⊥ )
+  → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
+  → zeroMin? {r = s} ks ≡ nothing → ⊥
+
+-- the connection read one way: `Unbounded` proves witness-absence
+--   (`sd-bdd-¬ub`), so the weakened claim IMPLIES the named one
+--   at every point.
+Dich-β→Dich : ∀ ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
+  → ( ks : KGap s ) → Dich-β m nε loc₂ loc s ks
+  → Dich m nε loc₂ loc s ks
+Dich-β→Dich m nε loc₂ loc s ks d hl eq z₀ = d (λ b → sd-bdd-¬ub b hl) eq z₀
+
+-- THE GENERALIZED THEOREM: the (112) descent verbatim, the ONE
+--   arm that used `hl` now refuted by the hypothesis ITSELF.
+-- Used by: §7 (113).
+Dich-β-pf : ∀ ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
+  → ( ks : KGap s ) → ( ¬rm : ¬ RP m )
+  → Dich-β m nε loc₂ loc s ks
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ with ks
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p
+    with rp? m | Sem-side (lenSL s) in sa
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | yes rp | _
+    = ⊥-elim (¬rm rp)
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | no ¬rm′ | nothing
+    = Maybe-polarity (zeroMin?-yes p (noSide-ZeroGap s sa)) z₀
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | no ¬rm′ | just sd
+    with side-form? sd
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | no ¬rm′ | just sd
+    | inj₂ sb = ⊥-elim (¬b sb)
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | no ¬rm′ | just sd
+    | inj₁ D with rp? m
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | no ¬rm′ | just sd
+    | inj₁ D | yes rp₂ = ⊥-elim (¬rm rp₂)
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | no ¬rm′ | just sd
+    | inj₁ D | no ¬rm″ = ⊥-elim (just≢nothing eq)
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₂ ¬nrp
+    with rp? m | Sem-side (lenSL s) in sa
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₂ ¬nrp | yes rp | _
+    = ⊥-elim (¬rm rp)
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₂ ¬nrp | no ¬rm′ | nothing
+    = ⊥-elim (¬nrp (proj₁ (noSide-ZeroGap s sa)))
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    with side-form? sd
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    | inj₂ sb = ⊥-elim (¬b sb)
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    | inj₁ D with rp? m
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    | inj₁ D | yes rp₂ = ⊥-elim (¬rm rp₂)
+Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    | inj₁ D | no ¬rm″ = ⊥-elim (just≢nothing eq)
+
+-- THE UNCONDITIONAL CONTENT, A CASE SUM (113): a declined meet
+--   either READS THE LEFT (`RP m` — the (111) third reason, now a
+--   NAMED disjunct) or REFUTES the record. This SUBSUMES both
+--   increments: the (111) counterexample sits on the LEFT
+--   disjunct, the (112) theorem is the RIGHT one. Decided by
+--   `rp?` — no new semantics.
+-- Used by: §7 (113).
+Dich-rp⊎ : ∀ ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
+  → ( ks : KGap s )
+  → Unbounded s
+  → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
+  → RP m ⊎ ( zeroMin? {r = s} ks ≡ nothing → ⊥ )
+Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
+...   | yes rp = inj₁ rp
+...   | no ¬rm = inj₂ (λ z₀ → Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀)
 
 -- The bare-star pair, refuted GIVEN the named claim: the class
 --   calculus (the `bounds` dichotomy through `¬ub-of-ml`, the (90)
@@ -9621,6 +9702,33 @@ Closed here:
    lemmas, 9 battery terms, settled first in two probe modules
    (a shape probe + the with-descent probe) before one line went
    into the real files.
+   (113) THE TWO FORMS COMPLETING THE CLAIM — THE HONEST
+   WEAKENING AND THE DISJUNCTIVE HEADLINE (`Dich-β` +
+   `Dich-β→Dich` + `Dich-β-pf` + `Dich-rp⊎`, `SumTests` §7
+   (113)): (111)+(112) pin the claim's boundary EXACTLY — it
+   fails only in the `rp? m ≡ yes` mode — so the remaining design
+   work is FORM. THE WEAKENING: `Dich`'s `Unbounded s` argument
+   is consumed by EXACTLY ONE arm of the (112) proof, the
+   bounded-descriptor refutation through `sd-bdd-¬ub`; the claim
+   stated AT THAT REFUTATION — no `Side-bdd` witness, reusing the
+   (109)(A) `β`-name — is a STRICT generalization, and
+   `Dich-β→Dich` reads the connection the other way (the weakened
+   claim IMPLIES the named one at every point). Witness-absence
+   needs no `Unbounded` vocabulary: `g109-β-d2★` already WAS that
+   proof, so `g113-β-n3` proves the claim AT the (109) star leg
+   from `g90-¬rp-d2` and `g109-β-d2★` alone — the word
+   `Unbounded` never SPOKEN (`g113-β-pf-n3` the claim as a
+   record) — and `g113-β-use` reaches the same endpoint as
+   `g112-dich-n3` by a NEW hypothesis route. THE DISJUNCTION: the unconditional content is
+   not the claim but a CASE SUM — a declined meet either READS
+   THE LEFT (`RP m`, the (111) third reason promoted to a NAMED
+   disjunct) or REFUTES the record — decided by `rp?`, no new
+   semantics. It SUBSUMES both increments: `g113-or` AT the
+   (111) counterexample keeps every hypothesis of the FALSE
+   unqualified claim, and the TRUE disjunct there is the left,
+   inhabited by the (90) witness (`g113-or-left`). COST: 4 small
+   lemmas (the β-proof re-runs the (112) descent verbatim, one
+   arm refuted by its own hypothesis), 5 battery terms.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

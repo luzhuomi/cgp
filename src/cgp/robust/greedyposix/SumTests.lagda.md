@@ -13747,4 +13747,46 @@ g112-c-d2 = cong is-just
 g112-dich-n3 : Dich r32-d2 nε-r32-d2 1710 4662 r32-d2★ g93-ksD
 g112-dich-n3 = Dich-pf r32-d2 nε-r32-d2 1710 4662 r32-d2★
                  g93-ksD g90-¬rp-d2
+
+-- (113) THE TWO FORMS COMPLETING THE CLAIM: the honest WEAKENING
+--   and the DISJUNCTIVE headline. The claim's `Unbounded`
+--   argument is consumed by exactly one arm — refuting the
+--   bounded-descriptor decline; asking for THAT refutation
+--   directly (`Dich-β`) is strictly weaker — and at ` d2★ ` the
+--   refutation is already a THEOREM (`g109-β-d2★`, (109)(A)):
+--   the claim PROVES there with the word `Unbounded` never
+--   spoken. The unconditional form is a CASE SUM — a declined
+--   meet either READS THE LEFT or REFUTES the record
+--   (`Dich-rp⊎`); at the (111) counterexample the LEFT disjunct
+--   is the inhabited one, by the (90) witness.
+g113-β-pf-n3 : Dich-β r32-d2 nε-r32-d2 1710 4662 r32-d2★ g93-ksD
+g113-β-pf-n3 = Dich-β-pf r32-d2 nε-r32-d2 1710 4662 r32-d2★
+                 g93-ksD g90-¬rp-d2
+
+-- fully instantiated, the witness-absence field fed by the (109)
+--   THEOREM: the claim AT the star leg, decided from `g90-¬rp-d2`
+--   and `g109-β-d2★` alone:
+g113-β-n3 : ( eq : cat-zero-pmp? r32-d2 nε-r32-d2 1710 4662 r32-d2★
+                 ≡ nothing )
+          → ( z₀ : zeroMin? g93-ksD ≡ nothing ) → ⊥
+g113-β-n3 eq z₀ = Dich-β-pf r32-d2 nε-r32-d2 1710 4662 r32-d2★
+                    g93-ksD g90-¬rp-d2 g109-β-d2★ eq z₀
+
+-- the chain back to the NAMED claim, through the weakening lemma
+--   (same endpoint as `g112-dich-n3`, NEW hypothesis route):
+g113-β-use : Dich r32-d2 nε-r32-d2 1710 4662 r32-d2★ g93-ksD
+g113-β-use = Dich-β→Dich r32-d2 nε-r32-d2 1710 4662 r32-d2★
+               g93-ksD g113-β-pf-n3
+
+-- the disjunction AT the (111) counterexample — every hypothesis
+--   of the FALSE unqualified claim is kept, and what is TRUE is
+--   the case sum:
+g113-or : RP g111-m₀ Sum.⊎ ( zeroMin? g93-ksD ≡ nothing → ⊥ )
+g113-or = Dich-rp⊎ g111-m₀ g111-nε 1712 9999 r32-d2★ g93-ksD
+            g111-ub g111-bit
+
+-- the disjunct that HOLDS there: the decline reads the left
+--   (the (90) witness), exactly as (111) measured:
+g113-or-left : RP g111-m₀
+g113-or-left = g90-rp-mb
 ```

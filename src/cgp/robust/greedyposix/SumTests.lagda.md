@@ -13678,4 +13678,73 @@ g111-ub = StarBound.u-⋆
 -- the instance holds its hypotheses and `⊥` does not follow:
 g111-¬Dich : Dich g111-m₀ g111-nε 1712 9999 r32-d2★ g93-ksD → ⊥
 g111-¬Dich d = d g111-ub g111-bit g111-z
+
+-- (112) THE RESTRICTED CLAIM IS A THEOREM — THE SEMILINEAR CORE,
+--   APPLIED. The (111) counterexample is exactly the PAIRED body;
+--   at a PAIR-FREE body a descriptor-less description carries a
+--   ZERO PAIR (`noSide-ZeroGap`) and the claim HOLDS (`Dich-pf`).
+--   A NEW descriptor-less right, an mc2-SHAPED chain from LETTERS
+--   only (the unary star makes the union MIXED; over ` d·d ` the
+--   body's values start at 2, so the star's `mon` arm declines —
+--   the same boundary as `mc2-none`, NEW grammar). The decisive
+--   bits first: the unary star and the body both carry a related
+--   pair — the reason the `+` and `★` arms of the helper are
+--   ABSURD, not a decline.
+g112-b : RE
+g112-b = $ 'b' ` 5400
+
+g112-c : RE
+g112-c = $ 'c' ` 5401
+
+g112-d : RE
+g112-d = $ 'd' ` 5402
+
+g112-d2 : RE
+g112-d2 = ( g112-d ● g112-d ` 5403 )
+
+g112-u★ : RE
+g112-u★ = ( g112-b * RE.ε∉$ ` 5404 )
+
+g112-mix : RE
+g112-mix = ( g112-u★ + g112-c ` 5405 )
+
+g112-bod : RE
+g112-bod = ( g112-mix ● g112-d2 ` 5406 )
+
+g112-nε : ε∉ g112-bod
+g112-nε = RE.ε∉snd { l = g112-mix } { r = g112-d2 } { loc = 5406 }
+          ( RE.ε∉fst { l = g112-d } { r = g112-d } { loc = 5403 }
+            RE.ε∉$ )
+
+g112-s★ : RE
+g112-s★ = ( g112-bod * g112-nε ` 5407 )
+
+g112-rp-uni : is-yes? (rp? g112-u★) ≡ true
+g112-rp-uni = refl
+
+g112-rp-bod : is-yes? (rp? g112-bod) ≡ true
+g112-rp-bod = refl
+
+-- the new right is DESCRIPTOR-LESS, by construction (the mc2 arm):
+g112-noside : Sem-side (lenSL g112-s★) ≡ nothing
+g112-noside = refl
+
+-- THE CORE APPLIED: no bit read, no record assumed — a zero pair
+--   EXISTS at this descriptor-less right:
+g112-zg : ZeroGap g112-s★
+g112-zg = noSide-ZeroGap g112-s★ g112-noside
+
+-- the helper at a pair-free regex: the descriptor search
+--   SUCCEEDS, its bound carried INSIDE the proof:
+g112-c-d2 : is-just (Sem-side (lenSL r32-d2)) ≡ true
+g112-c-d2 = cong is-just
+              (proj₂ (proj₂ (¬rp-Side-bdd r32-d2 g90-¬rp-d2)))
+
+-- THE CLAIM AT ITS TRUE (QUALIFIED) FORM, at the (109) star leg:
+--   the LAW, replacing the measured ON-bit argument of
+--   `g109-dich-n3` — its only content beyond the (90) path is
+--   `¬ RP` of the body, and `g90-¬rp-d2` HAS it.
+g112-dich-n3 : Dich r32-d2 nε-r32-d2 1710 4662 r32-d2★ g93-ksD
+g112-dich-n3 = Dich-pf r32-d2 nε-r32-d2 1710 4662 r32-d2★
+                 g93-ksD g90-¬rp-d2
 ```

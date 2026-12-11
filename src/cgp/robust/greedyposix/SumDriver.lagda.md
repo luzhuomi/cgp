@@ -68,7 +68,7 @@ open Descend
         ; TopLong●; TopLong-●→; topLong→crossSS
         ; sp-●-liftL; sp-●-liftR; lp-●-liftL; lp-●-liftR
         ; sp-★-lift; lp-★-lift; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
-        ; len-single)
+        ; len-single; rp-●ˡ; rp-●ʳ)
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
@@ -7785,7 +7785,8 @@ sd-bdd-¬ub {s} ( u , bA ) hl with bigTree s hl u
 --   UNQUALIFIED statement is FALSE — §7 (111) inhabits every
 --   hypothesis at a PAIRED body (the third decline reason reads
 --   the left); both consumers guard the `no ¬rp` polarity, which
---   is the only mode the claim is asked in.
+--   is the only mode the claim is asked in. (112): AT THAT MODE
+--   the claim IS a theorem — `Dich-pf`, the semilinear core.
 Dich : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s ) → Set
 Dich m nε loc₂ loc s ks = ( hl : Unbounded s )
@@ -7818,6 +7819,137 @@ ZeroGap→Dich {m} nε loc₂ loc s (inj₁ p) zq hl eq z₀
     = Maybe-polarity (zeroMin?-yes {r = s} p zq) z₀
 ZeroGap→Dich {m} nε loc₂ loc s (inj₂ ¬nrp) ( q , eq ) hl eq₂ z₀
     = ⊥-elim (¬nrp q)
+
+-- THE COMPLEMENT OF THE (111) COUNTEREXAMPLE, PROVED (112): the
+--   counterexample is exactly the PAIRED body, and at a PAIR-FREE
+--   body the claim HOLDS. The reason is the SEMILINEAR CORE: a
+--   descriptor-less description carries a ZERO PAIR. Helper C
+--   first: at a pair-free regex the descriptor search SUCCEEDS
+--   with a BOUND — a sum or a star is ABSURD (the constructed
+--   pairs of `rp?`: `choice-lr`, `star-cons-nil`), a letter or ε
+--   answers by its own bound, and a concatenation MERGES two
+--   bounds into a bound.
+-- Used by: noSide-ZeroGap.
+¬rp-Side-bdd : ( t : RE ) → ( ¬rt : ¬ RP t )
+  → Σ[ u ∈ ℕ ] Σ[ b ∈ ( ( n : ℕ ) → Sem (lenSL t) n → Nat._≤_ n u ) ]
+      ( Sem-side (lenSL t) ≡ just (sdd-bdd u b) )
+¬rp-Side-bdd ε ¬rt = ( zero , ( ( λ m eq → subst (m Nat.≤_) (sym eq) ≤-refl )
+                              , refl ) )
+¬rp-Side-bdd ( $ c ` loc ) ¬rt =
+  ( suc zero , ( ( λ m eq → subst (m Nat.≤_) (sym eq) ≤-refl ) , refl ) )
+¬rp-Side-bdd ( l + s ` loc ) ¬rt = ⊥-elim
+  ( ¬rt ( LeftU (anyTree l) , ( RightU (anyTree s)
+      , GreedyOrder.sub (GreedyOrder.choice-lr {l} {s} {loc}
+                           {anyTree l} {anyTree s}) ) ) )
+¬rp-Side-bdd ( l ● s ` loc ) ¬rt
+    with ¬rp-Side-bdd l ( λ rp → ¬rt (rp-●ˡ rp) )
+       | ¬rp-Side-bdd s ( λ rp → ¬rt (rp-●ʳ rp) )
+...   | ( uA , ( bA , eqA ) ) | ( uB , ( bB , eqB ) )
+      rewrite eqA | eqB =
+      ( uA + uB , ( ( λ { m ( p , ( q , ( pa , ( qb , eq ) ) ) ) →
+          subst (λ n → Nat._≤_ n (uA + uB)) eq
+            (+-mono-≤ (bA p pa) (bB q qb)) } )
+        , refl ) )
+¬rp-Side-bdd ( m * nε ` loc ) ¬rt = ⊥-elim
+  ( ¬rt ( ListU {m} {nε} {loc} (anyTree m ∷ []) , ( ListU {m} {nε} {loc} []
+      , GreedyOrder.sub (GreedyOrder.star-cons-nil {m} {loc} {nε}
+                           {anyTree m} {[]}) ) ) )
+
+-- THE SEMILINEAR CORE: a descriptor-less description carries a
+--   ZERO PAIR. Structural: both sub-searches present is absurd (the
+--   merges `∪-merge`/`⊕-merge` are TOTAL, the engine's `nothing`
+--   arm needs an absent child), one absent recurses and the pair
+--   inherits through the node (`ZeroGap-+ˡ/ʳ`, `ZeroGap-●ˡ/ʳ`),
+--   and at a star a PAIRED body gives the pair directly
+--   (`ZeroGap-★rel`) while a pair-free body has a BOUND descriptor
+--   (C) so `mon-side` answers with a pump in EITHER `exact-∀` arm
+--   — the decline is impossible; a failed position search is the
+--   (33) known-length law, absurd at a star.
+-- Used by: Dich-pf, §7 (112).
+noSide-ZeroGap : ( s : RE ) → ( p : Sem-side (lenSL s) ≡ nothing )
+  → ZeroGap s
+noSide-ZeroGap ε p = ⊥-elim (just≢nothing p)
+noSide-ZeroGap ( $ c ` loc ) p = ⊥-elim (just≢nothing p)
+noSide-ZeroGap ( l + s ` loc ) p
+    with Sem-side (lenSL l) in sl | Sem-side (lenSL s) in ss
+...   | just sa | just sb = ⊥-elim (just≢nothing p)
+...   | nothing | _ = ZeroGap-+ˡ (noSide-ZeroGap l sl)
+...   | just sa | nothing = ZeroGap-+ʳ (noSide-ZeroGap s ss)
+noSide-ZeroGap ( l ● s ` loc ) p
+    with Sem-side (lenSL l) in sl | Sem-side (lenSL s) in ss
+...   | just sa | just sb = ⊥-elim (just≢nothing p)
+...   | nothing | _ = ZeroGap-●ˡ (noSide-ZeroGap l sl)
+...   | just sa | nothing = ZeroGap-●ʳ (noSide-ZeroGap s ss)
+noSide-ZeroGap ( m * nε ` loc ) p with rp? m in r0
+...   | yes rp = ZeroGap-★rel rp
+...   | no ¬rm with posVal (lenSL m) in pv
+...     | nothing = ⊥-elim (posVal-lenSL-known m nε pv)
+...     | just ( p₀ , ( hp , p+ ) ) with ¬rp-Side-bdd m ¬rm
+...       | ( u , ( b , e ) )
+          rewrite e
+          with exact-∀ (lenSL m) p₀
+...         | ok ex = ⊥-elim (just≢nothing p)
+...         | fail = ⊥-elim (just≢nothing p)
+
+-- THE CLAIM, AT ITS TRUE (QUALIFIED) FORM (112): a pair-free body
+--   rules out the (111) mode, so the claim IS a theorem there —
+--   the descriptor-less polarity contradicts the core (the zero
+--   pair at either record KIND: the (110) bridge at an `inj₁`,
+--   the class verdict directly at an `inj₂`). The `just sd`
+--   polarity descends the bit IN PLACE, in the house full-LHS
+--   with-chain: the (in sa) abstraction already exposes the bit as
+--   a with-application whose last arm is `side-form? sd`
+--   SYNTACTICALLY (measured), so each clause tail rewrites the
+--   next arm — the PMP arm's third search is rewritten by the
+--   following clause tail and computes `just (meet-cat-pair …)`,
+--   contradicting the declined bit; the bounded arm contradicts
+--   `Unbounded` (`sd-bdd-¬ub`); a paired body contradicts the
+--   hypothesis. TOOLCHAIN NOTE (measured, keep): a NAMED (`in`)
+--   with-abstraction rewrites the bit one arm and then STOPS —
+--   the hypothesis, now typed by a deeper with-application, no
+--   longer unifies with the same call written syntactically
+--   elsewhere, so the descent must continue in the SAME definition
+--   through clause-tail splits; and a dot-style continuation
+--   cannot resume an outer with when the inner chain has the same
+--   column count (the pattern is attributed to the INNERMOST
+--   with): the full-LHS form is the one that nests freely.
+-- Used by: §7 (112).
+Dich-pf : ∀ ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
+  → ( ks : KGap s ) → ( ¬rm : ¬ RP m )
+  → Dich m nε loc₂ loc s ks
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ with ks
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p
+    with rp? m | Sem-side (lenSL s) in sa
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | yes rp | _
+    = ⊥-elim (¬rm rp)
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | no ¬rm′ | nothing
+    = Maybe-polarity (zeroMin?-yes p (noSide-ZeroGap s sa)) z₀
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | no ¬rm′ | just sd
+    with side-form? sd
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | no ¬rm′ | just sd
+    | inj₂ sb = ⊥-elim (sd-bdd-¬ub sb hl)
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | no ¬rm′ | just sd
+    | inj₁ D with rp? m
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | no ¬rm′ | just sd
+    | inj₁ D | yes rp₂ = ⊥-elim (¬rm rp₂)
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | no ¬rm′ | just sd
+    | inj₁ D | no ¬rm″ = ⊥-elim (just≢nothing eq)
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp
+    with rp? m | Sem-side (lenSL s) in sa
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | yes rp | _
+    = ⊥-elim (¬rm rp)
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | nothing
+    = ⊥-elim (¬nrp (proj₁ (noSide-ZeroGap s sa)))
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    with side-form? sd
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    | inj₂ sb = ⊥-elim (sd-bdd-¬ub sb hl)
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    | inj₁ D with rp? m
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    | inj₁ D | yes rp₂ = ⊥-elim (¬rm rp₂)
+Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
+    | inj₁ D | no ¬rm″ = ⊥-elim (just≢nothing eq)
 
 -- The bare-star pair, refuted GIVEN the named claim: the class
 --   calculus (the `bounds` dichotomy through `¬ub-of-ml`, the (90)
@@ -9441,6 +9573,54 @@ Closed here:
    only be the descriptor-less mode, and there the question is
    the semilinear core: `Sem-side (lenSL s) ≡ nothing ∧
    Unbounded s ⇒ ZeroGap s`.
+   (112) THE RESTRICTED CLAIM IS THE THEOREM — THE SEMILINEAR CORE
+   (`noSide-ZeroGap` + helper `¬rp-Side-bdd` + `Dich-pf`,
+   `SumTests` §7 (112)): the (111) counterexample is exactly the
+   PAIRED body, and at a PAIR-FREE body the claim HOLDS — with NO
+   `Unbounded` hypothesis, the core is hypothesis-free. SEMANTIC
+   CORE: a DESCRIPTOR-LESS description carries a ZERO PAIR, by
+   structure — both sub-searches present is absurd (the engine's
+   merges `∪-merge`/`⊕-merge` are TOTAL: `nothing` needs an ABSENT
+   child), one absent recurses and the pair inherits through the
+   node (`ZeroGap-+ˡ/ʳ`, `ZeroGap-●ˡ/ʳ`), and at a star the pair-
+   FREE body answers its descriptor search with a BOUND
+   (`¬rp-Side-bdd`: a sum or star is ABSURD from the CONSTRUCTED
+   pairs of `rp?` — `choice-lr`, `star-cons-nil` — ε and a letter
+   carry their own bound, a concatenation MERGES bounds into a
+   bound), so `mon-side` publishes a pump in EITHER `exact-∀` arm
+   and the decline is IMPOSSIBLE; a PAIRED body gives the pair
+   directly (`ZeroGap-★rel`); a failed position search is the (33)
+   known-length law. THE CLAIM FOLLOWS AT ITS TRUE FORM:
+   `Dich-pf … ( ¬rm : ¬ RP m )` — the descriptor-less polarity
+   contradicts the zero pair at EITHER record KIND (the (110)
+   bridge at an `inj₁`, the class verdict at an `inj₂`), and the
+   `just sd` polarity descends the bit IN PLACE: the `in sa`
+   abstraction exposes the bit as a with-application whose LAST
+   arm is `side-form? sd` SYNTACTICALLY, and each clause tail
+   rewrites the next arm to its computed value (PMP → `just
+   (meet-cat-pair …)`, absurd at the declined bit; bounded →
+   `sd-bdd-¬ub`; paired body → the hypothesis). TOOLCHAIN NOTES
+   (measured, keep): (i) a NAMED (`in`) abstraction rewrites the
+   bit ONE arm and STOPS — a hypothesis typed by a deeper
+   with-application no longer unifies with the same call written
+   syntactically, so a descent must CONTINUE in the SAME
+   definition through clause-tail splits; (ii) a dot-style
+   continuation cannot resume an outer `with` when the inner
+   chain has the SAME column count — the pattern is attributed to
+   the INNERMOST with; the full-LHS form nests freely. INSTANCES:
+   `g112-noside` — an mc2-SHAPED descriptor-less right from
+   letters only (NEW grammar at the `mon-cat-1` boundary, same
+   shape class as `mc2-none`); `g112-zg` — the core applied, zero
+   pair with NO bit read; `g112-rp-uni`/`g112-rp-bod` — the
+   decisive pairs ON; `g112-c-d2` — the helper at the pair-free
+   ` d2 `, bound inside the proof; `g112-dich-n3` — the (109)
+   star leg discharged by the LAW instead of the measured ON bit.
+   With (111) the headline's status is CLOSED: the unconditional
+   claim is FALSE, the mode-restricted claim is THEOREM, and the
+   mode `¬ RP m` is exactly the one both consumers ask. COST: 3
+   lemmas, 9 battery terms, settled first in two probe modules
+   (a shape probe + the with-descent probe) before one line went
+   into the real files.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

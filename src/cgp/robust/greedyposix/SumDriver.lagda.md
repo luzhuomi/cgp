@@ -7781,7 +7781,11 @@ sd-bdd-¬ub {s} ( u , bA ) hl with bigTree s hl u
 -- THE NAMED CLAIM: at an UNBOUNDED right, over a body with no
 --   related pair (the leg's class argument lives in the CALLER —
 --   see the two consumers), a declining meet decision is
---   incompatible with a zero-free record.
+--   incompatible with a zero-free record. (111) MEASURED: the
+--   UNQUALIFIED statement is FALSE — §7 (111) inhabits every
+--   hypothesis at a PAIRED body (the third decline reason reads
+--   the left); both consumers guard the `no ¬rp` polarity, which
+--   is the only mode the claim is asked in.
 Dich : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s ) → Set
 Dich m nε loc₂ loc s ks = ( hl : Unbounded s )
@@ -9415,6 +9419,28 @@ Closed here:
    descriptor publishes; the only shape that could still refute it
    is an UNBOUNDED right that is zero-pair-FREE with a DECLINING
    descriptor — no such grammar exists on file.
+   (111) THE UNQUALIFIED CLAIM IS FALSE — THE DECLINE'S MODE MUST
+   BE NAMED (`SumTests` §7 (111)): `cat-zero-pmp?` declines for
+   THREE reasons — descriptor-less, bounded side (absurd under
+   `Unbounded`, `sd-bdd-¬ub`), or `rp? m ≡ yes`, a reading of the
+   BODY, not of the right. §7 (111) realizes the third at the (90)
+   paired body ` b + b·b ` over the zero-free star ` d2★ `: every
+   hypothesis of `Dich` is inhabited by `refl` bits (`g111-side`
+   ON — the right's descriptor is FOUND; `g111-rp-bit` ON — the
+   body carries the pair `g90-rp-mb`; `g111-z` OFF — the record
+   is zero-free; `g111-ub` — `u-⋆`), so NO proof of unqualified
+   `Dich` exists. No consumer is harmed: `●-row★-core-★-Dich`
+   splits `rp? m` and routes the `yes` polarity to the (90) path
+   before `dich` is called, and `★-cls-Dich` carries `¬rm` as a
+   parameter — the claim was only ever asked at the `no ¬rp`
+   polarity. The (110) territory statement STANDS for rights alone
+   (the counterexample's right descriptor PUBLISHES; the decline
+   was the left's): what (111) moves is the target of the last
+   theorem — the residual for the unconditional headline is the
+   RESTRICTED claim, at the `no ¬rp` polarity the decline can
+   only be the descriptor-less mode, and there the question is
+   the semilinear core: `Sem-side (lenSL s) ≡ nothing ∧
+   Unbounded s ⇒ ZeroGap s`.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

@@ -13635,4 +13635,47 @@ g110-dich-mcr = ZeroGap→Dich {m = r32-d2} nε-r32-d2 1710 5302
                   (g64-kr ( r32-d2★ ● Semilinear.mc2 ` 4420 )
                      g82-mc2-node)
                   g82-zg-mc2
+
+-- (111) THE CLAIM IS NOT TRUE UNQUALIFIED — THE DECLINE HAS THREE
+--   REASONS AND THE THIRD IS THE LEFT'S FAULT. `cat-zero-pmp?`
+--   declines at: descriptor-less, bounded side (absurd under
+--   `Unbounded`, `sd-bdd-¬ub`), or `rp? m ≡ yes` — the last reads
+--   the BODY, not the right. At the (90) paired body
+--   ` b + b·b ` over the zero-free star ` d2★ ` the THIRD reason
+--   fires with every hypothesis of `Dich` inhabited: the right's
+--   descriptor is FOUND (`g111-side` = ON), the body's pair test
+--   answers YES (`g111-rp-bit` = ON, the witness `g90-rp-mb`),
+--   the right is UNBOUNDED (`u-⋆`), and its record's zero test is
+--   OFF (`g111-z` = the bit inside `g83-¬d2★`). So no PROOF of
+--   unqualified `Dich` exists — and no consumer needs one:
+--   `●-row★-core-★-Dich` splits `rp? m` and routes the `yes`
+--   polarity to the (90) path, and `★-cls-Dich` carries `¬rm` as
+--   a parameter. The residual for the unconditional headline is
+--   exactly the RESTRICTED claim at the `no ¬rp` polarity — where
+--   the decline can only be the descriptor-less mode.
+g111-m₀ : RE
+g111-m₀ = ( r32-b + r32-b2 ` 1711 )
+
+g111-nε : ε∉ g111-m₀
+g111-nε = RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)
+
+g111-side : is-just (Sem-side (lenSL r32-d2★)) ≡ true
+g111-side = refl
+
+g111-rp-bit : is-yes? (rp? g111-m₀) ≡ true
+g111-rp-bit = refl
+
+g111-bit : cat-zero-pmp? g111-m₀ g111-nε 1712 9999 r32-d2★
+             ≡ nothing
+g111-bit = refl
+
+g111-z : zeroMin? g93-ksD ≡ nothing
+g111-z = refl
+
+g111-ub : Unbounded r32-d2★
+g111-ub = StarBound.u-⋆
+
+-- the instance holds its hypotheses and `⊥` does not follow:
+g111-¬Dich : Dich g111-m₀ g111-nε 1712 9999 r32-d2★ g93-ksD → ⊥
+g111-¬Dich d = d g111-ub g111-bit g111-z
 ```

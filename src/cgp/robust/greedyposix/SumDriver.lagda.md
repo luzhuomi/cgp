@@ -8493,6 +8493,65 @@ RowCover ( x ● y ` l )     = ( Σ[ _ ∈ NoRel★ true x ] NoRel★ true y )
     = ●-row★-core-0ˡ-cls ( x ● y ` l₂ ) rp kl ks g h
         (RelPos-zeroGap ( x ● y ` l₂ ) rc)
 
+-- (122) THE BARE-`+` BRIDGE LAW: at a NON-STAR-FREE row, the free
+--   chain NEVER declines at a `+` left whose legs are pair-free.
+--   The (120)/(121) measurements said the residual never arises at
+--   a bare-`+` left; here is the engine-level reason, proved. The
+--   `+` clause computes both leg chains and merges them through
+--   `+-goM`; a leg decline is impossible by the (117) induction
+--   (`●-rn-never-NoRel`, pair-free legs), and the merge's
+--   `nothing` case is impossible at a NON-STAR-FREE row: some
+--   factor carries a star, `nrp-of-¬sf` turns it into a related
+--   pair, `nrp-●ˡ-pad`/`nrp-●ʳ-pad` lifts it into that leg's
+--   accumulated right, so that leg's record MUST be `inj₁` (its
+--   `inj₂` polarity would refute the pair just built) — and
+--   `+-goM-pub⊎` publishes the merge on an `inj₁` record of
+--   EITHER side. So `h` never holds at these nodes. This is the
+--   missing case of the row claim at bare-`+` lefts; star-free
+--   rows are the `KnownM?-sf` territory (the exact search), so
+--   no `sfM` walk is needed here.
+-- Used by: §7 (122) of `SumTests` (the N9/N10 non-star-free bare-
+--   `+` nodes, restated as one call each).
+●-rn-never-sum-nsf : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
+  → ( ¬sf : ¬ StarFree ( ( a + b ` loc₂ ) ● s ` loc ) )
+  → ( nr-a : NoRel★ true a ) → ( nr-b : NoRel★ true b )
+  → ( ks : KGap s )
+  → ( h : ●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) (just ks) ≡ nothing ) → ⊥
+●-rn-never-sum-nsf {s} {loc} a b loc₂ ¬sf nr-a nr-b ks h
+    with rp? ( a + b ` loc₂ )
+...   | no ¬rl = ⊥-elim (¬rl ( LeftU (anyTree a)
+            , ( RightU (anyTree b) , GreedyOrder.sub
+                (GreedyOrder.choice-lr {a} {b} {loc₂} {anyTree a}
+                  {anyTree b}) ) ))
+...   | yes rl with ( ●-min-★rn-go {s} {loc} a (just ks) ) in qa
+...     | nothing = ●-rn-never-NoRel a nr-a ks qa
+...     | just ka with ( ●-min-★rn-go {s} {suc loc} b (just ks) ) in qb
+...       | nothing = ●-rn-never-NoRel b nr-b ks qb
+...       | just kb with ( +-goM {l = ( a ● s ` loc )}
+                            {s = ( b ● s ` suc loc )} {suc (suc loc)}
+                            (just ka) (just kb) ) in em
+...         | just (inj₁ m) = just≢nothing h
+...         | just (inj₂ n) = just≢nothing h
+...         | nothing with ka | kb
+...           | inj₁ pL | kb' = ⊥-elim (¬f≡t
+                (subst (λ z → is-just z ≡ true) em
+                  (+-goM-pub⊎ (inj₁ pL) kb' (inj₁ pL))))
+...           | inj₂ nL | inj₁ pS = ⊥-elim (¬f≡t
+                (subst (λ z → is-just z ≡ true) em
+                  (+-goM-pub⊎ (inj₂ nL) (inj₁ pS) (inj₂ pS))))
+...           | inj₂ ¬nl | inj₂ ¬ns with sf? a | sf? b | sf? s
+...             | no ¬sfa | _ | _ = ⊥-elim (¬nl
+                  (nrp-●ˡ-pad {a} {s} {loc} {anyTree s}
+                    (nrp-of-¬sf a ¬sfa)))
+...             | yes _ | no ¬sfb | _ = ⊥-elim (¬ns
+                  (nrp-●ˡ-pad {b} {s} {suc loc} {anyTree s}
+                    (nrp-of-¬sf b ¬sfb)))
+...             | yes _ | yes _ | no ¬sfs = ⊥-elim (¬nl
+                  (nrp-●ʳ-pad {a} {s} {loc} {anyTree a}
+                    (nrp-of-¬sf s ¬sfs)))
+...             | yes fa | yes fb | yes fs = ⊥-elim
+                  (¬sf (sf-● (sf-+ fa fb) fs))
+
 -- THE PAIR LAW: the left-bounded scan publishes whenever a pair of
 --   gap below the bound exists - whatever the two records say.
 +-lb-pub× : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
@@ -10407,6 +10466,35 @@ Closed here:
    question the (100) induction's `base` at the merge decline
    had left open: that case is always rescued downstream, it
    never produces a `Row★-core` residual. COST: 14 battery terms.
+   (122) THE BARE-`+` BRIDGE LAW (`●-rn-never-sum-nsf`, `SumTests`
+   §7 (122)): at a NON-STAR-FREE row with pair-free legs, the free
+   chain NEVER declines at a `+` left — the engine-level reason
+   for the (120)/(121) measurements, now proved. The `+` clause
+   computes both leg chains and merges through `+-goM`; leg
+   declines are impossible by the (117) induction
+   (`●-rn-never-NoRel`), and the merge's `nothing` case is
+   impossible at a non-star-free row: some factor carries a star,
+   `nrp-of-¬sf` turns it into a related pair, `nrp-●ˡ-pad`/
+   `nrp-●ʳ-pad` lifts it into that leg's accumulated right, so
+   that leg's record MUST be `inj₁` (its `inj₂` polarity would
+   refute the constructed pair), and `+-goM-pub⊎` publishes the
+   merge on an `inj₁` record of EITHER side. So `h` never holds
+   at these nodes — the bare-`+` row case is closed for
+   NON-STAR-FREE rows; star-free rows are `KnownM?-sf` territory
+   (no `sfM` walk needed). TOOLCHAIN (measured): (a) the (98)
+   sibling-with wall (`UnexpectedWithPatterns`) is avoided by
+   putting the polarity splits `with ka | kb` BEFORE the
+   star-position split, which is LAST — no sibling section ever
+   follows a nested with; (b) with-refined variables must be
+   NAMED and then used (`kb` vs the wildcard `w`, `ka` vs
+   `inj₁ pL` — the with refines the merge in `em` but NOT in the
+   application term); (c) `+-goM-pub⊎`'s first argument is the
+   SUM record (`inj₂ nL`), not the `¬ NRP` proof component.
+   INSTANCES: N9 (star in the right factor — the `s`-case) and
+   N10 (a star in the right `+` leg — the `b`-case), restated as
+   one call each; the pair-free witness is `RP-●¬` + `no-RP-$`.
+   COST: 1 theorem (with-walk + pair-data contradiction), 3
+   battery terms + 1 refutation.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

@@ -14347,4 +14347,28 @@ g121-rp10 = g64-rp✓ g121-l10 refl
 g121-chain10 : is-just ( ●-min-★rn-go {s = r32-b} {4789} g121-l10
                          (just g89-ks-b) ) ≡ true
 g121-chain10 = refl
+
+-- (122) THE BARE-`+` BRIDGE LAW AT WORK (`●-rn-never-sum-nsf`,
+--   SumDriver): at a NON-STAR-FREE row with pair-free legs, the
+--   free chain never declines at a `+` left. The two (121) nodes
+--   restated as ONE call each — N9 (star in the RIGHT factor, so
+--   the `s`-case of the pair-data argument) and N10 (a star in the
+--   right `+` leg, the `b`-case). The `¬sf` side conditions are
+--   constructor-absurd (a star is never star-free); the NoRel★
+--   data is pure structure plus the pair-free refutation below.
+g122-¬RP-lcd : ¬ RP g121-lcd
+g122-¬RP-lcd p = RP-●¬ p (λ ( u , ( v , d ) ) → no-RP-$ u v d)
+                         (λ ( u , ( v , d ) ) → no-RP-$ u v d)
+
+g122-h9 : ( h : ●-min-★rn-go {s = r32-d2★} {4786} g121-l8
+                (just g93-ksD) ≡ nothing ) → ⊥
+g122-h9 = ●-rn-never-sum-nsf {s = r32-d2★} {4786} g121-la g121-lcd 4784
+            (λ { (sf-● _ ()) }) Unit.tt (Unit.tt , Unit.tt) g93-ksD
+
+g122-h10 : ( h : ●-min-★rn-go {s = r32-b} {4789} g121-l10
+                 (just g89-ks-b) ≡ nothing ) → ⊥
+g122-h10 = ●-rn-never-sum-nsf {s = r32-b} {4789}
+             g121-la ( g121-lcd * ( RE.ε∉fst RE.ε∉$ ) ` 4787 ) 4788
+             (λ { (sf-● (sf-+ _ ()) _) })
+             Unit.tt ( g122-¬RP-lcd , ( Unit.tt , Unit.tt ) ) g89-ks-b
 ```

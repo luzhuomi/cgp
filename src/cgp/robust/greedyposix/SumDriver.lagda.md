@@ -8346,6 +8346,79 @@ Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
           ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) W
   step1 = refl
 
+-- (117) THE ROW CLAIM AT ANY PAIR-FREE `●`-TREE — the (103) open
+--   class ("composite lefts with all-pair-free factors") CLOSED BY
+--   INDUCTION, with NO measured bit and no class data anywhere.
+--   The shape predicate `NoRel★ b l` walks every `●`/`+` node and
+--   every star BODY; `b = true` (the BRIDGE form) also demands
+--   `¬ RP` at every star body — the exact hypothesis the (116) law
+--   `●-rn-★-pf` consumes — and refuses `+` (the only measured
+--   `+`-root refuter, (75) `●-min-★rn-sum-pub`, asks leg records
+--   carrying MINIMA, which an `inj₂`-form record lacks — no
+--   unconditional `+`-law on file); `b = false` (the ROW form)
+--   asks NOTHING at a star body, because the row case at a star
+--   left is (115) `●-row★-core-★-closed`, UNCONDITIONAL (it
+--   splits `rp? m` inside). The bridge induction is the (100)
+--   induction `●-rn-go-never-go` with the refuted `Row★-rn-base`
+--   hypothesis REPLACED by the shape data: ε and `$ c ` legs die
+--   on `no-RP-ε`/`no-RP-$` through `●-go-≢nothing` (ANY record
+--   form — the (86) `●-min-★rn-go-¬rp` needs an `inj₁` record and
+--   is not needed here); pair-free-body stars are the (116) law;
+--   spines recurse through BOTH legs of `●-rn-go-never-●` (108),
+--   the near leg at the accumulator right carrying the PRODUCED
+--   record `kr` — the shape data never changes with the right.
+--   NO with-abstraction in either proof: the shape data arrives by
+--   PATTERN, so no hypothesis occurrence is ever rewritten (the
+--   (115) walls are not touched).
+-- Used by: §7 (117) of `SumTests` (the (108) spine pair restated
+--   as ONE call each, the leg plumbing deleted).
+NoRel★ : ( b : Bool ) → RE → Set
+NoRel★ b ε                  = Unit.⊤
+NoRel★ b ( $ c ` l )        = Unit.⊤
+NoRel★ true ( m * nε ` l )  = Σ[ _ ∈ ¬ RP m ] NoRel★ true m
+NoRel★ false ( m * nε ` l ) = NoRel★ false m
+NoRel★ b ( a₁ + a₂ ` l )    = ⊥
+NoRel★ true ( x ● y ` l )   = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
+NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
+
+-- the bridge claim at a pair-free tree: the free chain NEVER
+--   declines, at every right whose record is in hand.
+●-rn-never-NoRel : ∀ { s : RE } { loc : ℕ } ( l : RE )
+  → ( nr : NoRel★ true l ) → ( ks : KGap s )
+  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
+●-rn-never-NoRel ε nr ks h
+    = ●-go-≢nothing {l = ε} (λ ( u , ( v , d ) ) → no-RP-ε u v d) ks h
+●-rn-never-NoRel ( $ c ` l₁ ) nr ks h
+    = ●-go-≢nothing {l = ( $ c ` l₁ )} (λ ( u , ( v , d ) )
+        → no-RP-$ u v d) ks h
+●-rn-never-NoRel ( m * nε ` l₂ ) ( ¬rm , _ ) ks h
+    = ●-rn-★-pf m nε l₂ ¬rm ks h
+●-rn-never-NoRel ( a₁ + a₂ ` l₂ ) () ks h
+●-rn-never-NoRel ( x ● y ` l₂ ) ( nr₁ , nr₂ ) ks h
+    = ●-rn-go-never-● x y l₂ ks
+        (●-rn-never-NoRel y nr₂ ks)
+        (λ kr e₂ h₂ → ●-rn-never-NoRel x nr₁ kr h₂) h
+
+-- the row claim at a tree whose factors are pair-free: ONE call.
+--   The top star needs NO shape data ((115) is unconditional);
+--   the factors carry the bridge form.
+●-row★-core-NoRel : ∀ ( l : RE ) { s : RE } { loc : ℕ }
+  → ( nr : NoRel★ false l )
+  → ( rp : RP l ) → ( kl : KGap l ) → ( ks : KGap s )
+  → ( g : ●-goM {l} {s} {loc} (just kl) (just ks) rp ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
+●-row★-core-NoRel ε nr rp kl ks g h
+    = ⊥-elim ((λ ( u , ( v , d ) ) → no-RP-ε u v d) rp)
+●-row★-core-NoRel ( $ c ` l₁ ) nr rp kl ks g h
+    = ⊥-elim ((λ ( u , ( v , d ) ) → no-RP-$ u v d) rp)
+●-row★-core-NoRel ( m * nε ` l₂ ) nr rp kl ks g h
+    = ●-row★-core-★-closed m nε l₂ rp kl ks g h
+●-row★-core-NoRel ( a₁ + a₂ ` l₂ ) () rp kl ks g h
+●-row★-core-NoRel ( x ● y ` l₂ ) ( nr₁ , nr₂ ) rp kl ks g h
+    = ●-row★-core-●-never x y l₂ rp kl ks g h
+        (●-rn-never-NoRel y nr₂ ks)
+        (λ kr e₂ h₂ → ●-rn-never-NoRel x nr₁ kr h₂)
+
 -- THE PAIR LAW: the left-bounded scan publishes whenever a pair of
 --   gap below the bound exists - whatever the two records say.
 +-lb-pub× : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
@@ -10099,6 +10172,55 @@ Closed here:
    must be WRITTEN AFTER `Dich`/`Dich-pf` (definition order,
    NotIn scope at first attempt). COST: 2 lemmas (the walk + the
    conversion shell), 5 battery terms.
+   (117) THE (103) OPEN CLASS — COMPOSITE LEFTS WITH ALL-PAIR-FREE
+   FACTORS — CLOSED BY INDUCTION (`NoRel★` + `●-rn-never-NoRel` +
+   `●-row★-core-NoRel`, `SumTests` §7 (117)): the surviving open
+   form of `Row★-core` since (103) was the two-hypothesis claim
+   at a COMPOSITE left; (108) built the spine descent and (116)
+   its unconditional star-leg refuter, but only node by node.
+   HERE THE WHOLE CLASS CLOSES AT ONCE: the shape predicate
+   `NoRel★ b l` walks the `●`-tree and the star bodies; the
+   BRIDGE form (b = true) demands `¬ RP` at each star body — the
+   exact hypothesis of (116) — and is `⊥` at `+` (the only
+   measured `+`-law, (75) `●-min-★rn-sum-pub`, asks leg records
+   carrying MINIMA: an `inj₂`-record breaks it, so no
+   unconditional `+`-law exists); the ROW form (b = false) asks
+   NOTHING at the top star because its row case is (115), which
+   is unconditional (it splits `rp? m` inside), and demands the
+   BRIDGE form at both factors. The bridge theorem is the (100)
+   induction `●-rn-go-never-go` with the refuted `Row★-rn-base`
+   hypothesis REPLACED by the shape data: ε/`$ c ` legs die on
+   `no-RP-ε`/`no-RP-$` through `●-go-≢nothing` — ANY record form,
+   the (86) `●-min-★rn-go-¬rp` (which needs an `inj₁` record) is
+   NOT needed; pair-free stars are `●-rn-★-pf`; spines run
+   `●-rn-go-never-●` in both directions and the near leg recurses
+   at the ACCUMULATOR right with the PRODUCED record `kr` — the
+   shape data is invariant under the right, which is exactly the
+   monotonicity the (92) note said the induction lacked. NO
+   with-abstraction anywhere: data arrives by PATTERN, no
+   hypothesis occurrence is rewritten (neither (115) wall is
+   touched; the recursion passes hypotheses ONLY to `just`-arms).
+   TOOLCHAIN (measured, 5 rounds): named implicit patterns `{s}
+   {loc}` may NOT appear after explicit args in a clause LHS
+   (`WrongHidingInLHS`); the cure is to omit them — inference
+   pins them from `kr : KGap ( y ● s ` loc )` and the decline
+   hypothesis (the (115) "pass implicits explicitly" rule applies
+   only to bit-evidence args); hidden-λ implicit binders fail the
+   same way when the expected type has no implicit prefix (the
+   `hx` type is fully applied); and `⊥-elim f x` parses as
+   `(⊥-elim f) x` — the refuting function must be applied INSIDE
+   (`⊥-elim (f x)`) or the error reads `UnequalTypes ... has
+   type ⊥`. INSTANCES: `g117-a`/`g117-b` = the (108) spine pair
+   (depth-two `●`-reading at 4750/4751 and 4752/4753) restated
+   as ONE call each with pure-structure data (`Unit.tt`,
+   `g90-¬rp-d2`) — the hyA/hxA/hyB/hxB plumbing and the (116)
+   leg restatements deleted; `g117-bridge` = the star factor
+   alone, shape-dispatched. STILL OPEN after (117): `+`-trees,
+   and trees with a RELATED-BODY star at a FACTOR position —
+   there the bridge is FALSE (g103: the chain at ` mb★ ` really
+   declines) and the only measured refuter is the (107) class
+   router, which asks the left's class AND record as data. COST:
+   1 predicate + 2 theorems (one induction each), 6 battery terms.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

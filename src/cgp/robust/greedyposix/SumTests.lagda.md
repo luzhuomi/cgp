@@ -13963,4 +13963,56 @@ g116-core-B : ( rp : RP ( r32-b ● r32-d2★ ` 4752 ) )
             → ⊥
 g116-core-B rp kl g h = ●-row★-core-●-never r32-b r32-d2★ 4752 rp kl
                           g93-ksD g h g116-hyB g108-hxB
+
+-- (117) THE (103) OPEN CLASS CLOSED: the row claim at ANY
+--   pair-free `●`-tree is ONE call (`●-row★-core-NoRel`,
+--   SumDriver). The shape data is pure structure — `Unit.tt` at
+--   letters, the (90) refutation `g90-¬rp-d2` at the star BODY —
+--   and the whole (108) leg plumbing (hyA/hxA/hyB/hxB, and the
+--   (116) restatements) disappears. Compare `g117-a` with
+--   `g116-core-A` (three lemma calls, two hand-built legs) and
+--   `g117-b` with `g116-core-B`: same nodes, same hypothesis
+--   lists, one line each. The trees here have depth TWO in `●`
+--   (` d2★ ● ( b ● d2★ ) ` reading at 4750/4751) — the recursion
+--   through the accumulator right with the PRODUCED record `kr`
+--   is what the (92) note said the induction could not do; with
+--   the shape data invariant under the right, it now does.
+nr-d2 : SumDriver.NoRel★ true r32-d2
+nr-d2 = ( Unit.tt , Unit.tt )
+
+nr-d2★ : SumDriver.NoRel★ true r32-d2★
+nr-d2★ = ( g90-¬rp-d2 , nr-d2 )
+
+nr-b : SumDriver.NoRel★ true r32-b
+nr-b = Unit.tt
+
+g117-a : ( rp : RP ( r32-d2★ ● r32-b ` 4750 ) )
+       → ( kl : KGap ( r32-d2★ ● r32-b ` 4750 ) )
+       → ( g : ●-goM {l = r32-d2★ ● r32-b ` 4750} {s = r32-d2★}
+                 {4751} (just kl) (just g93-ksD) rp ≡ nothing )
+       → ( h : ●-min-★rn-go {s = r32-d2★} {4751}
+                 ( r32-d2★ ● r32-b ` 4750 ) (just g93-ksD)
+                 ≡ nothing )
+       → ⊥
+g117-a rp kl g h = ●-row★-core-NoRel ( r32-d2★ ● r32-b ` 4750 )
+                     ( nr-d2★ , nr-b ) rp kl g93-ksD g h
+
+g117-b : ( rp : RP ( r32-b ● r32-d2★ ` 4752 ) )
+       → ( kl : KGap ( r32-b ● r32-d2★ ` 4752 ) )
+       → ( g : ●-goM {l = r32-b ● r32-d2★ ` 4752} {s = r32-d2★}
+                 {4753} (just kl) (just g93-ksD) rp ≡ nothing )
+       → ( h : ●-min-★rn-go {s = r32-d2★} {4753}
+                 ( r32-b ● r32-d2★ ` 4752 ) (just g93-ksD)
+                 ≡ nothing )
+       → ⊥
+g117-b rp kl g h = ●-row★-core-NoRel ( r32-b ● r32-d2★ ` 4752 )
+                     ( nr-b , nr-d2★ ) rp kl g93-ksD g h
+
+-- the bridge theorem at the star factor of the same spine (the
+--   (116)-leg restatement `g116-hxA`, now shape-dispatched):
+g117-bridge : ( kr : KGap ( r32-b ● r32-d2★ ` 4751 ) )
+            → ( h : ●-min-★rn-go {s = r32-b ● r32-d2★ ` 4751}
+                     {4750} r32-d2★ (just kr) ≡ nothing )
+            → ⊥
+g117-bridge kr h = ●-rn-never-NoRel r32-d2★ nr-d2★ kr h
 ```

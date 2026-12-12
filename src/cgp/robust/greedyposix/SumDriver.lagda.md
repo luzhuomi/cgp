@@ -10383,6 +10383,30 @@ Closed here:
    merge can then never be the reason `h` declines). If the
    lemma turns out false, the node where it fails is the first
    real counterexample to the row claim. COST: 28 battery terms.
+   (121) THE (75) MERGE DECLINE IS NOT A RESIDUAL — THE NAIVE
+   LEMMA IS FALSE, THE ROW CASE IS A BRIDGE LAW (`SumTests` §7
+   (121)): the (120) survey pointed at proving "`+-goM` publishes
+   on `just` inputs" as the last step. THAT LEMMA IS FALSE IN
+   GENERAL — the (75) note already measured the counterexample
+   (`$ a + ($ c ● $ d) `: both records present, both empty, no
+   cross NRP, `+-lb`'s "all three families empty" `nothing`).
+   Measuring the same shape AS A ROW tells the real story: at
+   ` $a + ($c ● $d) ` over a letter the residual scan PUBLISHES
+   the empty verdict and the free chain PUBLISHES via the exact
+   star-free search `sfM` (the row is star-free), `dec-Iso?`
+   answers (N8); over ` d2★ ` — NON-star-free, no exact-search
+   rescue possible — the merge publishes by itself (N9, padded
+   star pairs give both leg-rights an NRP); a star in the right
+   `+` leg over a letter publishes too (N10). So the residual
+   never arises at a bare-`+` left, and the correct next lemma is
+   NOT merge totality but the BRIDGE law: the free chain never
+   declines at a `+` left whose legs are pair-free over a record
+   right. Two rescue routes, both measured: `sfM` at star-free
+   rows, `+-goM-pub⊎` at non-star-free rows (some leg-right has
+   an NRP, so some leg record is `inj₁`). This also closes the
+   question the (100) induction's `base` at the merge decline
+   had left open: that case is always rescued downstream, it
+   never produces a `Row★-core` residual. COST: 14 battery terms.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

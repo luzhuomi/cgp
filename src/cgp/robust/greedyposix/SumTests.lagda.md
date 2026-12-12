@@ -14276,4 +14276,75 @@ g120-chain7 = refl
 
 g120-dec7 : is-just ( dec-Iso? ( g120-l7 ● r32-b ` 4772 ) ) ≡ true
 g120-dec7 = refl
+
+-- (121) THE (75) MERGE DECLINE IS NOT A RESIDUAL — the naive
+--   lemma "`+-goM` publishes on `just` inputs" is FALSE in general
+--   (the (75) note's `$ a + ($ c ● $ d) `: both records present,
+--   both empty, no cross NRP — the merge declines), but at a
+--   bare-`+` LEFT in a row the decline is always rescued. N8: the
+--   exact (75) shape as a row — ` $a + ($c ● $d) ` over a letter:
+--   the residual scan PUBLISHES the empty verdict (inj₂) and the
+--   free chain PUBLISHES TOO, via the exact star-free search
+--   `sfM` (the row is star-free); `dec-Iso?` answers. N9: the
+--   same left over ` d2★ ` — now NON-star-free, so no exact-search
+--   rescue exists and the merge must publish by itself (padded
+--   star pairs give both leg-rights an NRP): it does. N10: a star
+--   in the right `+` leg over a letter: the chain publishes. So
+--   the bare-`+` row case is a BRIDGE law — the free chain never
+--   declines at a `+` left whose legs are pair-free over a record
+--   right — with two rescue routes: `sfM` at star-free rows,
+--   `+-goM-pub⊎` at non-star-free rows (some leg-right has an
+--   NRP, so some leg record is `inj₁`).
+g121-la : RE
+g121-la = $ 'a' ` 4780
+
+g121-lcd : RE
+g121-lcd = ( ( $ 'c' ` 4781 ) ● ( $ 'd' ` 4782 ) ` 4783 )
+
+g121-l8 : RE
+g121-l8 = ( g121-la + g121-lcd ` 4784 )
+
+g121-kl8 : KGap g121-l8
+g121-kl8 = g64-kr g121-l8 refl
+
+g121-rp8 : RP g121-l8
+g121-rp8 = g64-rp✓ g121-l8 refl
+
+g121-scan8 : is-just ( ●-goM {l = g121-l8} {s = r32-b} {4785}
+                       (just g121-kl8) (just g89-ks-b) g121-rp8 ) ≡ true
+g121-scan8 = refl
+
+g121-chain8 : is-just ( ●-min-★rn-go {s = r32-b} {4785} g121-l8
+                        (just g89-ks-b) ) ≡ true
+g121-chain8 = refl
+
+g121-oracle8 : is-just ( KnownM? ( g121-l8 ● r32-b ` 4785 ) ) ≡ true
+g121-oracle8 = refl
+
+g121-dec8 : is-just ( dec-Iso? ( g121-l8 ● r32-b ` 4785 ) ) ≡ true
+g121-dec8 = refl
+
+g121-scan9 : is-just ( ●-goM {l = g121-l8} {s = r32-d2★} {4786}
+                       (just g121-kl8) (just g93-ksD) g121-rp8 ) ≡ true
+g121-scan9 = refl
+
+g121-chain9 : is-just ( ●-min-★rn-go {s = r32-d2★} {4786} g121-l8
+                        (just g93-ksD) ) ≡ true
+g121-chain9 = refl
+
+g121-oracle9 : is-just ( KnownM? ( g121-l8 ● r32-d2★ ` 4786 ) ) ≡ true
+g121-oracle9 = refl
+
+g121-l10 : RE
+g121-l10 = ( g121-la + ( g121-lcd * ( RE.ε∉fst RE.ε∉$ ) ` 4787 ) ` 4788 )
+
+g121-kl10 : KGap g121-l10
+g121-kl10 = g64-kr g121-l10 refl
+
+g121-rp10 : RP g121-l10
+g121-rp10 = g64-rp✓ g121-l10 refl
+
+g121-chain10 : is-just ( ●-min-★rn-go {s = r32-b} {4789} g121-l10
+                         (just g89-ks-b) ) ≡ true
+g121-chain10 = refl
 ```

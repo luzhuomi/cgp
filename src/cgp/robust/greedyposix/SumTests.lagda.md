@@ -13789,4 +13789,51 @@ g113-or = Dich-rp⊎ g111-m₀ g111-nε 1712 9999 r32-d2★ g93-ksD
 --   (the (90) witness), exactly as (111) measured:
 g113-or-left : RP g111-m₀
 g113-or-left = g90-rp-mb
+
+-- (114) DOMINATION: the record-armed chain is NEVER WEAKER than the
+--   record-free one — `goM-r0-armed→free` turns any ARMED decline
+--   into a FREE decline at the SAME node, with the SAME witness and
+--   right record. The (89) measurement, promoted to the general
+--   shape: the free chain's decline there does NOT depend on which
+--   `RP` witness it is given — with `rp?`'s own it is
+--   `g103-chain-nothing`, with the EXPLICIT witness the same `refl`
+--   — so (89) refutes the witness-quantified base `Row★-rn-base-w`
+--   in BOTH forms. The transfer `Row★-rn-wbase→chain-rec` therefore
+--   has a REFUTED antecedent (VALID BUT VACUOUS, honest as (103)
+--   marked `Row★-rn-complete`); what survives is the LOCALIZATION: a
+--   counterexample of the open `Row★-chain-rec` must first be a
+--   counterexample of `Row★-rn-base-w` — and the battery measures
+--   exactly ONE node where the free chain declines, (89), where the
+--   armed chain PUBLISHES (`g104-klc`).
+
+-- the free chain declines at (89) with the EXPLICIT witness too:
+g114-chain★ : ●-goM-r0 {l = r32-mb★} {s = r32-b} {4613}
+                  nothing (just g89-ks-b) g89-rp★
+                ≡ nothing
+g114-chain★ = refl
+
+-- (89) refutes the witness-form base — with rp?'s own witness, the
+--   (103) measurement reused verbatim:
+g114-base-w✗ : Row★-rn-base-w → ⊥
+g114-base-w✗ base-w = base-w {l = r32-mb★} {r32-b} {4613}
+                        (rp?✓ r32-mb★ refl) g89-ks-b g103-chain-nothing
+
+-- and with the explicit witness — exactly the instance shape the
+--   transfer would receive from a `Row★-chain-rec` counterexample
+--   (its OWN p):
+g114-base-w✗★ : Row★-rn-base-w → ⊥
+g114-base-w✗★ base-w = base-w {l = r32-mb★} {r32-b} {4613}
+                         g89-rp★ g89-ks-b g114-chain★
+
+-- the domination at the live data of the program: a hypothetical
+--   ARMED decline at (89) would PRODUCE the measured FREE decline —
+--   the lemma instantiated at the one node in the free chain's
+--   decline territory, where its own hypothesis is refuted by the
+--   (104) measurement `g104-klc` and its conclusion is the `refl`
+--   above:
+g114-dn-89 : ( e : ●-goM-r0 {l = r32-mb★} {s = r32-b} {4613}
+                 (just g89-kl★) (just g89-ks-b) g89-rp★ ≡ nothing )
+           → ●-goM-r0 {l = r32-mb★} {s = r32-b} {4613}
+                 nothing (just g89-ks-b) g89-rp★ ≡ nothing
+g114-dn-89 e = goM-r0-armed→free g89-kl★ g89-ks-b g89-rp★ e
 ```

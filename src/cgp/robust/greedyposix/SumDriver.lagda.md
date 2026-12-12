@@ -6250,6 +6250,123 @@ Row★-chain-rec-core rec {l} {s} {loc} rp kl ks g h
 Row★-chain-rec-row : Row★-chain-rec → ●-Row★
 Row★-chain-rec-row rec = ●-row★-reduce (Row★-chain-rec-core rec)
 
+-- THE ARMED CHAIN DOMINATES THE RECORD-FREE CHAIN, IN GENERAL (this
+--   increment). (104) MEASURED the comparison at ONE node: at (89) the
+--   record-free chain declines (`g103-chain-nothing`) while the chain
+--   armed with the left's record PUBLISHES (`g104-klc`). The
+--   comparison is now a THEOREM, at every node, for every witness and
+--   every left record: a decline of the ARMED chain forces a decline
+--   of the record-free chain at the SAME node, with the SAME witness
+--   `p` and the SAME right record. Read arm by arm the arming reaches
+--   exactly TWO calls ((102)'s localization) and only ever WEAKENS
+--   their ask: `●-dist`'s PAIR POOL — when `min-rp kl` publishes a
+--   minimal pair the armed pool is `●-or (●-try q₁) (●-try q₂)` and
+--   the free pool is its TAIL `●-try q₂`, so a decline of the BIGGER
+--   pool forces a decline of the smaller one (an EMPTY record has
+--   `min-rp ≡ nothing`: the two pools are then LITERALLY the same
+--   call, the chains indistinguishable); and `●-min-pair-go`'s `kl`
+--   argument appears in NEITHER scrutinee NOR body, so both chains
+--   make that call with the same verdict. Every other arm IS the same
+--   call in both chains. THE POOL FACT FIRST:
+-- THE POOL CONTRADICTION: the bigger pool declining while the witness
+--   pair alone publishes is impossible — the search is monotone in the
+--   pool. NOTE the measured form of the two calls (the (101) lesson):
+--   the walk reads the pairs BY PATTERN, exactly as the definition
+--   does, so both sides reduce to the same `●-try` calls.
+●-dist-pool✗ : ∀ { l s : RE } { loc : ℕ } { m : MGP ( l ● s ` loc ) }
+  → ( kl : KGap l ) → ( p : RP l )
+  → ( m₁ : ●-dist {l} {s} {loc} (just kl) p ≡ nothing )
+  → ( m₀ : ●-dist {l} {s} {loc} nothing p ≡ just m )
+  → ⊥
+●-dist-pool✗ {l} {s} {loc} {m} kl p m₁ m₀ with p | min-rp (just kl)
+... | ( u , ( v , d ) ) | nothing
+    with ●-try {l} {s} {loc} ( u , ( v , d ) ) in e₂
+...   | just q = just≢nothing m₁
+...   | nothing = just≢nothing (sym m₀)
+●-dist-pool✗ {l} {s} {loc} {m} kl p m₁ m₀ | ( u , ( v , d ) )
+                                        | just ( u₁ , ( v₁ , d₁ ) )
+    with ●-try {l} {s} {loc} ( u₁ , ( v₁ , d₁ ) ) in e₁
+...   | just q = just≢nothing m₁
+...   | nothing with ●-try {l} {s} {loc} ( u , ( v , d ) ) in e₂
+...     | just q = just≢nothing m₁
+...     | nothing = just≢nothing (sym m₀)
+
+-- The domination, as a case walk driven by the chain's OWN with-tree
+--   (mirroring `Row★-rn-arms→base`): every `just` arm of EITHER chain
+--   contradicts the armed decline hypothesis `e` (the same calls,
+--   rewritten), the free lift's `just` arm contradicts the armed
+--   pool's decline through `●-dist-pool✗`, and what remains at the
+--   bottom is the free chain running ONLY through declined arms —
+--   `refl`. THE CONSEQUENCE FOR THE OPEN QUESTION: a counterexample
+--   of the surviving form `Row★-chain-rec` must, with its own
+--   witness, be a counterexample of the RECORD-FREE base — and at an
+--   EMPTY left record it literally IS one (the chains are the same
+--   calls there). The counterexample territory of the armed claim is
+--   exactly the measured-decline territory of the free chain: the
+--   battery has ONE node there, (89), and (89) ARMS-PUBLISHES.
+goM-r0-armed→free : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( p : RP l )
+  → ( e : ●-goM-r0 {l} {s} {loc} (just kl) (just ks) p ≡ nothing )
+  → ●-goM-r0 {l} {s} {loc} nothing (just ks) p ≡ nothing
+goM-r0-armed→free {l} {s} {loc} kl ks p e
+    with zeroMin? {s} ks in z₀
+... | just ( q , eq ) = ⊥-elim (just≢nothing e)
+... | nothing with ●-dist {l} {s} {loc} (just kl) p in d₁
+...   | just x = ⊥-elim (just≢nothing e)
+...   | nothing with ●-dist {l} {s} {loc} nothing p in d₀
+...     | just x = ⊥-elim (●-dist-pool✗ {m = x} kl p d₁ d₀)
+...     | nothing with ●-goM-★ {s} {loc} l in g★
+...       | just g = ⊥-elim (just≢nothing e)
+...       | nothing with sfM-go ( l ● s ` loc ) in gs
+...         | just k = ⊥-elim (just≢nothing e)
+...         | nothing with ●-min-★-go {s} {loc} l ks in e₂
+...           | just m = ⊥-elim (just≢nothing e)
+...           | nothing with ●-min-★seq-go {s} {loc} l ks in e₃
+...             | just m = ⊥-elim (just≢nothing e)
+...             | nothing with ●-min-★tail-go {s} {loc} l ks in e₄
+...               | just m = ⊥-elim (just≢nothing e)
+...               | nothing with ●-min-★spine-go {s} {loc} l ks in e₅
+...                 | just m = ⊥-elim (just≢nothing e)
+...                 | nothing with ●-min-★meet-go {s} {loc} l ks in e₆
+...                   | just m = ⊥-elim (just≢nothing e)
+...                   | nothing with sf? l in sfl | rp? l in rpl
+...                     | no ¬sf | _ = refl
+...                     | yes sf | no ¬rp = refl
+...                     | yes sf | yes rpW
+                          with ●-min-pair l s sf loc rpW ks in e₇
+...                       | just m = ⊥-elim (just≢nothing e)
+...                       | nothing = refl
+
+-- THE WITNESS-FORM BASE CLAIM. `Row★-rn-base` (102) reads the chain
+--   with the pair `rp?` COMPUTES (`rp?✓ l ly`); the transfer below
+--   needs the version quantified over the witness ITSELF — the pair
+--   arms read pairs BY PAIR, so this is the STRONGER statement: it
+--   implies the (102) form at the computed witness, and it is exactly
+--   the shape a `Row★-chain-rec` counterexample would produce (its
+--   own `p`).
+Row★-rn-base-w : Set
+Row★-rn-base-w = ∀ { l s : RE } { loc : ℕ }
+  → ( p : RP l ) → ( ks : KGap s )
+  → ( h : ●-goM-r0 {l} {s} {loc} nothing (just ks) p ≡ nothing ) → ⊥
+
+Row★-rn-wbase→base : Row★-rn-base-w → Row★-rn-base
+Row★-rn-wbase→base base-w {l} {s} {loc} ly ks h = base-w (rp?✓ l ly) ks h
+
+-- THE TRANSFER: the surviving open form follows from the witness-form
+--   base. HONEST STATUS, exactly as (103) marked `Row★-rn-complete`:
+--   the antecedent is REFUTED — (89) refutes `Row★-rn-base-w` with
+--   BOTH witnesses (§7 (114) `g114-base-w✗`, `g114-base-w✗★`) — so
+--   this implication is VALID BUT VACUOUS. Its content is the
+--   LOCALIZATION read backwards: the open question is now EXACTLY the
+--   unproved half of the domination — at every node where the free
+--   chain declines (the (89) territory, measured-singleton so far) the
+--   arming must PUBLISH; that is what every armed chain call in the
+--   battery so far does (`g104-klc`), and `Row★-chain-rec` is the
+--   claim that it does so ALWAYS.
+Row★-rn-wbase→chain-rec : Row★-rn-base-w → Row★-chain-rec
+Row★-rn-wbase→chain-rec base-w {l} {s} {loc} p kl ks e
+  = base-w p ks (goM-r0-armed→free kl ks p e)
+
 -- THE RESIDUAL AT A BARE-STAR LEFT, DISCHARGED ARM BY ARM (this
 --   increment). `Row★-core-free` (68) asks for ONE decline: the
 --   re-association bridge's. At the left shape `(m ★) ` loc₂` the
@@ -9729,6 +9846,65 @@ Closed here:
    inhabited by the (90) witness (`g113-or-left`). COST: 4 small
    lemmas (the β-proof re-runs the (112) descent verbatim, one
    arm refuted by its own hypothesis), 5 battery terms.
+   (114) THE ARMED CHAIN DOMINATES THE RECORD-FREE CHAIN — THE OPEN
+   QUESTION LOCALIZED (`●-dist-pool✗` + `goM-r0-armed→free` +
+   `Row★-rn-base-w` + `Row★-rn-wbase→base` +
+   `Row★-rn-wbase→chain-rec`, `SumTests` §7 (114)): (104) MEASURED
+   the comparison at ONE node — the free chain declines at (89), the
+   record-armed chain PUBLISHES there. The comparison is now A
+   THEOREM, for every node, witness and left record: `kl` reaches
+   EXACTLY two calls ((102)'s localization) and only ever WEAKENS
+   them — `●-dist`'s PAIR POOL grows by the record's minimal pair
+   (`●-or (●-try q₁) (●-try q₂)` vs the tail `●-try q₂`, monotone:
+   `●-dist-pool✗`), and an EMPTY (`inj₂`) record keeps the pools
+   LITERALLY the same call; `●-min-pair-go`'s `kl` argument is in
+   NEITHER scrutinee NOR body. So an ARMED decline forces a FREE
+   decline at the SAME node with the SAME witness —
+   `goM-r0-armed→free`, a case walk driven by the chain's own
+   with-tree as in `Row★-rn-arms→base`: each `just` arm of EITHER
+   chain contradicts the armed decline hypothesis, the free lift's
+   `just` arm contradicts the armed pool's decline through
+   `●-dist-pool✗`, and the bottom is the free chain run entirely
+   through declined arms, `refl`. THE WITNESS FORM: the (102) base
+   with the witness QUANTIFIED (`Row★-rn-base-w`) is the STRONGER
+   statement (`Row★-rn-wbase→base` at the computed `rp?✓`) and it is
+   EXACTLY the shape a `Row★-chain-rec` counterexample would produce
+   from its own `p` — hence the transfer `Row★-rn-wbase→chain-rec`.
+   HONEST STATUS, as (103) marked `Row★-rn-complete`: the
+   antecedent is REFUTED — §7 (114) feeds (89)'s measured decline
+   through BOTH witnesses (`g114-base-w✗`, reusing
+   `g103-chain-nothing` verbatim; `g114-base-w✗★`, with the decline
+   at the EXPLICIT witness as a new `refl`, `g114-chain★` — the
+   decline is no `rp?`-witness artefact) — the implication is VALID
+   BUT VACUOUS. WHAT MOVES IS THE OPEN QUESTION ITSELF:
+   `Row★-chain-rec` is now EXACTLY the unproved HALF of the
+   domination — at EVERY node of the free chain's decline territory
+   the arming must PUBLISH — and the battery's territory there is
+   ONE node, (89), where the arming DOES publish (`g104-klc`);
+   `g114-dn-89` instantiates the domination AT that node, its
+   hypothesis refuted by that measurement and its conclusion the
+   measured `refl`. The surviving counterexample shape is pinned:
+   an `inj₁` left record (at `inj₂` the chains are ONE call), and
+   only zero-free records are ever asked (the row's `zeroMin? kl`
+   split is the list's first arm, `mgp-●-0`). COST: 5 lemmas (pool
+   contradiction, the walk, three claim-level lines), 4 battery
+   terms. TOOLCHAIN NOTES (measured, keep): (i) splitting a stuck
+   call WHOLE (`with ●-dist {…} (just kl) p in d₁`) evaluates its
+   definition's own with-tree and rewrites every occurrence through
+   it; an explicit LATER re-split of inner calls that split already
+   forced (`●-goM-★`, `sfM-go`) is harmless — the walk then serves
+   BOTH chains at once wherever their arms are syntactically the
+   SAME calls; (ii) but arms that are DIFFERENT applications (the
+   pair-arms, `●-min-pair-go l (just kl) ks` vs `… l nothing ks`)
+   never rewrite each other — the fix is to split their SHARED
+   scrutinees (`sf? l in sfl | rp? l in rpl`) as standalone
+   abstracts, which reduces both heads, then ONE split of the
+   shared `●-min-pair` search finishes both sides; (iii) the (112)
+   nesting rule holds as measured: a nested `with` in a NON-FINAL
+   branch forces the full-LHS form to resume the outer abstraction
+   — write the nested split in the LAST branch, or pay the full
+   LHS. (The `min-rp` scrutinee takes a `Maybe`, so the pool walk
+   reads `min-rp (just kl)`.)
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

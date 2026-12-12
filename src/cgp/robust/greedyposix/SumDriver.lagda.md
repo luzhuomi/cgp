@@ -8419,6 +8419,80 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
         (●-rn-never-NoRel y nr₂ ks)
         (λ kr e₂ h₂ → ●-rn-never-NoRel x nr₁ kr h₂)
 
+-- (118) THE SHAPE CAPSTONE: `Row★-core` AT EVERY +-FREE TREE
+--   whose shape is covered — the composite-left case of the row
+--   claim CLOSED AS A CLASS, not node by node. Two shape
+--   predicates: `RelPos l` = a RELATED-BODY star sits at a factor
+--   position of l (decidable data: the body pair `RP m` at that
+--   star); `RowCover l` = the row at l falls into one of the two
+--   proven routes: an `inj₁` pair-free spine (the (117)+(108)+
+--   (116) bridge route) or a spine/`+`-root carrying `RelPos`
+--   (the (107) LEFT-CLASS route, the class built by induction
+--   from `ZeroGap-★rel` through `ZeroGap-●ˡ/●ʳ/+ˡ/+ʳ` — (79)'s
+--   calculus, now run AUTOMATICALLY instead of spelled per node).
+--   A `+` root HAS no unconditional route (the bare `+`-law (75)
+--   asks leg records carrying minima) — `CoverR (+) = RelPos`
+--   only, exactly the (107) n7 pattern. The top star needs
+--   nothing (the (115) law is unconditional); ε/`$ c` need
+--   nothing (`rp` is absurd). What is NOT covered, honestly:
+--   a tree carrying a BARE `+` factor (no related-body star
+--   inside it) — the (103) open list minus everything closed by
+--   (107)/(115)/(116)/(117) leaves exactly that shape, plus the
+--   (109) half-open sentence inside `Dich`.
+-- Used by: §7 (118) of `SumTests` (the three (107) nodes closed
+--   by ONE call each, the hand-built `ZeroGap` terms and the
+--   router call folded into shape data).
+RelPos : RE → Set
+RelPos ε                 = ⊥
+RelPos ( $ c ` l )       = ⊥
+RelPos ( m * nε ` l )    = RP m
+RelPos ( a₁ + a₂ ` l )   = RelPos a₁ ⊎ RelPos a₂
+RelPos ( x ● y ` l )     = RelPos x ⊎ RelPos y
+
+-- (79)'s calculus, run by induction on the position data: a
+--   related-body star at ANY factor position makes the WHOLE
+--   tree a gap-zero language (`ZeroGap`), no engine hypothesis
+--   involved (no with-abstraction, no rewriting — the predicate
+--   data arrives by pattern).
+RelPos-zeroGap : ∀ ( l : RE ) → ( rc : RelPos l ) → ZeroGap l
+RelPos-zeroGap ε ()
+RelPos-zeroGap ( $ c ` l ) ()
+RelPos-zeroGap ( m * nε ` l ) q = ZeroGap-★rel q
+RelPos-zeroGap ( a₁ + a₂ ` l ) (inj₁ rc) = ZeroGap-+ˡ (RelPos-zeroGap a₁ rc)
+RelPos-zeroGap ( a₁ + a₂ ` l ) (inj₂ rc) = ZeroGap-+ʳ (RelPos-zeroGap a₂ rc)
+RelPos-zeroGap ( x ● y ` l ) (inj₁ rc) = ZeroGap-●ˡ (RelPos-zeroGap x rc)
+RelPos-zeroGap ( x ● y ` l ) (inj₂ rc) = ZeroGap-●ʳ (RelPos-zeroGap y rc)
+
+RowCover : RE → Set
+RowCover ε                 = Unit.⊤
+RowCover ( $ c ` l )       = Unit.⊤
+RowCover ( m * nε ` l )    = Unit.⊤
+RowCover ( a₁ + a₂ ` l )   = RelPos ( a₁ + a₂ ` l )
+RowCover ( x ● y ` l )     = ( Σ[ _ ∈ NoRel★ true x ] NoRel★ true y )
+                             ⊎ ( RelPos x ⊎ RelPos y )
+
+-- THE COMPOSITE CASE: the row claim at every COVERED tree, at
+--   every right whose record is in hand, in ONE call.
+●-row★-core-RowCover : ∀ ( l : RE ) { s : RE } { loc : ℕ }
+  → ( cv : RowCover l )
+  → ( rp : RP l ) → ( kl : KGap l ) → ( ks : KGap s )
+  → ( g : ●-goM {l} {s} {loc} (just kl) (just ks) rp ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
+●-row★-core-RowCover ε cv rp kl ks g h
+    = ⊥-elim ((λ ( u , ( v , d ) ) → no-RP-ε u v d) rp)
+●-row★-core-RowCover ( $ c ` l₁ ) cv rp kl ks g h
+    = ⊥-elim ((λ ( u , ( v , d ) ) → no-RP-$ u v d) rp)
+●-row★-core-RowCover ( m * nε ` l₂ ) cv rp kl ks g h
+    = ●-row★-core-★-closed m nε l₂ rp kl ks g h
+●-row★-core-RowCover ( a₁ + a₂ ` l₂ ) rc rp kl ks g h
+    = ●-row★-core-0ˡ-cls ( a₁ + a₂ ` l₂ ) rp kl ks g h
+        (RelPos-zeroGap ( a₁ + a₂ ` l₂ ) rc)
+●-row★-core-RowCover ( x ● y ` l₂ ) (inj₁ ( nr₁ , nr₂ )) rp kl ks g h
+    = ●-row★-core-NoRel ( x ● y ` l₂ ) ( nr₁ , nr₂ ) rp kl ks g h
+●-row★-core-RowCover ( x ● y ` l₂ ) (inj₂ rc) rp kl ks g h
+    = ●-row★-core-0ˡ-cls ( x ● y ` l₂ ) rp kl ks g h
+        (RelPos-zeroGap ( x ● y ` l₂ ) rc)
+
 -- THE PAIR LAW: the left-bounded scan publishes whenever a pair of
 --   gap below the bound exists - whatever the two records say.
 +-lb-pub× : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
@@ -10221,6 +10295,43 @@ Closed here:
    declines) and the only measured refuter is the (107) class
    router, which asks the left's class AND record as data. COST:
    1 predicate + 2 theorems (one induction each), 6 battery terms.
+   (118) THE COMPOSITE CASE CLOSED AS A CLASS — `Row★-core` AT
+   EVERY COVERED TREE, ONE CALL (`RelPos` + `RelPos-zeroGap` +
+   `RowCover` + `●-row★-core-RowCover`, `SumTests` §7 (118)):
+   (107) closed composite lefts with a gap-zero factor ONE NODE AT
+   A TIME (hand-built `ZeroGap` terms + the router call); (117)
+   closed all-pair-free trees. Here the two routes become ONE
+   DISPATCH on shape data: `RelPos l` = a related-body star sits
+   at a FACTOR position (the data is the body pair `RP m` —
+   decidable by `rp?`, spelled at every battery);
+   `RelPos-zeroGap` runs (79)'s class calculus
+   (`ZeroGap-★rel`→`ZeroGap-●ˡ/●ʳ/+ˡ/+ʳ`) by induction on that
+   position data — no engine hypothesis, no with-abstraction, the
+   induction is pure class data (this is why no (115)/(116) wall
+   is hit: the first compile passed); `RowCover l` offers the
+   bridge route (`inj₁`: the (117) `●-row★-core-NoRel` at the
+   spine) or the class route (`inj₂`: the (107) router fed the
+   computed class) at a `●` spine, and the class route ONLY at a
+   `+` root — honest, because the bare `+`-law (75) asks leg
+   records carrying minima (the (92)-(B)/n7 pattern). Top stars
+   need no data ((115)); ε/`$ c` need none (`rp` absurd). The
+   two branches genuinely differ at mixed trees: `g118-deep` —
+   ` b ● ( d2★ ● mb★ ) ` 4758/4757 over ` d2★ ` 4759, NOT on
+   file before — has a pair-free star (`¬ RP d2`, `g90-¬rp-d2`)
+   AND a related-body star among its factors: the bridge route
+   fails there (the ` mb★ ` factor's chain really declines, (89)/
+   `g103`), the class route succeeds from the OTHER star found at
+   DEPTH TWO. The (107) trio (n5/n6/n7 — the (92)-(A) padded
+   node, the near-star spine over the kind-(iii) right, the
+   `+` root) restates as three one-line calls with a bare shape
+   term (`inj₂ (inj₂ g90-rp-mb)` etc.). NOT covered, stated
+   exactly: trees carrying a BARE `+` factor or root (no
+   related-body star anywhere inside that `+`-subtree) — the
+   (103) list minus (107)/(112)/(115)/(116)/(117)/(118) is
+   exactly that shape (`Dich` itself is a theorem, `Dich-pf`
+   (112), the star side carries no residual). COST:
+   2 predicates + 2 theorems (1 induction, 1 flat dispatch),
+   4 battery terms.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

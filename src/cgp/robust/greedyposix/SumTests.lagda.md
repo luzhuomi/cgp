@@ -14015,4 +14015,62 @@ g117-bridge : ( kr : KGap ( r32-b ● r32-d2★ ` 4751 ) )
                      {4750} r32-d2★ (just kr) ≡ nothing )
             → ⊥
 g117-bridge kr h = ●-rn-never-NoRel r32-d2★ nr-d2★ kr h
+
+-- (118) THE COMPOSITE CASE AS ONE CALL: `RowCover` dispatches the
+--   row claim between the (117) bridge route and the (107) class
+--   route by SHAPE DATA alone (`RelPos` = the body pair of a
+--   related-body star at a factor position). The three (107)
+--   nodes, restated with the `ZeroGap` terms and the router call
+--   REPLACED by the shape term — compare `g118-n5` with
+--   `g107-core-n5` (hand-built `g107-zc2`, explicit router),
+--   `g118-n7` with `g107-core-n7` (the `+` root: its cover IS
+--   the position data). The last one is NEW: a spine whose far
+--   factor is itself a spine mixing a pair-free star and a
+--   related-body star — `RelPos` finds the related-body star at
+--   DEPTH, through two spine steps, and the class route closes a
+--   node no bridge route reaches (its star factor ` d2★ ` has
+--   `¬ RP` — but the class comes from the OTHER star).
+g118-n5 : ( g : ●-goM {l = r32-b ● r32-mb★ ` 4612} {s = r32-b}
+                {4613} (just g107-klR) (just g89-ks-b) g107-rpR
+                ≡ nothing )
+        → ⊥
+g118-n5 g = ●-row★-core-RowCover ( r32-b ● r32-mb★ ` 4612 )
+                  (inj₂ (inj₂ g90-rp-mb)) g107-rpR g107-klR g89-ks-b
+                  g g92-n5✗
+
+g118-n6 : ( g : ●-goM {l = r32-mb★ ● r32-b ` 4740} {s = r32-d2★}
+                {4741} (just g107-klS) (just g93-ksD) g107-rpS
+                ≡ nothing )
+        → ( h : ●-min-★rn-go {s = r32-d2★} {4741}
+                 ( r32-mb★ ● r32-b ` 4740 ) (just g93-ksD)
+                 ≡ nothing )
+        → ⊥
+g118-n6 g h = ●-row★-core-RowCover ( r32-mb★ ● r32-b ` 4740 )
+                  (inj₂ (inj₁ g90-rp-mb)) g107-rpS g107-klS g93-ksD
+                  g h
+
+g118-n7 : ( g : ●-goM {l = r32-b + r32-mb★ ` 4630} {s = r32-d2★}
+                {4631} (just g107-klX) (just g93-ksD) g107-rpX
+                ≡ nothing )
+        → ( h : ●-min-★rn-go {s = r32-d2★} {4631}
+                 ( r32-b + r32-mb★ ` 4630 ) (just g93-ksD)
+                 ≡ nothing )
+        → ⊥
+g118-n7 g h = ●-row★-core-RowCover ( r32-b + r32-mb★ ` 4630 )
+                  (inj₂ g90-rp-mb) g107-rpX g107-klX g93-ksD g h
+
+-- the deep node: ` b ● ( d2★ ● mb★ ) ` at 4758 over ` d2★ ` at
+--   4759 — hypothetical pair/bridge, class data found at depth.
+g118-deep : ( rp : RP ( r32-b ● ( r32-d2★ ● r32-mb★ ` 4757 ) ` 4758 ) )
+          → ( kl : KGap ( r32-b ● ( r32-d2★ ● r32-mb★ ` 4757 ) ` 4758 ) )
+          → ( g : ●-goM {l = r32-b ● ( r32-d2★ ● r32-mb★ ` 4757 ) ` 4758}
+                    {s = r32-d2★} {4759} (just kl) (just g93-ksD) rp
+                    ≡ nothing )
+          → ( h : ●-min-★rn-go {s = r32-d2★} {4759}
+                   ( r32-b ● ( r32-d2★ ● r32-mb★ ` 4757 ) ` 4758 )
+                   (just g93-ksD) ≡ nothing )
+          → ⊥
+g118-deep rp kl g h =
+    ●-row★-core-RowCover ( r32-b ● ( r32-d2★ ● r32-mb★ ` 4757 ) ` 4758 )
+      (inj₂ (inj₂ (inj₂ g90-rp-mb))) rp kl g93-ksD g h
 ```

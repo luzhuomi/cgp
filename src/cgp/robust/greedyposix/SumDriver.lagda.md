@@ -8277,6 +8277,75 @@ Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
 --   the zero pair and the (109) router reads the rest, with NO
 --   claim parameter in sight.
 
+-- THE FAMILY CLOSED AT THE BRIDGE LEVEL, NO BIT HYPOTHESIS (this
+--   increment, §7 (116)). (96)+(97)+(98) each ask ONE cell bit;
+--   (105)'s router asks the class DISJUNCTION as data; (108) named
+--   the surviving open left-shape as a pair-free-body star FACTOR
+--   whose right is unbounded with the meet decision declining —
+--   cell 2 AT A FACTOR — and (109)–(112) settled exactly that
+--   claim's status (`Dich-pf`). The four legs are now one law:
+--   the FREE CHAIN never declines at a star left over a PAIR-FREE
+--   BODY, at ANY right whose record is in hand — the case map
+--   runs the chain's own with-tree (the (98) mechanism: splitting
+--   the engine's own scrutinees, in order, fires the matching
+--   clause), and the bottom cell — unbounded right, declined
+--   meet, zero-free record — is refuted by APPLYING the (112)
+--   `Dich-pf` AS DATA: `dich` is a CONTEXT value, its codomain's
+--   occurrences of `cat-zero-pmp?`/`zeroMin?` ARE rewritten by the
+--   walk's own splits (the (113) `★-cls-Dich` idiom), so the two
+--   bits arrive as `refl` — the wall of (115) was only against
+--   CALLEE-signature occurrences. The related-body mode needs NO
+--   argument either: the walk's `rp? m` arm fires YES and dies on
+--   `¬rm`. NO measured bit, NO class, NO claim parameter appears
+--   anywhere — the (108) open sentence is CLOSED.
+-- Used by: §7 (116) of `SumTests` (the (106) cell at the bridge
+--   level; and the (108) spine refuters restated with NO bits).
+●-rn-★-pf-core : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( r★ : RP ( m * nε ` loc₂ ) )
+  → ( ¬rm : ¬ RP m )
+  → ( ks : KGap s )
+  → ( dich : Dich m nε loc₂ loc s ks )
+  → ( e : ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) r★
+          ≡ nothing )
+  → ⊥
+●-rn-★-pf-core {s} {loc} m nε loc₂ r★ ¬rm ks dich e with zeroMin? ks
+...   | just ( q , eq ) = just≢nothing e
+...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
+                          nothing r★ )
+...     | just k = just≢nothing e
+...     | nothing with rp? m
+...       | yes rm = ⊥-elim (¬rm rm)
+...       | no ¬rp with bounds s
+...         | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...           | nothing = ⊥-elim (dich hl refl refl)
+...           | just ( p , peq ) with ( ●-min-★meet-go {s} {loc}
+                                          ( m * nε ` loc₂ ) ks )
+...             | just m″ = just≢nothing e
+
+●-rn-★-pf-core {s} {loc} m nε loc₂ r★ ¬rm ks dich e
+    | nothing | nothing | no ¬rp | inj₂ bb
+    with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks )
+...   | just m′ = just≢nothing e
+
+●-rn-★-pf : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( ¬rm : ¬ RP m )
+  → ( ks : KGap s )
+  → ( h : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ nothing )
+  → ⊥
+●-rn-★-pf {s} {loc} m nε loc₂ ¬rm ks h
+    = ●-rn-★-pf-core m nε loc₂ W ¬rm ks
+        (Dich-pf m nε loc₂ loc s ks ¬rm) (trans (sym step1) h)
+  where
+  W : RP ( m * nε ` loc₂ )
+  W = ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
+      , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
+            (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
+              {anyTree m} {[]}) ) )
+  step1 : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) W
+  step1 = refl
+
 -- THE PAIR LAW: the left-bounded scan publishes whenever a pair of
 --   gap below the bound exists - whatever the two records say.
 +-lb-pub× : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
@@ -10001,6 +10070,35 @@ Closed here:
    `UnequalTerms`). THE OPEN CASE OF `Row★-core` IS NOW EXACTLY THE
    COMPOSITE LEFT. COST: 1 lemma (the two-line assembly), 3 battery
    terms.
+   (116) THE BRIDGE-LEVEL STAR LEG, UNCONDITIONAL — THE (108)
+   FAMILY WITHOUT A SINGLE COMPUTED BIT (`●-rn-★-pf`, `SumTests`
+   §7 (116)): (96)+(97)+(98) each asked ONE cell bit and (105)
+   asked the class DISJUNCTION as data; (108) had named the last
+   open LEFT shape as a pair-free-body star FACTOR over an
+   unbounded right whose meet decision declines — cell 2 AT A
+   FACTOR. The four legs are now ONE law: the free chain
+   (`●-min-★rn-go`, the (96) `step1` conversion) never declines at
+   a star left over a pair-free body, at ANY right whose record is
+   in hand. The walk is `●-rn-★pmp-core`'s verbatim case map —
+   the chain's own with-tree, arms fired by splitting its own
+   scrutinees in order — with the single hypothesis `p0` replaced
+   by the (112) `Dich-pf` APPLIED AS DATA at the bottom cell:
+   `dich` being a CONTEXT value, its codomain's occurrences of
+   `cat-zero-pmp?`/`zeroMin?` ARE rewritten by the walk's own
+   splits, so both bits arrive as `refl` (the (113) `★-cls-Dich`
+   idiom — the (115) wall (A) holds only against CALLEE-signature
+   occurrences, and this walk feeds NO callee a split bit); the
+   related-body mode needs no argument either — the walk's `rp? m`
+   arm fires YES and dies on `¬rm`. INSTANCES: the (106) cell at
+   the bridge level (`g116-rn-mc` — `g106-pmp`, the meet OFF, is
+   no longer an exception but the `Dich-pf` arm) and the (108)
+   spine pair re-derived with the measured ON-bits REMOVED
+   (`g116-core-A` vs `g108-core-A`: `g108-pmp50` gone;
+   `g116-core-B` vs `g108-core-B`: `g108-pmp53` gone; the letter
+   legs needed no bits in the first place). TOOLCHAIN: the lemma
+   must be WRITTEN AFTER `Dich`/`Dich-pf` (definition order,
+   NotIn scope at first attempt). COST: 2 lemmas (the walk + the
+   conversion shell), 5 battery terms.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

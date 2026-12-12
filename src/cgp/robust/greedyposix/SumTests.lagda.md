@@ -13897,4 +13897,70 @@ g115-core-n3 g h = ●-row★-core-★-closed r32-d2 nε-r32-d2 1710
 --   `●-row★-reduce` cannot consume a star-restricted core (it
 --   quantifies the left over ALL regexes) — the open case of
 --   `Row★-core` is now EXACTLY the composite left.
+
+-- (116) THE (108) FAMILY WITHOUT A SINGLE COMPUTED BIT.
+--   `●-rn-★-pf` (SumDriver): the FREE CHAIN never declines at a
+--   star left over a PAIR-FREE BODY, at EVERY right whose record
+--   is in hand. The (96)+(97)+(98)+(105) case map is ONE walk
+--   through the chain's own with-tree, and the bottom cell —
+--   unbounded right, declined meet, zero-free record — is refuted
+--   by the (112) `Dich-pf` APPLIED AS DATA: `dich` is a context
+--   value, its codomain's bit occurrences ARE rewritten by the
+--   walk's own splits (the (113) `★-cls-Dich` idiom — the (115)
+--   wall was only against CALLEE-signature occurrences), so both
+--   bits arrive as `refl`. The related-body mode needs no argument
+--   either: the walk's `rp? m` arm fires YES and dies on `¬rm`.
+--   The (108) open sentence — a pair-free-body star FACTOR over
+--   an unbounded right whose meet decision declines, cell 2 AT A
+--   FACTOR — is CLOSED. The (108) spine instances reappear with
+--   NO bit, NO class, NO claim: compare `g108-hxA`/`g108-hyB`
+--   (which fed the measured ON-bits `g108-pmp50`/`g108-pmp53`)
+--   with the refuters below.
+
+-- THE (106) CELL at the bridge level — the chain at ` d2★ ● mc2 `
+--   never declines; the trichotomy UNIFIED, and `g106-pmp` (the
+--   meet OFF) is no longer an exception, it is the `Dich-pf` arm:
+g116-rn-mc : ( h : ●-min-★rn-go {s = g106-S} {5301} r32-d2★
+                 (just g106-ks) ≡ nothing ) → ⊥
+g116-rn-mc = ●-rn-★-pf r32-d2 nε-r32-d2 1710 g90-¬rp-d2 g106-ks
+
+-- the (108)-(A) spine, near star leg refuted WITHOUT the
+--   accumulator bit `g108-pmp50` (the letter leg `g108-hyA` needs
+--   no bit in the first place):
+g116-hxA : ( kr : KGap ( r32-b ● r32-d2★ ` 4751 ) )
+         → ( e : ●-min-★rn-go {s = r32-d2★} {4751} r32-b
+                  (just g93-ksD) ≡ just kr )
+         → ( h : ●-min-★rn-go {s = r32-b ● r32-d2★ ` 4751} {4750}
+                  r32-d2★ (just kr) ≡ nothing )
+         → ⊥
+g116-hxA kr e h = ●-rn-★-pf {s = r32-b ● r32-d2★ ` 4751} {4750}
+                    r32-d2 nε-r32-d2 1710 g90-¬rp-d2 kr h
+
+g116-core-A : ( rp : RP ( r32-d2★ ● r32-b ` 4750 ) )
+            → ( kl : KGap ( r32-d2★ ● r32-b ` 4750 ) )
+            → ( g : ●-goM {l = r32-d2★ ● r32-b ` 4750} {s = r32-d2★}
+                      {4751} (just kl) (just g93-ksD) rp ≡ nothing )
+            → ( h : ●-min-★rn-go {s = r32-d2★} {4751}
+                      ( r32-d2★ ● r32-b ` 4750 ) (just g93-ksD)
+                      ≡ nothing )
+            → ⊥
+g116-core-A rp kl g h = ●-row★-core-●-never r32-d2★ r32-b 4750 rp kl
+                          g93-ksD g h g108-hyA g116-hxA
+
+-- the (108)-(B) spine, far star leg refuted WITHOUT the bit
+--   `g108-pmp53` (the near letter leg `g108-hxB` needs none):
+g116-hyB : ●-min-★rn-go {s = r32-d2★} {4753} r32-d2★ (just g93-ksD)
+           ≡ nothing → ⊥
+g116-hyB = ●-rn-★-pf r32-d2 nε-r32-d2 1710 g90-¬rp-d2 g93-ksD
+
+g116-core-B : ( rp : RP ( r32-b ● r32-d2★ ` 4752 ) )
+            → ( kl : KGap ( r32-b ● r32-d2★ ` 4752 ) )
+            → ( g : ●-goM {l = r32-b ● r32-d2★ ` 4752} {s = r32-d2★}
+                      {4753} (just kl) (just g93-ksD) rp ≡ nothing )
+            → ( h : ●-min-★rn-go {s = r32-d2★} {4753}
+                      ( r32-b ● r32-d2★ ` 4752 ) (just g93-ksD)
+                      ≡ nothing )
+            → ⊥
+g116-core-B rp kl g h = ●-row★-core-●-never r32-b r32-d2★ 4752 rp kl
+                          g93-ksD g h g116-hyB g108-hxB
 ```

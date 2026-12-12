@@ -8615,6 +8615,68 @@ RowCover ( x ● y ` l )     = ( Σ[ _ ∈ NoRel★ true x ] NoRel★ true y )
     = ●-row★-core-0ˡ-cls ( x ● y ` l₂ ) rp kl ks g h
         (RelPos-zeroGap ( x ● y ` l₂ ) rc)
 
+-- (124) SHAPE DISPATCH: THE RESIDUAL CLOSED AS A CLASS. The two
+--   shape predicates are COMPLEMENTARY and DECIDABLE in one
+--   structural pass: `rp?` is COMPLETE (a `+` and a `★` ALWAYS
+--   carry the canonical pair, a `●` exactly when a side does), so
+--   at a `★` the body's verdict IS the `RelPos` star case, and at
+--   `+`/`●` the legs' classes re-inject into the sums. The only
+--   unlisted combination — pair-free star body, but the body's
+--   recursion lands in `RelPos` — is impossible: a related-body
+--   star at ANY position is itself a related body pair at or
+--   above it (`RelPos→RP`). With the class in hand the capstone
+--   gives `Row★-core` at EVERY tree, and `●-row★-reduce` turns
+--   it into the headline's ONE missing hypothesis.
+RelPos→RP : ∀ ( l : RE ) → RelPos l → RP l
+RelPos→RP ε ()
+RelPos→RP ( $ c ` loc ) ()
+RelPos→RP ( m * nε ` loc ) q
+    = ListU {m} {nε} {loc} (anyTree m ∷ []) , ( ListU {m} {nε} {loc} []
+      , GreedyOrder.sub
+          (GreedyOrder.star-cons-nil {m} {loc} {nε} {anyTree m} {[]}) )
+RelPos→RP ( a₁ + a₂ ` loc ) rc
+    = LeftU (anyTree a₁) , ( RightU (anyTree a₂)
+      , GreedyOrder.sub (GreedyOrder.choice-lr {a₁} {a₂} {loc}
+          {anyTree a₁} {anyTree a₂}) )
+RelPos→RP ( x ● y ` loc ) (inj₁ rc) = rp-●ˡ (RelPos→RP x rc)
+RelPos→RP ( x ● y ` loc ) (inj₂ rc) = rp-●ʳ (RelPos→RP y rc)
+
+shape-class : ( l : RE ) → NoRel★ true l ⊎ RelPos l
+shape-class ε = inj₁ Unit.tt
+shape-class ( $ c ` loc ) = inj₁ Unit.tt
+shape-class ( m * nε ` loc ) with rp? m | shape-class m
+...   | yes p | _ = inj₂ p
+...   | no ¬rm | inj₁ d = inj₁ ( ¬rm , d )
+...   | no ¬rm | inj₂ rc = ⊥-elim (¬rm (RelPos→RP m rc))
+shape-class ( a₁ + a₂ ` loc ) with shape-class a₁ | shape-class a₂
+...   | inj₁ d₁ | inj₁ d₂ = inj₁ ( d₁ , d₂ )
+...   | inj₁ d₁ | inj₂ rc = inj₂ (inj₂ rc)
+...   | inj₂ rc | _        = inj₂ (inj₁ rc)
+shape-class ( x ● y ` loc ) with shape-class x | shape-class y
+...   | inj₁ d₁ | inj₁ d₂ = inj₁ ( d₁ , d₂ )
+...   | inj₁ d₁ | inj₂ rc = inj₂ (inj₂ rc)
+...   | inj₂ rc | _        = inj₂ (inj₁ rc)
+
+-- the cover, COMPUTED for every tree (the star root itself is the
+--   unconditional `●-row★-core-★-closed` route: Unit data).
+RowCover? : ( l : RE ) → RowCover l
+RowCover? ε = Unit.tt
+RowCover? ( $ c ` loc ) = Unit.tt
+RowCover? ( m * nε ` loc ) = Unit.tt
+RowCover? ( a₁ + a₂ ` loc ) with shape-class a₁ | shape-class a₂
+...   | inj₁ d₁ | inj₁ d₂ = inj₁ ( d₁ , d₂ )
+...   | inj₁ d₁ | inj₂ rc = inj₂ (inj₂ rc)
+...   | inj₂ rc | _        = inj₂ (inj₁ rc)
+RowCover? ( x ● y ` loc ) with shape-class x | shape-class y
+...   | inj₁ d₁ | inj₁ d₂ = inj₁ ( d₁ , d₂ )
+...   | inj₁ d₁ | inj₂ rc = inj₂ (inj₂ rc)
+...   | inj₂ rc | _        = inj₂ (inj₁ rc)
+
+-- THE RESIDUAL FOR EVERY TREE: dispatch, capstone, ONE call.
+Row★-core-all : Row★-core
+Row★-core-all {l} rp kl ks g h
+    = ●-row★-core-RowCover l (RowCover? l) rp kl ks g h
+
 -- (122) THE BARE-`+` BRIDGE LAW: at a NON-STAR-FREE row, the free
 --   chain NEVER declines at a `+` left whose legs are pair-free.
 --   The (120)/(121) measurements said the residual never arises at
@@ -9024,6 +9086,20 @@ dec-Iso?-known ●-row★ r e with dec-Short? r in ds | dec-Long? r in dl
 ...   | just (no ¬sp) | just (yes w) = just≢nothing e
 ...   | nothing | _ = dec-Short?-known ●-row★ r ds
 ...   | just (no ¬sp) | nothing = dec-Long?-total r dl
+
+-- (124) THE HEADLINE AS A DECISION PROCEDURE: `dec-Iso?` NEVER
+--   declines — its one open hypothesis (`●-Row★`) is INSTANTIATED
+--   by the reduce of the class-level residual `Row★-core-all`,
+--   whose dispatch terminates on every tree. Extracting the
+--   decision: the `nothing` branch is unreachable, so every regex
+--   gets a `Dec (Iso r)`. COMPUTATION, NOT PROOF-TREE: on any
+--   concrete input the answer is `dec-Iso?`'s own evaluation —
+--   the induction never unfolds.
+dec-Iso : ( r : RE ) → Dec ( Iso r )
+dec-Iso r with dec-Iso? r in d
+...   | just dr = dr
+...   | nothing = ⊥-elim (dec-Iso?-known
+                  (●-row★-reduce Row★-core-all) r d)
 
 -- THE HEADLINE AT A STAR-FREE REGEX: a DECISION, with NO hypothesis —
 --   `dec-Iso?` never declines there. The short leg falls through to the
@@ -10625,6 +10701,33 @@ Closed here:
    carrying a BARE `+` factor" is closed for the pair-free-legs
    shape at EVERY row. COST: 4 lemmas + 1 wrapper, 5 battery
    terms, 1 battery call re-wrapped.
+   (124) THE HEADLINE AS A DECISION PROCEDURE (`RelPos→RP`/
+   `shape-class`/`RowCover?`/`Row★-core-all`/`dec-Iso`,
+   `SumTests` §7 (124)): the residual `Row★-core` closes AS A
+   CLASS. The two shape predicates are COMPLEMENTARY and
+   decidable in ONE structural pass — `rp?` is COMPLETE (a `+`
+   and a `★` always carry the canonical pair, a `●` exactly when
+   a side does), so at a `★` the body's verdict IS the `RelPos`
+   star case, at `+`/`●` the leg classes re-inject into the
+   sums, and the only unlisted combination (pair-free star body
+   but `RelPos` recursion) is impossible because `RelPos r → RP
+   r` — a related-body star at ANY position is a related body
+   pair at or above it (`RelPos→RP`, the star/`+` clauses by the
+   canonical pairs, the `●` clause by `rp-●ˡ`/`rp-●ʳ`).
+   `RowCover?` is total by that dichotomy, `Row★-core-all` is
+   the capstone run at the computed cover, `●-row★-reduce`
+   supplies the oracle's ONE hypothesis (`KnownM-known-sf`,
+   `dec-Short?-known`, `dec-Iso?-known` all consume it), and
+   `dec-Iso : ( r ) → Dec (Iso r)` extracts `dec-Iso?`'s answer
+   at every input — the `nothing` branch absurd by the dispatch.
+   The (103)/(118) open list is CLOSED: no shape remains that
+   the dispatch cannot route. TOOLCHAIN: nothing new — plain
+   structural recursion with sibling `with` groups; the
+   extraction binds the equation via `with dec-Iso? r in d`.
+   INSTANCES: derived-free nodes YES, the (31) class node YES,
+   the (119) node NO — its `¬ Iso` verdict, hand-built there,
+   is here COMPUTED (`g124-*`). COST: 3 dispatch functions +
+   1 headline theorem, 4 battery terms.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

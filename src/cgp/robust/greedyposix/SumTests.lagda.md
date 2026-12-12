@@ -14057,7 +14057,7 @@ g118-n7 : ( g : ●-goM {l = r32-b + r32-mb★ ` 4630} {s = r32-d2★}
                  ≡ nothing )
         → ⊥
 g118-n7 g h = ●-row★-core-RowCover ( r32-b + r32-mb★ ` 4630 )
-                  (inj₂ g90-rp-mb) g107-rpX g107-klX g93-ksD g h
+                  (inj₂ (inj₂ g90-rp-mb)) g107-rpX g107-klX g93-ksD g h
 
 -- the deep node: ` b ● ( d2★ ● mb★ ) ` at 4758 over ` d2★ ` at
 --   4759 — hypothetical pair/bridge, class data found at depth.
@@ -14371,4 +14371,48 @@ g122-h10 = ●-rn-never-sum-nsf {s = r32-b} {4789}
              g121-la ( g121-lcd * ( RE.ε∉fst RE.ε∉$ ) ` 4787 ) 4788
              (λ { (sf-● (sf-+ _ ()) _) })
              Unit.tt ( g122-¬RP-lcd , ( Unit.tt , Unit.tt ) ) g89-ks-b
+
+-- (123) THE BARE-`+` NODES ENTER THE SHAPE CAPSTONE
+--   (`RowCover (+)`, `●-row★-core-RowCover`, SumDriver): a `+`
+--   root whose legs carry the strict pair-free data is COVERED —
+--   the (118) honest gap "a tree carrying a BARE `+` factor" is
+--   closed for the pair-free-legs shape, at EVERY row: star-free
+--   rows through the exact search, non-star-free rows through the
+--   (122) bridge law (the induction's `+` clause). N8 (star-free
+--   row over a letter) is the new branch; N9/N10 (121) restated
+--   through ONE capstone call each. The bridge law itself is now
+--   a direct call of the extended induction at a `+` root (N8).
+g123-n8 : ( g : ●-goM {l = g121-l8} {s = r32-b} {4785}
+                 (just g121-kl8) (just g89-ks-b) g121-rp8 ≡ nothing )
+        → ( h : ●-min-★rn-go {s = r32-b} {4785} g121-l8
+                 (just g89-ks-b) ≡ nothing )
+        → ⊥
+g123-n8 g h = ●-row★-core-RowCover g121-l8
+                  (inj₁ ( Unit.tt , ( Unit.tt , Unit.tt ) ))
+                  g121-rp8 g121-kl8 g89-ks-b g h
+
+g123-n9 : ( g : ●-goM {l = g121-l8} {s = r32-d2★} {4786}
+                 (just g121-kl8) (just g93-ksD) g121-rp8 ≡ nothing )
+        → ( h : ●-min-★rn-go {s = r32-d2★} {4786} g121-l8
+                 (just g93-ksD) ≡ nothing )
+        → ⊥
+g123-n9 g h = ●-row★-core-RowCover g121-l8
+                  (inj₁ ( Unit.tt , ( Unit.tt , Unit.tt ) ))
+                  g121-rp8 g121-kl8 g93-ksD g h
+
+g123-n10 : ( g : ●-goM {l = g121-l10} {s = r32-b} {4789}
+                  (just g121-kl10) (just g89-ks-b) g121-rp10
+                  ≡ nothing )
+         → ( h : ●-min-★rn-go {s = r32-b} {4789} g121-l10
+                  (just g89-ks-b) ≡ nothing )
+         → ⊥
+g123-n10 g h = ●-row★-core-RowCover g121-l10
+                   (inj₁ ( Unit.tt , ( g122-¬RP-lcd
+                                    , ( Unit.tt , Unit.tt ) ) ) )
+                   g121-rp10 g121-kl10 g89-ks-b g h
+
+g123-h8 : ( h : ●-min-★rn-go {s = r32-b} {4785} g121-l8
+                (just g89-ks-b) ≡ nothing ) → ⊥
+g123-h8 = ●-rn-never-NoRel {s = r32-b} {4785} g121-l8
+            ( Unit.tt , ( Unit.tt , Unit.tt ) ) g89-ks-b
 ```

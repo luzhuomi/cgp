@@ -8377,12 +8377,60 @@ NoRel★ b ε                  = Unit.⊤
 NoRel★ b ( $ c ` l )        = Unit.⊤
 NoRel★ true ( m * nε ` l )  = Σ[ _ ∈ ¬ RP m ] NoRel★ true m
 NoRel★ false ( m * nε ` l ) = NoRel★ false m
-NoRel★ b ( a₁ + a₂ ` l )    = ⊥
+NoRel★ b ( a₁ + a₂ ` l )    = Σ[ _ ∈ NoRel★ true a₁ ] NoRel★ true a₂
 NoRel★ true ( x ● y ` l )   = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 
 -- the bridge claim at a pair-free tree: the free chain NEVER
 --   declines, at every right whose record is in hand.
+-- (123) THE STAR-FREE HALF OF THE `+` CASE, as a helper with the
+--   star-freeness as a HYPOTHESIS. TOOLCHAIN (this is where the
+--   (115) wall (A) bites hardest): at a `sf?` split in MY proof the
+--   engine's with-projection `sfM-go row | sf? row` does NOT reduce
+--   in any NEW type I write — not in a `let`-equation, not against
+--   `just≢nothing` — even with `sf : StarFree row` in the context.
+--   The ONLY position where the equation refines is `sfM-go-nothing`'s
+--   OWN parameter `e` (its first-line `with sf? r` is the same shape
+--   as the engine's, so its split rewrites `e`'s type — (75)'s
+--   mechanism, already machine-checked through `KnownM?-sf`, which
+--   passes `●-goM-sf`'s output exactly this way). So every star-free
+--   refutation routes THROUGH `sfM-go-nothing`: the decline gives
+--   `sfM-go row ≡ nothing` (`●-goM-r0-sf`), and `sfM-go-nothing`
+--   applied to the `StarFree` witness returns ⊥. At a star-free row
+--   the free chain never declines at a `+` left: a leg decline makes
+--   the merge `nothing`, a merge decline falls through to
+--   `●-goM-r0`. NO leg refuter is needed (the exact search answers
+--   at star-free rows regardless of legs).
+●-rn-never-sum-sf : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
+  → ( sf : StarFree ( ( a + b ` loc₂ ) ● s ` loc ) )
+  → ( nr-a : NoRel★ true a ) → ( nr-b : NoRel★ true b ) → ( ks : KGap s )
+  → ( h : ●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) (just ks) ≡ nothing ) → ⊥
+●-rn-never-sum-sf {s} {loc} a b loc₂ sf nr-a nr-b ks h
+    with rp? ( a + b ` loc₂ )
+...   | no ¬rl = ⊥-elim (¬rl ( LeftU (anyTree a)
+            , ( RightU (anyTree b) , GreedyOrder.sub
+                (GreedyOrder.choice-lr {a} {b} {loc₂} {anyTree a}
+                  {anyTree b}) ) ))
+...   | yes rl with ( ●-min-★rn-go {s} {loc} a (just ks) ) in qa
+...     | nothing = ⊥-elim
+          (sfM-go-nothing ( ( a + b ` loc₂ ) ● s ` loc )
+             (●-goM-r0-sf {l = ( a + b ` loc₂ )} {s = s} {loc = loc}
+                nothing (just ks) _ h) sf)
+...     | just ka with ( ●-min-★rn-go {s} {suc loc} b (just ks) ) in qb
+...       | nothing = ⊥-elim
+            (sfM-go-nothing ( ( a + b ` loc₂ ) ● s ` loc )
+               (●-goM-r0-sf {l = ( a + b ` loc₂ )} {s = s} {loc = loc}
+                  nothing (just ks) _ h) sf)
+...       | just kb with ( +-goM {l = ( a ● s ` loc )}
+                              {s = ( b ● s ` suc loc )} {suc (suc loc)}
+                              (just ka) (just kb) ) in em
+...         | just (inj₁ m) = just≢nothing h
+...         | just (inj₂ n) = just≢nothing h
+...         | nothing = ⊥-elim
+              (sfM-go-nothing ( ( a + b ` loc₂ ) ● s ` loc )
+                 (●-goM-r0-sf {l = ( a + b ` loc₂ )} {s = s} {loc = loc}
+                    nothing (just ks) _ h) sf)
+
 ●-rn-never-NoRel : ∀ { s : RE } { loc : ℕ } ( l : RE )
   → ( nr : NoRel★ true l ) → ( ks : KGap s )
   → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
@@ -8393,11 +8441,72 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
         → no-RP-$ u v d) ks h
 ●-rn-never-NoRel ( m * nε ` l₂ ) ( ¬rm , _ ) ks h
     = ●-rn-★-pf m nε l₂ ¬rm ks h
-●-rn-never-NoRel ( a₁ + a₂ ` l₂ ) () ks h
+●-rn-never-NoRel {s} {loc} ( a + b ` loc₂ ) ( nr-a , nr-b ) ks h
+    with sf? ( ( a + b ` loc₂ ) ● s ` loc )
+...   | yes sf = ●-rn-never-sum-sf a b loc₂ sf nr-a nr-b ks h
+...   | no ¬sf with rp? ( a + b ` loc₂ )
+...     | no ¬rl = ⊥-elim (¬rl ( LeftU (anyTree a)
+            , ( RightU (anyTree b) , GreedyOrder.sub
+                (GreedyOrder.choice-lr {a} {b} {loc₂} {anyTree a}
+                  {anyTree b}) ) ))
+...     | yes rl with ( ●-min-★rn-go {s} {loc} a (just ks) ) in qa
+...       | nothing = ●-rn-never-NoRel a nr-a ks qa
+...       | just ka with ( ●-min-★rn-go {s} {suc loc} b (just ks) ) in qb
+...         | nothing = ●-rn-never-NoRel b nr-b ks qb
+...         | just kb with ( +-goM {l = ( a ● s ` loc )}
+                              {s = ( b ● s ` suc loc )} {suc (suc loc)}
+                              (just ka) (just kb) ) in em
+...           | just (inj₁ m) = just≢nothing h
+...           | just (inj₂ n) = just≢nothing h
+...           | nothing with ka | kb
+...             | inj₁ pL | kb' = ⊥-elim (¬f≡t
+                  (subst (λ z → is-just z ≡ true) em
+                    (+-goM-pub⊎ (inj₁ pL) kb' (inj₁ pL))))
+...             | inj₂ nL | inj₁ pS = ⊥-elim (¬f≡t
+                  (subst (λ z → is-just z ≡ true) em
+                    (+-goM-pub⊎ (inj₂ nL) (inj₁ pS) (inj₂ pS))))
+...             | inj₂ ¬nl | inj₂ ¬ns with sf? a | sf? b | sf? s
+...               | no ¬sfa | _ | _ = ⊥-elim (¬nl
+                    (nrp-●ˡ-pad {a} {s} {loc} {anyTree s}
+                      (nrp-of-¬sf a ¬sfa)))
+...               | yes _ | no ¬sfb | _ = ⊥-elim (¬ns
+                    (nrp-●ˡ-pad {b} {s} {suc loc} {anyTree s}
+                      (nrp-of-¬sf b ¬sfb)))
+...               | yes _ | yes _ | no ¬sfs = ⊥-elim (¬nl
+                    (nrp-●ʳ-pad {a} {s} {loc} {anyTree a}
+                      (nrp-of-¬sf s ¬sfs)))
+...               | yes fa | yes fb | yes fs = ⊥-elim
+                    (¬sf (sf-● (sf-+ fa fb) fs))
+
 ●-rn-never-NoRel ( x ● y ` l₂ ) ( nr₁ , nr₂ ) ks h
     = ●-rn-go-never-● x y l₂ ks
         (●-rn-never-NoRel y nr₂ ks)
         (λ kr e₂ h₂ → ●-rn-never-NoRel x nr₁ kr h₂) h
+
+-- the row claim at a `+` left with pair-free legs, ALL rows: at
+--   star-free rows the recorded scan cannot decline (`●-goM-sf` +
+--   the exact search answering), at non-star-free rows the free
+--   chain cannot decline (the bridge induction's `+` clause).
+●-row★-core-sum-sf : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
+  → ( sf : StarFree ( ( a + b ` loc₂ ) ● s ` loc ) )
+  → ( nr-a : NoRel★ true a ) → ( nr-b : NoRel★ true b )
+  → ( rp : RP ( a + b ` loc₂ ) ) → ( kl : KGap ( a + b ` loc₂ ) ) → ( ks : KGap s )
+  → ( g : ●-goM {l = ( a + b ` loc₂ )} {s} {loc} (just kl) (just ks) rp ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) (just ks) ≡ nothing ) → ⊥
+●-row★-core-sum-sf {s} {loc} a b loc₂ sf nr-a nr-b rp kl ks g h
+  = ⊥-elim (sfM-go-nothing ( ( a + b ` loc₂ ) ● s ` loc )
+      (●-goM-sf {l = ( a + b ` loc₂ )} {s = s} {loc = loc}
+         (just kl) (just ks) rp g) sf)
+
+●-row★-core-sum : ∀ { s : RE } { loc : ℕ } ( a b : RE ) ( loc₂ : ℕ )
+  → ( nr-a : NoRel★ true a ) → ( nr-b : NoRel★ true b )
+  → ( rp : RP ( a + b ` loc₂ ) ) → ( kl : KGap ( a + b ` loc₂ ) ) → ( ks : KGap s )
+  → ( g : ●-goM {l = ( a + b ` loc₂ )} {s} {loc} (just kl) (just ks) rp ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) (just ks) ≡ nothing ) → ⊥
+●-row★-core-sum {s} {loc} a b loc₂ nr-a nr-b rp kl ks g h
+    with sf? ( ( a + b ` loc₂ ) ● s ` loc )
+...   | yes sf = ●-row★-core-sum-sf a b loc₂ sf nr-a nr-b rp kl ks g h
+...   | no ¬sf = ●-rn-never-NoRel {s} {loc} ( a + b ` loc₂ ) ( nr-a , nr-b ) ks h
 
 -- the row claim at a tree whose factors are pair-free: ONE call.
 --   The top star needs NO shape data ((115) is unconditional);
@@ -8413,7 +8522,8 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
     = ⊥-elim ((λ ( u , ( v , d ) ) → no-RP-$ u v d) rp)
 ●-row★-core-NoRel ( m * nε ` l₂ ) nr rp kl ks g h
     = ●-row★-core-★-closed m nε l₂ rp kl ks g h
-●-row★-core-NoRel ( a₁ + a₂ ` l₂ ) () rp kl ks g h
+●-row★-core-NoRel ( a₁ + a₂ ` l₂ ) ( nr-a , nr-b ) rp kl ks g h
+    = ●-row★-core-sum a₁ a₂ l₂ nr-a nr-b rp kl ks g h
 ●-row★-core-NoRel ( x ● y ` l₂ ) ( nr₁ , nr₂ ) rp kl ks g h
     = ●-row★-core-●-never x y l₂ rp kl ks g h
         (●-rn-never-NoRel y nr₂ ks)
@@ -8430,15 +8540,24 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 --   (the (107) LEFT-CLASS route, the class built by induction
 --   from `ZeroGap-★rel` through `ZeroGap-●ˡ/●ʳ/+ˡ/+ʳ` — (79)'s
 --   calculus, now run AUTOMATICALLY instead of spelled per node).
---   A `+` root HAS no unconditional route (the bare `+`-law (75)
---   asks leg records carrying minima) — `CoverR (+) = RelPos`
---   only, exactly the (107) n7 pattern. The top star needs
+--   A `+` root HAD no unconditional route (the bare `+`-law (75)
+--   asks leg records carrying minima) — before (123): `CoverR (+)
+--   = RelPos` only, exactly the (107) n7 pattern. The top star needs
 --   nothing (the (115) law is unconditional); ε/`$ c` need
 --   nothing (`rp` is absurd). What is NOT covered, honestly:
 --   a tree carrying a BARE `+` factor (no related-body star
 --   inside it) — the (103) open list minus everything closed by
 --   (107)/(115)/(116)/(117) leaves exactly that shape, plus the
 --   (109) half-open sentence inside `Dich`.
+--   UPDATE (123): the bare-`+`-factor gap is CLOSED for the
+--   pair-free-legs shape: `RowCover (+)` gains the strict
+--   pair-free-legs branch, proved at EVERY row — star-free rows
+--   by `●-goM-sf` + `sfM-go-nothing` (the exact search), non-
+--   star-free rows by the (122) bridge law, now the `+` clause of
+--   the bridge induction itself. What remains uncovered at a `+`
+--   root: a leg carrying a RELATED-BODY star with no RelPos
+--   witness reaching it, i.e. legs the shape decider cannot
+--   certify either way.
 -- Used by: §7 (118) of `SumTests` (the three (107) nodes closed
 --   by ONE call each, the hand-built `ZeroGap` terms and the
 --   router call folded into shape data).
@@ -8467,7 +8586,8 @@ RowCover : RE → Set
 RowCover ε                 = Unit.⊤
 RowCover ( $ c ` l )       = Unit.⊤
 RowCover ( m * nε ` l )    = Unit.⊤
-RowCover ( a₁ + a₂ ` l )   = RelPos ( a₁ + a₂ ` l )
+RowCover ( a₁ + a₂ ` l )   = ( Σ[ _ ∈ NoRel★ true a₁ ] NoRel★ true a₂ )
+                             ⊎ RelPos ( a₁ + a₂ ` l )
 RowCover ( x ● y ` l )     = ( Σ[ _ ∈ NoRel★ true x ] NoRel★ true y )
                              ⊎ ( RelPos x ⊎ RelPos y )
 
@@ -8484,7 +8604,9 @@ RowCover ( x ● y ` l )     = ( Σ[ _ ∈ NoRel★ true x ] NoRel★ true y )
     = ⊥-elim ((λ ( u , ( v , d ) ) → no-RP-$ u v d) rp)
 ●-row★-core-RowCover ( m * nε ` l₂ ) cv rp kl ks g h
     = ●-row★-core-★-closed m nε l₂ rp kl ks g h
-●-row★-core-RowCover ( a₁ + a₂ ` l₂ ) rc rp kl ks g h
+●-row★-core-RowCover ( a₁ + a₂ ` l₂ ) (inj₁ ( nr-a , nr-b )) rp kl ks g h
+    = ●-row★-core-sum a₁ a₂ l₂ nr-a nr-b rp kl ks g h
+●-row★-core-RowCover ( a₁ + a₂ ` l₂ ) (inj₂ rc) rp kl ks g h
     = ●-row★-core-0ˡ-cls ( a₁ + a₂ ` l₂ ) rp kl ks g h
         (RelPos-zeroGap ( a₁ + a₂ ` l₂ ) rc)
 ●-row★-core-RowCover ( x ● y ` l₂ ) (inj₁ ( nr₁ , nr₂ )) rp kl ks g h
@@ -8518,39 +8640,7 @@ RowCover ( x ● y ` l )     = ( Σ[ _ ∈ NoRel★ true x ] NoRel★ true y )
   → ( ks : KGap s )
   → ( h : ●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) (just ks) ≡ nothing ) → ⊥
 ●-rn-never-sum-nsf {s} {loc} a b loc₂ ¬sf nr-a nr-b ks h
-    with rp? ( a + b ` loc₂ )
-...   | no ¬rl = ⊥-elim (¬rl ( LeftU (anyTree a)
-            , ( RightU (anyTree b) , GreedyOrder.sub
-                (GreedyOrder.choice-lr {a} {b} {loc₂} {anyTree a}
-                  {anyTree b}) ) ))
-...   | yes rl with ( ●-min-★rn-go {s} {loc} a (just ks) ) in qa
-...     | nothing = ●-rn-never-NoRel a nr-a ks qa
-...     | just ka with ( ●-min-★rn-go {s} {suc loc} b (just ks) ) in qb
-...       | nothing = ●-rn-never-NoRel b nr-b ks qb
-...       | just kb with ( +-goM {l = ( a ● s ` loc )}
-                            {s = ( b ● s ` suc loc )} {suc (suc loc)}
-                            (just ka) (just kb) ) in em
-...         | just (inj₁ m) = just≢nothing h
-...         | just (inj₂ n) = just≢nothing h
-...         | nothing with ka | kb
-...           | inj₁ pL | kb' = ⊥-elim (¬f≡t
-                (subst (λ z → is-just z ≡ true) em
-                  (+-goM-pub⊎ (inj₁ pL) kb' (inj₁ pL))))
-...           | inj₂ nL | inj₁ pS = ⊥-elim (¬f≡t
-                (subst (λ z → is-just z ≡ true) em
-                  (+-goM-pub⊎ (inj₂ nL) (inj₁ pS) (inj₂ pS))))
-...           | inj₂ ¬nl | inj₂ ¬ns with sf? a | sf? b | sf? s
-...             | no ¬sfa | _ | _ = ⊥-elim (¬nl
-                  (nrp-●ˡ-pad {a} {s} {loc} {anyTree s}
-                    (nrp-of-¬sf a ¬sfa)))
-...             | yes _ | no ¬sfb | _ = ⊥-elim (¬ns
-                  (nrp-●ˡ-pad {b} {s} {suc loc} {anyTree s}
-                    (nrp-of-¬sf b ¬sfb)))
-...             | yes _ | yes _ | no ¬sfs = ⊥-elim (¬nl
-                  (nrp-●ʳ-pad {a} {s} {loc} {anyTree a}
-                    (nrp-of-¬sf s ¬sfs)))
-...             | yes fa | yes fb | yes fs = ⊥-elim
-                  (¬sf (sf-● (sf-+ fa fb) fs))
+    = ●-rn-never-NoRel {s} {loc} ( a + b ` loc₂ ) ( nr-a , nr-b ) ks h
 
 -- THE PAIR LAW: the left-bounded scan publishes whenever a pair of
 --   gap below the bound exists - whatever the two records say.
@@ -10495,6 +10585,46 @@ Closed here:
    one call each; the pair-free witness is `RP-●¬` + `no-RP-$`.
    COST: 1 theorem (with-walk + pair-data contradiction), 3
    battery terms + 1 refutation.
+   (123) THE CAPSTONE AT `+` ROOTS (`NoRel★ (+)`, bridge-induction
+   `+` clause, `RowCover (+)`, `SumTests` §7 (123)): the pair-free
+   shape data now REACHES `+` roots — `NoRel★ b (a₁ + a₂ ` l)` is
+   the strict leg pair, the (117) bridge induction gains a real
+   `+` clause, and `RowCover (+)` gains the legs branch beside
+   `RelPos`. The `+` clause splits `sf?` of the ROW FIRST (its own
+   first-line split — the only position where the engine's `sfM`
+   fallback can be moved, see (b)) and then runs the (122) walk:
+   star-free rows are closed by the exact search, non-star-free
+   rows by the pair-data argument (`+-goM-pub⊎` + `nrp-of-¬sf`).
+   `●-rn-never-sum-nsf` becomes a ONE-LINE wrapper of the extended
+   induction (`¬sf` kept in the signature for the battery); the
+   row claim at a `+` left with pair-free legs is `●-row★-core-sum`
+   — both halves in one named lemma — and the capstone
+   `●-row★-core-RowCover` accepts `inj₁ ( nr-a , nr-b )` at `+`
+   roots. TOOLCHAIN (measured): (a) the (115) wall (A) FINAL
+   FORM: `sfM-go r`/`●-min-★rn-go` do NOT reduce at VARIABLE
+   regexes even with `sf : StarFree r` in the context — `sf?` is
+   a decision procedure stuck on variables, and a `let`-equation
+   or `refl` about the reduced value NEVER type-checks (five
+   attempts measured); the ONLY working position for the star-free
+   equation is `sfM-go-nothing`'s OWN parameter — its first-line
+   `with sf? r` rewrites the parameter's type (exactly how
+   `KnownM?-sf` composes `●-goM-sf`'s output); so every star-free
+   refutation routes `●-goM-sf`/`●-goM-r0-sf` THROUGH
+   `sfM-go-nothing` and never through `just≢nothing` at a new
+   type; (b) at a `+` left the engine's own `rp?` fallback BUILDS
+   the pair (`LeftU` of the min trees), so the `rl` bound by MY
+   split is an opaque projection ≠ the refined occurrence in the
+   with-abstraction — pass the RP witness as `_` and let
+   unification read it from the with-refined `h`; (c) a helper
+   whose head takes explicit `a b loc₂` must be called with them
+   (`{s} {loc}` implicit-only looks identical but misapplies).
+   INSTANCES: N8 (star-free row over a letter — the new exact-
+   search branch) and N9/N10 (the (122) nodes) as ONE capstone
+   call each, plus the bridge law at a `+` root as one direct
+   induction call (`g123-h8`). The (118) honest gap "a tree
+   carrying a BARE `+` factor" is closed for the pair-free-legs
+   shape at EVERY row. COST: 4 lemmas + 1 wrapper, 5 battery
+   terms, 1 battery call re-wrapped.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

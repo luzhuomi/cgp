@@ -16,9 +16,6 @@ open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_; >→¬≡ to >ᵍ→¬≡)
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_; >→¬≡ to >ᵖ→¬≡)
 
-import cgp.robust.greedyposix.Iso as IsoMod
-open IsoMod using (Iso; iso)
-
 import Data.Char as Char
 open Char using (Char)
 
@@ -93,7 +90,27 @@ decision procedure for STAR-FREE regexes has since been built in
 bounded-witness lemma for the `ShortPair` half in
 `cgp.robust.greedyposix.StarBound`.)
 
-## 1. Pair-form failure and the four meta-facts
+## 1. The predicate and pair-form failure
+
+The isomorphism predicate itself (moved from `cgp.robust.greedyposix.Iso`
+(127)): it lives here now, next to the pair witnesses that decide it.
+`cgp.robust.greedyposix.Iso` re-exports it and hosts the DECISION
+PROCEDURE (`dec-Iso`). This is order isomorphism between the greedy and
+posix derivable orders, not maximality robustness (`Robust.lagda.md`
+derives that from `Iso`).
+
+```agda
+-- Purpose: the static criterion itself - the two orders agree on
+--   every pair of trees of r.
+-- Used by: noniso₁→¬iso, noniso₂→¬iso, dec-Iso (cgp...Iso).
+data Iso : RE → Set where
+  iso : ∀ { r : RE }
+              → ( ∀ ( v₁ : U r ) → ( v₂ : U r )
+                → ( r ⊢ v₁ >ᵍ v₂ → r ⊢ v₁ >ᵖ v₂ ) × ( r ⊢ v₁ >ᵖ v₂ → r ⊢ v₁ >ᵍ v₂ )
+                )
+            -----------------------------------------
+            → Iso r
+```
 
 ```agda
 -- Purpose: witness that the greedy→posix half of Iso fails (a greedy pair
@@ -557,6 +574,8 @@ The hard directions run the derivation through the shared inner rules:
 at equal lengths every premise either replays across (the rules match)
 or already contains the smaller counterexample, so induction on the
 derivation produces a witness at the length layer.
+
+-- §5 continues below (the `Iso` predicate itself is defined in §1).
 
 ```agda
 -- Purpose: a greedy-related pair whose winner is strictly shorter.

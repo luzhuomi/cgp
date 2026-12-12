@@ -41,11 +41,8 @@ open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
-import cgp.robust.greedyposix.Iso as IsoMod
-open IsoMod using (Iso; iso)
-
 import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck using (aa; maskC; b₁; b+b; no-ᵍ-rl; no-ᵖ-if-shorter; tri)
+open IsoCheck using (Iso; iso; aa; maskC; b₁; b+b; no-ᵍ-rl; no-ᵖ-if-shorter; tri)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)

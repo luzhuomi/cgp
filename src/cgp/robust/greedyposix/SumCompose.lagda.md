@@ -108,7 +108,6 @@ open IsoCheck
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
-import cgp.robust.greedyposix.Iso as IsoMod
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound

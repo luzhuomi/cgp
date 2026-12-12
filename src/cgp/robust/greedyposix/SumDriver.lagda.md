@@ -39,9 +39,6 @@ open IsoCheck
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
-import cgp.robust.greedyposix.Iso as IsoMod
-open IsoMod using (Iso; iso)
-
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
@@ -175,7 +172,8 @@ is the bridge. Nothing else about them is open.
 dispatch (`shape-class`, `RowCover?`) proves the residual
 `Row★-core` at EVERY tree, `●-row★-reduce` turns it into `●-Row★`,
 and `dec-Iso : ( r ) → Dec (Iso r)` extracts the decision at every
-input; §7 (125) of `SumTests` computes the verdict at every node of
+input; §7 (125) — with the probe batteries now in
+`cgp.robust.greedyposix.IsoDecProbe` — computes the verdict at every node of
 the three probe batteries. The headline is a TOTAL decision
 procedure.
 
@@ -944,7 +942,7 @@ der-≟ ( m * nε ` loc ) (ListU {m} {nε} {loc} (x ∷ xs)) (ListU {m} {nε} {l
 --   posix→greedy half decides the greedy order at the `len->` branch,
 --   where the absence of a derivation IS the `LongPair` witness, and
 --   maps the inner derivation at the `len-≡` branch.
--- Used by: dec-Iso?.
+-- Used by: dec-Iso? (`cgp.robust.greedyposix.Iso`).
 -- Proof idea: mutual structural recursion on the derivation; the
 --   sub-regex refutations come from the factor transfers sp-no-*/
 --   lp-no-*.
@@ -1011,96 +1009,18 @@ mutual
       (PosixOrder.star-tail e d₂)
     = GreedyOrder.star-tail {m} {loc} {nε} {x} {y} {xs} {ys} e (ᵖ→ᵍ ¬lp d₂)
 
--- Purpose: the SHORT half of the headline: a partial decision of the
---   counterexample normal form. COMPLETE at ε and at a letter (no
---   related pair), at `+` whenever both children are (the exact
---   decomposition + `crossShort?`), at `★` whenever the body is
---   decided and its fuel STATUS is known (the normal form carries the
---   fuel), and at `●` whenever the children are decided and the
---   residual is (the min-gap status of the left, or a witness from the
---   fueled leg). The `yes` sides need no completeness: every branch
---   constructs its witness.
--- Used by: dec-Iso?, §7.
-dec-Short? : ( r : RE ) → Maybe ( Dec ( ShortPair r ) )
-dec-Short? ε = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ))
-dec-Short? ( $ c ` loc )
-  = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-$ u v dᵍ))
-dec-Short? ( l + s ` loc ) with dec-Short? l | dec-Short? s | crossShort? {l} {s}
-... | just (yes w) | _ | _ = just (yes (ShortPair-+←ˡ {l} {s} {loc} w))
-... | _ | just (yes w) | _ = just (yes (ShortPair-+←ʳ {l} {s} {loc} w))
-... | _ | _ | yes cx = just (yes (ShortPair-+←× {l} {s} {loc} cx))
-... | just (no ¬l) | just (no ¬s) | no ¬cx = just (no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx))
-... | _ | _ | _ = nothing
-dec-Short? ( l ● s ` loc ) with dec-Short? l | dec-Short? s | sp-●-resid? {l} {s}
-... | just (yes w) | _ | _ = just (yes (sp-●-liftL {l} {s} {loc} w))
-... | _ | just (yes w) | _ = just (yes (sp-●-liftR {l} {s} {loc} w))
-... | _ | _ | just (yes ts) = just (yes (TopShort-●→ {l} {s} {loc} ts))
-... | just (no ¬l) | just (no ¬s) | just (no ¬ts) = just (no (sp-●-no ¬l ¬s ¬ts))
-... | _ | _ | _ = nothing
-dec-Short? ( m * nε ` loc ) with dec-Short? m | KnownM? m | nrp? m
-... | just (yes w) | _ | _ = just (yes (sp-★-lift {m} {nε} {loc} w))
-... | _ | just (inj₁ mgp) | _ = just (yes (sp-★-nrp {m} {nε} {loc} (proj₁ mgp)))
-... | _ | _ | just n = just (yes (sp-★-nrp {m} {nε} {loc} n))
-... | just (no ¬m) | just (inj₂ ¬nrp) | _ = just (no (sp-★-no {m} {nε} {loc} ¬m ¬nrp))
-... | _ | _ | _ = nothing
-
--- Purpose: the LONG half of the headline: the same recursion on the
---   dual normal form. COMPLETE at ε and at a letter (the single tree
---   of those indices has no strict pair), at `+` whenever both
---   children are, at `★` whenever the body is decided and its DNP fuel
---   status is known; at `●` the residual runs on the left factor's
---   DGP status exactly as the short leg does — the min-diff record
---   feeds the exact dual test `residLP-●?` (its refutation carries no
---   proviso, its witness needs the record's length shape) and a
---   `¬ DNP` status refutes the residual through `tl→dnp`; where THAT
---   test stalls — the minimal record LACKS the shape — the FIT record
---   answers it at a STAR-FREE left (`residLP-fit?`, MinGap §6, no
---   proviso). So only an unknown status, or a STAR-CONTAINING left
---   whose minimal record lacks the shape, leaves the node undecided
---   there.
--- Used by: dec-Iso?, §7.
-dec-Long? : ( r : RE ) → Maybe ( Dec ( LongPair r ) )
-dec-Long? ε = just (no (λ ( u , ( v , ( ¬d , h ) ) ) → no-LP-ε u v h))
-  where
-  no-LP-ε : ( u v : U ε ) → length (proj₁ (flat {ε} v)) Nat.< length (proj₁ (flat {ε} u)) → ⊥
-  no-LP-ε EmptyU EmptyU h = ⊥-elim (¬<-refl-ℕ h)
-dec-Long? ( $ c ` loc ) = just (no (λ ( u , ( v , ( ¬d , h ) ) ) → no-LP-$ u v h))
-  where
-  no-LP-$ : ( u v : U ( $ c ` loc ) )
-    → length (proj₁ (flat { $ c ` loc } v))
-      Nat.< length (proj₁ (flat { $ c ` loc } u)) → ⊥
-  no-LP-$ (LetterU c) (LetterU .c) h = ⊥-elim (¬<-refl-ℕ h)
-dec-Long? ( l + s ` loc ) with dec-Long? l | dec-Long? s | crossShort? {l} {s}
-... | just (yes w) | _ | _ = just (yes (LongPair-+←ˡ {l} {s} {loc} w))
-... | _ | just (yes w) | _ = just (yes (LongPair-+←ʳ {l} {s} {loc} w))
-... | _ | _ | yes cx = just (yes (LongPair-+←× {l} {s} {loc} cx))
-... | just (no ¬l) | just (no ¬s) | no ¬cx = just (no (lp-+-no {l} {s} {loc} ¬l ¬s ¬cx))
-... | _ | _ | _ = nothing
-dec-Long? ( l ● s ` loc ) with dec-Long? l | dec-Long? s | lp-●-resid? {l} {s}
-... | just (yes w) | _ | _ = just (yes (lp-●-liftL {l} {s} {loc} w))
-... | _ | just (yes w) | _ = just (yes (lp-●-liftR {l} {s} {loc} w))
-... | _ | _ | just (yes tl) = just (yes (TopLong-●→ {l} {s} {loc} tl))
-... | just (no ¬l) | just (no ¬s) | just (no ¬tl) = just (no (lp-●-no ¬l ¬s ¬tl))
-... | _ | _ | _ = nothing
-dec-Long? ( m * nε ` loc ) with dec-Long? m | KnownD? m | minDnp? m
-... | just (yes w) | _ | _ = just (yes (lp-★-lift {m} {nε} {loc} w))
-... | _ | _ | just dn = just (yes (lp-★-dnp {m} {nε} {loc} dn))
-... | just (no ¬m) | just (inj₂ ¬dnp) | _ = just (no (lp-★-no {m} {nε} {loc} ¬m ¬dnp))
-... | _ | _ | _ = nothing
-
--- Purpose: THE HEADLINE, as assembled: `just` exactly where both
---   normal-form questions are answered at the node. A witness of
---   either kind refutes `Iso` (the normal-form implications of
---   IsoCheck §5); two refutations BUILD the certificate (ᵍ→ᵖ, ᵖ→ᵍ).
--- Used by: §7.
-dec-Iso? : ( r : RE ) → Maybe ( Dec ( Iso r ) )
-dec-Iso? r with dec-Short? r | dec-Long? r
-... | just (no ¬sp) | just (no ¬lp)
-    = just (yes (iso (λ u → λ v → ( ᵍ→ᵖ ¬sp , ᵖ→ᵍ ¬lp ))))
-... | just (yes w) | _ = just (no (noniso₁→¬iso (short→noniso₁ w)))
-... | _ | just (yes w) = just (no (noniso₂→¬iso (long→noniso₂ w)))
-... | _ | _ = nothing
 ```
+
+(127) MOVE: the DEC layer named at the head of this section — the
+three tests, the bridge, the star-free case and the extraction
+`dec-Iso` — now lives in the module `cgp.robust.greedyposix.Iso`,
+which imports THIS module; the predicate `Iso` itself lives in
+`cgp.robust.greedyposix.IsoCheck`, next to `ShortPair`/`LongPair`;
+the verdict probes in `cgp.robust.greedyposix.IsoDecProbe`. What
+THIS section keeps is everything the decision consumes: the status
+records and their totality proofs, the residual tests, the
+certificate construction `ᵍ→ᵖ`/`ᵖ→ᵍ`, and the row machinery
+`●-Row★`/`Row★-core`/`Row★-core-all`.
 
 ### TOTALITY: every regex gets a D record (`KnownD? r ≢ nothing`)
 
@@ -5497,8 +5417,9 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   only where `sf? ( l ● s ` loc ) ≡ no ¬sf`. Read against the
 --   star-position analysis of §8: a don't-know is a `●` node with a
 --   RELATED left and A STAR SOMEWHERE IN IT, and nothing else.
--- Used by: `dec-Short?-known` (§6.5, THE BRIDGE below — the row's one
---   live use in this file); §8 (the reduced open item); §7 (29) of
+-- Used by: `dec-Short?-known` (THE BRIDGE — moved with the decision
+--   layer to `cgp.robust.greedyposix.Iso`, the row's one live use
+--   outside this file); §8 (the reduced open item); §7 (29) of
 --   `SumTests` names the shape its row hypothesis has to cover.
 KnownM-known-sf :
     ( ●-row★ : ∀ { l s : RE } { loc : ℕ }
@@ -5545,7 +5466,8 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   is EXACTLY `Row★-core` (CLOSED (124) by the shape dispatch
 --   `Row★-core-all`, below the capstone). `dec-Short?-known`/`dec-Iso?-known`
 --   consume the row and therefore consume the reduce.
--- Used by: dec-Short?-known, dec-Iso?-known.
+-- Used by: dec-Short?-known, dec-Iso?-known
+--   (`cgp.robust.greedyposix.Iso`).
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
   → ( ¬sf : ¬ StarFree ( l ● s ` loc ) )
@@ -8864,272 +8786,6 @@ inv-NRP-+ {l} {s} {loc} ( u , ( v , ( d , le ) ) ) with u | v
 ... | yes sf  | no ¬rpW = refl
 ... | no ¬sf  | x       = refl
 
--- The SHORT leg's ONLY gate on the M-oracle. The test it runs after
---   the record is TOTAL — `resid-●?` returns a `Dec`, not a `Maybe`
---   (MinGap §5: an unbounded right gives the witness, a bounded one the
---   complete scan) — so a `nothing` out of the leg says exactly one
---   thing: the left factor's status is unknown.
--- Used by: dec-Short?●-ok (so indirectly by the `●` clause of
---   `dec-Short?-known`).
-sp-●-resid?-known : ∀ { l s : RE }
-  → ( km : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( e : sp-●-resid? {l} {s} ≡ nothing ) → ⊥
-sp-●-resid?-known {l} {s} km e with KnownM? l
-... | just (inj₁ mgp)  = just≢nothing e
-... | just (inj₂ ¬nrp) = just≢nothing e
-... | nothing          = km refl
-
--- The three clauses of the SHORT LEG, as lemmas: each says what a
---   `nothing` out of that clause means. The `+` clause's third input is
---   `crossShort?` — a `Dec`, never a `nothing` (`Descend` §3) — and the
---   `●` clause's is `sp-●-resid?`, whose only decline is an unknown
---   left status (`sp-●-resid?-known`); the `★` clause additionally
---   reads `nrp? m`, and where that declines the record itself already
---   settled the node.
--- Used by: dec-Short?-known, dec-Short?-sf.
-dec-Short?+-ok : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( dec-Short? l ≡ nothing ) → ⊥ )
-  → ( hs : ( dec-Short? s ≡ nothing ) → ⊥ )
-  → ( e : dec-Short? ( l + s ` loc ) ≡ nothing ) → ⊥
-dec-Short?+-ok {l} {s} {loc} hl hs e with dec-Short? l
-... | just (yes w) = just≢nothing e
-... | nothing      = hl refl
-... | just (no ¬l) with dec-Short? s
-...   | nothing      = hs refl
-...   | just (yes w) = just≢nothing e
-...   | just (no ¬s) with crossShort? {l} {s}
-...     | yes cx = just≢nothing e
-...     | no ¬cx = just≢nothing e
-
-dec-Short?●-ok : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( dec-Short? l ≡ nothing ) → ⊥ )
-  → ( hs : ( dec-Short? s ≡ nothing ) → ⊥ )
-  → ( km : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( e : dec-Short? ( l ● s ` loc ) ≡ nothing ) → ⊥
-dec-Short?●-ok {l} {s} {loc} hl hs km e with dec-Short? l
-... | just (yes w) = just≢nothing e
-... | nothing      = hl refl
-... | just (no ¬l) with dec-Short? s
-...   | nothing      = hs refl
-...   | just (yes w) = just≢nothing e
-...   | just (no ¬s) with sp-●-resid? {l} {s} in sr
-...     | just (yes ts) = just≢nothing e
-...     | just (no ¬ts) = just≢nothing e
-...     | nothing = sp-●-resid?-known {l} {s} km sr
-
-dec-Short?★-ok : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
-  → ( hm : ( dec-Short? m ≡ nothing ) → ⊥ )
-  → ( km : ( KnownM? m ≡ nothing ) → ⊥ )
-  → ( e : dec-Short? ( m * nε ` loc ) ≡ nothing ) → ⊥
-dec-Short?★-ok {m} {nε} {loc} hm km e
-    with dec-Short? m | KnownM? m | nrp? m
-...   | just (yes w) | _ | _ = just≢nothing e
-...   | nothing | _ | _ = hm refl
-...   | just (no ¬m) | just (inj₁ mgp) | _ = just≢nothing e
-...   | just (no ¬m) | just (inj₂ ¬nrp) | just n = just≢nothing e
-...   | just (no ¬m) | just (inj₂ ¬nrp) | nothing = just≢nothing e
-...   | just (no ¬m) | nothing | just n = just≢nothing e
-...   | just (no ¬m) | nothing | nothing = km refl
-
--- THE BRIDGE FOR THE SHORT LEG: if the ORACLE never declines, neither
---   does `dec-Short?`. Nothing else is needed: the leg's other inputs —
---   `crossShort?` (a `Dec`), `bounds` (a value), `resid-●?` (a `Dec`,
---   MinGap §5) — never decline.
--- Used by: dec-Iso?-known; §8 (the headline gap, now stated exactly).
-dec-Short?-known : ( ●-row★ : ●-Row★ )
-  → ( r : RE ) → ( e : dec-Short? r ≡ nothing ) → ⊥
-dec-Short?-known ●-row★ ε ()
-dec-Short?-known ●-row★ ( $ c ` loc ) ()
-dec-Short?-known ●-row★ ( l + s ` loc ) e
-  = dec-Short?+-ok (dec-Short?-known ●-row★ l) (dec-Short?-known ●-row★ s) e
-dec-Short?-known ●-row★ ( l ● s ` loc ) e
-  = dec-Short?●-ok (dec-Short?-known ●-row★ l) (dec-Short?-known ●-row★ s)
-      (KnownM-known-sf ●-row★ l) e
-dec-Short?-known ●-row★ ( m * nε ` loc ) e
-  = dec-Short?★-ok (dec-Short?-known ●-row★ m) (KnownM-known-sf ●-row★ m) e
-
--- The SHORT LEG AT A STAR-FREE REGEX: NO hypothesis at all. Every
---   factor of a star-free regex is star-free, so `KnownM?-sf` supplies
---   the record the `●` clause needs, and the star clause is absurd.
--- Used by: dec-Iso?-sf; §7 (30).
-dec-Short?-sf : ( r : RE ) → ( sf : StarFree r )
-  → ( e : dec-Short? r ≡ nothing ) → ⊥
-dec-Short?-sf ε sf ()
-dec-Short?-sf ( $ c ` loc ) sf ()
-dec-Short?-sf ( l + s ` loc ) (sf-+ sf-l sf-s) e
-  = dec-Short?+-ok (dec-Short?-sf l sf-l) (dec-Short?-sf s sf-s) e
-dec-Short?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
-  = dec-Short?●-ok (dec-Short?-sf l sf-l) (dec-Short?-sf s sf-s)
-      (KnownM?-sf l sf-l) e
-dec-Short?-sf ( m * nε ` loc ) ()
-
--- ===== THE LONG LEG: IT HAS NO GATE ==================================
-
--- A CORRECTION THE MACHINE MADE. The first version of this subsection
---   NAMED A SECOND HYPOTHESIS here — `LP-Row`, "at a star-containing
---   left the LP clause never declines" — and stated the headline as
---   total under it. THAT HYPOTHESIS IS FALSE: §7 (31) forces
---   `lp-●-resid?` to answer the DON'T-KNOW at six star-containing
---   lefts. What had the direction backwards is the stall itself. The
---   exact dual test declines exactly when the record's minimal pair is
---   LONGER (|v₁| < |u₁|) — and a DNP pair of that shape IS a
---   `LongPair` of the left factor: MinGap `residLP-●?-ok` shows the
---   decline can happen ONLY at a left that HAS such a pair (its proof
---   builds `u₁ , v₁ , ¬d , gt` in the branch the decline forces). The
---   driver consults the clause
---   only in the branch where the LEFT FACTOR HAS ALREADY ANSWERED `no`
---   for `LongPair`, and that answer excludes the shape. So the long leg
---   is TOTAL, with no hypothesis and no star-free proviso. (The FIT
---   record `residLP-fit?` is what the ENGINE runs at a star-free left;
---   the totality argument does not need it, and `residLP-●?`'s own
---   stall is unchanged.)
--- Used by: lp-●-go-¬LP, lp-●-resid?-¬LP, dec-Long?●-total.
-lp-●-go-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l ) → ( dgp : DGP l )
-  → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
-lp-●-go-¬LP {l} {s} ¬l dgp e with residLP-●? {l} {s} dgp (bounds s) in rl
-... | just d  = just≢nothing e
-... | nothing = residLP-●?-ok dgp ¬l (bounds s) rl
-
--- Used by: dec-Long?●-total.
-lp-●-resid?-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l )
-  → ( e : lp-●-resid? {l} {s} ≡ nothing ) → ⊥
-lp-●-resid?-¬LP {l} {s} ¬l e with KnownD? l in kdeq
-... | just (inj₂ ¬dnp) = just≢nothing e
-... | nothing          = KnownD-known l kdeq
-... | just (inj₁ dgp) with lp-●-go {l} {s} dgp in go
-...   | just d  = just≢nothing e
-...   | nothing = lp-●-go-¬LP ¬l dgp go
-
--- the clauses of the LONG LEG, as lemmas: the `+` clause's third input
---   is again `crossShort?`, and the `●` clause's is `lp-●-resid?`,
---   closed by the left child's OWN `no` witness (`¬ LongPair l`, read
---   off the clause's pattern) through `lp-●-resid?-¬LP`. The `★` clause
---   reads `minDnp?`, which cannot decline while the D-record is a
---   `just (inj₁ …)`.
--- Used by: dec-Long?-total.
-dec-Long?+-ok : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( dec-Long? l ≡ nothing ) → ⊥ )
-  → ( hs : ( dec-Long? s ≡ nothing ) → ⊥ )
-  → ( e : dec-Long? ( l + s ` loc ) ≡ nothing ) → ⊥
-dec-Long?+-ok {l} {s} {loc} hl hs e with dec-Long? l
-... | just (yes w) = just≢nothing e
-... | nothing      = hl refl
-... | just (no ¬l) with dec-Long? s
-...   | nothing      = hs refl
-...   | just (yes w) = just≢nothing e
-...   | just (no ¬s) with crossShort? {l} {s}
-...     | yes cx = just≢nothing e
-...     | no ¬cx = just≢nothing e
-
--- The `●` clause. The left's refutation is not an additional input: it
---   is the `just (no ¬l)` PATTERN of the clause itself, which is what
---   the driver has in hand when it reaches the residual.
-dec-Long?●-total : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( dec-Long? l ≡ nothing ) → ⊥ )
-  → ( hs : ( dec-Long? s ≡ nothing ) → ⊥ )
-  → ( e : dec-Long? ( l ● s ` loc ) ≡ nothing ) → ⊥
-dec-Long?●-total {l} {s} {loc} hl hs e with dec-Long? l
-... | just (yes w) = just≢nothing e
-... | nothing      = hl refl
-... | just (no ¬l) with dec-Long? s
-...   | nothing      = hs refl
-...   | just (yes w) = just≢nothing e
-...   | just (no ¬s) with lp-●-resid? {l} {s} in lr
-...     | just (yes tl) = just≢nothing e
-...     | just (no ¬tl) = just≢nothing e
-...     | nothing = lp-●-resid?-¬LP {l} {s} ¬l lr
-
--- the fuel probe, at a left whose D-record IS known: `minDnp?` serves
---   `proj₁` of that record, so it cannot decline; the other two answers
---   of `KnownD?` are refuted by the record's own identity.
--- Used by: dec-Long?★-ok.
-minDnp?-rec : ∀ { m : RE } → ( dgp : DGP m )
-  → ( eq : KnownD? m ≡ just (inj₁ dgp) )
-  → ( e : minDnp? m ≡ nothing ) → ⊥
-minDnp?-rec {m} dgp eq e with KnownD? m
-... | just (inj₁ mgp) = just≢nothing e
-... | nothing         = ⊥-elim (just≢nothing (sym eq))
-... | just (inj₂ ¬dnp) with eq
-...   | ()
-
-dec-Long?★-ok : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
-  → ( hm : ( dec-Long? m ≡ nothing ) → ⊥ )
-  → ( e : dec-Long? ( m * nε ` loc ) ≡ nothing ) → ⊥
-dec-Long?★-ok {m} {nε} {loc} hm e with dec-Long? m
-... | just (yes w) = just≢nothing e
-... | nothing      = hm refl
-... | just (no ¬m) with KnownD? m in kdeq
-...   | just (inj₂ ¬dnp) = just≢nothing e
-...   | nothing          = KnownD-known m kdeq
-...   | just (inj₁ dgp) with minDnp? m in mneq
-...     | just dn = just≢nothing e
-...     | nothing = minDnp?-rec {m} dgp kdeq mneq
-
--- THE LONG LEG, TOTAL: for EVERY regex, with NO hypothesis — neither a
---   row nor a star-free proof. The induction is the recursion of
---   `dec-Long?` itself; the `+` and `★` clauses are the lemmas above,
---   and the `●` clause is closed by the left child's OWN refutation
---   (`dec-Long?●-total`), which is the fact the residual test needs.
--- The reading this replaces: `lp-●-resid?` is NOT total on its own — it
---   declines at star-containing lefts, six of them in §7 (31) — and the
---   reason the leg is total anyway is that every such left CARRIES the
---   `LongPair` the decline builds.
--- Used by: dec-Iso?-known, dec-Iso?-sf; §7 (30), §7 (31); §8.
-dec-Long?-total : ( r : RE ) → ( e : dec-Long? r ≡ nothing ) → ⊥
-dec-Long?-total ε ()
-dec-Long?-total ( $ c ` loc ) ()
-dec-Long?-total ( l + s ` loc ) e
-  = dec-Long?+-ok (dec-Long?-total l) (dec-Long?-total s) e
-dec-Long?-total ( l ● s ` loc ) e
-  = dec-Long?●-total (dec-Long?-total l) (dec-Long?-total s) e
-dec-Long?-total ( m * nε ` loc ) e = dec-Long?★-ok (dec-Long?-total m) e
-
--- THE HEADLINE, BRIDGED: ONE hypothesis, the M-row. The long leg needs
---   NOTHING (it is total, `dec-Long?-total`), so the whole of the
---   headline's remaining gap is `●-Row★` — the related-left `●` clause
---   of the M-oracle at a star-containing node — and nothing else.
---   (124: the hypothesis is SUPPLIED — `●-row★-reduce Row★-core-all`
---   — and the extracted decision `dec-Iso` follows immediately below.)
--- Used by: §8.
-dec-Iso?-known : ( ●-row★ : ●-Row★ )
-  → ( r : RE ) → ( e : dec-Iso? r ≡ nothing ) → ⊥
-dec-Iso?-known ●-row★ r e with dec-Short? r in ds | dec-Long? r in dl
-...   | just (no ¬sp) | just (no ¬lp) = just≢nothing e
-...   | just (yes w) | _ = just≢nothing e
-...   | just (no ¬sp) | just (yes w) = just≢nothing e
-...   | nothing | _ = dec-Short?-known ●-row★ r ds
-...   | just (no ¬sp) | nothing = dec-Long?-total r dl
-
--- (124) THE HEADLINE AS A DECISION PROCEDURE: `dec-Iso?` NEVER
---   declines — its one open hypothesis (`●-Row★`) is INSTANTIATED
---   by the reduce of the class-level residual `Row★-core-all`,
---   whose dispatch terminates on every tree. Extracting the
---   decision: the `nothing` branch is unreachable, so every regex
---   gets a `Dec (Iso r)`. COMPUTATION, NOT PROOF-TREE: on any
---   concrete input the answer is `dec-Iso?`'s own evaluation —
---   the induction never unfolds.
-dec-Iso : ( r : RE ) → Dec ( Iso r )
-dec-Iso r with dec-Iso? r in d
-...   | just dr = dr
-...   | nothing = ⊥-elim (dec-Iso?-known
-                  (●-row★-reduce Row★-core-all) r d)
-
--- THE HEADLINE AT A STAR-FREE REGEX: a DECISION, with NO hypothesis —
---   `dec-Iso?` never declines there. The short leg falls through to the
---   star-free enumeration (`KnownM?-sf`); the long leg needs no help at
---   all (`dec-Long?-total`). This is the first theorem making the
---   headline a decision procedure on a whole class, not a test that
---   happens to answer on the instances tried.
--- Used by: §7 (30); §8.
-dec-Iso?-sf : ( r : RE ) → ( sf : StarFree r )
-  → ( e : dec-Iso? r ≡ nothing ) → ⊥
-dec-Iso?-sf r sf e with dec-Short? r in ds | dec-Long? r in dl
-...   | just (no ¬sp) | just (no ¬lp) = just≢nothing e
-...   | just (yes w) | _ = just≢nothing e
-...   | just (no ¬sp) | just (yes w) = just≢nothing e
-...   | nothing | _ = dec-Short?-sf r sf ds
-...   | just (no ¬sp) | nothing = dec-Long?-total r dl
-
 -- Purpose: the M-side totality REDUCED to two rows: given that the
 --   `+` clause and the RELATED-left `●` clause never decline at
 --   known children, EVERY regex publishes. The recursion is the
@@ -9179,6 +8835,19 @@ KnownM-known +-row ●-row ( m * nε ` loc ) e = ★-knownM m nε loc e
 ```
 
 ## 8. Status
+
+(127) MODULE MAP: the decision layer (`dec-Short?`/`dec-Long?`/
+`dec-Iso?`, the bridge lemmas, `dec-Iso`) lives in
+`cgp.robust.greedyposix.Iso`; the predicate `Iso` — with `ShortPair`/
+`LongPair` and the meta-facts — in `cgp.robust.greedyposix.IsoCheck`;
+the (119)-(125) verdict probes in
+`cgp.robust.greedyposix.IsoDecProbe`. THIS file is the ENGINE: the
+status records and their totality, the residual tests, the
+certificate construction, and the row machinery the decision
+consumes. The status items below are the chronological record; the
+headline item predates (124) — `dec-Iso` is TOTAL and its named row
+is SUPPLIED (`Row★-core-all`) — and its named lemmas now resolve
+through the `Iso` module.
 
 Closed here:
 
@@ -10753,6 +10422,31 @@ Closed here:
    measured input — and the (119) bit re-agrees with
    `g124-rC`/`g119-¬iso`. COST: 4 picture functions + 4 refls,
    no new lemmas.
+   (127) REORGANIZATION — THE DEC LAYER BECOMES A MODULE. NO
+   statement changes, only locations: the three tests
+   (`dec-Short?`/`dec-Long?`/`dec-Iso?`), the bridge
+   (`sp-●-resid?-known`, `dec-Short?+-ok`, `dec-Short?●-ok`,
+   `dec-Short?★-ok`, `dec-Short?-known`, `dec-Short?-sf`,
+   `lp-●-go-¬LP`, `lp-●-resid?-¬LP`, `dec-Long?+-ok`,
+   `dec-Long?●-total`, `minDnp?-rec`, `dec-Long?★-ok`,
+   `dec-Long?-total`, `dec-Iso?-known`, `dec-Iso?-sf`) and the
+   extraction `dec-Iso` move from §6.5 to the module
+   `cgp.robust.greedyposix.Iso`, which imports this file. The `Iso`
+   predicate moves from the old re-export module into `IsoCheck`,
+   next to `ShortPair`/`LongPair` (that module re-exports it, so
+   `Robust` is untouched). The (119)-(125) verdict probes move from
+   `SumTests` §7 to `cgp.robust.greedyposix.IsoDecProbe`, which
+   imports `SumTests` for the shared inputs; the §7 (1)-(16)/(30)/
+   (31) checks that merely READ the decision stay with the oracle
+   probes they are interleaved with. `StarFreeDecide` reads the
+   predicate from `IsoCheck` directly — with the new `Iso →
+   SumDriver → StarFreeDecide` edge the old import would close a
+   cycle. CAUGHT IN THE GATE: the assembled `Iso.lagda.md` first
+   carried a stray fence that left every moved definition OUTSIDE
+   the checked region — the module then type-checked VACUOUSLY and
+   exported nothing; the chain's `ModuleDoesntExport` warning caught
+   it. Fence parity is checked by the gate, not by trust. COST:
+   pure moves + pointers, no new lemmas.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

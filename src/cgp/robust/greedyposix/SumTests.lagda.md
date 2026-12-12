@@ -14073,4 +14073,86 @@ g118-deep : ( rp : RP ( r32-b ● ( r32-d2★ ● r32-mb★ ` 4757 ) ` 4758 ) )
 g118-deep rp kl g h =
     ●-row★-core-RowCover ( r32-b ● ( r32-d2★ ● r32-mb★ ` 4757 ) ` 4758 )
       (inj₂ (inj₂ (inj₂ g90-rp-mb))) rp kl g93-ksD g h
+
+-- (119) THE FIRST MACHINE-CHECKED `¬ Iso` VERDICT — AT A BARE-`+`
+--   NODE, AND THE ENGINE ANSWERS `no`. This entry also RETRACTS a
+--   claim made in discussion: an earlier probe at this node was
+--   written WITHOUT ```agda fences, so Agda checked an empty file
+--   and its "counterexample to `Row★-core`" was never checked at
+--   all. The measurements below ARE checked (this file's fence).
+--   At ` lC = b + d2★ ` the pair ` uL = LeftU b ` (length 1) and
+--   ` vL = RightU [dd] ` (length 2) is a `ShortPair`: greedy
+--   prefers the left alternative (`choice-lr`) although it is
+--   STRICTLY SHORTER — POSIX compares word lengths first
+--   (`len->`/`len-≡`), so no POSIX derivation exists. Hence
+--   `¬ Iso lC`, and the same pair padded through the `●` root
+--   (` uC = "bb" ` length 2, ` vC = "ddb" ` length 3) gives
+--   `¬ Iso rC`. The engine's own decision procedure FINDS the
+--   verdict: `dec-Iso?` is `just` at both nodes (by soundness +
+--   `¬ Iso`, the answer is `no`). And the record side does NOT
+--   decline here either: `g119-scan`/`g119-chain` publish at the
+--   `+` left, `g119-oracle` publishes at the row — so this node
+--   is NOT a `Row★-core` residual. The bare-`+` class stays OPEN
+--   (unproven), not falsified.
+g119-lC : RE
+g119-lC = ( r32-b + r32-d2★ ` 4760 )
+
+g119-rC : RE
+g119-rC = ( g119-lC ● r32-b ` 4761 )
+
+g119-kl : KGap g119-lC
+g119-kl = g64-kr g119-lC refl
+
+g119-rp : RP g119-lC
+g119-rp = g64-rp✓ g119-lC refl
+
+g119-scan : is-just ( ●-goM {l = g119-lC} {s = r32-b} {4761}
+                      (just g119-kl) (just g89-ks-b) g119-rp ) ≡ true
+g119-scan = refl
+
+g119-chain : is-just ( ●-min-★rn-go {s = r32-b} {4761} g119-lC
+                       (just g89-ks-b) ) ≡ true
+g119-chain = refl
+
+g119-oracle : is-just ( KnownM? g119-rC ) ≡ true
+g119-oracle = refl
+
+g119-u : U g119-rC
+g119-u = PairU (LeftU (LetterU 'b')) (LetterU 'b')
+
+g119-v : U g119-rC
+g119-v = PairU (RightU (ListU (PairU (LetterU 'd') (LetterU 'd') ∷ [])))
+                (LetterU 'b')
+
+g119-greedy : g119-rC ⊢ g119-u >ᵍ g119-v
+g119-greedy = GreedyOrder.sub
+                (GreedyOrder.seq₁ (GreedyOrder.sub GreedyOrder.choice-lr))
+
+g119-short : ShortPair g119-rC
+g119-short = ( g119-u , ( g119-v , ( g119-greedy , s≤s (s≤s (s≤s z≤n)) ) ) )
+
+g119-¬iso : ¬ IsoMod.Iso g119-rC
+g119-¬iso = noniso₁→¬iso (short→noniso₁ g119-short)
+
+g119-dec : is-just ( dec-Iso? g119-rC ) ≡ true
+g119-dec = refl
+
+-- the same verdict at the `+` root alone:
+g119-uL : U g119-lC
+g119-uL = LeftU (LetterU 'b')
+
+g119-vL : U g119-lC
+g119-vL = RightU (ListU (PairU (LetterU 'd') (LetterU 'd') ∷ []))
+
+g119-greedyL : g119-lC ⊢ g119-uL >ᵍ g119-vL
+g119-greedyL = GreedyOrder.sub GreedyOrder.choice-lr
+
+g119-shortL : ShortPair g119-lC
+g119-shortL = ( g119-uL , ( g119-vL , ( g119-greedyL , s≤s (s≤s z≤n) ) ) )
+
+g119-¬isoL : ¬ IsoMod.Iso g119-lC
+g119-¬isoL = noniso₁→¬iso (short→noniso₁ g119-shortL)
+
+g119-decL : is-just ( dec-Iso? g119-lC ) ≡ true
+g119-decL = refl
 ```

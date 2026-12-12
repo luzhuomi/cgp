@@ -10332,6 +10332,37 @@ Closed here:
    (112), the star side carries no residual). COST:
    2 predicates + 2 theorems (1 induction, 1 flat dispatch),
    4 battery terms.
+   (119) THE FIRST MACHINE-CHECKED `¬ Iso` VERDICT — AT A BARE-`+`
+   NODE, AND THE ENGINE ANSWERS `no` (`SumTests` §7 (119)): the
+   (118) frontier left exactly one open shape for `Row★-core` —
+   trees with a bare `+` subtree. Testing whether that class can
+   REFUTE the row claim, the node ` lC = b + d2★ ` over ` r32-b `
+   (non-star-free row ` rC = lC ● b ` at 4760/4761) was measured.
+   THE VERDICT: `Iso` FAILS there — `ShortPair rC` with
+   ` uC = "bb" ` (LeftU at the choice, length 2) and ` vC = "ddb" `
+   (RightU one `dd` iteration, length 3): greedy prefers the left
+   alternative (`choice-lr`) although it is STRICTLY SHORTER, and
+   POSIX's top level compares word LENGTHS first (`len->`/`len-≡`),
+   so no POSIX derivation exists; `g119-¬iso` (and the same at the
+   `+` root alone, `g119-¬isoL`). THE ENGINE DECIDES IT:
+   `dec-Iso? rC` is `just` — the answer is `no` by soundness —
+   and the record side publishes at the same node
+   (`g119-scan`/`g119-chain`/`g119-oracle`), so (C) is NOT a
+   `Row★-core` residual: the bare-`+` class stays OPEN (unproven),
+   not falsified. PROCESS CORRECTION, recorded deliberately: an
+   earlier probe at this node was written WITHOUT ```agda fences
+   and produced "measurements" Agda never checked (the file was an
+   empty module) — including a claimed `Row★-core` counterexample
+   and mutually contradictory verdict bits (`crossShort?` both yes
+   and no). That counterexample claim is RETRACTED; the tell was
+   the contradiction. Every number in this entry is inside the
+   file's checked fence. For the future bare-`+` work the useful
+   fact is the SHAPE of this node: residual scan AND free chain
+   both publish here, so the two-hypothesis residual does not
+   arise — whether ANY bare-`+` node has both declining is still
+   the open measurement, and the next step is a small survey of
+   bare-`+` nodes varying right-record polarity and star/letter
+   legs before any proof attempt. COST: 16 battery terms.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

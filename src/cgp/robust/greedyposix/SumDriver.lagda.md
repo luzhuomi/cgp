@@ -171,6 +171,14 @@ covered by exactly ONE named hypothesis, `●-Row★` (the M-oracle's
 related-left `●` clause at a star-containing node) — `dec-Iso?-known`
 is the bridge. Nothing else about them is open.
 
+(124) UPDATE: that ONE hypothesis is now a THEOREM too. The shape
+dispatch (`shape-class`, `RowCover?`) proves the residual
+`Row★-core` at EVERY tree, `●-row★-reduce` turns it into `●-Row★`,
+and `dec-Iso : ( r ) → Dec (Iso r)` extracts the decision at every
+input; §7 (125) of `SumTests` computes the verdict at every node of
+the three probe batteries. The headline is a TOTAL decision
+procedure.
+
 The row is a THEOREM on the three shapes that `●` inspects BEFORE any
 scan rule, i.e. everything its dispatch reads off its two child records
 and the two engine tests `flatVal?`/`rp?`: a ZERO minimum published by
@@ -5534,7 +5542,8 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   by unfolding the `●` clause one with-level at a time — every
 --   branch BEFORE the scan rules (`●-go` at an unrelated left, the
 --   unknown-child cases) is a theorem, so the headline's open item
---   is EXACTLY `Row★-core`. `dec-Short?-known`/`dec-Iso?-known`
+--   is EXACTLY `Row★-core` (CLOSED (124) by the shape dispatch
+--   `Row★-core-all`, below the capstone). `dec-Short?-known`/`dec-Iso?-known`
 --   consume the row and therefore consume the reduce.
 -- Used by: dec-Short?-known, dec-Iso?-known.
 ●-Row★ : Set
@@ -5579,7 +5588,9 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   closed by the `dist-cat` arm. Proving `Row★-core` — or finding
 --   a node where it fails — is now the single remaining question for
 --   the headline.
--- Used by: §8 (the open item, one type). THE SHARPENED FORM of this
+-- Used by: §8 (the open item, one type — CLOSED (124) by
+--   `Row★-core-all`, the shape dispatch below the capstone).
+--   THE SHARPENED FORM of this
 --   residual — the same ask with ONE hypothesis, the bridge declining
 --   — is `Row★-core-free` below, with `●-row★-reduce-free`.
 ●-row★-reduce : Row★-core → ●-Row★
@@ -9077,6 +9088,8 @@ dec-Long?-total ( m * nε ` loc ) e = dec-Long?★-ok (dec-Long?-total m) e
 --   NOTHING (it is total, `dec-Long?-total`), so the whole of the
 --   headline's remaining gap is `●-Row★` — the related-left `●` clause
 --   of the M-oracle at a star-containing node — and nothing else.
+--   (124: the hypothesis is SUPPLIED — `●-row★-reduce Row★-core-all`
+--   — and the extracted decision `dec-Iso` follows immediately below.)
 -- Used by: §8.
 dec-Iso?-known : ( ●-row★ : ●-Row★ )
   → ( r : RE ) → ( e : dec-Iso? r ≡ nothing ) → ⊥

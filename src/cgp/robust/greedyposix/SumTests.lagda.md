@@ -14434,4 +14434,90 @@ g124-492 : Nullary.isYes (dec-Iso ( A1 ● rM2 ` 492 )) ≡ true
 g124-492 = refl
 g124-rC : Nullary.isNo (dec-Iso g119-rC) ≡ true
 g124-rC = refl
+
+-- (125) THE DECISION SWEEP (`dec-Iso` on every measured node,
+--   (124) headline): the decision procedure answers at EVERY node
+--   of the three open-item batteries — 52 nodes, all of them
+--   once don't-know territory — and at the bare-`+` nodes of
+--   (119)/(121)/(123). The PICTURE records each verdict (bit = 1
+--   means `Iso` YES); the `refl`s only typecheck if every
+--   `dec-Iso` call evaluates to a concrete `yes`/`no` — the
+--   dispatch never reaches the absurd branch. Style as `r32-mask`.
+g125-pic32 : ℕ
+g125-pic32 =
+          r32-bit (Nullary.isYes (dec-Iso r32-N01)) * 1
+          + r32-bit (Nullary.isYes (dec-Iso r32-N02)) * 2
+          + r32-bit (Nullary.isYes (dec-Iso r32-N03)) * 4
+          + r32-bit (Nullary.isYes (dec-Iso r32-N04)) * 8
+          + r32-bit (Nullary.isYes (dec-Iso r32-N05)) * 16
+          + r32-bit (Nullary.isYes (dec-Iso r32-N06)) * 32
+          + r32-bit (Nullary.isYes (dec-Iso r32-N07)) * 64
+          + r32-bit (Nullary.isYes (dec-Iso r32-N08)) * 128
+          + r32-bit (Nullary.isYes (dec-Iso r32-N09)) * 256
+          + r32-bit (Nullary.isYes (dec-Iso r32-N10)) * 512
+          + r32-bit (Nullary.isYes (dec-Iso r32-N11)) * 1024
+          + r32-bit (Nullary.isYes (dec-Iso r32-N12)) * 2048
+          + r32-bit (Nullary.isYes (dec-Iso r32-N13)) * 4096
+          + r32-bit (Nullary.isYes (dec-Iso r32-N14)) * 8192
+          + r32-bit (Nullary.isYes (dec-Iso r32-N15)) * 16384
+          + r32-bit (Nullary.isYes (dec-Iso r32-N16)) * 32768
+          + r32-bit (Nullary.isYes (dec-Iso r32-N17)) * 65536
+          + r32-bit (Nullary.isYes (dec-Iso r32-N18)) * 131072
+
+g125-pic32-is : g125-pic32 ≡ 128
+g125-pic32-is = refl
+g125-pic33 : ℕ
+g125-pic33 =
+          r32-bit (Nullary.isYes (dec-Iso r33-N01)) * 1
+          + r32-bit (Nullary.isYes (dec-Iso r33-N02)) * 2
+          + r32-bit (Nullary.isYes (dec-Iso r33-N03)) * 4
+          + r32-bit (Nullary.isYes (dec-Iso r33-N04)) * 8
+          + r32-bit (Nullary.isYes (dec-Iso r33-N05)) * 16
+          + r32-bit (Nullary.isYes (dec-Iso r33-N06)) * 32
+          + r32-bit (Nullary.isYes (dec-Iso r33-N07)) * 64
+          + r32-bit (Nullary.isYes (dec-Iso r33-N08)) * 128
+          + r32-bit (Nullary.isYes (dec-Iso r33-N09)) * 256
+          + r32-bit (Nullary.isYes (dec-Iso r33-N10)) * 512
+          + r32-bit (Nullary.isYes (dec-Iso r33-N11)) * 1024
+          + r32-bit (Nullary.isYes (dec-Iso r33-N12)) * 2048
+          + r32-bit (Nullary.isYes (dec-Iso r33-N13)) * 4096
+          + r32-bit (Nullary.isYes (dec-Iso r33-N14)) * 8192
+
+g125-pic33-is : g125-pic33 ≡ 0
+g125-pic33-is = refl
+g125-pic34 : ℕ
+g125-pic34 =
+          r32-bit (Nullary.isYes (dec-Iso r34-N01)) * 1
+          + r32-bit (Nullary.isYes (dec-Iso r34-N02)) * 2
+          + r32-bit (Nullary.isYes (dec-Iso r34-N03)) * 4
+          + r32-bit (Nullary.isYes (dec-Iso r34-N04)) * 8
+          + r32-bit (Nullary.isYes (dec-Iso r34-N05)) * 16
+          + r32-bit (Nullary.isYes (dec-Iso r34-N06)) * 32
+          + r32-bit (Nullary.isYes (dec-Iso r34-N07)) * 64
+          + r32-bit (Nullary.isYes (dec-Iso r34-N08)) * 128
+          + r32-bit (Nullary.isYes (dec-Iso r34-N09)) * 256
+          + r32-bit (Nullary.isYes (dec-Iso r34-N10)) * 512
+          + r32-bit (Nullary.isYes (dec-Iso r34-N11)) * 1024
+          + r32-bit (Nullary.isYes (dec-Iso r34-N12)) * 2048
+          + r32-bit (Nullary.isYes (dec-Iso r34-N13)) * 4096
+          + r32-bit (Nullary.isYes (dec-Iso r34-N14)) * 8192
+          + r32-bit (Nullary.isYes (dec-Iso r34-N15)) * 16384
+          + r32-bit (Nullary.isYes (dec-Iso r34-N16)) * 32768
+          + r32-bit (Nullary.isYes (dec-Iso r34-N17)) * 65536
+          + r32-bit (Nullary.isYes (dec-Iso r34-N18)) * 131072
+          + r32-bit (Nullary.isYes (dec-Iso r34-N19)) * 262144
+          + r32-bit (Nullary.isYes (dec-Iso r34-N20)) * 524288
+
+g125-pic34-is : g125-pic34 ≡ 0
+g125-pic34-is = refl
+g125-picN : ℕ
+g125-picN =
+          r32-bit (Nullary.isYes (dec-Iso g119-rC)) * 1
+          + r32-bit (Nullary.isYes (dec-Iso g121-l8)) * 2
+          + r32-bit (Nullary.isYes (dec-Iso ( g121-l8 ● r32-b ` 4785 ))) * 4
+          + r32-bit (Nullary.isYes (dec-Iso ( g121-l8 ● r32-d2★ ` 4786 ))) * 8
+          + r32-bit (Nullary.isYes (dec-Iso ( g121-l10 ● r32-b ` 4789 ))) * 16
+
+g125-picN-is : g125-picN ≡ 0
+g125-picN-is = refl
 ```

@@ -10728,6 +10728,18 @@ Closed here:
    the (119) node NO — its `¬ Iso` verdict, hand-built there,
    is here COMPUTED (`g124-*`). COST: 3 dispatch functions +
    1 headline theorem, 4 battery terms.
+   (125) THE DECISION SWEEP (`SumTests` §7 (125)): `dec-Iso`
+   ANSWERS at every node of the three open-item batteries — 52
+   nodes, ALL of them once don't-know territory — and at the
+   bare-`+` nodes of (119)/(121)/(123). The verdicts are
+   recorded as PICTURES (bit = `Iso` YES, the `r32-mask`
+   idiom): r32 = 128 (N08, `( d2 ● f ) ● f★ `, the family's
+   ONLY YES), r33 = 0, r34 = 0, the bare-`+` nodes = 0. Each
+   `refl` forces all 57 `dec-Iso` calls to concrete `yes`/`no`
+   values — the dispatch never reaches the absurd branch on
+   measured input — and the (119) bit re-agrees with
+   `g124-rC`/`g119-¬iso`. COST: 4 picture functions + 4 refls,
+   no new lemmas.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

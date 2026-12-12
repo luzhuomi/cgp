@@ -8217,6 +8217,66 @@ Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
 ...     | just w₂ = inj₂ (inj₂ refl)
 ...     | nothing = ⊥-elim (dich hl refl refl)
 
+-- THE STAR SIDE OF THE ROW, CLOSED WITH NO HYPOTHESIS LEFT (this
+--   increment). (109) stated the last missing datum ONCE, by name —
+--   `Dich` — and (111)–(113) settled its status exactly: FALSE
+--   unqualified, THEOREM at exactly the polarity the star consumer
+--   asks (`Dich-pf` at `¬ RP m`; a RELATED body is the (90) path,
+--   `●-row★-core-★`). Every datum the star case of `Row★-core`
+--   ever asked for is therefore now a theorem, and the assembly is
+--   ONE `rp?` split at the body.
+●-row★-core-★-closed : ∀ { s : RE } { loc : ℕ }
+  ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( rp★ : RP ( m * nε ` loc₂ ) )
+  → ( kl : KGap ( m * nε ` loc₂ ) ) → ( ks : KGap s )
+  → ( g : ●-goM { l = ( m * nε ` loc₂ ) } {s} {loc}
+              (just kl) (just ks) rp★ ≡ nothing )
+  → ( h : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
+          ≡ nothing )
+  → ⊥
+●-row★-core-★-closed {s} {loc} m nε loc₂ rp★ kl ks g h
+    with rp? m
+...   | yes rp = ●-row★-core-★ {s} {loc} m nε loc₂ rp rp★ kl ks g h
+...   | no ¬rm = ●-row★-core-★-Dich {s} {loc} m nε loc₂ rp★ kl ks g h
+                   (Dich-pf m nε loc₂ loc s ks ¬rm)
+
+-- WHY NO SPLIT-FREE ORACLE-SIDE ASSEMBLY EXISTS (measured THIS
+--   increment, twice): assembling ONE law over the right modes by
+--   splitting `bounds`/`cat-zero-pmp?`/`KnownM? s` INSIDE the
+--   proof fails for TWO independent toolchain reasons. (A) THE
+--   CASE BITS: at variable level a `refl` for a split bit is
+--   accepted only where the occurrence sits in a CONTEXT type (the
+--   (113) ★-cls-Dich pattern works that way); against a CALLEE
+--   signature occurrence the term is never rewritten — `refl`
+--   checked at `is-just (cat-zero-pmp? m nε loc₂ loc s) ≡ true` read
+--   the δ-unfolded stuck term `cat-zero-pmp? … | Sem-side (lenSL s)`
+--   and failed. That is exactly why every star-leg theorem of
+--   (96)–(98) takes its cell bits as EXPLICIT hypotheses. (B) THE
+--   Δ-TREE of `KnownM? ( m★ ● s )` CONTAINS `rp? m` (through
+--   `mgpZ?` at a star) and `KnownM? s`: splitting either rewrites
+--   the δ-unfoldings of the hypothesis `e : KnownM? (…) ≡ nothing`
+--   in the context, and the legs expect `e` UNREWRITTEN — a split
+--   of `rp? m` up front to reach the (91) leg failed exactly
+--   there (`UnequalTerms`, two half-evaluated ●-goM spines
+--   shown). So the case sum over the BODY pair cannot live inside
+--   any law whose hypotheses are oracle-shaped: the related-body
+--   branch stays its own theorem (`KnownM?-★rel`, (91)), the
+--   pair-free branches theirs ((96)–(98) + `Dich-pf`, (112)), and
+--   the TOTALITY of the row runs through the CORE claim — whose
+--   hypotheses are ENGINE-shaped (no `KnownM?` anywhere) — where
+--   ●-row★-core-★-closed above IS the star case, unconditional.
+--   ●-row★-reduce cannot be fed a shape-restricted core either
+--   (it quantifies the left over ALL regexes; the attempt read
+--   `l ≡ m * nε ` loc₂`, `UnequalTerms`): the remaining work for
+--   `Row★-core` is EXACTLY the composite-left case.
+-- THE (105) OPEN SENTENCE — "star lefts over non-descriptor rights
+--   (measured-empty, (106))" — IS CLOSED BY LAW: every star-left
+--   node answers by ●-row★-core-★-closed (engine side) and
+--   `KnownM?-★rel` / (96)–(98) + `Dich-pf` (oracle side); at a
+--   non-descriptor right the (112) core `noSide-ZeroGap` supplies
+--   the zero pair and the (109) router reads the rest, with NO
+--   claim parameter in sight.
+
 -- THE PAIR LAW: the left-bounded scan publishes whenever a pair of
 --   gap below the bound exists - whatever the two records say.
 +-lb-pub× : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
@@ -9905,6 +9965,42 @@ Closed here:
    — write the nested split in the LAST branch, or pay the full
    LHS. (The `min-rp` scrutinee takes a `Maybe`, so the pool walk
    reads `min-rp (just kl)`.)
+   (115) THE STAR CASE OF THE ROW CLAIM IS UNCONDITIONAL — THE
+   CLAIM PARAMETER IS GONE FROM THE STAR SIDE (`●-row★-core-★-closed`,
+   `SumTests` §7 (115)): every datum the star case of `Row★-core`
+   ever asked for is now a theorem — a RELATED body is the (90) path
+   (`●-row★-core-★`), a PAIR-FREE body the (112) `Dich-pf` — so the
+   star case assembles as ONE machine `rp? m` split at the BODY,
+   with NO claim, class or bit parameter anywhere (`●-row★-core-★-Dich`
+   fed by `Dich-pf` at the computed `¬ RP`). §7 instantiates it at
+   the (109) node pair and at the (106) cell-2 shape ` d2★ ● mc2 `
+   — the (105) open sentence ("star lefts over non-descriptor
+   rights, measured-empty") is CLOSED BY LAW: the battery items are
+   the (109) instances (`g109-n89✗`, `g109-mc✗`) with the
+   hand-carried `Dich` hypothesis ABSENT (`g115-n89`, `g115-mc✗`,
+   `g115-core-n3`). NO SPLIT-FREE ORACLE-SIDE TWIN EXISTS (two
+   hard toolchain walls, measured): (A) at variable level a `refl`
+   for a split bit type-checks only against occurrences in a CONTEXT
+   type (the (113) `★-cls-Dich` pattern); against a CALLEE signature
+   occurrence nothing is rewritten — `refl` at
+   `is-just (cat-zero-pmp? m nε loc₂ loc s) ≡ true` met the
+   δ-unfolded stuck term `… | Sem-side (lenSL s)`; THAT is why the
+   (96)–(98) legs take their bits as hypotheses; (B) the δ-tree of
+   `KnownM? ( m★ ● s )` CONTAINS `rp? m` (inside `mgpZ?` at a star)
+   and `KnownM? s` — a split of either rewrites the δ-unfolding of
+   the CONTEXT hypothesis `e : KnownM? (…) ≡ nothing` into a
+   half-evaluated `●-goM` spine, and every star leg expects `e`
+   UNREWRITTEN (`UnequalTerms` on two partial spines). So the
+   case-sum over the body pair cannot live inside an oracle-shaped
+   law: the related-body branch stays `KnownM?-★rel` (91), the
+   pair-free branches the (96)–(98) legs + `Dich-pf`, and the ROW
+   runs through the CORE claim, whose hypotheses are engine-shaped —
+   exactly where this entry's lemma IS the star case. And
+   `●-row★-reduce` cannot consume a shape-restricted core (it
+   quantifies the left over ALL regexes; `l ≡ m * nε ` loc₂`,
+   `UnequalTerms`). THE OPEN CASE OF `Row★-core` IS NOW EXACTLY THE
+   COMPOSITE LEFT. COST: 1 lemma (the two-line assembly), 3 battery
+   terms.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

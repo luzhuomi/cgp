@@ -13836,4 +13836,65 @@ g114-dn-89 : ( e : ●-goM-r0 {l = r32-mb★} {s = r32-b} {4613}
            → ●-goM-r0 {l = r32-mb★} {s = r32-b} {4613}
                  nothing (just g89-ks-b) g89-rp★ ≡ nothing
 g114-dn-89 e = goM-r0-armed→free g89-kl★ g89-ks-b g89-rp★ e
+
+-- (115) THE STAR CASE OF THE ROW CLAIM, UNCONDITIONAL. (109) named
+--   the last missing datum (`Dich`), (111)–(113) settled its status,
+--   and `●-row★-core-★-closed` now assembles the star case of
+--   `Row★-core` from LANDED theorems only — one machine `rp?` split
+--   at the body: a RELATED body takes the (90) path, a PAIR-FREE
+--   body the (112) `Dich-pf`. The instances below are the (109)
+--   node pair with the claim hypothesis ABSENT: compare `g109-n89✗`
+--   and `g109-mc✗`, which carried `Dich`/`ZeroGap→Dich` data by
+--   hand; these take NO claim, NO class, NO bit — at ` d2★ ● mc2 `
+--   (the (106) cell-2 shape, the one right kind no law reached) the
+--   (112) core `noSide-ZeroGap` supplies the zero pair INSIDE the
+--   proof. The (105) open sentence — "star lefts over
+--   non-descriptor rights" — is CLOSED BY LAW.
+
+-- (89) at the CORE level: the same node as `g109-n89✗`, the claim
+--   gone (the split reads `rp? (r32-b + r32-b2)` = YES, the (90)
+--   witness route — the same walk (91) runs at the oracle level):
+g115-n89 : ( g : ●-goM {l = r32-mb★} {s = r32-b} {4613}
+               (just g89-kl★) (just g89-ks-b) g89-rp★ ≡ nothing )
+         → ( h : ●-min-★rn-go {s = r32-b} {4613} r32-mb★
+                   (just g89-ks-b) ≡ nothing )
+         → ⊥
+g115-n89 g h = ●-row★-core-★-closed ( r32-b + r32-b2 ` 1711 )
+                 (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712
+                 g89-rp★ g89-kl★ g89-ks-b g h
+
+-- THE CELL: ` d2★ ● mc2 ` — pair-free body, UNBOUNDED right, no
+--   descriptor (`g106-nd`), declined meet (`g106-pmp`): the (109)
+--   instance `g109-mc✗` verbatim, minus its hand-carried
+--   `g109-dich-mc` — the claim is now BUILT by `Dich-pf` from the
+--   pair-freeness the machine itself decides:
+g115-mc✗ : ( rp★ : RP r32-d2★ ) → ( kl : KGap r32-d2★ )
+         → ( g : ●-goM {l = r32-d2★} {s = g106-S} {5301}
+                   (just kl) (just g106-ks) rp★ ≡ nothing )
+         → ( h : ●-min-★rn-go {s = g106-S} {5301} r32-d2★
+                   (just g106-ks) ≡ nothing )
+         → ⊥
+g115-mc✗ rp★ kl g h = ●-row★-core-★-closed r32-d2 nε-r32-d2 1710
+                        rp★ kl g106-ks g h
+
+-- the (109) star leg ` d2★ ● d2★ `: the PAIR of engine calls
+--   declining, refuted with no claim parameter anywhere:
+g115-core-n3 : ( g : ●-goM {r32-d2★} {r32-d2★} {4662}
+                    (just g93-ksD) (just g93-ksD) (g64-rp✓ r32-d2★ refl)
+                  ≡ nothing )
+             → ( h : ●-min-★rn-go {s = r32-d2★} {4662} r32-d2★
+                        (just g93-ksD) ≡ nothing )
+             → ⊥
+g115-core-n3 g h = ●-row★-core-★-closed r32-d2 nε-r32-d2 1710
+                     (g64-rp✓ r32-d2★ refl) g93-ksD g93-ksD g h
+
+-- NOTE (measured): no ORACLE-shaped twin of these instances exists
+--   with the bits computed INSIDE one law — the (96)–(98) legs take
+--   their cell bits as hypotheses, and the δ-tree of
+--   `KnownM? ( m★ ● s )` (`rp? m` through `mgpZ?`, and `KnownM? s`)
+--   forbids the dispatch splits (SumDriver (115) notes). The
+--   row-level totality therefore proceeds through `Row★-core`, and
+--   `●-row★-reduce` cannot consume a star-restricted core (it
+--   quantifies the left over ALL regexes) — the open case of
+--   `Row★-core` is now EXACTLY the composite left.
 ```

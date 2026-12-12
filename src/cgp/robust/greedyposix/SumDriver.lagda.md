@@ -10363,6 +10363,26 @@ Closed here:
    the open measurement, and the next step is a small survey of
    bare-`+` nodes varying right-record polarity and star/letter
    legs before any proof attempt. COST: 16 battery terms.
+   (120) THE BARE-`+` RESIDUAL SURVEY — CLEAN (`SumTests` §7
+   (120)): the (119) follow-up, run BEFORE any proof attempt.
+   Five shapes of the (118) open class, each measured for the
+   `Row★-core` residual: N1 both legs pair-free NON-STAR over a
+   pair-free right with cross gap 1 (the riskiest cell — both
+   leg records `inj₂`); N5 equal-length letter legs (gap 0);
+   N6 the longer leg on the LEFT; N3 the N1 left over a
+   pair-CARRYING right (` d2★ `); N7 a SPINE whose near factor
+   is the bare `+`. AT EVERY NODE: the residual scan `●-goM`
+   publishes, the free chain `●-min-★rn-go` publishes, and
+   `dec-Iso?` answers — NO residual exists. So the bare-`+`
+   class is not falsified, and the survey points the next
+   increment at a single lemma instead of a case analysis:
+   `+-goM` PUBLISHES whenever both leg records are `just` —
+   the (100) induction's `base` at the merge decline is never
+   reached at these nodes, and if that lemma holds, the bare-`+`
+   row case follows from the (117) leg recursion alone (the
+   merge can then never be the reason `h` declines). If the
+   lemma turns out false, the node where it fails is the first
+   real counterexample to the row claim. COST: 28 battery terms.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

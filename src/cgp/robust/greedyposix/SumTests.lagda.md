@@ -14155,4 +14155,125 @@ g119-¬isoL = noniso₁→¬iso (short→noniso₁ g119-shortL)
 
 g119-decL : is-just ( dec-Iso? g119-lC ) ≡ true
 g119-decL = refl
+
+-- (120) THE BARE-`+` RESIDUAL SURVEY — CLEAN. Five shapes of the
+--   (118) open class (pair-free trees with `+`), each measured for
+--   the `Row★-core` residual: the residual scan `●-goM` and the
+--   free chain `●-min-★rn-go` PUBLISH at every one, and `dec-Iso?`
+--   answers at every row. N1: both legs pair-free NON-STAR over a
+--   pair-free right, cross gap 1 (the riskiest cell: both leg
+--   records are `inj₂`); N5: equal-length letter legs (cross gap
+--   0); N6: the longer leg on the LEFT; N3: the N1 left over a
+--   pair-CARRYING right (` d2★ `); N7: a SPINE whose near factor
+--   is the bare `+` (the other open shape). NO residual exists at
+--   any of them. CONSEQUENCE FOR THE NEXT STEP: at a bare-`+`
+--   left the free chain never declined in this survey — the (100)
+--   induction's `base` at the `+-goM` merge decline is never
+--   reached here, which points at the missing lemma being
+--   `+-goM` PUBLISHING whenever both leg records are `just`
+--   (then the bare-`+` row case follows from the (117) leg
+--   recursion alone). Compare (119): at the bare-`+` node there
+--   both publish too.
+g120-l1 : RE
+g120-l1 = ( r32-b + r32-d2 ` 4762 )
+
+g120-kl1 : KGap g120-l1
+g120-kl1 = g64-kr g120-l1 refl
+
+g120-rp1 : RP g120-l1
+g120-rp1 = g64-rp✓ g120-l1 refl
+
+g120-scan1 : is-just ( ●-goM {l = g120-l1} {s = r32-b} {4763}
+                       (just g120-kl1) (just g89-ks-b) g120-rp1 ) ≡ true
+g120-scan1 = refl
+
+g120-chain1 : is-just ( ●-min-★rn-go {s = r32-b} {4763} g120-l1
+                        (just g89-ks-b) ) ≡ true
+g120-chain1 = refl
+
+g120-oracle1 : is-just ( KnownM? ( g120-l1 ● r32-b ` 4763 ) ) ≡ true
+g120-oracle1 = refl
+
+g120-dec1 : is-just ( dec-Iso? ( g120-l1 ● r32-b ` 4763 ) ) ≡ true
+g120-dec1 = refl
+
+g120-l5 : RE
+g120-l5 = ( r32-b + r32-d ` 4764 )
+
+g120-kl5 : KGap g120-l5
+g120-kl5 = g64-kr g120-l5 refl
+
+g120-rp5 : RP g120-l5
+g120-rp5 = g64-rp✓ g120-l5 refl
+
+g120-scan5 : is-just ( ●-goM {l = g120-l5} {s = r32-b} {4765}
+                       (just g120-kl5) (just g89-ks-b) g120-rp5 ) ≡ true
+g120-scan5 = refl
+
+g120-chain5 : is-just ( ●-min-★rn-go {s = r32-b} {4765} g120-l5
+                        (just g89-ks-b) ) ≡ true
+g120-chain5 = refl
+
+g120-dec5 : is-just ( dec-Iso? ( g120-l5 ● r32-b ` 4765 ) ) ≡ true
+g120-dec5 = refl
+
+g120-l6 : RE
+g120-l6 = ( r32-d2 + r32-b ` 4766 )
+
+g120-kl6 : KGap g120-l6
+g120-kl6 = g64-kr g120-l6 refl
+
+g120-rp6 : RP g120-l6
+g120-rp6 = g64-rp✓ g120-l6 refl
+
+g120-scan6 : is-just ( ●-goM {l = g120-l6} {s = r32-b} {4767}
+                       (just g120-kl6) (just g89-ks-b) g120-rp6 ) ≡ true
+g120-scan6 = refl
+
+g120-chain6 : is-just ( ●-min-★rn-go {s = r32-b} {4767} g120-l6
+                        (just g89-ks-b) ) ≡ true
+g120-chain6 = refl
+
+g120-dec6 : is-just ( dec-Iso? ( g120-l6 ● r32-b ` 4767 ) ) ≡ true
+g120-dec6 = refl
+
+g120-l3 : RE
+g120-l3 = ( r32-b + r32-d2 ` 4768 )
+
+g120-kl3 : KGap g120-l3
+g120-kl3 = g64-kr g120-l3 refl
+
+g120-rp3 : RP g120-l3
+g120-rp3 = g64-rp✓ g120-l3 refl
+
+g120-scan3 : is-just ( ●-goM {l = g120-l3} {s = r32-d2★} {4769}
+                       (just g120-kl3) (just g93-ksD) g120-rp3 ) ≡ true
+g120-scan3 = refl
+
+g120-chain3 : is-just ( ●-min-★rn-go {s = r32-d2★} {4769} g120-l3
+                        (just g93-ksD) ) ≡ true
+g120-chain3 = refl
+
+g120-dec3 : is-just ( dec-Iso? ( g120-l3 ● r32-d2★ ` 4769 ) ) ≡ true
+g120-dec3 = refl
+
+g120-l7 : RE
+g120-l7 = ( ( r32-b + r32-d2 ` 4770 ) ● r32-b ` 4771 )
+
+g120-kl7 : KGap g120-l7
+g120-kl7 = g64-kr g120-l7 refl
+
+g120-rp7 : RP g120-l7
+g120-rp7 = g64-rp✓ g120-l7 refl
+
+g120-scan7 : is-just ( ●-goM {l = g120-l7} {s = r32-b} {4772}
+                       (just g120-kl7) (just g89-ks-b) g120-rp7 ) ≡ true
+g120-scan7 = refl
+
+g120-chain7 : is-just ( ●-min-★rn-go {s = r32-b} {4772} g120-l7
+                        (just g89-ks-b) ) ≡ true
+g120-chain7 = refl
+
+g120-dec7 : is-just ( dec-Iso? ( g120-l7 ● r32-b ` 4772 ) ) ≡ true
+g120-dec7 = refl
 ```

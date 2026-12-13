@@ -46,6 +46,8 @@ open RE using ( RE; $_`_; _●_`_; _+_`_; _*_`_; ε∉)
 
 import cgp.robust.greedyposix.SumDriver as SumDriver
 open SumDriver
+import cgp.robust.greedyposix.test.SumBattery as SumBattery
+open SumBattery
 
 import Data.Bool as Bool
 open Bool using (true)

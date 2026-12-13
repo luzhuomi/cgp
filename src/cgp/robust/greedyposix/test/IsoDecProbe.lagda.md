@@ -21,6 +21,8 @@ open SumTests
 
 import cgp.robust.greedyposix.SumDriver as SumDriver
 open SumDriver
+import cgp.robust.greedyposix.test.SumBattery as SumBattery
+open SumBattery
 
 import cgp.RE as RE
 open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉)

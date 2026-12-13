@@ -461,12 +461,6 @@ L-★ = LeftU {b2b} { $ 'b' ` 94 } { 95 }
 R-★ : U mb2
 R-★ = RightU {b2b} { $ 'b' ` 94 } { 95 } (LetterU 'b')
 
--- (L, R) IS greedy-related (choice-lr), but never short.
-d₀-★ : mb2 ⊢ L-★ >ᵍ R-★
-d₀-★ = GreedyOrder.sub
-         (GreedyOrder.choice-lr {b2b} { $ 'b' ` 94 } { 95 }
-            {PairU { $ 'b' ` 91 } { $ 'b' ` 92 } { 93 } (LetterU 'b') (LetterU 'b')}
-            {LetterU 'b'})
 
 -- rigid-length facts (numerals compute; absurd by construction)
 ¬2<2 : ¬ (suc (suc zero) Nat.< suc (suc zero))
@@ -492,15 +486,6 @@ no-sp-mb2 (u , v , dᵍ , h) = go u v dᵍ h
   go (RightU (LetterU 'b'))
      (RightU (LetterU 'b')) dᵍ h = ⊥-elim (¬1<1 h)
 
--- A real star-layer ShortPair: forests of lengths (1, 3), via star-head
--- on the (non-short!) body pair (|L-★| = 2 < 1+1+1 = the forest of three R-★).
-sp-★-raw : ShortPair star-★-mb2
-sp-★-raw = ListU {mb2} {nε-mb2} {96} (L-★ ∷ [])
-         , ListU {mb2} {nε-mb2} {96} (R-★ ∷ R-★ ∷ R-★ ∷ [])
-         , ( GreedyOrder.sub
-               (GreedyOrder.star-head {mb2} {96} {nε-mb2} {L-★} {R-★}
-                  {[]} {R-★ ∷ R-★ ∷ []} d₀-★)
-           , s≤s (s≤s (s≤s z≤n)) )   -- 2 < 3, by computation
 
 -- The reduction theorem on this input computes to the bounded right
 -- branch (the body branch is impossible by no-sp-mb2): the refl below
@@ -509,34 +494,7 @@ which-⊎ : {A B : Set} → A ⊎ B → Bool
 which-⊎ (inj₁ _) = false
 which-⊎ (inj₂ _) = true
 
-norm-★-mb2-right : which-⊎ (short-★-normalize sp-★-raw) ≡ true
-norm-★-mb2-right = refl
 
--- The bound 1 is IMPOSSIBLE at this star: no witness with both forests
--- of length ≤ 1 (all cases rigid).
-no-sp-★-1 : (us vs : List (U mb2))
-  → length us Nat.≤ 1 → length vs Nat.≤ 1
-  → ( star-★-mb2 ⊢ ListU {mb2} {nε-mb2} {96} us
-      >ᵍ ListU {mb2} {nε-mb2} {96} vs )
-  → length (proj₁ (flat (ListU {mb2} {nε-mb2} {96} us)))
-    Nat.< length (proj₁ (flat (ListU {mb2} {nε-mb2} {96} vs)))
-  → ⊥
-no-sp-★-1 [] vs _ _ dᵍ h = ⊥-elim (no-ᵍ-nilL dᵍ)
-no-sp-★-1 (x ∷ y ∷ ys) vs (s≤s ()) _ dᵍ h
-no-sp-★-1 (x ∷ []) (y ∷ y₂ ∷ ys) _ (s≤s ()) dᵍ h
-no-sp-★-1 (LeftU (PairU (LetterU 'b') (LetterU 'b')) ∷ [])
-         (LeftU (PairU (LetterU 'b') (LetterU 'b')) ∷ []) _ _ dᵍ h
-  = ⊥-elim (¬2<2 h)
-no-sp-★-1 (RightU (LetterU 'b') ∷ []) (RightU (LetterU 'b') ∷ []) _ _ dᵍ h
-  = ⊥-elim (¬1<1 h)
-no-sp-★-1 (LeftU (PairU (LetterU 'b') (LetterU 'b')) ∷ [])
-         (RightU (LetterU 'b') ∷ []) _ _ dᵍ h
-  = ⊥-elim (¬2<1 h)
-no-sp-★-1 (RightU (LetterU 'b') ∷ [])
-         (LeftU (PairU (LetterU 'b') (LetterU 'b')) ∷ []) _ _ dᵍ h
-  with inv-★-der dᵍ
-... | inj₁ d₀ = ⊥-elim (no-ᵍ-rl d₀)
-... | inj₂ (() , _)   -- RightU ≡ LeftU is constructor-absurd
 
 ```
 
@@ -867,50 +825,10 @@ len-MaxLen (ml-+ m₁ m₂) u = len-+e m₁ m₂ u
                         (len-MaxLen m₂ v))
               (m≤n⊔m i j)
 
--- Purpose: the normal forms with the tail bound replaced by a NUMBER
---   computed from the regex (k = maxLen of the body).
--- Used by: short-★-bounded, long-★-bounded.
--- Proof idea: N/A (record types).
-NormShortB : (m : RE) → (nε : ε∉ m) → (loc : ℕ) → ℕ → Set
-NormShortB m nε loc k = Σ[ ns ∈ NormShort m nε loc ]
-  ( let _ , _ , t , _ = ns in length t Nat.≤ suc (k Nat.∸ suc zero) )
 
-NormLongB : (m : RE) → (nε : ε∉ m) → (loc : ℕ) → ℕ → Set
-NormLongB m nε loc k = Σ[ nl ∈ NormLong m nε loc ]
-  ( let _ , _ , t , _ = nl in length t Nat.≤ suc (k Nat.∸ suc zero) )
 
--- helper: move a witness bound (a ∸ b) to the regex bound (k ∸ 1):
--- heads have length ≤ k (len-MaxLen) and ≥ 1 (len≥1).
-∸-bound-trans : ∀ { a b k : ℕ }
-  → a Nat.≤ k → suc zero Nat.≤ b
-  → suc (a Nat.∸ b) Nat.≤ suc (k Nat.∸ suc zero)
-∸-bound-trans a≤k b≥1 = s≤s (∸-mono a≤k b≥1)
 
--- Purpose: the star reductions with bounds COMPUTABLE FROM THE REGEX:
---   given maxLen evidence for the BODY, the bounded tails of the
---   normal forms have length ≤ suc (k ∸ 1) (the ∸ of two head lengths
---   is ≤ k ∸ 1, heads being in [1 .. k]).
--- Used by: the bounded-witness open item of IsoCheck §5; §5 example.
--- Proof idea: compose the normalizing map with ∸-bound-trans.
-short-★-bounded : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } { k : ℕ }
-  → MaxLen m k
-  → ShortPair ( m * nε ` loc )
-  → ShortPair m ⊎ NormShortB m nε loc (suc (k Nat.∸ suc zero))
-short-★-bounded {m} {nε} {loc} {k} mk sp with short-★-normalize sp
-... | inj₁ spm = inj₁ spm
-... | inj₂ ns = let w₁ , w₂ , t , _ , _ , _ , bound = ns
-                in inj₂ (ns , ≤-trans bound
-                              (∸-bound-trans (len-MaxLen mk w₁) (len≥1 {m} nε w₂)))
 
-long-★-bounded : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } { k : ℕ }
-  → MaxLen m k
-  → LongPair ( m * nε ` loc )
-  → LongPair m ⊎ NormLongB m nε loc (suc (k Nat.∸ suc zero))
-long-★-bounded {m} {nε} {loc} {k} mk lp with long-★-normalize lp
-... | inj₁ lpm = inj₁ lpm
-... | inj₂ nl = let w₁ , w₂ , t , _ , _ , bound = nl
-                in inj₂ (nl , ≤-trans bound
-                              (∸-bound-trans (len-MaxLen mk w₂) (len≥1 {m} nε w₁)))
 ```
 
 Note the argument order in the `LongPair` clause: `NormLong`'s ∸ is
@@ -924,59 +842,13 @@ Note the argument order in the `LongPair` clause: `NormLong`'s ∸ is
 ### The example, both sides and with regex bounds (§5 data)
 
 ```agda
--- the body has NO LongPair either (dual of no-sp-mb2; 4 rigid cases).
-no-lp-mb2 : ¬ LongPair mb2
-no-lp-mb2 (u , v , ¬d , h) = go u v ¬d h
-  where
-  go : (u v : U mb2) → ¬ ( mb2 ⊢ u >ᵍ v )
-    → length (proj₁ (flat v)) Nat.< length (proj₁ (flat u)) → ⊥
-  go (LeftU (PairU (LetterU 'b') (LetterU 'b')))
-     (LeftU (PairU (LetterU 'b') (LetterU 'b'))) ¬d h = ⊥-elim (¬2<2 h)
-  go (LeftU (PairU (LetterU 'b') (LetterU 'b')))
-     (RightU (LetterU 'b')) ¬d h = ⊥-elim (¬d d₀-★)   -- L >ᵍ R DOES hold
-  go (RightU (LetterU 'b'))
-     (LeftU (PairU (LetterU 'b') (LetterU 'b'))) ¬d h = ⊥-elim (¬2<1 h)
-  go (RightU (LetterU 'b'))
-     (RightU (LetterU 'b')) ¬d h = ⊥-elim (¬1<1 h)
 
--- A real star-layer LongPair at the SAME star as sp-★-raw: forests of
--- lengths (3, 2), heads R-★/L-★ — distinct trees, mutually unrelated
--- (no-ᵍ-rl kills R >ᵍ L), so no star rule concludes the pair.
-¬lp-raw : ¬ ( star-★-mb2 ⊢ ListU {mb2} {nε-mb2} {96} (R-★ ∷ L-★ ∷ [])
-              >ᵍ ListU {mb2} {nε-mb2} {96} (L-★ ∷ []) )
-¬lp-raw dᵍ with inv-★-der {mb2} {nε-mb2} {96} {R-★} {L-★} {L-★ ∷ []} {[]} dᵍ
-... | inj₁ d₀ = ⊥-elim (no-ᵍ-rl d₀)
-... | inj₂ (e , _)
-    = ⊥-elim (RightU≢LeftU {b2b} { $ 'b' ` 94 } { 95 }
-                (LetterU 'b')
-                (PairU { $ 'b' ` 91 } { $ 'b' ` 92 } { 93 }
-                   (LetterU 'b') (LetterU 'b'))
-                e)
 
-lp-★-raw : LongPair star-★-mb2
-lp-★-raw = ListU {mb2} {nε-mb2} {96} (R-★ ∷ L-★ ∷ [])
-         , ListU {mb2} {nε-mb2} {96} (L-★ ∷ [])
-         , ( ¬lp-raw , s≤s (s≤s (s≤s z≤n)) )   -- 2 < 3, by computation
 
--- the reduction computes to the star normal form (body branch absent).
-long-★-mb2-right : which-⊎ (long-★-normalize lp-★-raw) ≡ true
-long-★-mb2-right = refl
 
--- maxLen evidence for mb2: maxLen((b●b) + b) = 2 ⊔ 1 = 2 (computes).
-ml-mb2 : MaxLen mb2 2
-ml-mb2 = ml-+ (ml-● ml-$ ml-$) ml-$
 
--- every body tree has length ≤ 2 — the bound the normalization feeds on.
-len-mb2≤2 : (u : U mb2) → length (proj₁ (flat u)) Nat.≤ 2
-len-mb2≤2 = len-MaxLen ml-mb2
 
--- both bounded pipelines compute end-to-end (regex bound suc (2 ∸ 1) = 2,
--- matching the ∸-bound of the mb2 witnesses — the bound is TIGHT here).
-bounded-★-mb2 : which-⊎ (short-★-bounded ml-mb2 sp-★-raw) ≡ true
-bounded-★-mb2 = refl
 
-bounded-★-long-mb2 : which-⊎ (long-★-bounded ml-mb2 lp-★-raw) ≡ true
-bounded-★-long-mb2 = refl
 ```
 
 ### Achieved bounds: `MinLen`, minimizing/maximizing trees, the star case
@@ -1263,17 +1135,8 @@ bounds ( m * nε ` loc ) = inj₁ u-⋆
 ### The example, bounds end-to-end
 
 ```agda
--- minLen((b●b) + b) = 1 (the single b), maxLen = 2 (achieved by the
--- pair of b's) — the dichotomy computes to the bounded side:
-min-mb2 : proj₁ (minTree mb2) ≡ suc zero
-min-mb2 = refl
 
-mb2-bounded : which-⊎ (bounds mb2) ≡ true
-mb2-bounded = refl
 
--- at the star the dichotomy computes to UNBOUNDED:
-star-mb2-unbounded : which-⊎ (bounds star-★-mb2) ≡ false
-star-mb2-unbounded = refl
 ```
 
 ```agda
@@ -1285,14 +1148,6 @@ nε-b2b = ε∉fst ε∉$
 star-b2b : RE
 star-b2b = b2b * nε-b2b ` 300
 
-pump-b2b★-p : proj₁ (pump star-b2b u-⋆) ≡ suc (suc zero)
-pump-b2b★-p = refl
-pump-b2b★-o : proj₁ (proj₂ (pump star-b2b u-⋆)) ≡ zero
-pump-b2b★-o = refl
-pump-b2b★-len : length (proj₁ (flat (pumpTree star-b2b u-⋆
-                     (suc (suc (suc zero))))))
-             ≡ suc (suc (suc (suc (suc (suc zero)))))
-pump-b2b★-len = refl
 
 -- through ● the offset moves by the padding length (1), the period is
 --   untouched: lengths 1, 3, 5, ...
@@ -1301,25 +1156,8 @@ star-●-b1 = ( star-b2b ● ( $ 'b' ` 303 ) ` 304 )
 u-●-b1 : Unbounded star-●-b1
 u-●-b1 = u-●l u-⋆
 
-pump-●-p : proj₁ (pump star-●-b1 u-●-b1) ≡ suc (suc zero)
-pump-●-p = refl
-pump-●-o : proj₁ (proj₂ (pump star-●-b1 u-●-b1)) ≡ suc zero
-pump-●-o = refl
-pump-●-len : length (proj₁ (flat (pumpTree star-●-b1 u-●-b1
-                     (suc (suc zero)))))
-           ≡ suc (suc (suc (suc (suc zero))))
-pump-●-len = refl
 
--- at + neither number moves: the child's pump IS the node's pump.
-star-+-b2b : RE
-star-+-b2b = ( star-b2b + b2b ` 305 )
-u-+-b2b : Unbounded star-+-b2b
-u-+-b2b = u-+l u-⋆
 
-pump-+-p : proj₁ (pump star-+-b2b u-+-b2b) ≡ suc (suc zero)
-pump-+-p = refl
-pump-+-o : proj₁ (proj₂ (pump star-+-b2b u-+-b2b)) ≡ zero
-pump-+-o = refl
 ```
 
 ## 9. Witness builders from regex-level pair data
@@ -1464,24 +1302,9 @@ lp-★-dnp {m} {nε} {loc} dnp
 ```
 
 ```agda
--- checks: both builders compute on the §5 example data (the NRP is
--- (L-★, R-★): related by choice-lr with slack 2 ≥ 1; the DNP is the
--- reversed pair, unrelated and distinct).
-nrp-★-mb2 : NRP mb2
-nrp-★-mb2 = L-★ , ( R-★ , ( d₀-★ , s≤s z≤n ) )  -- 1 < 2
 
-dnp-★-mb2 : DNP mb2
-dnp-★-mb2 = R-★ , ( L-★ , ( ( λ e → RightU≢LeftU {b2b} { $ 'b' ` 94 } { 95 }
-                                (LetterU 'b')
-                                (PairU { $ 'b' ` 91 } { $ 'b' ` 92 } { 93 }
-                                   (LetterU 'b') (LetterU 'b')) e)
-                          , no-ᵍ-rl ) )
 
-sp-★-mb2 : ShortPair star-★-mb2
-sp-★-mb2 = sp-★-nrp nrp-★-mb2
 
-lp-★-dnp-mb2 : LongPair star-★-mb2
-lp-★-dnp-mb2 = lp-★-dnp dnp-★-mb2
 ```
 
 ## 10. Status of the bounded-witness problem

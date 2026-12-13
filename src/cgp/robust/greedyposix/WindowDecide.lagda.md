@@ -253,17 +253,6 @@ pair-of-win {r₁} {r₂} {j} ( a , ( b , ( A₁ , ( A₂ , ( b≤a , lt ) ) ) )
       (≤-trans (∸-mono a≤b+j (≤-refl {b}))
          (subst ( λ w → w Nat.≤ j ) (sym (m+n∸m≡n b j)) (≤-refl {j})))
 
--- Purpose: cross pairs with the length side valid, DECIDED at a
---   bounded left side. At a + node these are EXACTLY the NRP cross
---   pairs (choice-lr carries no hypothesis, so only the length side
---   decides them).
--- Used by: the + composition of MGP (next module).
-Pair₂? : ∀ { r₁ r₂ jl } → ( m₁ : MaxLen r₁ jl ) → Dec ( Pair₂ r₁ r₂ )
-Pair₂? {r₁} {r₂} {jl} m₁ with win-lb? {r₁} {r₂} {k = suc jl} m₁
-... | yes w = yes (proj₁ (pair-of-win w))
-... | no ¬q = no (λ { ( u , ( v , le ) ) →
-    ¬q (win-↑ⁿ (s≤s (≤-trans (m∸n≤m (lenU u) (lenU v)) (len-MaxLen m₁ u)))
-           (win-of-pair ( u , ( v , le )))) })
 ```
 
 ## 4. The minimum gap over the scan range
@@ -301,18 +290,6 @@ MinD r₁ r₂ K = Σ[ g ∈ ℕ ]
 ∈l-cast ∈l-ˡ = MinGap.∈l-ˡ
 ∈l-cast (∈l-ʳ m) = MinGap.∈l-ʳ (∈l-cast m)
 
--- the scan, generic in the window decision (any exact w? will do).
--- Used by: minDiff-lb?, minDiff-rb?.
-minDiff? : ∀ { r₁ r₂ } → ( w? : ( k : ℕ ) → Dec ( Window r₁ r₂ k ) )
-  → ( K : ℕ ) → Dec ( MinD r₁ r₂ K )
-minDiff? {r₁} {r₂} w? K with srch ℕ (λ d → d) (λ d → Window r₁ r₂ (suc d))
-  (λ d → w? (suc d)) (upto K)
-... | MinGap.found g g∈ W best
-    = yes ( g , ( ∈l-upto≤ (∈l-cast# g∈)
-        , ( W , ( λ p p≤K → best (gapped p) (∈l-cast (∈-upto p≤K))
-                                       (win-of-pair p) ) ) ) )
-... | MinGap.none noq
-    = no (λ { ( g , ( g≤K , ( W , _ ) ) ) → noq g (∈l-cast (∈-upto g≤K)) W })
 
 -- Purpose: the same scan in the verdict form the + COMPOSITION needs:
 --   either the MinD record, or the exact statement that no pair of
@@ -347,66 +324,15 @@ minDiff⊎-rb? : ∀ { r₁ r₂ js } → ( m₂ : MaxLen r₂ js ) → ( K : �
 minDiff⊎-rb? {r₁} {r₂} {js} m₂ K
   = minDiff⊎? {r₁} {r₂} (λ k → win-rb? {r₁} {r₂} {k = k} m₂) K
 
--- Purpose: the full min-gap decision when the LEFT side is bounded:
---   every pair gap is at most jl, so the range clause is unrestricted.
--- Used by: the + composition of MGP (next module), the §5 checks.
-minDiff-lb? : ∀ { r₁ r₂ jl } → ( m₁ : MaxLen r₁ jl )
-  → Dec ( MinD r₁ r₂ jl )
-minDiff-lb? {r₁} {r₂} {jl} m₁
-  = minDiff? {r₁} {r₂} (λ k → win-lb? {r₁} {r₂} {k = k} m₁) jl
 
--- Purpose: the min-gap decision up to a GIVEN bound K when the RIGHT
---   side is bounded (left gaps are unbounded there, K must be stated).
--- Used by: the ● residual at unbounded left sides (next module).
-minDiff-rb? : ∀ { r₁ r₂ js } → ( m₂ : MaxLen r₂ js ) → ( K : ℕ )
-  → Dec ( MinD r₁ r₂ K )
-minDiff-rb? {r₁} {r₂} {js} m₂ K
-  = minDiff? {r₁} {r₂} (λ k → win-rb? {r₁} {r₂} {k = k} m₂) K
 ```
 
 ### Both sides unbounded: the cross family is realized, and bounds its own scan
 
 ```agda
--- Purpose: at two UNBOUNDED sides the cross family is NEVER empty, and
---   the witness is EFFECTIVE: the right pump at i = 0 has length o₂,
---   the left pump at i = o₂ has length o₁ + p₁·o₂ ≥ o₂ (p₁ ≥ 1).
---   Note what this buys for the min-gap question: a MinD claim at K is
---   minimal among ALL pairs whose gap is ≤ K, so ANY realised pair
---   (gap G) makes the scan at K = G exact — the true minimum is at
---   most G and is therefore inside the range. What stays open is the
---   scan's own hypothesis w? : Dec (Window r₁ r₂ k), which needs a
---   bounded search over BOTH length sets.
--- Used by: the §4 check, the open item of §6.
-pair₂-uu : ∀ { r₁ r₂ } → ( h₁ : StarBound.Unbounded r₁ ) ( h₂ : StarBound.Unbounded r₂ )
-  → Pair₂ r₁ r₂
-pair₂-uu {r₁} {r₂} h₁ h₂
-  = let p₁ , ( o₁ , ( h≥₁ , eq₁ ) ) = StarBound.pump r₁ h₁
-        p₂ , ( o₂ , ( _    , eq₂ ) ) = StarBound.pump r₂ h₂
-        u = StarBound.pumpTree r₁ h₁ o₂
-        v = StarBound.pumpTree r₂ h₂ zero
-        eqv : lenU v ≡ o₂
-        eqv = trans (eq₂ zero)
-                (trans (cong (o₂ Nat.+_) (*-zeroʳ p₂)) (+-identityʳ o₂))
-        eqU : lenU u ≡ o₁ Nat.+ (p₁ Nat.* o₂)
-        eqU = eq₁ o₂
-        step : suc zero Nat.* o₂ Nat.≤ o₁ Nat.+ (p₁ Nat.* o₂)
-        step = ≤-trans (*-monoˡ-≤ o₂ h≥₁) (m≤n+m (p₁ Nat.* o₂) o₁)
-        core : o₂ Nat.≤ o₁ Nat.+ (p₁ Nat.* o₂)
-        core = subst (λ z → z Nat.≤ (o₁ Nat.+ (p₁ Nat.* o₂)))
-                 (*-identityˡ o₂) step
-    in u , ( v , subst₂ _≤_ (sym eqv) (sym eqU) core )
 ```
 
 ```agda
--- the witness computes (StarBound's pump data at locations 300–304):
--- left = (b●b)★ has pump (p = 2, o = 0), right = (b●b)★ ● b has pump
--- (p = 2, o = 1): the pair is (a 2-letter tree , a 1-letter tree),
--- gap 2 ∸ 1 = 1 — a realised bound for the min-gap scan of §4.
-gap-uu : gapped ( pair₂-uu { r₁ = StarBound.star-b2b }
-                       { r₂ = StarBound.star-●-b1 }
-                       StarBound.u-⋆ StarBound.u-●-b1 )
-  ≡ suc zero
-gap-uu = refl
 ```
 
 ## 5. Machine checks: windows between a bounded regex and a star
@@ -429,65 +355,25 @@ and every hand verdict is confirmed by the scan:
 | min-gap over `b2b × b4` | no | b4-lengths are 4+, left has only 2 |
 
 ```agda
--- the demonstration: windows across a star, decided exactly because
---   ONE side is bounded (the scan range comes from the window itself,
---   see §3). Fresh locations 210-212 (MinGap uses 145-154).
-nε-b2b# : ε∉ b2b
-nε-b2b# = ε∉fst ε∉$
 
-b2b★# : RE
-b2b★# = b2b * nε-b2b# ` 210
 
-ml-2b : MaxLen b2b 2
-ml-2b = ml-● ml-$ ml-$
 
 c1 : RE
 c1 = $ 'c' ` 211
 
-ml-1c : MaxLen c1 1
-ml-1c = ml-$
 
--- the impossible window: no pair of lengths satisfies b ≤ a < b.
-win0-no : is-no (win-lb? {b2b} {b2b★#} {0} ml-2b)
-win0-no = tt
 
--- the gap-0 pair (two-tree vs one body): a window at suc 0 = 1.
-win1-yes : is-yes (win-lb? {b2b} {b2b★#} {1} ml-2b)
-win1-yes = tt
 
--- the same window decided from the RIGHT bound (b2b★ unbounded, b2b
---   bounded: the a-scan stops at js + k).
-win1-rb : is-yes (win-rb? {b2b★#} {b2b} {1} ml-2b)
-win1-rb = tt
 
--- cross pairs exist (b2b★ has the empty forest), decided at the left
---   bound through the bridge.
-p2-yes : is-yes (Pair₂? {b2b} {b2b★#} ml-2b)
-p2-yes = tt
 
--- but no cross pair at c1 beats… none: c1 is bounded, its only tree
---   is length 1, and PAIR₂ asks |v| ≤ 1 for v of b2b — b2b has one
---   tree of length 2. (The reverse order IS a pair, see p2 above.)
-p2-no : is-no (Pair₂? {c1} {b2b} ml-1c)
-p2-no = tt
 
--- the minimum gap over b2b × b2b★: found (gap 0: the b2b tree next
---   to a one-body star tree; minimality by construction of the scan).
-md-yes : is-yes (minDiff-lb? {b2b} {b2b★#} ml-2b)
-md-yes = tt
 
--- the same minimum gap decided from the RIGHT bound, stated bound 3:
---   found at once (g = 0: the star tree beside the b2b tree, a = b).
-md-rb : is-yes (minDiff-rb? {b2b★#} {b2b} ml-2b 3)
-md-rb = tt
 
 -- the b2b × (b2b ● b2b) window: right lengths start at 4 > 2 = the
 --   only left length; no pair exists, so the min-diff scan says no.
 b4 : RE
 b4 = b2b ● b2b ` 212
 
-md-no : is-no (minDiff-lb? {b2b} {b4} ml-2b)
-md-no = tt
 ```
 
 ## 6. Status

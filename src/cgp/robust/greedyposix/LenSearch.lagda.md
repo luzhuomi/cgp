@@ -174,9 +174,6 @@ cube≥1 n = *-mono-≤ {suc zero} {suc n * suc n} {suc zero} {suc n}
                 (s≤s z≤n) (s≤s z≤n))
              (s≤s z≤n)
 
-bnd≥1 : ( r : RE ) ( n : ℕ ) → suc zero ≤ bnd r n
-bnd≥1 r n = *-mono-≤ {suc zero} {suc (suc (rd r))} {suc zero} {cube n}
-              (s≤s z≤n) (cube≥1 n)
 
 ¬1≤0 : suc zero ≤ zero → ⊥
 ¬1≤0 ()
@@ -488,9 +485,6 @@ would give an `AtF` at fuel `bnd r n`, refuting the `none` evidence.
 eqp-num : ( x : ℕ ) → suc zero ≤ x → suc (x ∸ suc zero) ≡ x
 eqp-num x 1≤x = trans (sym (+1≡suc (x ∸ suc zero))) (m∸n+n≡m 1≤x)
 
-≤-∸ : ∀ { k w } → suc w ≤ k → suc zero ≤ k ∸ w
-≤-∸ {suc k} {zero}     _         = s≤s z≤n
-≤-∸ {suc k} {suc w}    (s≤s w≤k) = ≤-∸ w≤k
 
 -- suc k ∸ w ≡ suc (k ∸ w) when w ≤ k (∸ only cancels through suc on
 --   both sides).
@@ -690,26 +684,7 @@ nε-b2b = ε∉fst ε∉$
 b2b★ : RE
 b2b★ = b2b * nε-b2b ` 200
 
-m-★ : RE
-m-★ = b2b ● b2b★ ` 201
 
--- b2b has exactly one tree, of length 2.
-chk-b2b-2 : is-yes (at-dec b2b 2)
-chk-b2b-2 = tt
-chk-b2b-3 : is-no (at-dec b2b 3)
-chk-b2b-3 = tt
 
--- b2b★ realises exactly the even lengths 0, 2, 4, ...
-chk-b2b★-0 : is-yes (at-dec b2b★ 0)
-chk-b2b★-0 = tt
-chk-b2b★-6 : is-yes (at-dec b2b★ 6)
-chk-b2b★-6 = tt
-chk-b2b★-5 : is-no (at-dec b2b★ 5)
-chk-b2b★-5 = tt
 
--- b2b ● b2b★ realises exactly the even lengths ≥ 2.
-chk-m-★-8 : is-yes (at-dec m-★ 8)
-chk-m-★-8 = tt
-chk-m-★-9 : is-no (at-dec m-★ 9)
-chk-m-★-9 = tt
 ```

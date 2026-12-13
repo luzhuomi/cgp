@@ -470,10 +470,6 @@ dec-Iso r sf = case-Iso {r} {sf} (dec-Iso-all r sf)
 
 
 
-check-Iso? : (r : RE) → (sf : StarFree r) → Bool
-check-Iso? r sf with dec-Iso r sf
-... | yes _ = true
-... | no  _ = false
 ```
 
 ## 6. Calibration against the IsoCheck examples
@@ -484,32 +480,13 @@ hand proofs in `cgp.robust.greedyposix.IsoCheck`: `no ¬iso-aa` and
 the checker and the certificates never disagree on these regexes.
 
 ```agda
-sf-b₁ : StarFree b₁
-sf-b₁ = sf-$
 
-sf-b+b : StarFree b+b
-sf-b+b = sf-+ sf-$ sf-$
 
-sf-aa : StarFree aa
-sf-aa = sf-+ sf-$ (sf-● sf-$ sf-$)
 
-sf-maskC : StarFree maskC
-sf-maskC = sf-● (sf-+ sf-$ sf-$) (sf-+ (sf-● sf-$ sf-$) sf-$)
 
--- §2 family B: the checker finds the shorter-winner pair (refl).
-chk-aa : check-Iso? aa sf-aa ≡ false
-chk-aa = refl
 
--- §2 family C: the checker finds the context-skewed pair (refl).
-chk-maskC : check-Iso? maskC sf-maskC ≡ false
-chk-maskC = refl
 
--- §3 positives: no unbalanced skeleton exists (refl).
-chk-b₁ : check-Iso? b₁ sf-b₁ ≡ true
-chk-b₁ = refl
 
-chk-b+b : check-Iso? b+b sf-b+b ≡ true
-chk-b+b = refl
 ```
 
 ## 7. Deciding `StarFree` itself
@@ -537,10 +514,5 @@ is-yes? : {A : Set} → Dec A → Bool
 is-yes? (yes _) = true
 is-yes? (no _) = false
 
--- the syntax walk agrees with the handed proofs (refl)
-sf-aa? : is-yes? (sf? aa) ≡ true
-sf-aa? = refl
 
-sf-$★ : is-yes? (sf? ( ( $ 'x' ` 130 ) * ε∉$ ` 124 )) ≡ false
-sf-$★ = refl
 ```

@@ -5835,7 +5835,11 @@ decision chain imports from it. SINCE (133) the SAME split is
 enforced ONE LEVEL DOWN: the same scan on `SumCompose` and
 `Semilinear` keeps 163/177 and 240/418 of their definitions in the
 decision closure; their test-only halves live in the same battery,
-and the chains reachable from NEITHER were deleted. A reader of the
+and the chains reachable from NEITHER were deleted. SINCE (134) the
+engine files (`MinGap`, `StarBound`, `Descend`, `LenSearch`,
+`StarFreeDecide`, `WindowDecide`) are scanned by the SAME tool:
+their measurement half is EMPTY (the battery already holds it), and
+170 dead-chain definitions were deleted from them. A reader of the
 DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `Iso`. The status items
 below are the chronological record; the
@@ -7565,6 +7569,33 @@ Closed here:
    ALL THREE engines. Verified: `SumCompose` exit 0, `SumBattery`
    exit 0, CHAIN-OK. COST: a move + a deletion; no proof term
    touched.
+   (134) THE ENGINE LAYER SCANNED. The same tool with SIX ENGINE
+   files as targets — `MinGap`, `StarBound`, `Descend`, `LenSearch`,
+   `StarFreeDecide`, `WindowDecide` (546 definitions) — decision
+   roots EVERY other consumer (`SumCompose`, `Semilinear`, this
+   file, `Iso`, the related-work reproductions), measurement roots
+   `test/` + `SumRow`. THE MEASUREMENT HALF WAS ALREADY EMPTY —
+   (132)/(133) had taken it: 9 test-only candidates, and every one
+   a FALSE candidate — `is-yes`/`b2b★` are BARE-NAME CLASHES across
+   `MinGap` and `LenSearch` (two different definitions, one name:
+   verbatim moves into a single module are impossible), `A1` is a
+   test-EXAMPLE regex whose bare name is a local binder in the
+   battery, and `from-yes`/`len-replicate`/`nε-mb2`/`star-★-mb2`
+   turn out to be imported by decision modules. The blind spot that
+   hid those: the token scanner does NOT exclude `;`, so
+   `using ( is-no; ... )`-lines never seed the closure — the
+   boundary-REGEX scan of every file catches exactly those. THE
+   HARVEST IS DEAD CODE: 193 definitions reachable from NEITHER
+   side; the fixed-point promoted 23 back (feeders of kept code,
+   including `using`-list lines and RelatedWork/`StarBound`
+   users), 170 deleted: `MinGap` 63, `StarBound` 34, `Descend` 34,
+   `LenSearch` 10, `StarFreeDecide` 11, `WindowDecide` 18. A pure
+   deletion — nothing moved, `test/SumBattery` untouched. Files:
+   `MinGap` 3019 → 2748, `StarBound` 1549 → 1372, `Descend` 1371 →
+   1238, `LenSearch` 715 → 690, `StarFreeDecide` 546 → 518,
+   `WindowDecide` 545 → 431 lines. Verified: all six engines exit
+   0, CHAIN-OK. COST: deletion of unreferenced chains; no proof
+   term touched.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

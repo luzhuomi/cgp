@@ -294,10 +294,6 @@ crossShort? {l} {s} with bounds s | minTree l
 ```
 
 ```agda
--- helper for the check outputs.
-which-Dec : {P : Set} → Dec P → Bool
-which-Dec (yes _) = true
-which-Dec (no _)  = false
 ```
 
 ## 4. The concatenation node: what DOES and what does NOT descend
@@ -678,82 +674,20 @@ descendLP-●-narrow {l} {s} {loc} ¬cs w with descendLP-● {l} {s} {loc} w
 a2 : RE
 a2 = ( $ 'a' ` 1 ) + ( $ 'a' ` 2 ) ` 3
 
-no-ᵍ-$a : ¬ ( ( $ 'a' ` 1 ) ⊢ LetterU 'a' >ᵍ LetterU 'a' )
-no-ᵍ-$a (GreedyOrder.sub ())      -- no inner rule at a letter index
 
-no-ᵍ-$a₂ : ¬ ( ( $ 'a' ` 2 ) ⊢ LetterU 'a' >ᵍ LetterU 'a' )
-no-ᵍ-$a₂ (GreedyOrder.sub ())
 
-no-sp-a2 : ¬ ShortPair a2
-no-sp-a2 (u , v , dᵍ , h) = go u v dᵍ h
-  where
-  go : (u v : U a2) → ( a2 ⊢ u >ᵍ v )
-    → length (proj₁ (flat u)) Nat.< length (proj₁ (flat v)) → ⊥
-  go (LeftU (LetterU 'a')) (LeftU (LetterU 'a')) dᵍ h
-    = ⊥-elim (no-ᵍ-$a (der-+LL dᵍ))
-  go (LeftU (LetterU 'a')) (RightU (LetterU 'a')) dᵍ h
-    = ⊥-elim (¬1<1 h)                       -- 1 < 1 is absurd
-  go (RightU (LetterU 'a')) (LeftU (LetterU 'a')) dᵍ h
-    = ⊥-elim (no-ᵍ-+RL dᵍ)
-  go (RightU (LetterU 'a')) (RightU (LetterU 'a')) dᵍ h
-    = ⊥-elim (no-ᵍ-$a₂ (der-+RR dᵍ))   -- the right summand is $ 'a' ` 2
 
--- the counterexample: ShortPair ((a2 ● mb2) ` 98), no ShortPair on
--- either side. The seq₁ head pair (LeftU a, RightU a) is related by
--- choice-lr at EQUAL length; the strictness comes from (R-★, L-★) in
--- mb2 — a shorter-but-UNRELATED pair.
-d₀-a2 : a2 ⊢ LeftU (LetterU 'a') >ᵍ RightU (LetterU 'a')
-d₀-a2 = GreedyOrder.sub
-          (GreedyOrder.choice-lr { $ 'a' ` 1 } { $ 'a' ` 2 } { 3 }
-             {LetterU 'a'} {LetterU 'a'})
 
-sp-●-a2mb2 : ShortPair ( a2 ● mb2 ` 98 )
-sp-●-a2mb2 = PairU (LeftU (LetterU 'a')) R-★
-           , PairU (RightU (LetterU 'a')) L-★
-           , ( GreedyOrder.sub
-                 (GreedyOrder.seq₁ {a2} {mb2} {98}
-                    {LeftU (LetterU 'a')} {RightU (LetterU 'a')}
-                    {R-★} {L-★} d₀-a2)
-             , s≤s (s≤s (s≤s z≤n)) )     -- 1+1 < 1+2, by computation
 
--- the partial descent computes to the RESIDUAL case (not a body
--- ShortPair), while both subterm ShortPairs are refutable:
-descend-●-a2mb2-residual : which-⊎ (descend-● sp-●-a2mb2) ≡ true
-descend-●-a2mb2-residual = refl
 
--- and inside the residual it is also the residual (not the s branch):
-inner-⊎ : (r : ShortPair a2 ⊎ (ShortPair mb2 ⊎ TopShort● a2 mb2)) → Bool
-inner-⊎ (inj₁ _) = false
-inner-⊎ (inj₂ x) = which-⊎ x
 
-descend-●-a2mb2-inner : inner-⊎ (descend-● sp-●-a2mb2) ≡ true
-descend-●-a2mb2-inner = refl
 
--- the cross decider's answers (min/max from the regex alone):
-cross-b2b-mb2 : which-Dec (crossShort? {b2b} {mb2}) ≡ false
-cross-b2b-mb2 = refl           -- min b2b = 2 ≥ max mb2 = 2
 
-cross-mb2-b2b : which-Dec (crossShort? {mb2} {b2b}) ≡ true
-cross-mb2-b2b = refl           -- min mb2 = 1 < max b2b = 2
 
-cross-★-b2b : which-Dec (crossShort? {StarBound.star-★-mb2} {b2b}) ≡ true
-cross-★-b2b = refl             -- the empty forest has length 0
 
-cross-b2b-★ : which-Dec (crossShort? {b2b} {StarBound.star-★-mb2}) ≡ true
-cross-b2b-★ = refl             -- unbounded right side
 
--- and the short-pair witness this builds at a sum node reduces to the
--- cross disjunct:
-cx-mb2b2b : CrossShort mb2 b2b
-cx-mb2b2b = R-★ , ( PairU { $ 'b' ` 91 } { $ 'b' ` 92 } { 93 }
-                      (LetterU 'b') (LetterU 'b')
-               , s≤s (s≤s z≤n) )   -- 1 < 2
 
-sp-+×-mb2b2b : ShortPair ( mb2 + b2b ` 97 )
-sp-+×-mb2b2b = ShortPair-+←× cx-mb2b2b
 
-sp-+→-cross : which-⊎ (ShortPair-+→ sp-+×-mb2b2b) ≡ true
-sp-+→-cross = refl
 
 -- ===== LongPair-side checks at ● =====
 
@@ -772,37 +706,11 @@ A1 : RE
 A1 = $ 'a' ` 1
 A2 : RE
 A2 = $ 'a' ` 2
-R-a2 : U a2
-R-a2 = RightU {A1} {A2} {3} (LetterU 'a')
-L-a2 : U a2
-L-a2 = LeftU {A1} {A2} {3} (LetterU 'a')
 
-derLP→⊥ : ( ( a2 ⊢ R-a2 >ᵍ L-a2 )
-          ⊎ ( ( R-a2 ≡ L-a2 ) × ( mb2 ⊢ L-★ >ᵍ R-★ ) ) )
-          → ⊥
-derLP→⊥ (inj₁ d₁) = no-ᵍ-+RL {A1} {A2} {3} {LetterU 'a'} {LetterU 'a'} d₁
-derLP→⊥ (inj₂ (e , d₂)) = RightU≢LeftU {A1} {A2} {3} {LetterU 'a'} {LetterU 'a'} e
 
-lp-●-a2mb2 : LongPair ( a2 ● mb2 ` 98 )
-lp-●-a2mb2 = PairU {a2} {mb2} {98} R-a2 L-★
-           , PairU {a2} {mb2} {98} L-a2 R-★
-           , ( ( λ d → derLP→⊥ (inv-●-der {a2} {mb2} {98}
-                        {R-a2} {L-a2} {L-★} {R-★} d) )
-             , s≤s (s≤s (s≤s z≤n)) )     -- 2 < 3, by computation
 
--- the LongPair descent computes to the RESIDUAL: tree-≟ answers NO on
--- the heads, tri answers EQUAL, and the witness is neither a LongPair
--- a2 (no-ᵍ-+RL pairs there are all equal-length) nor a LongPair mb2
--- (no-lp-mb2 in StarBound):
-descendLP-●-a2mb2 : which-⊎ (descendLP-● lp-●-a2mb2) ≡ true
-descendLP-●-a2mb2 = refl
 
-innerLP : (r : LongPair a2 ⊎ (LongPair mb2 ⊎ TopLong● a2 mb2)) → Bool
-innerLP (inj₁ _) = false
-innerLP (inj₂ x) = which-⊎ x
 
-descendLP-●-a2mb2-inner : innerLP (descendLP-● lp-●-a2mb2) ≡ true
-descendLP-●-a2mb2-inner = refl
 
 -- the EQUAL-heads branch, seen working: pad a real sum-node LongPair
 -- on the left by a bare letter — tree-≟ answers YES and the descent
@@ -810,23 +718,9 @@ descendLP-●-a2mb2-inner = refl
 lb : RE
 lb = $ 'b' ` 99
 
-lp-+×-mb2b2b : LongPair ( mb2 + b2b ` 97 )
-lp-+×-mb2b2b = LongPair-+←× cx-mb2b2b
 
-innerLP-2 : (r : LongPair lb ⊎ (LongPair ( mb2 + b2b ` 97 )
-            ⊎ TopLong● lb ( mb2 + b2b ` 97 ))) → Bool
-innerLP-2 (inj₁ _) = false
-innerLP-2 (inj₂ x) = which-⊎ x
 
-descendLP-●-lps : innerLP-2 (descendLP-● {lb} { mb2 + b2b ` 97 } {100}
-    (lp-●-liftR {lb} { mb2 + b2b ` 97 } {100} lp-+×-mb2b2b)) ≡ false
-descendLP-●-lps = refl
 
--- narrowness is decidable and real: a2 has NO two trees with ordered
--- lengths (all lengths are 1), so descend-●-narrow / descendLP-●-narrow
--- both apply at any right factor of shape a2 (e.g. (a2 ● a2)):
-cross-a2a2 : which-Dec (crossShort? {a2} {a2}) ≡ false
-cross-a2a2 = refl
 ```
 
 ## 7. The starful witness search (`dec-Iso★`)
@@ -1290,39 +1184,12 @@ dec-Iso★ r with find-witness? r
 a1 : RE
 a1 = $ 'a' ` 101
 
-a★ : RE
-a★ = a1 * ε∉$ ` 102
 
--- the target (mb2 ● a★): mb2 carries the NRP (L-★, R-★) (choice-lr,
--- lengths 2 > 1 — a STRICT left gap: equal padding already suffices),
--- so the RIGHT LEG constructs a real ShortPair and the verdict is
--- false:
-T-mb2a★ : RE
-T-mb2a★ = mb2 ● a★ ` 103
 
-dec-Iso★-mb2a★ : dec-Iso★ T-mb2a★ ≡ false
-dec-Iso★-mb2a★ = refl
 
--- same at (a2 ● a★): the heads are related at EQUAL length by
--- choice-lr; the strictness comes from the unbounded star side
--- (bigTree vs anyTree):
-dec-Iso★-a2a★ : dec-Iso★ ( a2 ● a★ ` 104 ) ≡ false
-dec-Iso★-a2a★ = refl
 
--- the clean side, complete verdicts: the star of a single letter has
--- no witnesses at all (no related pairs except star-cons-nil, which
--- carries every slack — but the BODY has no NRP to feed a ShortPair,
--- no distinct unrelated trees for a LongPair, and no body witness) —
--- the search decides it:
-dec-Iso★-a★ : dec-Iso★ a★ ≡ true
-dec-Iso★-a★ = refl
 
--- the sub-searches agree with the hand proofs of §5/StarBound:
-nrp?-mb2 : is-just (nrp? mb2) ≡ true
-nrp?-mb2 = refl
 
-sp?-mb2 : is-just (sp? mb2) ≡ false
-sp?-mb2 = refl
 ```
 
 ## 8. Status

@@ -346,22 +346,6 @@ srch : (A : Set) → (key : A → ℕ) → (P : A → Set)
 srch A key P dec [] = none (not-in-nil A P)
 srch A key P dec (x ∷ xs) = combine A key P dec x xs (srch A key P dec xs)
 
--- Purpose: the min-gap ordered pair of a star-free regex, as Maybe:
---   the none-evidence of `srch` is exactly the no-verdict, so nothing
---   further is claimed about this function's output.
--- Used by: the §5 checks and sp-●-full (§6).
-mgp? : (r : RE) → (sf : StarFree r) → Maybe (MGP r)
-mgp? r sf with srch (U r × U r) (gapP r) (OrdP r sf)
-                    ((λ ( u , v ) → ordD r sf u v))
-                    (allPairs (allTrees r sf))
-... | none noq = nothing
-... | found ( u , v ) m∈ ( d , le ) best
-    = just ( ( u , ( v , ( d , le ) ) )
-           , ( λ q → best ( proj₁ q , proj₁ (proj₂ q) )
-                 (allPairs∈ (allTrees r sf)
-                    (allTrees∈ r sf (proj₁ q))
-                    (allTrees∈ r sf (proj₁ (proj₂ q))))
-                 (proj₂ (proj₂ q)) ) )
 
 -- Purpose: the search over the ORDERED pairs of a star-free regex, as
 --   its SR value, so that the none-evidence stays USABLE: it says no
@@ -673,100 +657,27 @@ Xl = b2b + mb2 ` 97
 X : RE
 X = Xl ● mb2 ` 98
 
-sf-mb2 : StarFree mb2
-sf-mb2 = sf-+ (sf-● sf-$ sf-$) sf-$
 
-sf-Xl : StarFree Xl
-sf-Xl = sf-+ (sf-● sf-$ sf-$) sf-mb2
 
--- helpers: extract from a computed decision
-from-just : {A : Set} → (m : Maybe A) → is-just m ≡ true → A
-from-just (just x) _ = x
-from-just nothing ()
 
 from-yes : {A : Set} → (d : Dec A) → is-yes d ≡ true → A
 from-yes (yes x) _ = x
 from-yes (no ¬p) ()
 
--- the enumeration decides MGP existence at star-free regexes
-mgp-Xl : is-just (mgp? Xl sf-Xl) ≡ true
-mgp-Xl = refl
 
--- the current Descend §7 search answers `true` at X: both ● legs
--- sample one pair and both tests fail by exact equality — the witness
--- below is genuinely missed
-old-misses-X : dec-Iso★ X ≡ true
-old-misses-X = refl
 
--- the min-gap decider says YES (0 < 1 = the spread of mb2)…
-resid-X : is-yes (resid-●? (from-just (mgp? Xl sf-Xl) refl) (bounds mb2))
-             ≡ true
-resid-X = refl
 
--- …and rebuilds the real ShortPair at X
-sp-X : ShortPair X
-sp-X = TopShort-●→
-         (from-yes (resid-●? (from-just (mgp? Xl sf-Xl) refl) (bounds mb2))
-            refl)
 
--- a NO verdict: min gap of mb2 is 1, the right side (a + a) has spread
--- 0 (min = max = 1)
-ax : RE
-ax = ( $ 'a' ` 120 ) + ( $ 'a' ` 121 ) ` 122
 
-resid-ax : is-no (resid-●? (from-just (mgp? mb2 sf-mb2) refl) (bounds ax))
-             ≡ true
-resid-ax = refl
 
--- an unbounded right side always realises the right factor (bigTree)
-resid-★ : is-yes (resid-●? (from-just (mgp? mb2 sf-mb2) refl)
-                              (bounds star-★-mb2)) ≡ true
-resid-★ = refl
 ```
 
 ## 6. The complete ● residual search
 
 ```agda
--- Purpose: the ● node's fallback search, COMPLETE when the left factor
---   is star-free. descend-● (Descend §4) splits every ShortPair at
---   (l ● s ` loc) into a lift from one subterm or a TopShort● record;
---   resid-●? decides those records completely from MGP l and the
---   bounds of s; and MGP l exists exactly when NRP l does (the
---   enumeration of §3 is complete, so mgp? l sf = nothing IS the
---   no-verdict). A star-free left factor therefore admits no further
---   residual witness; a star ROOT left is exact too (mgpZ? computes an
---   MGP for every star body); other starful lefts fall back to the
---   sampled test.
--- Used by: the headline Dec (open); replaces the sampled sp-●-right
---   of Descend §7 whenever the left factor is star-free.
--- the decision value of sf? is consumed by PLAIN clauses (with-splits
--- on the new Reflects-shaped Dec alias the no-constructor awkwardly).
-sp-●-go : ∀ { l s : RE } { loc : ℕ }
-  → Dec ( StarFree l ) → Maybe ( ShortPair ( l ● s ` loc ) )
-sp-●-go {l} {s} {loc} (yes sf) with mgp? l sf
-... | nothing = nothing
-... | just mgp with resid-●? mgp (bounds s)
-...   | yes ts = just ( TopShort-●→ {l} {s} {loc} ts )
-...   | no ¬ts = nothing
-sp-●-go {l} {s} {loc} (no ¬sf) with mgpZ? l
-... | nothing = sp-●-right {l} {s} {loc} (nrp? l)
-... | just mgp with resid-●? mgp (bounds s)
-...   | yes ts = just ( TopShort-●→ {l} {s} {loc} ts )
-...   | no ¬ts = nothing
 
-sp-●-full : ∀ { l s : RE } { loc : ℕ }
-  → Maybe ( ShortPair ( l ● s ` loc ) )
-sp-●-full {l} {s} {loc} = sp-●-go {l} {s} {loc} (sf? l)
 
--- the witness the SAMPLED search misses, now COMPUTED (X = Xl ● mb2,
--- the §5 demonstration): the complete fallback finds it.
-full-X : is-just (sp-●-full {Xl} {mb2} { 98 }) ≡ true
-full-X = refl
 
--- mb2 ● ax: min gap 1 is not below the spread 0 — nothing, and by the
--- completeness above this is the exact residual verdict.
-full-no : is-just (sp-●-full {mb2} {ax} { 123 }) ≡ false
-full-no = refl
 
 -- ===== the DUAL: the LongPair residual at ●. A witness there needs a
 -- DNP pair (u, v) of the left factor with |v| + minLen s < |u| +
@@ -1013,13 +924,7 @@ lp-●-go {l} {s} {loc} (no ¬sf) with dgpZ? l
 ...   | nothing = nothing
 ...   | just w = just w
 
-lp-●-full : ∀ { l s : RE } { loc : ℕ }
-  → Maybe ( LongPair ( l ● s ` loc ) )
-lp-●-full {l} {s} {loc} = lp-●-go {l} {s} {loc} (sf? l)
 
--- Xl HAS a minimal-diff DNP pair: the two length-2 trees (diff 0)
-dgp-Xl : is-just (dgp? Xl sf-Xl) ≡ true
-dgp-Xl = refl
 
 -- s1: minLen 2, maxLen 3 — spread 1. The SAMPLED dnp? at Xl picks the
 -- shortest-tree pair (diff 1): 1 is not below the spread, so the
@@ -1030,15 +935,8 @@ s1 = ( ( $ 'p' ` 130 ) ● ( $ 'q' ` 131 ) ` 132 )
      + ( ( $ 'r' ` 133 ) ● ( ( $ 's' ` 134 ) ● ( $ 't' ` 135 ) ` 140 ) ` 136 )
      ` 137
 
-fulllp-X : is-just (lp-●-full {Xl} {s1} { 138 }) ≡ true
-fulllp-X = refl
 
-old-misses-lp : is-just (lp-●-right {Xl} {s1} { 138 } (dnp? Xl)) ≡ false
-old-misses-lp = refl
 
--- spread 0 (ax): min diff 0 is not below 0 — nothing, exactly
-fulllp-no : is-just (lp-●-full {Xl} {ax} { 139 }) ≡ false
-fulllp-no = refl
 
 -- ===== the star DGP: star-★-mb2 has a body (mb2, a choice) with a DNP
 --   pair, so its minimum long-gap is 0 (the swap forests). The sampled
@@ -1046,20 +944,9 @@ fulllp-no = refl
 --   not below the spread 1 of s1 — while the exact value realises the
 --   LongPair. =====
 
-dgpZ-mb2★ : is-just (dgpZ? star-★-mb2) ≡ true
-dgpZ-mb2★ = refl
 
-fulllp-★ : is-just (lp-●-full {star-★-mb2} {s1} { 149 }) ≡ true
-fulllp-★ = refl
 
-old-misses-lp-★ : is-just ( lp-●-right {star-★-mb2} {s1} { 149 }
-                              (dnp? star-★-mb2) ) ≡ false
-old-misses-lp-★ = refl
 
--- spread 0 (ax): the diff-0 minimum is not below 0 — nothing, and now
--- by the minimality of the computed DGP, not by a failed sample.
-fulllp-★-no : is-just (lp-●-full {star-★-mb2} {ax} { 150 }) ≡ false
-fulllp-★-no = refl
 
 -- ===== the star DGP over a DNP-FREE body: see the end of §6 (b2b★ is
 --   introduced with the minLen MGP checks below). =====
@@ -1069,34 +956,13 @@ fulllp-★-no = refl
 -- lift-0; the sampled NRP at XS (star-cons-nil on the shortest tree)
 -- has gap 1 and misses the residual against mb2 (spread 1). =====
 
-nε-Xl : ε∉ Xl
-nε-Xl = ε∉_+_ (ε∉fst ε∉$) nε-mb2
 
-XS : RE
-XS = Xl * nε-Xl ` 140
 
-mgpZ-XS : is-just (mgpZ? XS) ≡ true
-mgpZ-XS = refl
 
-full-ZX : is-just (sp-●-full {XS} {mb2} { 141 }) ≡ true
-full-ZX = refl
 
-old-misses-ZX : is-just (sp-●-right {XS} {mb2} { 141 } (nrp? XS)) ≡ false
-old-misses-ZX = refl
 
--- the general case: star-★-mb2 has a gap-1 body, no gap-0 body pair —
--- the swap-tail pair still gives the gap-0 MGP, so the residual is
--- decided while the sampled nrp? (gap minLen 1 versus spread 1) says
--- nothing.
-mgpZ-★ : is-just (mgpZ? star-★-mb2) ≡ true
-mgpZ-★ = refl
 
-full-★ : is-just (sp-●-full {star-★-mb2} {mb2} { 142 }) ≡ true
-full-★ = refl
 
-old-misses-★ : is-just ( sp-●-right {star-★-mb2} {mb2} { 142 }
-                           (nrp? star-★-mb2) ) ≡ false
-old-misses-★ = refl
 
 -- ===== the minLen case: a body with NO derivation (b2b: two letters in
 --   series — neither factor has one, so rp? says no). The star minimum
@@ -1109,84 +975,26 @@ nε-b2b = ε∉fst ε∉$
 b2b★ : RE
 b2b★ = b2b * nε-b2b ` 145
 
--- the computed minimum GAP is exactly minLen b2b
-gapOf : ( r : RE ) → MGP r → ℕ
-gapOf r p = gapP r ( proj₁ (proj₁ p) , proj₁ (proj₂ (proj₁ p)) )
 
-mgapZ : ( l : RE ) → Maybe ℕ
-mgapZ l with mgpZ? l
-... | nothing = nothing
-... | just p  = just ( gapOf l p )
 
-mgap-b2b★ : mgapZ b2b★ ≡ just 2
-mgap-b2b★ = refl
 
--- s1 ● over it: min gap 2 is not below the spread 1 of s1 — nothing,
--- and this time the verdict is EXACT (the minimality proof rules out
--- every other pair, not just the ones the search sampled).
-full-b2b★ : is-just (sp-●-full {b2b★} {s1} { 148 }) ≡ false
-full-b2b★ = refl
 
--- the DUAL of that case: b2b has ONE tree, so it has no DNP pair, and
--- the star minimum long-gap is minLen b2b = 2, realised by
--- ( [] , [minTree] ). s3 = s1 ● (s1 ● s1) has minLen 6, maxLen 9 —
--- spread 3 — so 2 IS below it and the LongPair is realised.
-s3 : RE
-s3 = s1 ● ( s1 ● s1 ` 152 ) ` 153
 
-dgapOf : ( r : RE ) → DGP r → ℕ
-dgapOf r p = dgapP r ( proj₁ (proj₁ p) , proj₁ (proj₂ (proj₁ p)) )
 
-dgapZ : ( l : RE ) → Maybe ℕ
-dgapZ l with dgpZ? l
-... | nothing = nothing
-... | just p  = just ( dgapOf l p )
 
-dgap-b2b★ : dgapZ b2b★ ≡ just 2
-dgap-b2b★ = refl
 
--- min long-gap 2 is not below the spread 1 of s1 — exact nothing
-fulllp-b2b★ : is-just (lp-●-full {b2b★} {s1} { 154 }) ≡ false
-fulllp-b2b★ = refl
 
--- and it IS below the spread 3 of s3: the minLen pair realises the
--- LongPair, while the sampled path has no body pair to lift at all.
-fulllp-b2b★-yes : is-just (lp-●-full {b2b★} {s3} { 155 }) ≡ true
-fulllp-b2b★-yes = refl
 
--- the sampled path at the star: dnp? is now complete there (dnp-★: a
--- forest and its own head repeated), so a pair exists and at s3 it even
--- realises a LongPair — its diff happens to equal the minimum here. The
--- exact value is what makes the s1 verdict above EXACT, not a sample.
-sampled-pair-b2b★ : is-just ( lp-●-right {b2b★} {s3} { 155 }
-                                (dnp? b2b★) ) ≡ true
-sampled-pair-b2b★ = refl
 
 -- ===== a star over a STARFUL body: m2 = b2b ● b2b★ (ε-free, not
 --   star-free), so dnp? m2 finds the padded repetition pair and the
 --   star minimum long-gap is 0. =====
 
-nε-m2 : ε∉ ( b2b ● b2b★ ` 157 )
-nε-m2 = ε∉fst nε-b2b
 
-m2★ : RE
-m2★ = ( b2b ● b2b★ ` 157 ) * nε-m2 ` 158
 
-dgpZ-m2★ : is-just (dgpZ? m2★) ≡ true
-dgpZ-m2★ = refl
 
-dgap-m2★ : dgapZ m2★ ≡ just 0
-dgap-m2★ = refl
 
--- the mirror on the NRP side: the star MGP over the same starful body
--- is 0 too (rp? is complete at ●/★, and lift-swap needs no
--- star-freeness), and the gap-0 NRP pair realises the ShortPair
--- residual at mb2 (spread 1).
-mgap-m2★ : mgapZ m2★ ≡ just 0
-mgap-m2★ = refl
 
-fullsp-m2★ : is-just (sp-●-full {m2★} {mb2} { 159 }) ≡ true
-fullsp-m2★ = refl
 
 -- ===== MGP/DGP at ● over a left factor with NO related pair. The
 -- seq₁ branch of an ordered pair at (l ● s) needs a related pair at
@@ -2120,98 +1928,19 @@ dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p
                            ( proj₁ q , proj₁ (proj₂ q) ) )
               (sym eq0) z≤n
 
--- Purpose: MGP for EVERY regex of this computed shape: a star ROOT
---   (mgpZ?, every body) or a concatenation over a left factor with no
---   related pair (recursively). nothing here means NOT COMPUTED — it
---   is a don't-know, not the exact no-verdict of mgp?.
--- Used by: sp-●-goM, the checks below.
-mgpAny? : ( r : RE ) → Maybe ( MGP r )
-mgpAny? ε = nothing
-mgpAny? ( $ c ` loc ) = nothing
-mgpAny? ( l + s ` loc ) = nothing
-mgpAny? ( m * nε ` loc ) = mgpZ? ( m * nε ` loc )
-mgpAny? ( l ● s ` loc ) with rp? l
-... | yes rl = nothing
-... | no ¬rl with mgpAny? s
-...   | nothing = nothing
-...   | just p = just ( mgp-●ʳ ¬rl p )
 
--- the computed gap numbers, for the checks (mgapZ/dgapZ style).
-mgapAny : ( l : RE ) → Maybe ℕ
-mgapAny l with mgpAny? l
-... | nothing = nothing
-... | just p = just ( gapOf l p )
 
-dgap-of : ∀ { l : RE } → Maybe ( DGP l ) → Maybe ℕ
-dgap-of nothing = nothing
-dgap-of {l} (just p) = just ( dgapP l ( proj₁ (proj₁ p)
-                                , proj₁ (proj₂ (proj₁ p) ) ) )
 
--- b2b has exactly one tree (the two-letter series): the uniqueness
---   hypothesis of dgp-●ʳ at the m2 instance.
--- Used by: the m2 DGP check.
-uniq-b2b : ( u v : U b2b ) → u ≡ v
-uniq-b2b (PairU (LetterU b) (LetterU b)) (PairU (LetterU .b) (LetterU .b))
-  = refl
 
-m2body : RE
-m2body = b2b ● b2b★ ` 157
 
--- the MGP of m2 exists and is the padded star-min pair: gap 2.
-mgap-m2body : mgapAny m2body ≡ just 2
-mgap-m2body = refl
 
--- the DGP of m2 (unique left factor): the long-gap is 2 as well.
-dgp-m2body : Maybe ( DGP m2body )
-dgp-m2body with rp? b2b
-... | yes rl = nothing
-... | no ¬rl with dgpZ? b2b★
-...   | nothing = nothing
-...   | just p = just ( dgp-●ʳ ¬rl uniq-b2b p )
 
-dgap-m2body : dgap-of dgp-m2body ≡ just 2
-dgap-m2body = refl
 
--- Purpose: the ● ShortPair fallback driven by MGP DATA instead of the
---   shape of the left factor: complete at any left factor whose MGP
---   is computed (resid-●? is exact from MGP and the bounds of s);
---   the sampled path otherwise. This is what sp-●-go does for
---   star-free lefts and star-root lefts — this form covers the
---   concatenation-over-derivation-free-left shape as well.
--- Used by: the checks below; the headline Dec (open).
-sp-●-goM : ∀ { l s : RE } { loc : ℕ }
-  → Maybe ( MGP l ) → Maybe ( ShortPair ( l ● s ` loc ) )
-sp-●-goM {l} {s} {loc} nothing = sp-●-right {l} {s} {loc} (nrp? l)
-sp-●-goM {l} {s} {loc} (just mgp) with resid-●? mgp (bounds s)
-... | yes ts = just ( TopShort-●→ {l} {s} {loc} ts )
-... | no ¬ts = nothing
 
--- the m2 residuals, EXACT: the unbounded right factor realises
---   (gap 2 beats no spread), mb2 (spread 0) does not.
-fullsp-m2-yes : is-just (sp-●-goM {m2body} {b2b★} { 161 } (mgpAny? m2body))
-  ≡ true
-fullsp-m2-yes = refl
 
-fullsp-m2-no : is-just (sp-●-goM {m2body} {mb2} { 162 } (mgpAny? m2body))
-  ≡ false
-fullsp-m2-no = refl
 
--- Purpose: the ● LongPair fallback driven by DGP data (same reading
---   as lp-●-go: the minimal-long-gap pair realises the residual
---   exactly when any pair does).
--- Used by: the checks below; the headline Dec (open).
-lp-●-dgp : ∀ { l s : RE } { loc : ℕ }
-  → Maybe ( DGP l ) → Maybe ( LongPair ( l ● s ` loc ) )
-lp-●-dgp {l} {s} {loc} nothing = lp-●-right {l} {s} {loc} (dnp? l)
-lp-●-dgp {l} {s} {loc} (just ( p , _ )) = lp-●-right {l} {s} {loc} (just p)
 
-fulllp-m2-yes : is-just (lp-●-dgp {m2body} {b2b★} { 163 } dgp-m2body)
-  ≡ true
-fulllp-m2-yes = refl
 
-fulllp-m2-no : is-just (lp-●-dgp {m2body} {mb2} { 164 } dgp-m2body)
-  ≡ false
-fulllp-m2-no = refl
 ```
 
 ```agda

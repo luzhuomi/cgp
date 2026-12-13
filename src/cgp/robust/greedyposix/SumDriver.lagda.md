@@ -5831,7 +5831,12 @@ below (the (132) audit entry) shows the decision's supply chain is
 the test files — live in
 `cgp.robust.greedyposix.test.SumBattery`, which opens this module;
 the `test/` directory is the measurement surface and NOTHING in the
-decision chain imports from it. A reader of the DECISION alone needs:
+decision chain imports from it. SINCE (133) the SAME split is
+enforced ONE LEVEL DOWN: the same scan on `SumCompose` and
+`Semilinear` keeps 163/177 and 240/418 of their definitions in the
+decision closure; their test-only halves live in the same battery,
+and the chains reachable from NEITHER were deleted. A reader of the
+DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `Iso`. The status items
 below are the chronological record; the
 headline item predates (124) — `dec-Iso` is TOTAL and its named row
@@ -7523,6 +7528,43 @@ Closed here:
    class, no `●-min-★rn-*` bridge narrative — those are `test/`.
    Verified: `SumDriver` exit 0, `SumBattery` exit 0, CHAIN-OK.
    COST: a pure move; no proof term touched.
+   (133) THE SPLIT PUSHED UPSTREAM. The same scan on `SumCompose` +
+   `Semilinear` TOGETHER (they reference each other; the DECISION
+   roots are every non-test consumer — `Iso`, the engines, THIS
+   file, and the two files' own `open ... using` fixtures — the
+   measurement roots are `test/` + `SumRow`). Result: `SumCompose`
+   177 definitions = 163 decision + 4 test-only + 10 reachable from
+   NEITHER; `Semilinear` 418 = 240 decision + 65 test-only + 113
+   neither. The 4 + 65 moved VERBATIM to `test/SumBattery` (a MOVE
+   pointer per cluster); the neither-set was first FIXED-POINTED —
+   dead-LOOKING chains still feed KEPT code (`cons≢[]` serves
+   `★-forest`, `PumpCert`/`Sem-pump`/`min-of`/`pump-of` serve the
+   bound machinery, and two of them serve `StarBound` and a
+   RelatedWork file outright): 12 candidates promoted back, 10 +
+   101 deleted. The battery's import header GREW to host the moved
+   code: `open Semilinear` gained every name the moved code uses
+   UNQUALIFIED — including data CONSTRUCTORS (`nil`, `cons`, the
+   `AllP` `[]`/`_∷_`: a constructor is NOT imported with its type)
+   — the shared `Data.Nat(.Properties)` lists were aligned with
+   `Semilinear`'s (the moved code wants `_*_`, `_≤_` and the
+   `*`-lemmas), and `[]`/`_∷_` are now in scope from BOTH `List`
+   and `Semilinear`, disambiguated by expected type. Pitfalls
+   recorded: (a) Agda interleaves signatures and clauses (`sig A;
+   sig B; clause A`) and continues clauses with `...` — a block
+   model that starts an item at EVERY column-0 line splits a unit
+   from its clauses and breaks local binders (`bA₂` NotInScope, a
+   MissingDefinitions for `★-zero-cases`); units move BLOCK BY
+   BLOCK, whole. (b) A token scan can be SILENTLY EMPTY:
+   preallocating the in-fence mask while appending fence lines
+   misaligns it — 0 definitions found, every set empty, no error.
+   (c) A token in the moved text may be a LOCAL (`where mc`) — do
+   not import it; importing a SumDriver-defined name
+   (`just≢nothing`, `keyN`, `mc`) instead CLASHES. Files:
+   `SumCompose` 7838 → 7686, `Semilinear` 8008 → 5813 lines;
+   `test/SumBattery` 2505 → 3969 is now the measurement surface of
+   ALL THREE engines. Verified: `SumCompose` exit 0, `SumBattery`
+   exit 0, CHAIN-OK. COST: a move + a deletion; no proof term
+   touched.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

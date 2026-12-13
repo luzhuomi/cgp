@@ -21,7 +21,7 @@ import cgp.robust.greedyposix.SumDriver as SumDriver
 open SumDriver
 
 import cgp.RE as RE
-open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉)
+open RE using ( $_`_; RE; _*_`_; _+_`_; _●_`_; ε; ε∉; ε∉$; ε∉_+_; ε∉fst; ε∉snd )
 
 import cgp.ParseTree as ParseTree
 open ParseTree
@@ -39,12 +39,11 @@ import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.StarBound as StarBound
-open StarBound
-  using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
-        ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
-        ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
-        ; NormShort; NormLong; short-★-normalize; long-★-normalize
-        ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
+open StarBound using ( DNP; MaxLen; MinLen; NRP; NormLong; NormShort; Unbounded
+        ; anyTree; b2b; bigTree; bounds; dnp-★; flat-LeftU-len; flat-PairU-len
+        ; flat-RightU-len; inv-★-der; len-ListU; len-MaxLen; len-MinLen; len-replicate
+        ; len≥1; long-★-normalize; lp-★-dnp; mb2; minTree; nε-b2b; nε-mb2
+        ; short-★-normalize; sp-★-nrp; star-b2b; star-●-b1; star-★-mb2; tree-≟; wlen )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf? ; is-yes?
@@ -67,69 +66,59 @@ open Descend
         ; len-single; rp-●ˡ; rp-●ʳ)
 
 import cgp.robust.greedyposix.MinGap as MinGap
-open MinGap
-  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
-        ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
-        ; nrp-●ʳ-pad; gap-●-pad; nrp-●ˡ-pad
-        ; nrp-●ˡ-fit; gap-●ˡ-fit
-        ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
-        ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
-        ; dgp-●ʳ; inv-DNP-●; uniq?; gapP; dgapP; lb-DNP-●
-        ; Uniq; uniq-ε; uniq-$; uniq-●; dnp-●ˡ-pad
-        ; lb-DNP-●-pairR; ∸-ext
-        ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
-        ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
-        ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●?; residLP-●?-ok; residLP-fit?)
+open MinGap using ( DGP; MGP; SR; Uniq; allPairs; allPairs∈; allTrees; allTrees∈; b2b★
+        ; dgap-●-pad-self; dgap-●-pad²; dgapP; dgp-●ʳ; dgp-●ˡ-flat0; dgp-●ˡ-uniq
+        ; dgp-●ˡ-uniq-no; dgpSR; dgpZ?; dnp-●ʳ-pad-self; dnp-●ˡ-pad; dnp-●ˡ-pad²
+        ; flatVal; flatVal?; found; gap-●-pad; gap-●ˡ-fit; gapP; inv-DNP-●; inv-NRP-●
+        ; inv-NRP-●ˡ-flat; inv-NRP-●ˢ; is-no; is-yes; lb-DNP-●; lb-DNP-●-pairR; mgp-●ʳ
+        ; mgp-●ˡ-flat; mgpSR; mgpZ?; none; nrp-●ʳ-pad; nrp-●ˡ-fit; nrp-●ˡ-pad
+        ; resid-●?; residLP-fit?; residLP-●?; residLP-●?-ok; srch; uniq-$; uniq-ε
+        ; uniq-●; uniq?; ¬dnp; ¬nrp; ∈l-map; ∈l-ʳ; ∈l-ˡ; ∸-ext; ★-der-diff
+        ; ★-min-bound )
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
-open WindowDecide
-  using ( Window; Pair₂; gapped; MinD; pair-of-win
-        ; minDiff⊎-lb?; minDiff⊎-rb?)
+open WindowDecide using ( MinD; Pair₂; SRl; Window; dec-×; found; gapped; minDiff⊎-lb?
+        ; minDiff⊎-rb?; minDiff⊎?; none; pair-of-win; srch-list; sr→dec; win-of-pair
+        ; win-↑ⁿ )
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
-open LenSearch using ( at-dec; lenU)
+open LenSearch using ( _∈l_; at-dec; lenU; upto; ∈-upto; ∈l-upto≤ )
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
-open Semilinear
-  using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
-        ; minDiff-ub?-just; posVal; posVal-lenSL-known
-        ; exact-∀; ok; fail
-        ; Dist?; realize; realize-Tot; Sem-dec; minVal
-        ; repl; AllP-repl; Tot-repl
-        ; len∈; Tot-unique; Tot-wlen
-        ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
-        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
-        ; cat-zero-pmp?
-        ; Side-pmp; Side-bdd; side-form?; meet-cat-pair; meet-pmp
-        ; lb-minVal; ⊕-liftˡ; ⊕-liftʳ; ∪-liftˡ; ∪-liftʳ
-        ; mon; pt; AllP; Tot; addP≡*; suc-*-≡)
+open Semilinear using ( +ʳ; +ˡ; >; AllP; AllP-repl; Cat-Meet; Closed; Ctx; Dist?; SL
+        ; Sem; Sem-dec; Sem-side; Side; Side-bdd; Side-pmp; Tot; Tot-repl; Tot-unique
+        ; Tot-wlen; WindowSide?; _∪_; _⊕_; addP≡*; cat-zero-pmp?; cons; dist-ge
+        ; dist-iter; dist-ub; d≤p*d; exact-∀; fail; handle?; head-bdd; idy; lb-minVal
+        ; lenSL; len∈; lift; meet-cat-pair; meet-pmp; minDiff-ub?; minDiff-ub?-just
+        ; minVal; mix-zero; mix-zero-key; mon; nil; ok; pair₂-ub; posVal
+        ; posVal-lenSL-known; pt; pump-pair; realize; realize-Tot; repl; sdd-bdd
+        ; sdd-cat; sdd-pmp; sdd-sum; side-form?; suc-*-≡; zero-MGP; ¬1≤0; ∪-liftʳ
+        ; ∪-liftˡ; ⊕-liftʳ; ⊕-liftˡ; ●ʳ; ●ˡ; ★-forest; []; _∷_ )
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
 
 import Data.List as List
-open List using (List; length; []; _∷_)
+open List using ( List; []; _++_; _∷_; length; map )
 
 import Data.Maybe as Maybe
 open Maybe using (Maybe; just; nothing; is-just)
 
+import Data.Char as Char
+open Char using (Char)
+
 import Data.Nat as Nat
-open Nat using (ℕ; _<_; _+_; suc; zero; z≤n; s≤s; _∸_)
+open Nat using ( _*_; _+_; _<_; _∸_; _≤_; _⊔_; suc; s≤s; zero; z≤n; ℕ )
 
 import Data.Nat.Properties as NatProperties
-open NatProperties
-  using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-≤-trans; <-irrefl
-        ; ∸-monoˡ-≤; ∸-monoʳ-≤; m∸n≤m; ≤-antisym
-        ; ≤-<-trans; ≰⇒>; _≤?_
-        ; n∸n≡0
-        ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0; m≤n⇒m≤n+o; m≤m+n; m≤n+m; m≤n+m∸n
-        ; +-comm; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; [m+n]∸[m+o]≡n∸o
-        ; +-assoc; +-suc; +-identityʳ; +-cancelˡ-≤; +-cancelˡ-<
-        ; m∸n+n≡m; m+n∸n≡m
-        ; m+n∸m≡n; m+[n∸m]≡n; ∸-+-assoc
-        ; *-monoʳ-≤; *-comm; ∸-monoˡ-<
-        ; m≤m⊔n; m≤n⊔m; ⊔-lub; +-∸-assoc )
+open NatProperties using ( *-comm; *-distribˡ-+; *-mono-≤; *-monoʳ-≤; *-monoˡ-≤; *-suc
+        ; *-zeroʳ; +-assoc; +-cancelʳ-<; +-cancelʳ-≤; +-cancelˡ-<; +-cancelˡ-≡
+        ; +-cancelˡ-≤; +-comm; +-identityʳ; +-mono-<-≤; +-mono-≤; +-monoʳ-≤; +-monoˡ-≤
+        ; +-suc; +-∸-assoc; <-irrefl; <-trans; <-≤-trans; <⇒≤; [m+n]∸[m+o]≡n∸o; _<?_
+        ; _≟_; _≤?_; m+[n∸m]≡n; m+n∸m≡n; m+n∸n≡m; m+n≤o⇒m≤o; m<m+n; m∸n+n≡m; m∸n≡0⇒m≤n
+        ; m∸n≤m; m≤m+n; m≤m⊔n; m≤n+m; m≤n+m∸n; m≤n⇒m∸n≡0; m≤n⇒m≤1+n; m≤n⇒m≤n+o; m≤n⊔m
+        ; n∸n≡0; n≤1+n; ∸-+-assoc; ∸-mono; ∸-monoʳ-≤; ∸-monoˡ-<; ∸-monoˡ-≤; ≤-<-trans
+        ; ≤-antisym; ≤-pred; ≤-refl; ≤-trans; ≰⇒>; ⊔-lub; ⊔-mono-≤ )
 
 import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
@@ -2504,4 +2493,1477 @@ inv-NRP-+ {l} {s} {loc} ( u , ( v , ( d , le ) ) ) with u | v
 ¬MGP-¬NRP : ∀ { r : RE } → ¬ NRP r → ¬ MGP r
 ¬MGP-¬NRP ¬n ( p , _ ) = ¬n p
 
+
+-- ============================================================
+-- Moved from cgp.robust.greedyposix.SumCompose (133): the four
+-- search-layer readings only the §7 battery takes.
+
+-- the computed numbers (mgapAny/dgap-of style).
+mgapSC : ( r : RE ) → Maybe ℕ
+mgapSC r with KnownM? r
+... | nothing = nothing
+... | just (inj₁ p) = just ( keyN {r} (proj₁ p) )
+... | just (inj₂ ¬q) = nothing
+dgapSC : ( r : RE ) → Maybe ℕ
+dgapSC r with KnownD? r
+... | nothing = nothing
+... | just (inj₁ p) = just ( keyD {r} (proj₁ p) )
+... | just (inj₂ ¬q) = nothing
+-- Purpose: the NRP fuel of the ● ShortPair residual, served OPTIMAL
+--   first: when the min-gap status of the left is KNOWN its record
+--   carries a MINIMAL-gap pair, and the residual's bounds test is
+--   monotone in the fuel gap — a failed test at the minimum pair is
+--   a failed test at EVERY pair, and an inj₂ status refutes the
+--   fuel's existence outright. Only at an unknown status does the
+--   structural search stand in.
+-- Used by: sp-●-right-min, the §7 checks.
+minNrp? : ( r : RE ) → Maybe ( NRP r )
+minNrp? r with KnownM? r
+... | just (inj₁ mgp) = just ( proj₁ mgp )
+... | just (inj₂ ¬nrp) = nothing
+... | nothing = nrp? r
+-- Purpose: the ● residual leg of the witness search (Descend
+--   `sp-●-right`) fed by `minNrp?`. At a left with a KNOWN min-gap
+--   status the leg is EXACT for its shape: `nothing` means no
+--   seq₁-residual witness exists at the node (no fuel, or no pair
+--   of right trees absorbs even the minimum head gap).
+-- Used by: the §7 checks (witness and ablation).
+sp-●-right-min : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( ShortPair ( l ● s ` loc ) )
+sp-●-right-min {l} {s} {loc} = sp-●-right {l} {s} {loc} (minNrp? l)
+
+-- ============================================================
+-- Moved from cgp.robust.greedyposix.Semilinear (133): the
+-- measured half of the semilinear layer and the pump/meet
+-- machinery the window design superseded but the battery
+-- still reads. (133): signatures and clauses interleaved
+-- with kept code moved block by block, unit intact.
+
+-- helper: the two split points the lemma would build, as NUMBERS, read off
+--   the side data of a concatenation: the left's pump value with the common
+--   multiple of the periods added, and that value alone. `nothing` says one
+--   component offers no pumpable member, which is exactly arm (b)'s failure.
+-- Used by: amb-cat3, SumTests §7 (41).
+amb-splits : ( A₁ A₂ : SL ) → ( s₁ : Side A₁ ) → ( s₂ : Side A₂ )
+           → Maybe ( ℕ × ℕ )
+amb-splits A₁ A₂ s₁ s₂ with handle? A₁ s₁ | handle? A₂ s₂
+...   | just ( v₁ , ( p₁ , ( _ , _ ) ) ) | just ( _ , ( p₂ , ( _ , _ ) ) )
+      = just ( v₁ + p₁ * p₂ , v₁ )
+...   | _ | _ = nothing
+-- THE GENERAL PRICE OF A ZERO PAIR AT A CONCATENATION. The corpus uses the
+--   asymmetry of `seq₁` in five batteries without ever stating it: that
+--   rule's RIGHT halves are INDEPENDENT variables, so a related pair in the
+--   LEFT factor lifts through ANY two trees of the right factor, and the two
+--   totals can then be BALANCED by choosing those trees. Read backwards,
+--   that is what a zero at `l ● r` COSTS: a pair at gap `g` on the left,
+--   and TWO MEMBERS of the right `g` apart. The other rule says the rest:
+--   `seq₂` REQUIRES equal left halves, so a pair living in the RIGHT factor
+--   keeps its gap — the same fact `★-der-diff` states at a star, where a
+--   pair's difference is pinned to a non-empty forest weight. So a
+--   concatenation can only be zero through its LEFT factor's pairs; the
+--   right contributes members. That is exactly the pattern §7 (41)–(45)
+--   measure over and over — the left pump supplies the pair, the right pump
+--   supplies the two members, and the gap is a multiple of both periods —
+--   and `cross-NRP` above is this lemma at one shape (its `choice-lr` pair,
+--   its balance length). Stated here, the arithmetic is the whole content:
+--   `keyN ≡ (|u| ∸ |u′|) ∸ (|w′| ∸ |w|)` and both halves are `g`.
+cat-zeroˡ : ∀ { l r : RE } { loc : ℕ }
+  → ( q : NRP l )
+  → ( g : ℕ ) → ( hg : keyN { l } q ≡ g )
+  → ( w w′ : U r )
+  → ( hw : lenU { r } w′ ≡ lenU { r } w + g )
+  → Σ[ p ∈ NRP ( l ● r ` loc ) ]
+       ( keyN { l ● r ` loc } p ≡ zero )
+cat-zeroˡ {l} {r} {loc} q g hg w w′ hw = ( pair , key-zero )
+  where
+  cat : RE
+  cat = l ● r ` loc
+  u : U l
+  u = proj₁ q
+  u′ : U l
+  u′ = proj₁ (proj₂ q)
+  der : l GreedyOrder.⊢ u > u′
+  der = proj₁ (proj₂ (proj₂ q))
+  le₀ : lenU { l } u′ ≤ lenU { l } u
+  le₀ = proj₂ (proj₂ (proj₂ q))
+  t₁ : U cat
+  t₁ = PairU {l} {r} {loc} u w
+  t₂ : U cat
+  t₂ = PairU {l} {r} {loc} u′ w′
+  -- `lenU` IS the flat length `keyN` reads (LenSearch §1), so the two
+  --   spellings meet at `refl`; the explicit steps are kept because on this
+  --   build they are what makes the arithmetic move.
+  raw₁ : lenU { l } u ≡ length (proj₁ (flat { l } u))
+  raw₁ = refl
+  raw₂ : lenU { l } u′ ≡ length (proj₁ (flat { l } u′))
+  raw₂ = refl
+  gap₁ : lenU { l } u ∸ lenU { l } u′ ≡ g
+  gap₁ = trans (cong₂ _∸_ (sym raw₁) (sym raw₂)) hg
+  -- the left pair's two trees, at distance exactly `g`.
+  u≡ : lenU { l } u ≡ lenU { l } u′ + g
+  u≡ = trans (sym (m∸n+n≡m {lenU { l } u} {lenU { l } u′} le₀))
+       (trans (cong ( _+ lenU { l } u′ ) gap₁)
+              (+-comm g (lenU { l } u′)))
+  tot₁ : lenU { cat } t₁ ≡ lenU { l } u + lenU { r } w
+  tot₁ = trans (flat-PairU-len {l} {r} {loc} {u} {w})
+           (cong₂ _+_ raw₁ refl)
+  tot₂ : lenU { cat } t₂ ≡ lenU { l } u′ + lenU { r } w′
+  tot₂ = trans (flat-PairU-len {l} {r} {loc} {u′} {w′})
+           (cong₂ _+_ raw₂ refl)
+  X : ℕ
+  X = lenU { l } u′ + (lenU { r } w + g)
+  t₁≡ : lenU { cat } t₁ ≡ X
+  t₁≡ = trans (trans tot₁ (cong₂ _+_ u≡ refl))
+        (trans (+-assoc (lenU { l } u′) g (lenU { r } w))
+               (cong ( λ x → lenU { l } u′ + x )
+                     (+-comm g (lenU { r } w))))
+  t₂≡ : lenU { cat } t₂ ≡ X
+  t₂≡ = trans tot₂ (cong₂ _+_ refl hw)
+  -- the two trees have the SAME length, so this is a zero-gap pair and the
+  --   `NRP` side condition is `≤` through equality.
+  le₂ : lenU { cat } t₂ ≤ lenU { cat } t₁
+  le₂ = subst₂ _≤_ (sym t₂≡) (sym t₁≡) ≤-refl
+  pair : NRP cat
+  pair = t₁ , ( t₂ , ( GreedyOrder.sub (GreedyOrder.seq₁
+              {l} {r} {loc} {u} {u′} der) , le₂ ) )
+  ∸-self : ( x : ℕ ) → x ∸ x ≡ zero
+  ∸-self zero    = refl
+  ∸-self (suc x) = ∸-self x
+  key₀ : keyN { cat } pair ≡ lenU { cat } t₁ ∸ lenU { cat } t₂
+  key₀ = refl
+  key₁ : lenU { cat } t₁ ∸ lenU { cat } t₂ ≡ X ∸ X
+  key₁ = cong₂ _∸_ t₁≡ t₂≡
+  key-zero : keyN { cat } pair ≡ zero
+  key-zero = trans (trans key₀ key₁) (∸-self X)
+-- THE LEFT SIDE OF THE HYPOTHESIS, DISCHARGED AT A STAR. A star needs no
+--   pump record to supply a pair: ANY non-empty forest gives one through
+--   `star-cons-nil`, its gap the forest's WEIGHT. So the lemma's first
+--   hypothesis is available at `m ★` for every weight the monoid realises —
+--   the reading the (41)–(45) cats exhibit, where the pair's left halves
+--   measure `p · k` and `0`.
+★-pair-at : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → ( v : U m ) ( vs : List (U m) )
+  → Σ[ q ∈ NRP ( m * nε ` loc ) ]
+       ( keyN { m * nε ` loc } q ≡ wlen (v ∷ vs) )
+★-pair-at {m} {nε} {loc} v vs = ( pair , key≡ )
+  where
+  ★ : RE
+  ★ = m * nε ` loc
+  t₁ : U ★
+  t₁ = ListU {m} {nε} {loc} (v ∷ vs)
+  t₂ : U ★
+  t₂ = ListU {m} {nε} {loc} []
+  der : ★ GreedyOrder.⊢ t₁ > t₂
+  der = GreedyOrder.sub (GreedyOrder.star-cons-nil {m} {loc} {nε} {v} {vs})
+  -- the EMPTY forest is the empty word, so this is `zero ≤ _` by reduction.
+  le : lenU { ★ } t₂ ≤ lenU { ★ } t₁
+  le = m≤m+n zero _
+  pair : NRP ★
+  pair = t₁ , ( t₂ , ( der , le ) )
+  -- the forest's weight, read through `len-ListU` (`wlen` computes on the
+  --   list; `flat` at a neutral tree does not).
+  key≡ : keyN { ★ } pair ≡ wlen (v ∷ vs)
+  key≡ with len-ListU {m} {nε} {loc} (v ∷ vs)
+        | len-ListU {m} {nε} {loc} []
+  ... | e₁ | e₂ rewrite e₁ | e₂ = refl
+-- THE GENERAL ZERO AT A CAT OF TWO STARS. `cat-zeroˡ` reduces a zero at a
+--   concatenation to two ingredients; both are available at any pair of
+--   STARS over ε-free bodies, with no computation and no case split: every
+--   regex has a tree (`anyTree`), an ε-free body's tree has length ≥ 1
+--   (`len≥1`), and a replicated forest weighs the product (`len-replicate`).
+--   The gap is then the PRODUCT of the two body lengths — the common
+--   multiple of the two periods, supplied to the left as a PAIR (forest
+--   against the empty one) and to the right as two MEMBERS (empty forest
+--   against a forest). This is the general form of what §7 (41)–(46) measure.
+two★-body-len : ( r : RE ) → ℕ
+two★-body-len r = lenU { r } (anyTree r)
+-- the arithmetic of the left ingredient: one tree plus `b ∸ 1` copies is
+--   `b` copies, GIVEN `b` is positive. Induction on `b`; the zero case is
+--   absurd at `len≥1`.
++-*-∸¹ : ( a b : ℕ ) → suc zero ≤ b → a + a * (b ∸ suc zero) ≡ a * b
++-*-∸¹ a zero ()
++-*-∸¹ a (suc b) _ = sym (*-suc a b)
+two★-zero-pair : ∀ { l r : RE } { nεl : ε∉ l } { nεr : ε∉ r }
+  { loc₁ loc₂ loc₃ : ℕ }
+  → Σ[ p ∈ NRP ( ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃ ) ]
+       ( keyN
+         { ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃ } p ≡ zero )
+two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃} =
+    cat-zeroˡ {★l} {★r} {loc₃} left-pair (a * b) gap-l empty-forest big-forest
+              apart
+  where
+  ★l : RE
+  ★l = l * nεl ` loc₁
+  ★r : RE
+  ★r = r * nεr ` loc₂
+  v : U l
+  v = anyTree l
+  w : U r
+  w = anyTree r
+  a : ℕ
+  a = two★-body-len l
+  b : ℕ
+  b = two★-body-len r
+  -- `a` and `b` ARE `lenU v` and `lenU w` (both sides unfold to the same
+  --   term), so the length facts below need no transport.
+  b≥1 : suc zero ≤ b
+  b≥1 = len≥1 nεr w
+  -- left: the star pair, `b` copies of `v` above the empty forest.
+  left-star : Σ[ q ∈ NRP ★l ]
+    ( keyN { ★l } q ≡ wlen (v ∷ List.replicate (b ∸ suc zero) v) )
+  left-star = ★-pair-at {l} {nεl} {loc₁} v (List.replicate (b ∸ suc zero) v)
+  left-pair : NRP ★l
+  left-pair = proj₁ left-star
+  gap-l : keyN { ★l } left-pair ≡ a * b
+  gap-l = trans (proj₂ left-star)
+          (trans (cong ( lenU { l } v +_ ) (len-replicate (b ∸ suc zero) v))
+                 (+-*-∸¹ a b b≥1))
+  -- right: the two members `a * b` apart.
+  empty-forest : U ★r
+  empty-forest = ListU []
+  big-forest : U ★r
+  big-forest = ListU (List.replicate a w)
+  apart : lenU { ★r } big-forest ≡ lenU { ★r } empty-forest + a * b
+  apart = trans (trans (len-ListU (List.replicate a w)) (len-replicate a w))
+                (*-comm b a)
+-- THE RECORD HALF, IN TWO STEPS. (1) A zero PAIR forces the RECORD to a
+--   zero: `MGP`'s minimality is quantified over ALL ordered pairs (MinGap
+--   §1), so at a concatenation that carries a pair of gap `0`, ANY minimal
+--   pair has gap `≤ 0`. Stated with the pair as an argument, the trees stay
+--   rigid and `keyN` (SumCompose §2) and `gapP` (MinGap §1) meet at `refl`
+--   — spelling them at a concrete pair instead leaves the unifier with
+--   `length (x ++ y)` against `length x + length y` and no way back. (2) The
+--   two-star shape supplies such a pair unconditionally, which is the general
+--   statement §9 lists as open — the record being a zero for EVERY pair of
+--   pumpable components — proved at the shape where pumpability is a
+--   constructor: a star over an ε-free body. It says nothing about what the
+--   SEARCH publishes: `KnownM?` returning `nothing` at such a cat is not
+--   ruled out here; §7 (42)–(46) are the measurements that say it does not
+--   happen on the sampled shapes.
+cat-min-zero : ∀ { l r : RE } { loc : ℕ }
+  → ( q : NRP ( l ● r ` loc ) )
+  → ( q0 : keyN { l ● r ` loc } q ≡ zero )
+  → ( m : MGP ( l ● r ` loc ) )
+  → keyN { l ● r ` loc } (proj₁ m) ≡ zero
+cat-min-zero {l} {r} {loc} q q0 m = ≤-antisym lb-0 z≤n
+  where
+  cat : RE
+  cat = l ● r ` loc
+  gb-0 : gapP cat ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero
+  gb-0 = q0
+  min-≤ : gapP cat ( proj₁ (proj₁ m) , proj₁ (proj₂ (proj₁ m)) )
+       ≤ gapP cat ( proj₁ q , proj₁ (proj₂ q) )
+  min-≤ = proj₂ m q
+  lb-0 : gapP cat ( proj₁ (proj₁ m) , proj₁ (proj₂ (proj₁ m)) ) ≤ zero
+  lb-0 = subst ( gapP cat ( proj₁ (proj₁ m)
+                        , proj₁ (proj₂ (proj₁ m)) ) ≤_ )
+               gb-0 min-≤
+two★-min-zero : ∀ { l r : RE } { nεl : ε∉ l } { nεr : ε∉ r }
+  { loc₁ loc₂ loc₃ : ℕ }
+  → ( m : MGP ( ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃ ) )
+  → keyN
+      { ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃ } (proj₁ m) ≡ zero
+two★-min-zero {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃} m
+  = cat-min-zero { l * nεl ` loc₁ } { r * nεr ` loc₂ } {loc₃} zp zp0 m
+  where
+  cat : RE
+  cat = ( l * nεl ` loc₁ ) ● ( r * nεr ` loc₂ ) ` loc₃
+  -- the implicits of `cat-min-zero` are given by hand: `NRP` is a SIGMA over
+  --   trees, so its regex argument cannot be recovered by unification.
+  -- every implicit of `two★-zero-pair` is pinned: its regex arguments cannot
+  --   be recovered from `NRP cat` (a sigma over trees), so a bare reference
+  --   leaves them as blocked metas.
+  zp : NRP cat
+  zp = proj₁ (two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃})
+  zp0 : keyN { cat } zp ≡ zero
+  zp0 = proj₂ (two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃})
+-- A LENGTH SUPPLIES A PAIR. `two★-zero-pair` chose the gap to be the PRODUCT
+--   of two body lengths because that is the first value its ingredients were
+--   certain to share. It is not the only one: at a STAR, ANY value the
+--   description realises is the gap of an ordered pair. `realize-Tot` turns
+--   the description proof (`Sem (lenSL (m ★)) n`, which `Sem-dec` decides)
+--   into a FOREST of body trees with that total, `Tot-unique` says the total
+--   IS the number, and a non-empty forest against the empty one is a pair by
+--   `star-cons-nil` — the positivity hypothesis only rules out the empty
+--   forest, which at an ε-free body is the only tree of length 0. This is the
+--   constructive mate of `SumCompose ●-mult` (which characterises a star's
+--   pair differences as its lengths); here the length is the INPUT.
+★-pair-len : ∀ { m : RE } { nε : ε∉ m } { loc n : ℕ }
+  → ( sv : Sem (lenSL ( m * nε ` loc )) n )
+  → ( n≥1 : suc zero ≤ n )
+  → Σ[ q ∈ NRP ( m * nε ` loc ) ] ( keyN { m * nε ` loc } q ≡ n )
+★-pair-len {m} {nε} {loc} {n} (xs , ( ap , tot )) n≥1
+    with ( realize-Tot m (realize m) xs ap tot )
+... | ( [] , tot′ )
+    = ⊥-elim (¬1≤0 (subst (suc zero ≤_)
+                          (Tot-unique tot′ (Tot-wlen {m} [])) n≥1))
+... | ( (v ∷ ws) , tot′ )
+    = ( proj₁ (★-pair-at {m} {nε} {loc} v ws)
+      , trans (proj₂ (★-pair-at {m} {nε} {loc} v ws))
+              (sym (Tot-unique tot′ (Tot-wlen {m} (v ∷ ws)))) )
+-- THE TWO-PUMP ZERO AT ANY COMMON REALISED VALUE. Same construction as
+--   (46), with the gap supplied by the two DESCRIPTIONS instead of by the
+--   body lengths: `k` is any value the left star realises (as a non-empty
+--   forest, so a pair) and the right star realises (as a member beside its
+--   empty forest, so two members `k` apart). The product `|v| · |w|` is one
+--   such `k`, and it is the least the syntactic argument can promise — the
+--   real minimum is a common multiple, and any larger common value works too.
+two★-zero-at : ∀ { m n : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ k : ℕ }
+  → ( sl : Sem (lenSL ( m * nεm ` loc₁ )) k )
+  → ( k≥1 : suc zero ≤ k )
+  → ( sr : Sem (lenSL ( n * nεn ` loc₂ )) k )
+  → Σ[ q ∈ NRP ( ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ ) ]
+       ( keyN { ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ } q
+         ≡ zero )
+two★-zero-at {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {k} sl k≥1 sr
+    = cat-zeroˡ { m * nεm ` loc₁ } { n * nεn ` loc₂ } {loc₃}
+        (proj₁ (★-pair-len {m} {nεm} {loc₁} {k} sl k≥1)) k
+        (proj₂ (★-pair-len {m} {nεm} {loc₁} {k} sl k≥1))
+        zero-tree k-tree apart
+  where
+  ★n : RE
+  ★n = n * nεn ` loc₂
+  zero-sem : Sem (lenSL ★n) zero
+  zero-sem = ( [] , ( [] , nil ) )
+  r₀ : Σ[ u ∈ U ★n ] ( lenU { ★n } u ≡ zero )
+  r₀ = realize ★n zero zero-sem
+  rₖ : Σ[ u ∈ U ★n ] ( lenU { ★n } u ≡ k )
+  rₖ = realize ★n k sr
+  zero-tree : U ★n
+  zero-tree = proj₁ r₀
+  k-tree : U ★n
+  k-tree = proj₁ rₖ
+  e₀ : lenU { ★n } zero-tree ≡ zero
+  e₀ = proj₂ r₀
+  eₖ : lenU { ★n } k-tree ≡ k
+  eₖ = proj₂ rₖ
+  apart : lenU { ★n } k-tree ≡ lenU { ★n } zero-tree + k
+  apart = trans eₖ (sym (cong ( λ x → x + k ) e₀))
+-- THE OTHER PUMPABLE FACTOR: A UNION WITH A STAR BRANCH. `handle?` calls a
+--   factor pumpable when it offers a pump — a star, or the pumped branch of
+--   a union — so the general claim fails at the second of those. The order
+--   has the rule for it: `choice-ll` relates two LEFT injections with NO
+--   condition on the other branch, so a pair in a branch stays a pair of the
+--   union, at the same gap. `two∪-zero-pair` is `two★-zero-pair` at that
+--   shape: the (43) witness class, a cat of two MIXED UNIONS.
+∪-pairˡ : ∀ { l s : RE } { loc : ℕ }
+  → ( q : NRP l )
+  → Σ[ p ∈ NRP ( l + s ` loc ) ] ( keyN { l + s ` loc } p ≡ keyN { l } q )
+∪-pairˡ {l} {s} {loc} q = ( pair , cong₂ _∸_ raw₁ raw₂ )
+  where
+  u : U l
+  u = proj₁ q
+  u′ : U l
+  u′ = proj₁ (proj₂ q)
+  raw₁ : length (proj₁ (flat { l + s ` loc } (LeftU {l} {s} {loc} u)))
+      ≡ length (proj₁ (flat { l } u))
+  raw₁ = flat-LeftU-len {l} {s} {loc} {u}
+  raw₂ : length (proj₁ (flat { l + s ` loc } (LeftU {l} {s} {loc} u′)))
+      ≡ length (proj₁ (flat { l } u′))
+  raw₂ = flat-LeftU-len {l} {s} {loc} {u′}
+  le : length (proj₁ (flat { l + s ` loc } (LeftU {l} {s} {loc} u′)))
+    ≤ length (proj₁ (flat { l + s ` loc } (LeftU {l} {s} {loc} u)))
+  le = subst₂ _≤_ (sym raw₂) (sym raw₁) (proj₂ (proj₂ (proj₂ q)))
+  pair : NRP ( l + s ` loc )
+  pair = LeftU {l} {s} {loc} u ,
+           ( LeftU {l} {s} {loc} u′ ,
+           ( GreedyOrder.sub (GreedyOrder.choice-ll {l} {s} {loc}
+               (proj₁ (proj₂ (proj₂ q))))
+           , le ) )
+-- the same transport for MEMBERS, which is all the right factor of a
+--   concatenation is asked for.
+∪-mem-len : ∀ { l s : RE } { loc : ℕ } ( t : U l )
+  → lenU { l + s ` loc } (LeftU {l} {s} {loc} t) ≡ lenU { l } t
+∪-mem-len {l} {s} {loc} t = flat-LeftU-len {l} {s} {loc} {t}
+two∪-zero-pair : ∀ { m u n v : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ loc₄ loc₅ : ℕ }
+  → Σ[ p ∈ NRP
+         ( ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+         ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ ) ]
+       ( keyN
+         { ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+         ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ } p ≡ zero )
+two∪-zero-pair {m} {u} {n} {v} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+  = cat-zeroˡ {∪m} {∪n} {loc₅} left-pair (a * b) gap-l empty-forest
+                big-forest apart
+  where
+  ∪m : RE
+  ∪m = ( m * nεm ` loc₁ ) + u ` loc₂
+  ∪n : RE
+  ∪n = ( n * nεn ` loc₃ ) + v ` loc₄
+  v̂ : U m
+  v̂ = anyTree m
+  ŵ : U n
+  ŵ = anyTree n
+  a : ℕ
+  a = two★-body-len m
+  b : ℕ
+  b = two★-body-len n
+  b≥1 : suc zero ≤ b
+  b≥1 = len≥1 nεn ŵ
+  -- left: a pair of the STAR BRANCH, lifted into the union.
+  star-left : Σ[ q ∈ NRP ( ( m * nεm ` loc₁ ) ) ]
+    ( keyN { ( m * nεm ` loc₁ ) } q ≡ wlen (v̂ ∷ List.replicate (b ∸ suc zero) v̂) )
+  star-left = ★-pair-at {m} {nεm} {loc₁} v̂ (List.replicate (b ∸ suc zero) v̂)
+  up : Σ[ q ∈ NRP ∪m ] ( keyN { ∪m } q ≡ keyN { ( m * nεm ` loc₁ ) }
+                                                  (proj₁ star-left) )
+  up = ∪-pairˡ { ( m * nεm ` loc₁ ) } {u} {loc₂} (proj₁ star-left)
+  left-pair : NRP ∪m
+  left-pair = proj₁ up
+  gap-l : keyN { ∪m } left-pair ≡ a * b
+  gap-l = trans (proj₂ up)
+          (trans (proj₂ star-left)
+            (trans (cong ( lenU { m } v̂ +_ )
+                          (len-replicate (b ∸ suc zero) v̂))
+                   (+-*-∸¹ a b b≥1)))
+  -- right: two members of the union's STAR BRANCH, `a * b` apart.
+  empty-forest : U ∪n
+  empty-forest = LeftU { ( n * nεn ` loc₃ ) } {v} {loc₄} (ListU [])
+  big-forest : U ∪n
+  big-forest = LeftU { ( n * nεn ` loc₃ ) } {v} {loc₄}
+                 (ListU (List.replicate a ŵ))
+  apart : lenU { ∪n } big-forest ≡ lenU { ∪n } empty-forest + a * b
+  -- the empty forest's length computes to `0` — both injections reduce — so
+  --   the goal's right-hand side IS `a * b`.
+  apart = trans (∪-mem-len { ( n * nεn ` loc₃ ) } {v} {loc₄}
+                   (ListU (List.replicate a ŵ)))
+            (trans (trans (len-ListU (List.replicate a ŵ))
+                          (len-replicate a ŵ))
+                   (*-comm b a))
+-- the record half at that shape, for the same price.
+two∪-min-zero : ∀ { m u n v : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ loc₄ loc₅ : ℕ }
+  → ( mgp : MGP
+            ( ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+            ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ ) )
+  → keyN
+      { ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+      ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ } (proj₁ mgp) ≡ zero
+two∪-min-zero {m} {u} {n} {v} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    mgp
+  = cat-min-zero { ( m * nεm ` loc₁ ) + u ` loc₂ }
+                 { ( n * nεn ` loc₃ ) + v ` loc₄ } {loc₅} zp zp0 mgp
+  where
+  cat : RE
+  cat = ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+      ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅
+  zp : NRP cat
+  zp = proj₁ (two∪-zero-pair {m} {u} {n} {v} {nεm} {nεn}
+                           {loc₁} {loc₂} {loc₃} {loc₄} {loc₅})
+  zp0 : keyN { cat } zp ≡ zero
+  zp0 = proj₂ (two∪-zero-pair {m} {u} {n} {v} {nεm} {nεn}
+                            {loc₁} {loc₂} {loc₃} {loc₄} {loc₅})
+-- the context's own contribution to a word length: a fixed number, because
+--   each of its sides is filled with `anyTree`.
+ctx-len : ∀ { h o : RE } → Ctx h o → ℕ
+ctx-len idy = zero
+ctx-len (●ˡ c s) = ctx-len c + lenU { s } (anyTree s)
+ctx-len (●ʳ l c) = ctx-len c + lenU { l } (anyTree l)
+ctx-len (+ˡ c s) = ctx-len c
+ctx-len (+ʳ l c) = ctx-len c
+fill : ∀ { h o : RE } → ( c : Ctx h o ) → ( t : U h ) → U o
+fill idy t = t
+fill (●ˡ c s) t = PairU (fill c t) (anyTree s)
+fill (●ʳ l c) t = PairU (anyTree l) (fill c t)
+fill (+ˡ c s) t = LeftU (fill c t)
+fill (+ʳ l c) t = RightU (fill c t)
+-- three-term permutation, used by the `●ʳ` clause.
+∴-perm : ( a b c : ℕ ) → a + (b + c) ≡ b + (c + a)
+∴-perm a b c = trans (+-comm a (b + c)) (+-assoc b c a)
+fill-len : ∀ { h o : RE } ( c : Ctx h o ) ( t : U h )
+  → lenU { o } (fill c t) ≡ lenU { h } t + ctx-len c
+fill-len idy t = sym (+-identityʳ (lenU t))
+fill-len (●ˡ {o = inner} {loc = loc} c s) t
+  = trans (flat-PairU-len {inner} {s} {loc} {fill c t} {anyTree s})
+    (trans (cong₂ _+_ (fill-len c t) refl)
+           (+-assoc (lenU t) (ctx-len c) (lenU { s } (anyTree s))))
+fill-len (●ʳ {o = inner} {loc = loc} l c) t
+  = trans (flat-PairU-len {l} {inner} {loc} {anyTree l} {fill c t})
+    (trans (cong₂ _+_ refl (fill-len c t))
+           (∴-perm (lenU { l } (anyTree l)) (lenU t) (ctx-len c)))
+fill-len (+ˡ {o = inner} {loc = loc} c s) t
+  = trans (flat-LeftU-len {inner} {s} {loc} {fill c t}) (fill-len c t)
+fill-len (+ʳ {o = inner} {loc = loc} l c) t
+  = trans (flat-RightU-len {l} {inner} {loc} {fill c t}) (fill-len c t)
+-- The VALUE of a minimum is determined, not just the pair: two minimal pairs
+--   bound each other. So once `zero-MGP` supplies one at `0`, the minimum of
+--   that regex IS `0` — a statement about the regex, with no search in it.
+MGP-uniq : ∀ { r : RE } → ( m₁ m₂ : MGP r )
+  → keyN { r } (proj₁ m₁) ≡ keyN { r } (proj₁ m₂)
+MGP-uniq {r} m₁ m₂ = ≤-antisym b₁₂ b₂₁
+  where
+  b₁₂ : gapP r ( proj₁ (proj₁ m₁) , proj₁ (proj₂ (proj₁ m₁)) )
+      ≤ gapP r ( proj₁ (proj₁ m₂) , proj₁ (proj₂ (proj₁ m₂)) )
+  b₁₂ = proj₂ m₁ (proj₁ m₂)
+  b₂₁ : gapP r ( proj₁ (proj₁ m₂) , proj₁ (proj₂ (proj₁ m₂)) )
+      ≤ gapP r ( proj₁ (proj₁ m₁) , proj₁ (proj₂ (proj₁ m₁)) )
+  b₂₁ = proj₂ m₂ (proj₁ m₁)
+two★-MGP : ∀ { m n : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ k : ℕ }
+  → ( sl : Sem (lenSL ( m * nεm ` loc₁ )) k )
+  → ( k≥1 : suc zero ≤ k )
+  → ( sr : Sem (lenSL ( n * nεn ` loc₂ )) k )
+  → MGP ( ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ )
+two★-MGP {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {k} sl k≥1 sr
+  = zero-MGP (proj₁ zp) (proj₂ zp)
+  where
+  zp : Σ[ q ∈ NRP ( ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ ) ]
+         ( keyN { ( m * nεm ` loc₁ ) ● ( n * nεn ` loc₂ ) ` loc₃ } q ≡ zero )
+  zp = two★-zero-at {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {k} sl k≥1 sr
+two∪-MGP : ∀ { m u n v : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ loc₄ loc₅ : ℕ }
+  → MGP ( ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+        ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ )
+two∪-MGP {m} {u} {n} {v} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+  = zero-MGP (proj₁ zp) (proj₂ zp)
+  where
+  zp : Σ[ q ∈ NRP
+         ( ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+         ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ ) ]
+         ( keyN
+           { ( ( m * nεm ` loc₁ ) + u ` loc₂ )
+           ● ( ( n * nεn ` loc₃ ) + v ` loc₄ ) ` loc₅ } q ≡ zero )
+  zp = two∪-zero-pair {m} {u} {n} {v} {nεm} {nεn}
+                      {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+-- THE GENERAL TWO-PUMP ZERO. Two regexes, each a star over an ε-free body
+--   wrapped in an arbitrary context of concatenations and unions: the left
+--   supplies the PAIR at any value its star realises (`★-pair-len` then
+--   `lift`), the right supplies the two MEMBERS `k` apart (`realize` at `0`
+--   and at `k`, then `fill`: the context adds the same number to both). The
+--   shape assumptions of (46) and (47) are both instances, and so is a star
+--   buried under a concatenation — the shape this whole chain was missing.
+pump-cat-zero : ∀ { m n : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ : ℕ } { l r : RE } { k : ℕ }
+  → ( cl : Ctx ( m * nεm ` loc₁ ) l )
+  → ( cr : Ctx ( n * nεn ` loc₂ ) r )
+  → ( sl : Sem (lenSL ( m * nεm ` loc₁ )) k )
+  → ( k≥1 : suc zero ≤ k )
+  → ( sr : Sem (lenSL ( n * nεn ` loc₂ )) k )
+  → Σ[ q ∈ NRP ( l ● r ` loc₃ ) ] ( keyN { l ● r ` loc₃ } q ≡ zero )
+pump-cat-zero {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {l} {r} {k}
+              cl cr sl k≥1 sr
+  = cat-zeroˡ {l} {r} {loc₃} (proj₁ lp) k (proj₂ lp) mem₀ memₖ apart
+  where
+  starₙ : RE
+  starₙ = n * nεn ` loc₂
+  starₘ : RE
+  starₘ = m * nεm ` loc₁
+  lq : NRP starₘ
+  lq = proj₁ (★-pair-len {m} {nεm} {loc₁} {k} sl k≥1)
+  lk : keyN { starₘ } lq ≡ k
+  lk = proj₂ (★-pair-len {m} {nεm} {loc₁} {k} sl k≥1)
+  lp : Σ[ p ∈ NRP l ] ( keyN { l } p ≡ k )
+  lp = proj₁ (lift cl lq) , trans (proj₂ (lift cl lq)) lk
+  r₀ : Σ[ u ∈ U starₙ ] ( lenU { starₙ } u ≡ zero )
+  r₀ = realize starₙ zero ( [] , ( [] , nil ) )
+  rₖ : Σ[ u ∈ U starₙ ] ( lenU { starₙ } u ≡ k )
+  rₖ = realize starₙ k sr
+  mem₀ : U r
+  mem₀ = fill cr (proj₁ r₀)
+  memₖ : U r
+  memₖ = fill cr (proj₁ rₖ)
+  mem₀-len : lenU { r } mem₀ ≡ ctx-len cr
+  mem₀-len = trans (fill-len cr (proj₁ r₀))
+             (trans (cong ( λ x → x + ctx-len cr ) (proj₂ r₀)) refl)
+  apart : lenU { r } memₖ ≡ lenU { r } mem₀ + k
+  apart = trans (fill-len cr (proj₁ rₖ))
+    (trans (cong ( λ x → x + ctx-len cr ) (proj₂ rₖ))
+      (trans (+-comm k (ctx-len cr))
+             (cong ( λ x → x + k ) (sym mem₀-len))))
+pump-cat-MGP : ∀ { m n : RE } { nεm : ε∉ m } { nεn : ε∉ n }
+  { loc₁ loc₂ loc₃ : ℕ } { l r : RE } { k : ℕ }
+  → ( cl : Ctx ( m * nεm ` loc₁ ) l )
+  → ( cr : Ctx ( n * nεn ` loc₂ ) r )
+  → ( sl : Sem (lenSL ( m * nεm ` loc₁ )) k )
+  → ( k≥1 : suc zero ≤ k )
+  → ( sr : Sem (lenSL ( n * nεn ` loc₂ )) k )
+  → MGP ( l ● r ` loc₃ )
+pump-cat-MGP {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {l} {r} {k}
+             cl cr sl k≥1 sr
+  = zero-MGP (proj₁ zp) (proj₂ zp)
+  where
+  zp : Σ[ q ∈ NRP ( l ● r ` loc₃ ) ] ( keyN { l ● r ` loc₃ } q ≡ zero )
+  zp = pump-cat-zero {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {l} {r} {k}
+                     cl cr sl k≥1 sr
+-- PAIRS COME BACK DOWN TOO — THE CONVERSE OF `lift`. Everything above
+--   BUILDS pairs upward through a context. The record audit needs the other
+--   direction: is a pair of the WRAPPED regex a pair of the buried one? At
+--   a side that offers NOTHING — no ordered pair, and one length for all its
+--   trees (a single letter is the standing example) — yes, gap for gap: the
+--   `seq₂` branch would be a pair INSIDE the side (absurd), and the `seq₁`
+--   branch cancels because both side-halves weigh the same (`+-cancelʳ-≤`
+--   for the order side, `[m+n]∸[m+o]≡n∸o` for the value). So at these
+--   shapes the PAIR SPECTRUM of the wrapped factor is exactly that of the
+--   buried star: `lift` + `★-pair-len` put every realised value `≥ 1` in as
+--   a pair, `cap-●ˡ`/`cap-●ʳ` take every published pair out again.
+noPair-$ : ∀ { c : Char } { loc : ℕ } ( u v : U ( $ c ` loc ) )
+  → ¬ ( ( $ c ` loc ) GreedyOrder.⊢ u > v )
+noPair-$ {c} {loc} u v (GreedyOrder.sub ())
+flatLen-$ : ∀ { c : Char } { loc : ℕ } ( u v : U ( $ c ` loc ) )
+  → lenU { $ c ` loc } u ≡ lenU { $ c ` loc } v
+flatLen-$ (LetterU c₁) (LetterU c₂) = refl
+cap-●ˡ : ∀ { h s : RE } { loc : ℕ }
+  → ( nopair : ( u v : U s ) → ¬ ( s GreedyOrder.⊢ u > v ) )
+  → ( flen : ( u v : U s ) → lenU { s } u ≡ lenU { s } v )
+  → ( q : NRP ( h ● s ` loc ) )
+  → Σ[ q′ ∈ NRP h ] ( keyN { h } q′ ≡ keyN { h ● s ` loc } q )
+cap-●ˡ {h} {s} {loc} nopair flen
+  ( (PairU {h} {s} {loc} u₁ u₂) ,
+    ( (PairU {h} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₁ d₁)) , le ) ) )
+  = ( u₁ , ( v₁ , ( d₁ , le′ ) ) ) , key-eq
+  where
+  raw₁ : lenU { h ● s ` loc } (PairU {h} {s} {loc} v₁ v₂)
+       ≡ lenU { h } v₁ + lenU { s } v₂
+  raw₁ = flat-PairU-len {h} {s} {loc} {v₁} {v₂}
+  raw₂ : lenU { h ● s ` loc } (PairU {h} {s} {loc} u₁ u₂)
+       ≡ lenU { h } u₁ + lenU { s } u₂
+  raw₂ = flat-PairU-len {h} {s} {loc} {u₁} {u₂}
+  fe : lenU { s } v₂ ≡ lenU { s } u₂
+  fe = flen v₂ u₂
+  le′ : lenU { h } v₁ ≤ lenU { h } u₁
+  le′ = +-cancelʳ-≤ (lenU { s } u₂) (lenU { h } v₁) (lenU { h } u₁)
+          (subst ( λ z → lenU { h } v₁ + z ≤ lenU { h } u₁ + lenU { s } u₂ )
+             fe (subst₂ _≤_ raw₁ raw₂ le))
+  key-eq : keyN { h } ( u₁ , ( v₁ , ( d₁ , le′ ) ) )
+         ≡ keyN { h ● s ` loc }
+             ( (PairU {h} {s} {loc} u₁ u₂) ,
+             ( (PairU {h} {s} {loc} v₁ v₂) ,
+             ( (GreedyOrder.sub (GreedyOrder.seq₁ d₁)) , le ) ) )
+  key-eq = sym (trans (cong₂ _∸_ raw₂ raw₁)
+    (trans (cong ( λ z → (lenU { h } u₁ + lenU { s } u₂) ∸
+                       (lenU { h } v₁ + z) ) fe)
+      (trans (cong₂ _∸_ (+-comm (lenU { h } u₁) (lenU { s } u₂))
+                      (+-comm (lenU { h } v₁) (lenU { s } u₂)))
+             ([m+n]∸[m+o]≡n∸o (lenU { s } u₂) (lenU { h } u₁)
+                             (lenU { h } v₁)))))
+cap-●ˡ {h} {s} {loc} nopair flen
+  ( (PairU {h} {s} {loc} u₁ u₂) ,
+    ( (PairU {h} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₂ e d₂)) , le ) ) )
+  = ⊥-elim (nopair u₂ v₂ d₂)
+cap-●ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( nopair : ( u v : U l ) → ¬ ( l GreedyOrder.⊢ u > v ) )
+  → ( flen : ( u v : U l ) → lenU { l } u ≡ lenU { l } v )
+  → ( q : NRP ( l ● s ` loc ) )
+  → Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ keyN { l ● s ` loc } q )
+cap-●ʳ {l} {s} {loc} nopair flen
+  ( (PairU {l} {s} {loc} u₁ u₂) ,
+    ( (PairU {l} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₁ d₁)) , le ) ) )
+  = ⊥-elim (nopair u₁ v₁ d₁)
+cap-●ʳ {l} {s} {loc} nopair flen
+  ( (PairU {l} {s} {loc} u₁ u₂) ,
+    ( (PairU {l} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₂ e d₂)) , le ) ) )
+  = ( u₂ , ( v₂ , ( d₂ , le′ ) ) ) , key-eq
+  where
+  raw₁ : lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ v₂)
+       ≡ lenU { l } v₁ + lenU { s } v₂
+  raw₁ = flat-PairU-len {l} {s} {loc} {v₁} {v₂}
+  raw₂ : lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ u₂)
+       ≡ lenU { l } u₁ + lenU { s } u₂
+  raw₂ = flat-PairU-len {l} {s} {loc} {u₁} {u₂}
+  fe : lenU { l } v₁ ≡ lenU { l } u₁
+  fe = flen v₁ u₁
+  le′ : lenU { s } v₂ ≤ lenU { s } u₂
+  le′ = +-cancelˡ-≤ (lenU { l } u₁) (lenU { s } v₂) (lenU { s } u₂)
+          (subst ( λ z → z + lenU { s } v₂ ≤ lenU { l } u₁ + lenU { s } u₂ )
+             fe (subst₂ _≤_ raw₁ raw₂ le))
+  key-eq : keyN { s } ( u₂ , ( v₂ , ( d₂ , le′ ) ) )
+         ≡ keyN { l ● s ` loc }
+             ( (PairU {l} {s} {loc} u₁ u₂) ,
+             ( (PairU {l} {s} {loc} v₁ v₂) ,
+             ( (GreedyOrder.sub (GreedyOrder.seq₂ e d₂)) , le ) ) )
+  key-eq = sym (trans (cong₂ _∸_ raw₂ raw₁)
+    (trans (cong ( λ z → (lenU { l } u₁ + lenU { s } u₂) ∸
+                       (z + lenU { s } v₂) ) fe)
+           ([m+n]∸[m+o]≡n∸o (lenU { l } u₁) (lenU { s } u₂)
+                           (lenU { s } v₂))))
+-- THE FULL INVERSION: EVERY PAIR, NOT ONLY PAIRS OF FEATURELESS SIDES.
+--   `cap-●ˡ`/`cap-●ʳ` needed the other side EMPTY of pairs; the honest
+--   statement for a pair-carrying side is a DISJUNCTION, and it is exactly
+--   the case tree of the order at the constructor — nothing else is added:
+--   at `●` every pair is `seq₁` (a left DERIVATION plus two right members,
+--   the two-dimensional shape: gap = a left pair and a right member-length
+--   difference) or `seq₂` (the left halves equal, a pair of the right);
+--   at `+` every pair is `choice-ll`, `choice-rr`, or the cross `choice-lr`
+--   (two unrelated members, one per branch — a cross PAIR, no descent).
+--   `inv-cat-pair`/`inv-+-der` run that case tree; the descent is the pair
+--   SPECTRUM in the form the descriptor computes with: sums over a side's
+--   pairs, and the union of two sides' MEMBER sets at `choice-lr`.
+data Inv-● : ( l s : RE ) { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) ) → Set where
+  seq₁ : ∀ { l s : RE } { loc : ℕ }
+    → ( u₁ v₁ : U l ) → ( der : l GreedyOrder.⊢ u₁ > v₁ )
+    → ( w₁ w₀ : U s )
+    → ( le : lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ w₀)
+           ≤ lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ w₁) )
+    → Inv-● l s ( ( PairU {l} {s} {loc} u₁ w₁ ) ,
+        ( ( PairU {l} {s} {loc} v₁ w₀ ) ,
+        ( GreedyOrder.sub (GreedyOrder.seq₁ der) , le ) ) )
+  seq₂ : ∀ { l s : RE } { loc : ℕ }
+    → ( u₁ v₁ : U l ) → ( e : u₁ ≡ v₁ )
+    → ( u₂ v₂ : U s ) → ( der : s GreedyOrder.⊢ u₂ > v₂ )
+    → ( le : lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ v₂)
+           ≤ lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ u₂) )
+    → Inv-● l s ( ( PairU {l} {s} {loc} u₁ u₂ ) ,
+        ( ( PairU {l} {s} {loc} v₁ v₂ ) ,
+        ( GreedyOrder.sub (GreedyOrder.seq₂ e der) , le ) ) )
+inv-cat-pair : ∀ { l s : RE } { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) )
+  → Inv-● l s Q
+inv-cat-pair {l} {s} {loc}
+  ( (PairU {l} {s} {loc} u₁ w₁) ,
+    ( (PairU {l} {s} {loc} v₁ w₀) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₁ der)) , le ) ) )
+  = seq₁ u₁ v₁ der w₁ w₀ le
+inv-cat-pair {l} {s} {loc}
+  ( (PairU {l} {s} {loc} u₁ u₂) ,
+    ( (PairU {l} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₂ e der)) , le ) ) )
+  = seq₂ u₁ v₁ e u₂ v₂ der le
+data Inv-+ : ( l s : RE ) { loc : ℕ }
+  → ( u v : U ( l + s ` loc ) )
+  → ( ( l + s ` loc ) GreedyOrder.⊢ u > v ) → Set where
+  ll : ∀ { l s : RE } { loc : ℕ } ( u₁ v₁ : U l )
+    → ( der : l GreedyOrder.⊢ u₁ > v₁ )
+    → Inv-+ l s (LeftU {l} {s} {loc} u₁) (LeftU {l} {s} {loc} v₁)
+        (GreedyOrder.sub (GreedyOrder.choice-ll der))
+  rr : ∀ { l s : RE } { loc : ℕ } ( u₂ v₂ : U s )
+    → ( der : s GreedyOrder.⊢ u₂ > v₂ )
+    → Inv-+ l s (RightU {l} {s} {loc} u₂) (RightU {l} {s} {loc} v₂)
+        (GreedyOrder.sub (GreedyOrder.choice-rr der))
+  lr : ∀ { l s : RE } { loc : ℕ } ( u₁ : U l ) ( v₂ : U s )
+    → Inv-+ l s (LeftU {l} {s} {loc} u₁) (RightU {l} {s} {loc} v₂)
+        (GreedyOrder.sub GreedyOrder.choice-lr)
+inv-+-der : ∀ { l s : RE } { loc : ℕ }
+  → ( u v : U ( l + s ` loc ) )
+  → ( der : ( l + s ` loc ) GreedyOrder.⊢ u > v )
+  → Inv-+ l s u v der
+inv-+-der {l} {s} {loc} (LeftU {l} {s} {loc} u₁) (LeftU {l} {s} {loc} v₁)
+  (GreedyOrder.sub (GreedyOrder.choice-ll der)) = ll u₁ v₁ der
+inv-+-der {l} {s} {loc} (RightU {l} {s} {loc} u₂) (RightU {l} {s} {loc} v₂)
+  (GreedyOrder.sub (GreedyOrder.choice-rr der)) = rr u₂ v₂ der
+inv-+-der {l} {s} {loc} (LeftU {l} {s} {loc} u₁) (RightU {l} {s} {loc} v₂)
+  (GreedyOrder.sub GreedyOrder.choice-lr) = lr u₁ v₂
+inv-+-der {l} {s} {loc} (RightU {l} {s} {loc} u₂) (LeftU {l} {s} {loc} v₁)
+  (GreedyOrder.sub ())
+-- THE DESCENT CODE: WHAT THE FULL INVERSION MEANS ARITHMETICALLY. At a
+--   concatenation, a `seq₁` pair splits into TWO ONE-DIMENSIONAL PIECES —
+--   the gap of its left pair and the length difference of its right
+--   MEMBERS — and these mix: the published gap is zero exactly when the
+--   two agree. `mix-●` reports those two numbers, `nothing` for a `seq₂`
+--   pair (those come down through `cap-●ˡ` untouched); `mix-+` reports
+--   which SIDE a union pair descends to, `nothing` for the cross.
+mix-● : ( l s : RE ) { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) ) → Maybe (ℕ × ℕ)
+mix-● l s Q with inv-cat-pair Q
+... | seq₁ u₁ v₁ der w₁ w₀ le
+  = just ( (lenU { l } u₁ ∸ lenU { l } v₁) , (lenU { s } w₀ ∸ lenU { s } w₁) )
+... | seq₂ u₁ v₁ e u₂ v₂ der le = nothing
+mix-+ : ( l s : RE ) { loc : ℕ }
+  → ( u v : U ( l + s ` loc ) )
+  → ( ( l + s ` loc ) GreedyOrder.⊢ u > v ) → Maybe ℕ
+mix-+ l s u v der with inv-+-der u v der
+... | ll u₁ v₁ der′ = just 0
+... | rr u₂ v₂ der′ = just 1
+... | lr u₁ v₂ = nothing
+--   `arm-★` reads a star pair's DERIVATION SPINE directly: `0` when it
+--   ends in the collapsing `star-cons-nil` arm (a pure non-empty forest —
+--   the `★-der-diff` shape), `1` when a real pair of the BODY is needed
+--   at some head; equal-head `star-tail` steps just recurse. `mix-★`
+--   applies it to the derivation slot of a published record.
+arm-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+  → { xs ys : List ( U m ) }
+  → ( d : ( m * nε ` loc ) GreedyOrder.⊢ ListU {m} {nε} {loc} xs
+        > ListU {m} {nε} {loc} ys )
+  → Maybe ℕ
+arm-★ {xs = []} {ys = (w ∷ ys₂)} (GreedyOrder.sub ())
+arm-★ {xs = (v ∷ xs₂)} {ys = (v ∷ ys₂)}
+  (GreedyOrder.sub (GreedyOrder.star-tail refl d₂)) = arm-★ d₂
+arm-★ {xs = (v₁ ∷ xs₂)} {ys = (v₂ ∷ ys₂)}
+  (GreedyOrder.sub (GreedyOrder.star-head der)) = just 1
+arm-★ {xs = (v ∷ xs₂)} {ys = []}
+  (GreedyOrder.sub GreedyOrder.star-cons-nil) = just 0
+mix-★ : ( m : RE ) { nε : ε∉ m } { loc : ℕ }
+  → ( Q : NRP ( m * nε ` loc ) ) → Maybe ℕ
+mix-★ m {nε} {loc} ( ( ListU {m} {nε} {loc} xs ,
+    ( ListU {m} {nε} {loc} ys , ( d , le ) ) ) ) = arm-★ d
+Cat-Zero : ( l s : RE ) { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) ) → Set
+Cat-Zero l s {loc} Q = ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) )
+  ⊎ ( Σ[ u₁ ∈ U l ] Σ[ v₁ ∈ U l ] Σ[ w₁ ∈ U s ] Σ[ w₀ ∈ U s ]
+        ( l GreedyOrder.⊢ u₁ > v₁ ×
+          lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ w₁)
+          ≡ lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ w₀) ) )
+cat-zero-arms : ∀ { l s : RE } { loc : ℕ }
+  → ( Q : NRP ( l ● s ` loc ) )
+  → keyN { l ● s ` loc } Q ≡ zero → Cat-Zero l s Q
+cat-zero-arms {l} {s} {loc}
+  ( ( (PairU {l} {s} {loc} u₁ w₁) ,
+    ( (PairU {l} {s} {loc} v₁ w₀) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₁ der)) , le ) ) ) ) k0
+  = inj₂ ( u₁ , ( v₁ , ( w₁ , ( w₀
+    , ( der , ≤-antisym (m∸n≡0⇒m≤n k0) le ) ) ) ) )
+cat-zero-arms {l} {s} {loc}
+  ( ( (PairU {l} {s} {loc} u₁ u₂) ,
+    ( (PairU {l} {s} {loc} v₁ v₂) ,
+    ( (GreedyOrder.sub (GreedyOrder.seq₂ e der)) , le ) ) ) ) k0
+  = inj₁ ( ( u₂ , ( v₂ , ( der , le′ ) ) ) , key′ )
+  where
+  raw₁ : lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ v₂)
+       ≡ lenU { l } v₁ + lenU { s } v₂
+  raw₁ = flat-PairU-len {l} {s} {loc} {v₁} {v₂}
+  raw₂ : lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ u₂)
+       ≡ lenU { l } u₁ + lenU { s } u₂
+  raw₂ = flat-PairU-len {l} {s} {loc} {u₁} {u₂}
+  fe : lenU { l } v₁ ≡ lenU { l } u₁
+  fe = cong (lenU { l }) (sym e)
+  le′ : lenU { s } v₂ ≤ lenU { s } u₂
+  le′ = +-cancelˡ-≤ (lenU { l } u₁) (lenU { s } v₂) (lenU { s } u₂)
+          (subst ( λ z → z + lenU { s } v₂ ≤ lenU { l } u₁
+                             + lenU { s } u₂ )
+             fe (subst₂ _≤_ raw₁ raw₂ le))
+  key′ : lenU { s } u₂ Nat.∸ lenU { s } v₂ ≡ zero
+  key′ = trans (sym ([m+n]∸[m+o]≡n∸o (lenU { l } u₁) (lenU { s } u₂)
+                        (lenU { s } v₂)))
+         (subst ( λ z → ( lenU { l } u₁ + lenU { s } u₂ )
+                     Nat.∸ ( z + lenU { s } v₂ ) ≡ zero ) fe
+           (subst ( λ w → w ≡ zero ) (cong₂ _∸_ raw₂ raw₁) k0))
+-- THE CRITERION, DESCRIPTOR-DRIVEN: the mixed zero at a cat whose left
+--   side is a STAR. The inputs are exactly the facts the corpus computes
+--   about the two sides: `k` a realized length of the body — giving the
+--   star pair `[ w ]` vs `[]` at gap `k` through `realize` and
+--   `star-cons-nil` — and `B`, `D` realized member lengths of the right
+--   with `B + k ≡ D`. The length equation `mix-zero` needs is then pure
+--   arithmetic on realized lengths. At (39)'s counterexample cat the
+--   inputs ARE the (52) descriptor bits, turned into witnesses by
+--   `MinGap.from-yes` (`SumTests §7 (55)`).
+★-mix-zero : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( k B D : ℕ )
+  → ( sk : Sem (lenSL r) k )
+  → ( sB : Sem (lenSL s) B )
+  → ( sD : Sem (lenSL s) D )
+  → ( eq : B + k ≡ D )
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+★-mix-zero {r} {s} {nε} {loc} {loc₂} k B D sk sB sD eq
+  = zero-MGP q q0
+  where
+  cat : RE
+  cat = ( r * nε ` loc ) ● s ` loc₂
+  rw : Σ[ u ∈ U r ] ( lenU {r} u ≡ k )
+  rw = realize r k sk
+  w : U r
+  w = proj₁ rw
+  ew : lenU { r } w ≡ k
+  ew = proj₂ rw
+  rb : Σ[ u ∈ U s ] ( lenU {s} u ≡ B )
+  rb = realize s B sB
+  w₁ : U s
+  w₁ = proj₁ rb
+  eB : lenU { s } w₁ ≡ B
+  eB = proj₂ rb
+  rd : Σ[ u ∈ U s ] ( lenU {s} u ≡ D )
+  rd = realize s D sD
+  w₀ : U s
+  w₀ = proj₁ rd
+  eD : lenU { s } w₀ ≡ D
+  eD = proj₂ rd
+  t₁ : U ( r * nε ` loc )
+  t₁ = ListU {r} {nε} {loc} (w ∷ [])
+  t₂ : U ( r * nε ` loc )
+  t₂ = ListU {r} {nε} {loc} []
+  der : ( r * nε ` loc ) GreedyOrder.⊢ t₁ > t₂
+  der = GreedyOrder.sub
+          (GreedyOrder.star-cons-nil {r} {loc} {nε} {w} {[]})
+  l1 : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₁ w₁)
+     ≡ lenU { r * nε ` loc } t₁ + lenU { s } w₁
+  l1 = flat-PairU-len {r * nε ` loc} {s} {loc₂} {t₁} {w₁}
+  l2 : lenU { r * nε ` loc } t₁ ≡ lenU { r } w + zero
+  l2 = len-ListU {r} {nε} {loc} (w ∷ [])
+  l3 : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₂ w₀)
+     ≡ lenU { r * nε ` loc } t₂ + lenU { s } w₀
+  l3 = flat-PairU-len {r * nε ` loc} {s} {loc₂} {t₂} {w₀}
+  eL : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₁ w₁)
+     ≡ ( k + zero ) + B
+  eL = trans (trans (trans l1
+           (cong ( λ z → z + lenU { s } w₁ ) l2))
+           (cong ( λ z → ( z + zero ) + lenU { s } w₁ ) ew))
+       (cong ( λ z → ( k + zero ) + z ) eB)
+  eR : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₂ w₀)
+     ≡ lenU { s } w₀
+  eR = trans l3
+       (cong ( λ z → z + lenU { s } w₀ )
+             (len-ListU {r} {nε} {loc} []))
+  ar : ( k + zero ) + B ≡ lenU { s } w₀
+  ar = trans (trans (trans (cong ( λ z → z + B ) (+-identityʳ k))
+                            (+-comm k B))
+                    eq)
+             (sym eD)
+  eq′ : lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₁ w₁)
+      ≡ lenU { cat } (PairU {r * nε ` loc} {s} {loc₂} t₂ w₀)
+  eq′ = trans eL (trans ar (sym eR))
+  q : NRP ( ( r * nε ` loc ) ● s ` loc₂ )
+  q = mix-zero t₁ t₂ w₁ w₀ der eq′
+  q0 : keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero
+  q0 = mix-zero-key {r * nε ` loc} {s} {loc₂} t₁ t₂ w₁ w₀ der eq′
+pump-step : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( q B : ℕ )
+  → ( v : U r ) ( ws : List ( U r ) )
+  → ( tq : Tot (map (lenU {r}) (v ∷ ws)) q )
+  → ( w₁ w₀ : U s )
+  → ( eB : lenU { s } w₁ ≡ B )
+  → ( eD : lenU { s } w₀ ≡ B + q )
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+pump-step {r} {s} {nε} {loc} {loc₂} q B v ws tq w₁ w₀ eB eD
+  = zero-MGP ( proj₁ pp ) ( proj₂ pp )
+  where pp = pump-pair {r} {s} {nε} {loc} {loc₂} q B v ws tq w₁ w₀ eB eD
+pump-★-zero : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( q B : ℕ )
+  → ( q<0 : suc zero ≤ q )
+  → ( sk : Sem (lenSL (r * nε ` loc)) q )
+  → ( sB : Sem (lenSL s) B )
+  → ( cq : Closed (lenSL s) q )
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+pump-★-zero {r} {s} {nε} {loc} {loc₂} q B q<0
+  ( xs , ( ap , tot ) ) sB cq
+  with realize-Tot r (realize r) xs ap tot
+... | ( [] , tot′ )
+  = ⊥-elim (¬1≤0 (subst ( suc zero ≤_ )
+             (Tot-unique tot′ (Tot-wlen { r } [])) q<0))
+... | ( (v ∷ ws) , tot′ )
+  = pump-step q B v ws tot′ w₁ w₀ eB eD
+  where
+  rb : Σ[ u ∈ U s ] ( lenU {s} u ≡ B )
+  rb = realize s B sB
+  w₁ : U s
+  w₁ = proj₁ rb
+  eB : lenU { s } w₁ ≡ B
+  eB = proj₂ rb
+  rc : Σ[ u ∈ U s ] ( lenU {s} u ≡ B + q )
+  rc = realize s (B + q) (cq B sB)
+  w₀ : U s
+  w₀ = proj₁ rc
+  eD : lenU { s } w₀ ≡ B + q
+  eD = proj₂ rc
+-- THE NO SIDE, LENGTH FORM. At a star over a body with NO ordered pair
+--   (a single letter is the standing example) and members of weight
+--   ≥ 1, no ORDER pair relates trees of equal length: the `nil` arm's
+--   gap is the forest's weight (`lb` gives ≥ 1 against the empty
+--   forest's 0); the `head` arm would BE a body pair (absurd); equal
+--   `tail` heads cancel (`+-cancelˡ-≡`) and the claim recurses on the
+--   derivation. This is what refutes the mixed arm of `cat-zero-arms`
+--   when the right side contributes equal-length members only — a
+--   letter does — and it is the first NO-side result of the criterion
+--   line: (56) said WHEN a zero exists; this says WHEN ONE CANNOT.
+★-neq-len : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( u v : U ( r * nε ` loc ) )
+  → ( d : ( r * nε ` loc ) GreedyOrder.⊢ u > v )
+  → lenU { r * nε ` loc } u ≡ lenU { r * nε ` loc } v → ⊥
+★-neq-len {r} {nε} {loc} nopair lb
+  ( ListU {r} {nε} {loc} [] ) v ( GreedyOrder.sub () )
+★-neq-len {r} {nε} {loc} nopair lb
+  ( ListU {r} {nε} {loc} ( x ∷ xs ) ) ( ListU {r} {nε} {loc} [] )
+  ( GreedyOrder.sub ( GreedyOrder.star-cons-nil {r} {loc} {nε} {x} {xs} ) )
+  = λ eq → ¬1≤0
+      ( subst ( suc zero ≤_ )
+          (trans (sym (len-ListU {r} {nε} {loc} (x ∷ xs)))
+             (trans eq refl))
+          (≤-trans (lb x) (m≤m+n (lenU { r } x) (wlen { r } xs))) )
+★-neq-len {r} {nε} {loc} nopair lb
+  ( ListU {r} {nε} {loc} ( x₁ ∷ xs ) ) ( ListU {r} {nε} {loc} ( x₂ ∷ ys ) )
+  ( GreedyOrder.sub ( GreedyOrder.star-head d₀ ) )
+  = λ _ → nopair x₁ x₂ d₀
+★-neq-len {r} {nε} {loc} nopair lb
+  ( ListU {r} {nε} {loc} ( x ∷ xs ) ) ( ListU {r} {nε} {loc} ( x ∷ ys ) )
+  ( GreedyOrder.sub ( GreedyOrder.star-tail refl d₂ ) )
+  = λ eq → ★-neq-len nopair lb
+      ( ListU {r} {nε} {loc} xs ) ( ListU {r} {nε} {loc} ys ) d₂
+      ( trans (len-ListU {r} {nε} {loc} xs)
+          (trans ( +-cancelˡ-≡ (lenU { r } x) (wlen { r } xs) (wlen { r } ys)
+                   (subst₂ ( λ p q → p ≡ q )
+                      (len-ListU {r} {nε} {loc} (x ∷ xs))
+                      (len-ListU {r} {nε} {loc} (x ∷ ys)) eq ))
+            (sym (len-ListU {r} {nε} {loc} ys))) )
+-- and the NRP form: a zero GAP is an equal-length pair (the record's
+--   own inequality plus `m∸n≡0⇒m≤n`, as in `cat-zero-arms`).
+★-nozero : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ¬ ( Σ[ q ∈ NRP ( r * nε ` loc ) ] ( keyN { r * nε ` loc } q ≡ zero ) )
+★-nozero {r} {nε} {loc} nopair lb
+  ( ( ListU u₁ , ( ListU u₂ , ( (GreedyOrder.sub d) , le ) ) ) , q0 )
+  = ★-neq-len nopair lb ( ListU u₁ ) ( ListU u₂ )
+      ( GreedyOrder.sub d )
+      ( sym ( ≤-antisym le (m∸n≡0⇒m≤n q0) ) )
+rep-forests : ( n : ℕ ) → ∀ { r : RE } → ( v : U r ) → List ( U r )
+rep-forests zero    v = []
+rep-forests ( suc n ) v = v ∷ rep-forests n v
+rep-Tot-f : ∀ { r : RE } → ( n : ℕ ) → ( v : U r )
+  → Tot ( map (lenU { r }) (rep-forests n v) ) ( n * lenU { r } v )
+rep-Tot-f { r } zero    v = nil
+rep-Tot-f { r } ( suc n ) v
+  = subst ( λ z → Tot ( map (lenU { r }) ( v ∷ rep-forests n v ) ) z )
+      ( sym (suc-*-≡ n (lenU { r } v) ))
+      ( cons ( rep-Tot-f { r } n v ) )
+★-★-zero-suc : ∀ ( r s : RE ) { nεr : ε∉ r } { nεs : ε∉ s }
+  { loc loc₂ loc₃ : ℕ }
+  → ( x m k : ℕ )
+  → ( sk : Sem (lenSL r) x )
+  → ( sy : Sem (lenSL s) (suc m) )
+  → ( eq : x * suc m ≡ k )
+  → MGP ( ( r * nεr ` loc ) ● ( s * nεs ` loc₂ ) ` loc₃ )
+★-★-zero-suc r s { nεr } { nεs } { loc } { loc₂ } { loc₃ }
+  x m k sk sy eq
+  = pump-step { r = r } { s = s * nεs ` loc₂ }
+      { nε = nεr } { loc = loc } { loc₂ = loc₃ }
+      k zero v ( rep-forests m v ) tq w₁ w₀ eB eD
+  where
+  rv : Σ[ u ∈ U r ] ( lenU {r} u ≡ x )
+  rv = realize r x sk
+  v : U r
+  v = proj₁ rv
+  ev : lenU { r } v ≡ x
+  ev = proj₂ rv
+  sw : Σ[ u ∈ U s ] ( lenU {s} u ≡ suc m )
+  sw = realize s (suc m) sy
+  w : U s
+  w = proj₁ sw
+  ew : lenU { s } w ≡ suc m
+  ew = proj₂ sw
+  tq : Tot ( map (lenU { r }) ( v ∷ rep-forests m v ) ) k
+  tq = subst ( λ z → Tot ( map (lenU { r })
+               ( v ∷ rep-forests m v ) ) z )
+       ( trans (trans (cong ( suc m Nat.*_ ) ev)
+                      (*-comm ( suc m ) x ))
+         eq )
+       ( rep-Tot-f ( suc m ) v )
+  w₁ : U ( s * nεs ` loc₂ )
+  w₁ = ListU { s } { nεs } { loc₂ } []
+  eB : lenU { s * nεs ` loc₂ } w₁ ≡ zero
+  eB = refl
+  w₀ : U ( s * nεs ` loc₂ )
+  w₀ = ListU { s } { nεs } { loc₂ } ( rep-forests x w )
+  eD : lenU { s * nεs ` loc₂ } w₀ ≡ zero + k
+  eD = trans (len-ListU { s } { nεs } { loc₂ } ( rep-forests x w ))
+       ( trans (sym (Tot-unique (rep-Tot-f x w)
+                       (Tot-wlen { s } ( rep-forests x w ))))
+         ( trans (cong ( λ z → x Nat.* z ) ew)
+           ( trans eq (sym (trans (+-comm zero k) (+-identityʳ k)))) ) )
+★-★-zero : ∀ ( r s : RE ) { nεr : ε∉ r } { nεs : ε∉ s }
+  { loc loc₂ loc₃ : ℕ }
+  → ( x y k : ℕ )
+  → ( sk : Sem (lenSL r) x )
+  → ( sy : Sem (lenSL s) y )
+  → ( k<0 : suc zero ≤ k )
+  → ( eq : x * y ≡ k )
+  → MGP ( ( r * nεr ` loc ) ● ( s * nεs ` loc₂ ) ` loc₃ )
+★-★-zero r s { nεr } { nεs } { loc } { loc₂ } { loc₃ }
+  x y k sk sy k<0 eq
+  with y
+... | zero
+  = ⊥-elim (¬1≤0 (subst ( suc zero ≤_ )
+             (trans (sym eq) (*-zeroʳ x)) k<0))
+... | suc m = ★-★-zero-suc r s x m k sk sy eq
+-- THE EXACT ZERO-CASES AT A STAR-LEFT CAT. (54) classified a zero pair
+--   of `l ● s` into the two arms; under a PAIR-FREE body (nopair) the
+--   left arm refines to arithmetic: every order pair of the star has
+--   its loser no longer (`★-ge-len` — `nil` is `0 ≤ _`, `head` is
+--   absurd, equal `tail` heads cancel and recurse), and its gap is
+--   NON-NEGATIVE and NON-ZERO (`★-neq-len`), so a zero pair of the cat
+--   yields `k ≥ 1`, a star pair of gap `k`, and two right members whose
+--   lengths differ by `k` — exactly the data `pump-step` consumes
+--   (`★-zero-if` turns an NRP star pair into the forest form via
+--   `★-forest`: with nopair, every derivation bottoms in `nil`, equal
+--   heads cancel, and the bottom forest carries the gap). Read together:
+--   ZERO at `r★ ● s` ⟺ (right has a zero pair) ∨ (a star gap meets a
+--   right member-difference) — the characterization the decision
+--   procedure will consume.
+★-ge-len : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( u v : U ( r * nε ` loc ) )
+  → ( d : ( r * nε ` loc ) GreedyOrder.⊢ u > v )
+  → lenU { r * nε ` loc } v ≤ lenU { r * nε ` loc } u
+★-ge-len nopair ( ListU [] ) v ( GreedyOrder.sub () )
+★-ge-len nopair ( ListU ( x ∷ xs ) ) ( ListU [] )
+  ( GreedyOrder.sub ( GreedyOrder.star-cons-nil {r} {loc} {nε} {x} {xs} ) )
+  = z≤n
+★-ge-len nopair ( ListU ( x₁ ∷ xs ) ) ( ListU ( x₂ ∷ ys ) )
+  ( GreedyOrder.sub ( GreedyOrder.star-head d₀ ) )
+  = ⊥-elim ( nopair x₁ x₂ d₀ )
+★-ge-len {r} {nε} {loc} nopair
+  ( ListU ( x ∷ xs ) ) ( ListU ( x ∷ ys ) )
+  ( GreedyOrder.sub ( GreedyOrder.star-tail refl d₂ ) )
+  = subst₂ ( λ p q → p ≤ q )
+      ( sym ( len-ListU {r} {nε} {loc} (x ∷ ys) ) )
+      ( sym ( len-ListU {r} {nε} {loc} (x ∷ xs) ) )
+      ( +-monoʳ-≤ ( lenU { r } x )
+          ( subst₂ ( λ p q → p ≤ q )
+              ( len-ListU {r} {nε} {loc} ys )
+              ( len-ListU {r} {nε} {loc} xs )
+              ( ★-ge-len nopair ( ListU xs ) ( ListU ys ) d₂ ) ) )
+nz⇒1≤ : ∀ { n : ℕ } → ( n ≡ zero → ⊥ ) → suc zero ≤ n
+nz⇒1≤ { zero }  h = ⊥-elim (h refl)
+nz⇒1≤ { suc _ } _ = s≤s z≤n
+-- the transport chain of (⟹), on its own: the length equation of a
+--   cat pair, solved for the right member's length:
+--   D ≡ (C+D)∸C ≡ (A+B)∸C ≡ (B+A)∸C ≡ (B+(A∸C)+C)∸C ≡ B+(A∸C).
+cat-eq : ∀ { l s : RE } { loc : ℕ }
+  → ( u₁ v₁ : U l ) ( w₁ w₀ : U s )
+  → ( le : lenU { l } v₁ ≤ lenU { l } u₁ )
+  → ( eq : lenU { l ● s ` loc } (PairU {l} {s} {loc} u₁ w₁)
+          ≡ lenU { l ● s ` loc } (PairU {l} {s} {loc} v₁ w₀) )
+  → lenU { s } w₀ ≡ lenU { s } w₁ + ( lenU { l } u₁ ∸ lenU { l } v₁ )
+cat-eq {l} {s} {loc} u₁ v₁ w₁ w₀ le eq
+  = trans (sym (m+n∸m≡n (lenU { l } v₁) (lenU { s } w₀)))
+    ( trans (cong ( λ z → z ∸ lenU { l } v₁ )
+              ( sym (trans (sym (flat-PairU-len {l} {s} {loc}
+                                        {u₁} {w₁}))
+                     (trans eq (flat-PairU-len {l} {s} {loc}
+                                       {v₁} {w₀})))))
+      ( trans (cong ( λ z → z ∸ lenU { l } v₁ )
+                (+-comm ( lenU { l } u₁ ) ( lenU { s } w₁ )))
+        ( trans (cong ( λ z → ( lenU { s } w₁ + z ) ∸ lenU { l } v₁ )
+                  ( sym (m∸n+n≡m le) ))
+          ( trans (cong ( λ z → z ∸ lenU { l } v₁ )
+                    ( sym (+-assoc ( lenU { s } w₁ )
+                          ( lenU { l } u₁ ∸ lenU { l } v₁ )
+                          ( lenU { l } v₁ ))))
+            ( m+n∸n≡m ( lenU { s } w₁
+                 + ( lenU { l } u₁ ∸ lenU { l } v₁ ) )
+                 ( lenU { l } v₁ ) ) ) ) ) )
+-- (⟹) EVERY ZERO PAIR MEETS: under nopair + lb, a zero pair of the cat
+--   is either a zero pair of the right, or gives `k ≥ 1`, a star pair of
+--   gap `k` (the order pair's own trees — its loser is not longer, by
+--   `★-ge-len`), and two right members whose lengths differ by `k`. The
+--   arithmetic is one transport chain on the length equation:
+--   D ≡ (C+D)∸C ≡ (A+B)∸C ≡ (B+A)∸C ≡ (B+(A∸C)+C)∸C ≡ B+(A∸C).
+★-zero-cases : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( q : NRP ( ( r * nε ` loc ) ● s ` loc₂ ) )
+  → keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero
+  → ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) )
+  ⊎ ( Σ[ k ∈ ℕ ] ( suc zero ≤ k ×
+        Σ[ q₂ ∈ NRP ( r * nε ` loc ) ]
+          ( keyN { r * nε ` loc } q₂ ≡ k ×
+            Σ[ w₁ ∈ U s ] Σ[ w₀ ∈ U s ]
+              ( lenU { s } w₀ ≡ lenU { s } w₁ + k ) ) ) )
+meet-from-arm : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( u₁ v₁ : U ( r * nε ` loc ) )
+  → ( der : ( r * nε ` loc ) GreedyOrder.⊢ u₁ > v₁ )
+  → ( w₁ w₀ : U s )
+  → ( eq : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+             (PairU {r * nε ` loc} {s} {loc₂} u₁ w₁)
+          ≡ lenU { ( r * nε ` loc ) ● s ` loc₂ }
+             (PairU {r * nε ` loc} {s} {loc₂} v₁ w₀) )
+  → ( Σ[ k ∈ ℕ ] ( suc zero ≤ k ×
+      Σ[ q₂ ∈ NRP ( r * nε ` loc ) ]
+        ( keyN { r * nε ` loc } q₂ ≡ k ×
+          Σ[ w₁′ ∈ U s ] Σ[ w₀′ ∈ U s ]
+            ( lenU { s } w₀′ ≡ lenU { s } w₁′ + k ) ) ) )
+meet-from-arm {r} {s} {nε} {loc} {loc₂} nopair lb u₁ v₁ der w₁ w₀ eq
+  = ( lenU { r * nε ` loc } u₁ ∸ lenU { r * nε ` loc } v₁ ,
+      ( nz⇒1≤ nz ,
+      ( ( u₁ , ( v₁ , ( der , ge ) ) ) ,
+        ( keyN≡ , ( w₁ , ( w₀ ,
+            cat-eq { r * nε ` loc } { s } { loc₂ }
+                   u₁ v₁ w₁ w₀ ge eq ) ) ) ) ) )
+  where
+  ge : lenU { r * nε ` loc } v₁ ≤ lenU { r * nε ` loc } u₁
+  ge = ★-ge-len nopair u₁ v₁ der
+  nz : ( lenU { r * nε ` loc } u₁
+        ∸ lenU { r * nε ` loc } v₁ ≡ zero → ⊥ )
+  nz eq0 = ★-neq-len nopair lb u₁ v₁ der
+             ( sym ( ≤-antisym ge (m∸n≡0⇒m≤n eq0)) )
+  keyN≡ : keyN { r * nε ` loc }
+            ( u₁ , ( v₁ , ( der , ge ) ) )
+       ≡ lenU { r * nε ` loc } u₁ ∸ lenU { r * nε ` loc } v₁
+  keyN≡ = refl
+★-zero-cases {r} {s} {nε} {loc} {loc₂} nopair lb q k0
+  with cat-zero-arms { r * nε ` loc } { s } { loc₂ } q k0
+... | inj₁ ( q′ , k0′ ) = inj₁ ( q′ , k0′ )
+... | inj₂ ( u₁ , ( v₁ , ( w₁ , ( w₀ , ( der , eq ) ) ) ) )
+  = inj₂ ( meet-from-arm { r } { s } { nε } { loc }
+             { loc₂ } nopair lb u₁ v₁ der w₁ w₀ eq )
+-- THE RIGID-RIGHT NO SIDE, GENERALIZING (57): when every member of the
+--   right weighs the SAME (a letter does — `flatLen-$`), the mixed arm
+--   of `cat-zero-arms` dies: its length equation cancels to an
+--   EQUAL-LENGTH pair of the left star, and `★-neq-len` (pair-free
+--   body, members ≥ 1) refutes those; the right-zero arm dies at the
+--   right's own pair-freeness. So a star-left cat over a rigid,
+--   pair-free right has NO zero pair — a theorem at every such node,
+--   from four descriptor-level hypotheses. (57) was this shape at one
+--   node with hand-proved hypotheses; here they are the arguments.
+★-zero-none : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( eqmem : ( w₁ w₀ : U s ) → lenU { s } w₁ ≡ lenU { s } w₀ )
+  → ( nopair-s : ( u v : U s ) → ¬ ( s GreedyOrder.⊢ u > v ) )
+  → ¬ ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+       ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
+★-zero-none {r} {s} {nε} {loc} {loc₂} nopair lb eqmem nopair-s
+  ( q , k0 )
+  with cat-zero-arms { r * nε ` loc } { s } { loc₂ } q k0
+... | inj₁ ( ( u , ( v , ( (GreedyOrder.sub d) , le ) ) ) , k1 )
+  = nopair-s u v ( GreedyOrder.sub d )
+... | inj₂ ( u₁ , ( v₁ , ( w₁ , ( w₀ , ( der , eq ) ) ) ) )
+  = ★-neq-len nopair lb u₁ v₁ der eq₁
+  where
+  fw : lenU { s } w₁ ≡ lenU { s } w₀
+  fw = eqmem w₁ w₀
+  r1 : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+       ( PairU {r * nε ` loc} {s} {loc₂} u₁ w₁ )
+     ≡ lenU { r * nε ` loc } u₁ + lenU { s } w₁
+  r1 = flat-PairU-len {r * nε ` loc} {s} {loc₂} {u₁} {w₁}
+  r2 : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+       ( PairU {r * nε ` loc} {s} {loc₂} v₁ w₀ )
+     ≡ lenU { r * nε ` loc } v₁ + lenU { s } w₀
+  r2 = flat-PairU-len {r * nε ` loc} {s} {loc₂} {v₁} {w₀}
+  step : lenU { r * nε ` loc } u₁ + lenU { s } w₁
+       ≡ lenU { r * nε ` loc } v₁ + lenU { s } w₁
+  step = trans (sym r1)
+         (trans eq (trans r2 (cong ( λ z → lenU { r * nε ` loc } v₁
+                            + z ) (sym fw))))
+  eq₁ : lenU { r * nε ` loc } u₁ ≡ lenU { r * nε ` loc } v₁
+  eq₁ = +-cancelˡ-≡ ( lenU { s } w₁ )
+          ( lenU { r * nε ` loc } u₁ )
+          ( lenU { r * nε ` loc } v₁ )
+          ( trans (trans (sym ( +-comm ( lenU { r * nε ` loc } u₁ )
+                            ( lenU { s } w₁ ) ))
+                       step)
+              (+-comm ( lenU { r * nε ` loc } v₁ )
+                      ( lenU { s } w₁ ) ))
+nosuc-¬ : { P : ℕ → Set } ( q : ℕ )
+  → ( ¬q : ( Σ[ n ∈ ℕ ] ( n ≤ q × P n ) ) → ⊥ )
+  → ( ¬p : P ( suc q ) → ⊥ )
+  → ( Σ[ n ∈ ℕ ] ( n ≤ suc q × P n ) ) → ⊥
+nosuc-¬ {P} q ¬q ¬p ( n , ( n≤1+q , p ) ) with n ≤? q
+... | yes n≤q = ¬q ( n , ( n≤q , p ) )
+... | no ¬n≤q = ¬p (subst P (≤-antisym n≤1+q (≰⇒> ¬n≤q)) p)
+find≤ : ( q : ℕ ) { P : ℕ → Set }
+  → ( P? : ( n : ℕ ) → Dec (P n) )
+  → Dec ( Σ[ n ∈ ℕ ] ( n ≤ q × P n ) )
+find≤ zero P? with P? zero
+... | yes p = yes ( zero , ( z≤n , p ) )
+... | no ¬p = no ( λ { ( zero , ( _ , p ) ) → ¬p p
+                     ; ( suc n , () ) } )
+find≤ ( suc q ) P? with find≤ q P?
+... | yes ( n , ( n≤q , p ) ) = yes ( n , ( m≤n⇒m≤1+n n≤q , p ) )
+... | no ¬q with P? ( suc q )
+...   | yes p = yes ( suc q , ( ≤-refl {x = suc q} , p ) )
+...   | no ¬p = no ( nosuc-¬ q ¬q ¬p )
+meet-step? : ( r : RE ) → ( nε : ε∉ r ) → ( loc : ℕ )
+  → ( A : SL ) → ( p : ℕ )
+  → ( bdd : ( n : ℕ ) → Sem A n → n ≤ p )
+  → ( k : ℕ )
+  → Dec ( suc zero ≤ k
+    × Sem (lenSL (r * nε ` loc)) k
+    × Σ[ B ∈ ℕ ] ( Sem A B × Sem A (B + k) ) )
+meet-step? r nε loc A p bdd zero = no ( λ { ( () , _ ) } )
+meet-step? r nε loc A p bdd ( suc k )
+  with Sem-dec (lenSL (r * nε ` loc)) ( suc k )
+... | no ¬g = no ( λ { ( _ , ( g , _ ) ) → ¬g g } )
+... | yes g with find≤ ( p ∸ suc k )
+        ( λ B → dec-× (Sem-dec A B) (Sem-dec A ( B + suc k )) )
+...   | yes ( B , ( _ , ( b₁ , b₂ ) ) )
+  = yes ( s≤s z≤n , g , ( B , ( b₁ , b₂ ) ) )
+...   | no ¬b = no ( λ { ( _ , ( _ , ( B , ( b₁ , b₂ ) ) ) ) →
+      ¬b ( B , ( subst₂ ( _≤_ ) (m+n∸n≡m B (suc k)) refl
+              (∸-mono (bdd (B + suc k) b₂) (≤-refl {x = suc k}))
+            , ( b₁ , b₂ ) ) ) } )
+meet-bdd-dec : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( A : SL ) → ( p : ℕ )
+  → ( bdd : ( n : ℕ ) → Sem A n → n ≤ p )
+  → Dec ( Cat-Meet r nε loc A )
+meet-bdd-dec {r} {nε} {loc} A p bdd
+  with find≤ p ( meet-step? r nε loc A p bdd )
+... | yes ( k , ( _ , ( k<1 , gk , ( B , ( b₁ , b₂ ) ) ) ) )
+  = yes ( k , ( k<1 , gk , ( B , ( b₁ , b₂ ) ) ) )
+... | no ¬m = no ( λ { ( k , ( k<1 , gk , ( B , ( b₁ , b₂ ) ) ) ) →
+    ¬m ( k , ( ≤-trans (m≤n+m k B) (bdd (B + k) b₂)
+            , ( k<1 , gk , ( B , ( b₁ , b₂ ) ) ) ) ) } )
+meet-MGP : ∀ { r s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → Cat-Meet r nε loc (lenSL s)
+  → MGP ( ( r * nε ` loc ) ● s ` loc₂ )
+meet-MGP {r} {s} {nε} {loc} {loc₂} nopair m
+  = zero-MGP ( proj₁ mc ) ( proj₂ mc )
+  where mc = meet-cat-pair {r} {s} {nε} {loc} {loc₂} nopair m
+-- THE ZERO AT A STAR-LEFT, BOUNDED-RIGHT CAT — FULLY DECIDED. (59)
+--   gave the exact cases; (60) settled the star half and (61) made
+--   the meet decidable under a bound. Two pieces remain for a genuine
+--   `Dec`: the ⟹ direction of the star half (a star PAIR's gap IS a
+--   realized length — `★-pair-sem`), and the right-zero half, which
+--   arrives as a decision HYPOTHESIS `rz?` (deciding NRP-existence is
+--   the engine's `nrp?` question, not this line's). With `rz-cat-yes`
+--   assembling the right-zero YES arm (the right's pair under an
+--   IDENTICAL left tree, `seq₂ refl` — the left contributing nothing),
+--   `cat-zero-bdd?` decides the criterion's zero predicate at every
+--   star-left bounded-right node — both arms, both answers.
+allp-len∈ : { r : RE } → ( ws : List ( U r ) )
+  → AllP (Sem (lenSL r)) (map (lenU { r }) ws)
+allp-len∈ { r } []         = []
+allp-len∈ { r } ( w ∷ ws ) = len∈ { r } w ∷ allp-len∈ ws
+-- (⟹) THE STAR HALF CLOSED IN THIS DIRECTION TOO: `★-forest` (nopair)
+--   turns a star pair into a NON-EMPTY forest whose lengths carry the
+--   gap, and `allp-len∈` makes every tree's length a `Sem` witness.
+★-pair-sem : ∀ { r : RE } { nε : ε∉ r } { loc : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( k : ℕ )
+  → ( q₂ : NRP ( r * nε ` loc ) )
+  → ( k0 : keyN { r * nε ` loc } q₂ ≡ k )
+  → Sem (lenSL ( r * nε ` loc )) k
+★-pair-sem {r} {nε} {loc} nopair k
+  ( ( ListU {r} {nε} {loc} xs ,
+      ( ListU {r} {nε} {loc} ys ,
+      ( ( GreedyOrder.sub d ) , _ ) ) ) ) k0
+  with ★-forest nopair xs ys ( GreedyOrder.sub d )
+... | ( ws , ( ne , tq ) ) with ws
+... | ( v ∷ ws′ )
+  = ( map (lenU { r }) ( v ∷ ws′ ) ,
+      ( allp-len∈ ( v ∷ ws′ ) ,
+        subst ( λ z → Tot ( map (lenU { r }) ( v ∷ ws′ ) ) z )
+          ( trans (sym (cong₂ _∸_ ( len-ListU {r} {nε} {loc} xs )
+                               ( len-ListU {r} {nε} {loc} ys )))
+              k0 )
+          tq ) )
+... | []
+  = ⊥-elim ( ne refl )
+-- THE RIGHT-ZERO YES ARM AS A CONSTRUCTION: a zero pair of the RIGHT,
+--   placed under an identical star tree (`seq₂ refl`): the cat pair
+--   balances on the right's own equal lengths (`keyN ≡ 0` ⟹ equal).
+rz-cat-yes : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( z : Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) )
+  → Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+      ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero )
+rz-cat-yes {r} {s} {nε} {loc} {loc₂}
+  ( ( w₁ , ( w₀ , ( ( GreedyOrder.sub d ) , le ) ) ) , k0 )
+  = ( qpair , keyN≡ )
+  where
+  u : U ( r * nε ` loc )
+  u = ListU {r} {nε} {loc} []
+  flat₁ : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+          ( PairU {r * nε ` loc} {s} {loc₂} u w₁ )
+        ≡ lenU { r * nε ` loc } u + lenU { s } w₁
+  flat₁ = flat-PairU-len {r * nε ` loc} {s} {loc₂} {u} {w₁}
+  flat₀ : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+          ( PairU {r * nε ` loc} {s} {loc₂} u w₀ )
+        ≡ lenU { r * nε ` loc } u + lenU { s } w₀
+  flat₀ = flat-PairU-len {r * nε ` loc} {s} {loc₂} {u} {w₀}
+  le′ : lenU { ( r * nε ` loc ) ● s ` loc₂ }
+        ( PairU {r * nε ` loc} {s} {loc₂} u w₀ )
+      ≤ lenU { ( r * nε ` loc ) ● s ` loc₂ }
+        ( PairU {r * nε ` loc} {s} {loc₂} u w₁ )
+  le′ = subst₂ ( λ p q → p ≤ q ) (sym flat₀) (sym flat₁)
+          ( +-monoʳ-≤ ( lenU { r * nε ` loc } u ) le )
+  qpair : NRP ( ( r * nε ` loc ) ● s ` loc₂ )
+  qpair = ( ( PairU {r * nε ` loc} {s} {loc₂} u w₁ ) ,
+          ( ( PairU {r * nε ` loc} {s} {loc₂} u w₀ ) ,
+          ( ( GreedyOrder.sub
+              ( GreedyOrder.seq₂ refl ( GreedyOrder.sub d ) ) )
+          , le′ ) ) )
+  keyN≡ : keyN { ( r * nε ` loc ) ● s ` loc₂ } qpair ≡ zero
+  keyN≡ = trans refl
+    (m≤n⇒m∸n≡0 (subst₂ ( λ p q → p ≤ q ) (sym flat₁) (sym flat₀)
+       ( +-monoʳ-≤ ( lenU { r * nε ` loc } u )
+          ( m∸n≡0⇒m≤n k0 ) ) ))
+-- (59)'s second arm, READ AS meet data: the star-pair half becomes a
+--   `Sem` witness through `★-pair-sem`; the right members' own lengths
+--   are witnesses (`len∈`).
+meet-of-arm : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( Σ[ k ∈ ℕ ] ( suc zero ≤ k
+      × Σ[ q₂ ∈ NRP ( r * nε ` loc ) ]
+          ( keyN { r * nε ` loc } q₂ ≡ k
+          × Σ[ w₁ ∈ U s ] Σ[ w₀ ∈ U s ]
+              ( lenU { s } w₀ ≡ lenU { s } w₁ + k ) ) ) )
+  → Cat-Meet r nε loc (lenSL s)
+meet-of-arm {r} {s} {nε} {loc} {loc₂} nopair
+  ( k , ( k<1 , ( q₂ , ( k0 , ( w₁ , ( w₀ , eD ) ) ) ) ) )
+  = ( k , ( k<1 , ★-pair-sem nopair k q₂ k0
+      , ( lenU { s } w₁
+        , ( len∈ { s } w₁ , subst ( Sem (lenSL s) ) eD (len∈ { s } w₀) ) ) ) )
+-- The NO arm of the decision: both hypotheses refuting their arms,
+--   through (59)'s exact cases. (Top-level: a `with` under nested
+--   patterns belongs in its own definition — the (61) `nosuc-¬` note.)
+¬cat-zero : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( ¬meet : Cat-Meet r nε loc (lenSL s) → ⊥ )
+  → ( ¬rz : ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) ) → ⊥ )
+  → ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+      ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
+  → ⊥
+¬cat-zero {r} {s} {nε} {loc} {loc₂} nopair lb ¬meet ¬rz ( q , k0 )
+  with ★-zero-cases {r} {s} {nε} {loc} {loc₂} nopair lb q k0
+... | inj₁ ( q′ , k0′ ) = ¬rz ( q′ , k0′ )
+... | inj₂ arm = ¬meet ( meet-of-arm {r} {s} {nε} {loc} {loc₂} nopair arm )
+-- THE DECISION. A star-left cat over a BOUNDED right (a bound
+--   certificate plus a decision of the right's own zero-pair question)
+--   has its zero pair DECIDED: right-zero YES builds it (`rz-cat-yes`),
+--   meet YES builds it (`meet-cat-pair` — the whole pipeline), and NO
+--   refutes both arms through (59). Every bounded-right star-left node
+--   in this class: a computation, in both directions.
+cat-zero-bdd? : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( p : ℕ )
+  → ( bdd : ( n : ℕ ) → Sem (lenSL s) n → n ≤ p )
+  → ( rz? : Dec ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) ) )
+  → Dec ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+        ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
+cat-zero-bdd? {r} {s} {nε} {loc} {loc₂} nopair lb p bdd (yes z)
+  = yes ( rz-cat-yes z )
+cat-zero-bdd? {r} {s} {nε} {loc} {loc₂} nopair lb p bdd (no ¬rz)
+  with meet-bdd-dec {r} {nε} {loc} (lenSL s) p bdd
+... | yes meet = yes ( meet-cat-pair nopair meet )
+... | no ¬meet
+  = no ( ¬cat-zero {r} {s} {nε} {loc} {loc₂} nopair lb ¬meet ¬rz )
+-- THE PERIODIC CLASS THEOREM: zero EXISTS at a star-left (pair-free
+--   body, members ≥ 1) over ANY right closed under a positive period.
+cat-zero-pmp : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( p : ℕ ) → ( p+ : suc zero ≤ p )
+  → ( cl : Closed (lenSL s) p )
+  → Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+      ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero )
+cat-zero-pmp {r} {s} {nε} {loc} {loc₂} nopair lb p p+ cl
+  = meet-cat-pair {r} {s} {nε} {loc} {loc₂} nopair
+      (meet-pmp {r} {nε} {loc} lb A D)
+  where
+  A : SL
+  A = lenSL s
+  m₀ : ℕ
+  m₀ = proj₁ (minVal A)
+  m₀w : Sem A m₀
+  m₀w = proj₁ (proj₂ (minVal A))
+  D : Side-pmp A
+  D = ( p , ( p+ , ( m₀ , ( m₀w
+      , λ m → dist-iter A p cl m m₀ m₀w ) ) ) )
+-- THE DESCRIPTOR-DRIVEN DECISION: at ANY right whose Side computes —
+--   the engine's own classification — the cat's zero is DECIDED:
+--   bounded leaves → (62)'s scan on the merged bound, a period leaf
+--   anywhere → the construction, always YES.
+cat-zero-side? : ∀ { r : RE } { s : RE } { nε : ε∉ r } { loc loc₂ : ℕ }
+  → ( nopair : ( u v : U r ) → ¬ ( r GreedyOrder.⊢ u > v ) )
+  → ( lb : ( t : U r ) → suc zero ≤ lenU { r } t )
+  → ( rz? : Dec ( Σ[ q′ ∈ NRP s ] ( keyN { s } q′ ≡ zero ) ) )
+  → ( sd : Side (lenSL s) )
+  → Dec ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
+        ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
+cat-zero-side? {r} {s} {nε} {loc} {loc₂} nopair lb rz? sd
+  with side-form? sd
+... | inj₂ ( p , bdd )
+  = cat-zero-bdd? {r} {s} {nε} {loc} {loc₂} nopair lb p bdd rz?
+... | inj₁ D
+  = yes ( meet-cat-pair {r} {s} {nε} {loc} {loc₂} nopair
+            (meet-pmp {r} {nε} {loc} lb (lenSL s) D) )
 ```

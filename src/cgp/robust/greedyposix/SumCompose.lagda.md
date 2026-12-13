@@ -802,9 +802,6 @@ The RL minimum, from the StarBound witnesses:
 ≤0⇒≡0 zero _ = refl
 ≤0⇒≡0 ( suc n ) ()
 
-∸-pred-zero : ( i : ℕ ) → i Nat.∸ suc i ≡ zero
-∸-pred-zero zero = refl
-∸-pred-zero ( suc i ) = ∸-pred-zero i
 
 -- Purpose: the minimum of the reversed cross family: the long-gap of
 --   (RightU u , LeftU v) is minimized by the max-witness of s against
@@ -1938,128 +1935,13 @@ CT? ( l₁ + r₁ ` loc₃ ) with CT? l₁
 CT? RE.ε              = nothing
 CT? ( $ c ` loc₂ )    = nothing
 
--- Purpose: the star-core search DECLINES EXACTLY at a star-free regex.
---   The prose at `CT?` claimed this; here it is a THEOREM, and it is the
---   FIRST STEP of the dispatch chain's CONVERSE: `●-goM-★` runs `CT?`
---   before anything else, so at a node whose left contains a star the
---   spectrum rule is never skipped for SHAPE reasons — whatever stays
---   open there is the right factor's description (`Sem-side`) and the
---   scan (`●-mult`), not the search for the core.
---
---   WHY IT IS NOT ONE STRUCTURAL INDUCTION: the node's core search and a
---   factor's live in DIFFERENT TYPES — `CT?`'s last component is a
---   transport into `RP l`, so `CT? ( l₁ ● r₁ ` loc )` and `CT? r₁` cannot
---   be related by an equation at all (measured: `r₁ != ( l₁ ● r₁ ` loc )`
---   when the equation is even stated). And casing on a subterm refines
---   the GOAL but leaves a hypothesis holding the UNREDUCED node (a
---   20-line scratch model reproduces both facts). So the two directions
---   are proved separately and glued through the DECIDABILITY of `sf?`:
---   `CT?-sf` (star-free ⇒ decline) by induction on the derivation, and
---   `CT?-some` (not star-free ⇒ answer) by induction on the regex, where
---   every branch ends in a contradiction rather than a transport.
--- Used by: §6.5 (the converse's first step).
-just≢nothing-CT? : { A : Set } { x : A } → just x ≡ nothing → ⊥
-just≢nothing-CT? ()
 
--- star-free ⇒ the search declines
-CT?-sf : ( l : RE ) → StarFree l → CT? l ≡ nothing
-CT?-sf RE.ε sf = refl
-CT?-sf ( $ c ` loc ) sf = refl
--- `StarFree` has no star constructor, so this clause is vacuous
-CT?-sf ( m * nε ` loc ) ()
-CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ )
-      with CT? l₁ | CT?-sf l₁ sf₁
-CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ ) | just _ | ()
-CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ ) | nothing | refl
-      with CT? r₁ | CT?-sf r₁ sf₂
-CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ ) | nothing | refl | just _ | ()
-CT?-sf ( l₁ ● r₁ ` loc ) ( sf-● sf₁ sf₂ ) | nothing | refl | nothing | refl
-      = refl
-CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ )
-      with CT? l₁ | CT?-sf l₁ sf₁
-CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ ) | just _ | ()
-CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ ) | nothing | refl
-      with CT? r₁ | CT?-sf r₁ sf₂
-CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ ) | nothing | refl | just _ | ()
-CT?-sf ( l₁ + r₁ ` loc ) ( sf-+ sf₁ sf₂ ) | nothing | refl | nothing | refl
-      = refl
 
--- the four shape facts the `●`/`+` cases above need. Each says: the
--- node's search answers whenever the relevant factor's does, so a
--- DECLINE of the node contradicts it. (No equation between the node's
--- `CT?` and a factor's is stated anywhere — they have different types.)
-CT?-●-ˡ : ( l₁ r₁ : RE ) ( loc : ℕ )
-  → ( jl : CT? l₁ ≢ nothing ) → CT? ( l₁ ● r₁ ` loc ) ≢ nothing
-CT?-●-ˡ l₁ r₁ loc jl e
-      with CT? l₁
-CT?-●-ˡ l₁ r₁ loc jl e | just _ = ⊥-elim ( just≢nothing-CT? e )
-CT?-●-ˡ l₁ r₁ loc jl e | nothing = ⊥-elim ( jl refl )
 
-CT?-+-ˡ : ( l₁ r₁ : RE ) ( loc : ℕ )
-  → ( jl : CT? l₁ ≢ nothing ) → CT? ( l₁ + r₁ ` loc ) ≢ nothing
-CT?-+-ˡ l₁ r₁ loc jl e
-      with CT? l₁
-CT?-+-ˡ l₁ r₁ loc jl e | just _ = ⊥-elim ( just≢nothing-CT? e )
-CT?-+-ˡ l₁ r₁ loc jl e | nothing = ⊥-elim ( jl refl )
 
-CT?-●-≢ : ( l₁ r₁ : RE ) ( loc : ℕ )
-  → ( el : CT? l₁ ≡ nothing ) → ( jr : CT? r₁ ≢ nothing )
-  → CT? ( l₁ ● r₁ ` loc ) ≢ nothing
-CT?-●-≢ l₁ r₁ loc el jr e
-      with CT? l₁ | el
-CT?-●-≢ l₁ r₁ loc el jr e | just _ | ()
-CT?-●-≢ l₁ r₁ loc el jr e | nothing | refl
-      with CT? r₁
-CT?-●-≢ l₁ r₁ loc el jr e | nothing | refl | just _
-      = ⊥-elim ( just≢nothing-CT? e )
-CT?-●-≢ l₁ r₁ loc el jr e | nothing | refl | nothing
-      = ⊥-elim ( jr refl )
 
-CT?-+-≢ : ( l₁ r₁ : RE ) ( loc : ℕ )
-  → ( el : CT? l₁ ≡ nothing ) → ( jr : CT? r₁ ≢ nothing )
-  → CT? ( l₁ + r₁ ` loc ) ≢ nothing
-CT?-+-≢ l₁ r₁ loc el jr e
-      with CT? l₁ | el
-CT?-+-≢ l₁ r₁ loc el jr e | just _ | ()
-CT?-+-≢ l₁ r₁ loc el jr e | nothing | refl
-      with CT? r₁
-CT?-+-≢ l₁ r₁ loc el jr e | nothing | refl | just _
-      = ⊥-elim ( just≢nothing-CT? e )
-CT?-+-≢ l₁ r₁ loc el jr e | nothing | refl | nothing
-      = ⊥-elim ( jr refl )
 
--- not star-free ⇒ the search answers. The `●`/`+` cases split on `sf?`:
--- if BOTH factors were star-free the node would be too, so at least one
--- is not, and the search answers at that factor — which is the node's
--- answer, whatever the other factor does.
-CT?-some : ( l : RE ) → ¬ StarFree l → CT? l ≢ nothing
-CT?-some ( m * nε ` loc ) ¬sf = just≢nothing-CT?
-CT?-some RE.ε ¬sf = λ e → ¬sf sf-ε
-CT?-some ( $ c ` loc ) ¬sf = λ e → ¬sf sf-$
-CT?-some ( l₁ ● r₁ ` loc ) ¬sf
-      with sf? l₁ | sf? r₁
-CT?-some ( l₁ ● r₁ ` loc ) ¬sf | yes sf₁ | yes sf₂
-      = λ e → ¬sf ( sf-● sf₁ sf₂ )
-CT?-some ( l₁ ● r₁ ` loc ) ¬sf | yes sf₁ | no ¬sf₂
-      = λ e → ⊥-elim ( CT?-●-≢ l₁ r₁ loc ( CT?-sf l₁ sf₁ )
-                                     ( CT?-some r₁ ¬sf₂ ) e )
-CT?-some ( l₁ ● r₁ ` loc ) ¬sf | no ¬sf₁ | _
-      = λ e → ⊥-elim ( CT?-●-ˡ l₁ r₁ loc ( CT?-some l₁ ¬sf₁ ) e )
-CT?-some ( l₁ + r₁ ` loc ) ¬sf
-      with sf? l₁ | sf? r₁
-CT?-some ( l₁ + r₁ ` loc ) ¬sf | yes sf₁ | yes sf₂
-      = λ e → ¬sf ( sf-+ sf₁ sf₂ )
-CT?-some ( l₁ + r₁ ` loc ) ¬sf | yes sf₁ | no ¬sf₂
-      = λ e → ⊥-elim ( CT?-+-≢ l₁ r₁ loc ( CT?-sf l₁ sf₁ )
-                                     ( CT?-some r₁ ¬sf₂ ) e )
-CT?-some ( l₁ + r₁ ` loc ) ¬sf | no ¬sf₁ | _
-      = λ e → ⊥-elim ( CT?-+-ˡ l₁ r₁ loc ( CT?-some l₁ ¬sf₁ ) e )
 
--- and the theorem: a decline IS star-freeness.
-CT?-decline : ( l : RE ) → ( e : CT? l ≡ nothing ) → StarFree l
-CT?-decline l e with sf? l
-CT?-decline l e | yes sf = sf
-CT?-decline l e | no ¬sf = ⊥-elim ( CT?-some l ¬sf e )
 
 -- Purpose: the SPECTRUM scan at a `●` node whose LEFT reaches a star
 --   `m ★` through any spine of `●`s and `+`s (the core and transport
@@ -4942,11 +4824,6 @@ ln3 : ∀ { x y z loc₁ loc₂ }
   → U ( x ● ( y ● z ` loc₂ ) ` loc₁ ) → U ( ( x ● y ` loc₁ ) ● z ` loc₂ )
 ln3 (PairU u₁ (PairU u₂ u₃)) = PairU (PairU u₁ u₂) u₃
 
--- the two maps are inverse, and they preserve the flat word's LENGTH —
---   hence every gap (`gapP` is built from it).
-rn3-ln3 : ∀ { x y z loc₁ loc₂ } ( u : U ( x ● ( y ● z ` loc₂ ) ` loc₁ ) )
-  → rn3 (ln3 u) ≡ u
-rn3-ln3 (PairU u₁ (PairU u₂ u₃)) = refl
 
 rn3-len : ∀ { x y z loc₁ loc₂ }
   → ( u : U ( ( x ● y ` loc₁ ) ● z ` loc₂ ) )
@@ -7614,18 +7491,7 @@ KnownD? r with sf? r
 ... | yes sf = just ( sfD r sf )
 ... | no ¬sf = nothing
 
--- the computed numbers (mgapAny/dgap-of style).
-mgapSC : ( r : RE ) → Maybe ℕ
-mgapSC r with KnownM? r
-... | nothing = nothing
-... | just (inj₁ p) = just ( keyN {r} (proj₁ p) )
-... | just (inj₂ ¬q) = nothing
 
-dgapSC : ( r : RE ) → Maybe ℕ
-dgapSC r with KnownD? r
-... | nothing = nothing
-... | just (inj₁ p) = just ( keyD {r} (proj₁ p) )
-... | just (inj₂ ¬q) = nothing
 ```
 
 ## 6.1 `●` with a RELATED left factor: the balance equation (§8 item 1(b))
@@ -7748,6 +7614,7 @@ as §7 (17) and (18)`mgap-●-core1`).
 miss: `b2b★ ● (ε + (b●b)●(b●b))` — the right has lengths `{0,4}`, the
 star's own minimum difference `2` is not realised there and the fixed
 anchors find nothing, but difference `4` is realised at `(0,4)`, so
+-- (MOVED to cgp.robust.greedyposix.test.SumBattery: mgapSC.)
 `4 + 0 ≡ 0 + 4` gives a node pair of gap `0` and the node minimum is
 `0`. `mgap-●-spec-multi` reads the case the old single-length walk
 could not even state: left `((b●b) + (b●b●b)) ★`, body lengths
@@ -7755,6 +7622,7 @@ could not even state: left `((b●b) + (b●b●b)) ★`, body lengths
 difference `5` is a forest of two DIFFERENT body trees, and the walk
 over the description is what finds it. `mgap-●-spec-seq` and
 `mgap-●-spec-seq2` read the padded left:
+-- (MOVED to cgp.robust.greedyposix.test.SumBattery: dgapSC.)
 `(b●b)★ ● b` (and `((b●b) + b)` as the padding factor) against the
 same right. The left's published pairs are `seq₁`-lifts of the star's
 with difference `2`, which the right does not realise — only the
@@ -7811,28 +7679,9 @@ has gap `1` and FAILS the bounds test at `rM = c + ε` (range `1`),
 and the minimum pair passes it (`resid-lM-new` vs. `resid-lM-old`).
 
 ```agda
--- Purpose: the NRP fuel of the ● ShortPair residual, served OPTIMAL
---   first: when the min-gap status of the left is KNOWN its record
---   carries a MINIMAL-gap pair, and the residual's bounds test is
---   monotone in the fuel gap — a failed test at the minimum pair is
---   a failed test at EVERY pair, and an inj₂ status refutes the
---   fuel's existence outright. Only at an unknown status does the
---   structural search stand in.
--- Used by: sp-●-right-min, the §7 checks.
-minNrp? : ( r : RE ) → Maybe ( NRP r )
-minNrp? r with KnownM? r
-... | just (inj₁ mgp) = just ( proj₁ mgp )
-... | just (inj₂ ¬nrp) = nothing
-... | nothing = nrp? r
 
--- Purpose: the ● residual leg of the witness search (Descend
---   `sp-●-right`) fed by `minNrp?`. At a left with a KNOWN min-gap
---   status the leg is EXACT for its shape: `nothing` means no
---   seq₁-residual witness exists at the node (no fuel, or no pair
---   of right trees absorbs even the minimum head gap).
--- Used by: the §7 checks (witness and ablation).
-sp-●-right-min : ∀ { l s : RE } { loc : ℕ }
-  → Maybe ( ShortPair ( l ● s ` loc ) )
-sp-●-right-min {l} {s} {loc} = sp-●-right {l} {s} {loc} (minNrp? l)
 ```
 
+
+-- (MOVED to cgp.robust.greedyposix.test.SumBattery: sp-●-right-min.)
+-- (MOVED to cgp.robust.greedyposix.test.SumBattery: minNrp?.)

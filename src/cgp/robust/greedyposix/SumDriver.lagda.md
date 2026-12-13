@@ -3287,336 +3287,336 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   the theorem back at the shape.
 -- Used by: the TOTALITY-M discussion (`+-row` is the operative row);
 --   §7 (25).
-+-rowM : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-  → ( nub : Unbounded l → Unbounded s → ⊥ )
-  → ( e : KnownM? ( l + s ` loc ) ≡ nothing ) → ⊥
-+-rowM {l} {s} {loc} hl hs nub e with KnownM? l | KnownM? s
-+-rowM {l} {s} {loc} hl hs nub e | nothing | _ = hl refl
-+-rowM {l} {s} {loc} hl hs nub e | _ | nothing = hs refl
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    with at-dec l zero | at-dec s zero | zeroMin? kl | zeroMin? ks
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | just _  | just _  = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | just _  | nothing = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | just _  = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing with bounds l
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P with kl
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₁ pL = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl with ks
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu with bounds s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    with kl
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL
-    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL | inj₂ P = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl with ks
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS
-    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu = nub hlu hsu
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | just _  | just _  = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | just _  | nothing = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | just _  = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing with bounds l
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P with kl
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₁ pL = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl with ks
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu with bounds s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    with kl
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL
-    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL | inj₂ P = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl with ks
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS
-    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu = nub hlu hsu
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | just _  | just _  = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | just _  | nothing = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | just _  = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing with bounds l
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P with kl
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₁ pL = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl with ks
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu with bounds s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    with kl
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL
-    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL | inj₂ P = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl with ks
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS
-    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu = nub hlu hsu
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | just _  | just _  = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | just _  | nothing = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | just _  = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing with bounds l
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P with kl
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₁ pL = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl with ks
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
-    | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu with bounds s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    with kl
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL
-    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₁ pL | inj₂ P = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl with ks
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS
-    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
-    | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
-+-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu = nub hlu hsu
+-- +-rowM : ∀ { l s : RE } { loc : ℕ }
+--   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+--   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+--   → ( nub : Unbounded l → Unbounded s → ⊥ )
+--   → ( e : KnownM? ( l + s ` loc ) ≡ nothing ) → ⊥
+-- +-rowM {l} {s} {loc} hl hs nub e with KnownM? l | KnownM? s
+-- +-rowM {l} {s} {loc} hl hs nub e | nothing | _ = hl refl
+-- +-rowM {l} {s} {loc} hl hs nub e | _ | nothing = hs refl
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     with at-dec l zero | at-dec s zero | zeroMin? kl | zeroMin? ks
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | just _  | just _  = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | just _  | nothing = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | just _  = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing with bounds l
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P with kl
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₁ pL = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl with ks
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu with bounds s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     with kl
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL
+--     with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL | inj₂ P = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl with ks
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS
+--     with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu = nub hlu hsu
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | just _  | just _  = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | just _  | nothing = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | just _  = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing with bounds l
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P with kl
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₁ pL = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl with ks
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu with bounds s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     with kl
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL
+--     with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL | inj₂ P = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl with ks
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS
+--     with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu = nub hlu hsu
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | just _  | just _  = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | just _  | nothing = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | just _  = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing with bounds l
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P with kl
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₁ pL = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl with ks
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu with bounds s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     with kl
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL
+--     with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL | inj₂ P = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl with ks
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS
+--     with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu = nub hlu hsu
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | just _  | just _  = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | just _  | nothing = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | just _  = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing with bounds l
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     with minDiff⊎-lb? {r₁ = l} {r₂ = s} {jl = jl} m₁
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P with kl
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₁ pL = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl with ks
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₁ pS = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₂ ( jl , ( _ , ( m₁ , _ ) ) )
+--     | inj₂ P | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu with bounds s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     with kl
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL
+--     with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₁ pL | inj₂ P = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl with ks
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS
+--     with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS | inj₁ md = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₁ pS | inj₂ P = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns with sf? l | sf? s
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | no ¬sf₁ | _ = ¬nl (nrp-of-¬sf l ¬sf₁)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | yes _ | no ¬sf₂ = ¬ns (nrp-of-¬sf s ¬sf₂)
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₂ ( js , ( _ , ( m₂ , _ ) ) )
+--     | inj₂ ¬nl | inj₂ ¬ns | yes _ | yes _ = just≢nothing e
+-- +-rowM {l} {s} {loc} hl hs nub e | just kl | just ks
+--     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu = nub hlu hsu
 
 -- The BLANKET `+` row: the dispatch NEVER declines at KNOWN children
 --   — no hypothesis at all. The case tree is `+-rowM`'s verbatim with
@@ -4064,15 +4064,15 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   absurd against the row hypothesis `¬rl` — the related-left case
 --   is the OTHER row.
 -- Used by: the (future) full ●-rowM; §8.
-●-norowM : ∀ { l s : RE } { loc : ℕ }
-  → ( ¬rl : ¬ ( RP l ) )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
-●-norowM {l} {s} {loc} ¬rl hs e with rp? l | KnownM? l | KnownM? s
-... | yes rp | _ | _ = ¬rl rp
-... | no ¬rl′ | kl | nothing = hs refl
-... | no ¬rl′ | kl | just (inj₁ _) = just≢nothing e
-... | no ¬rl′ | kl | just (inj₂ _) = just≢nothing e
+-- ●-norowM : ∀ { l s : RE } { loc : ℕ }
+--   → ( ¬rl : ¬ ( RP l ) )
+--   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+--   → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+-- ●-norowM {l} {s} {loc} ¬rl hs e with rp? l | KnownM? l | KnownM? s
+-- ... | yes rp | _ | _ = ¬rl rp
+-- ... | no ¬rl′ | kl | nothing = hs refl
+-- ... | no ¬rl′ | kl | just (inj₁ _) = just≢nothing e
+-- ... | no ¬rl′ | kl | just (inj₂ _) = just≢nothing e
 
 -- ===== THE ROW ON THE SHAPES ITS OWN DISPATCH READS OFF THE RECORDS ==
 
@@ -5230,17 +5230,17 @@ Periodic-●ˡ : ∀ { l s : RE } { loc : ℕ }
   → Periodic l → Periodic ( l ● s ` loc )
 Periodic-●ˡ D = ⊕-liftˡ D
 
-Periodic-●ʳ : ∀ { l s : RE } { loc : ℕ }
-  → Periodic s → Periodic ( l ● s ` loc )
-Periodic-●ʳ D = ⊕-liftʳ D
+-- Periodic-●ʳ : ∀ { l s : RE } { loc : ℕ }
+--   → Periodic s → Periodic ( l ● s ` loc )
+-- Periodic-●ʳ D = ⊕-liftʳ D
 
-Periodic-+ˡ : ∀ { l s : RE } { loc : ℕ }
-  → Periodic l → Periodic ( l + s ` loc )
-Periodic-+ˡ D = ∪-liftˡ D
+-- Periodic-+ˡ : ∀ { l s : RE } { loc : ℕ }
+--   → Periodic l → Periodic ( l + s ` loc )
+-- Periodic-+ˡ D = ∪-liftˡ D
 
-Periodic-+ʳ : ∀ { l s : RE } { loc : ℕ }
-  → Periodic s → Periodic ( l + s ` loc )
-Periodic-+ʳ D = ∪-liftʳ D
+-- Periodic-+ʳ : ∀ { l s : RE } { loc : ℕ }
+--   → Periodic s → Periodic ( l + s ` loc )
+-- Periodic-+ʳ D = ∪-liftʳ D
 
 -- DISJOINT FROM A BOUND, BY MEANING. (81) MEASURED that no bounded
 --   right passes `per?` and that the two classes never meet; this is
@@ -5956,35 +5956,35 @@ Row★-core-free = ∀ { l s : RE } { loc : ℕ }
 --   the list `●-goM` PUBLISHES needs no hypothesis (the engine's
 --   `nothing` is absurd against it), and the branch where it declines
 --   hands the bridge's decline to `core` directly.
-●-row★-reduce-free : Row★-core-free → ●-Row★
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    with rp? l | KnownM? l | KnownM? s
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | no ¬rl | _ | nothing = hs refl
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | no ¬rl | _ | just (inj₁ _) = just≢nothing e
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | no ¬rl | _ | just (inj₂ _) = just≢nothing e
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | yes rp | nothing | _ = hl refl
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | yes rp | just kL | nothing = hs refl
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | yes rp | just kL | just kS
-      with ●-goM {l} {s} {loc} (just kL) (just kS) rp in g
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | yes rp | just kL | just kS | just m = just≢nothing e
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | yes rp | just kL | just kS | nothing
-      with ●-min-★rn-go {s} {loc} l (just kS) in h
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | yes rp | just kL | just kS | nothing | just m = just≢nothing e
-●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    | yes rp | just kL | just kS | nothing | nothing = core rp kL kS h
+-- ●-row★-reduce-free : Row★-core-free → ●-Row★
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     with rp? l | KnownM? l | KnownM? s
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | no ¬rl | _ | nothing = hs refl
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | no ¬rl | _ | just (inj₁ _) = just≢nothing e
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | no ¬rl | _ | just (inj₂ _) = just≢nothing e
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | yes rp | nothing | _ = hl refl
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | yes rp | just kL | nothing = hs refl
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | yes rp | just kL | just kS
+--       with ●-goM {l} {s} {loc} (just kL) (just kS) rp in g
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | yes rp | just kL | just kS | just m = just≢nothing e
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | yes rp | just kL | just kS | nothing
+--       with ●-min-★rn-go {s} {loc} l (just kS) in h
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | yes rp | just kL | just kS | nothing | just m = just≢nothing e
+-- ●-row★-reduce-free core {l} {s} {loc} ¬sf rl kl ks hl hs e
+--     | yes rp | just kL | just kS | nothing | nothing = core rp kL kS h
 
 -- THE HEADLINE FROM THE SHARPENED RESIDUAL: one decline to discharge.
-●-row★-reduce-free-row : Row★-core-free → ●-Row★
-●-row★-reduce-free-row c = ●-row★-reduce (λ rp kl ks g h → c rp kl ks h)
+-- ●-row★-reduce-free-row : Row★-core-free → ●-Row★
+-- ●-row★-reduce-free-row c = ●-row★-reduce (λ rp kl ks g h → c rp kl ks h)
 
 -- THE ROW FACTORED THROUGH THE BRIDGE'S OWN RECURSION (this
 --   increment). The bridge recurses on STRICT SUBTERMS of its left at
@@ -6022,56 +6022,56 @@ Row★-rn-never = ∀ { l : RE } { s : RE } { loc : ℕ }
 
 -- THE INDUCTION (mirrors `●-rn-go-0`'s case walk, with the zero-class
 --   parameter REPLACED by the base hypothesis).
-●-rn-go-never-go : ∀ { s : RE } { loc : ℕ }
-  → ( ks : KGap s ) → ( base : Row★-rn-base ) → ( l : RE )
-  → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
-●-rn-go-never-go {s} {loc} ks base ε h
-    = ●-go-≢nothing {l = ε} (λ ( u , ( v , d ) ) → no-RP-ε u v d) ks h
-●-rn-go-never-go {s} {loc} ks base ( $ c ` l₁ ) h
-    = ●-go-≢nothing {l = ( $ c ` l₁ )} (λ ( u , ( v , d ) )
-        → no-RP-$ u v d) ks h
-●-rn-go-never-go {s} {loc} ks base ( m * nε ` l₁ ) h
-    with rp? ( m * nε ` l₁ )
-... | no ¬rl = ⊥-elim (¬rl ( ListU {m} {nε} {l₁} (anyTree m ∷ [])
-          , ( ListU {m} {nε} {l₁} [] , GreedyOrder.sub
-              (GreedyOrder.star-cons-nil {m} {l₁} {nε} {anyTree m} {[]}) ) ))
-... | yes rl = base refl ks h
-●-rn-go-never-go {s} {loc} ks base ( a + b ` l₂ ) h
-    with rp? ( a + b ` l₂ )
-...   | no ¬rl = ⊥-elim (¬rl ( LeftU (anyTree a)
-            , ( RightU (anyTree b) , GreedyOrder.sub
-                (GreedyOrder.choice-lr {a} {b} {l₂} {anyTree a}
-                  {anyTree b}) ) ))
-...   | yes _ with ●-min-★rn-go {s} {loc} a (just ks) in e₂
-...     | nothing = ●-rn-go-never-go {s} {loc} ks base a e₂
-...     | just ka with ●-min-★rn-go {s} {suc loc} b (just ks) in e₃
-...       | nothing = ●-rn-go-never-go {s} {suc loc} ks base b e₃
-...       | just kb with +-goM {l = ( a ● s ` loc )}
-                              {s = ( b ● s ` suc loc )}
-                              {suc (suc loc)} (just ka) (just kb) in e₄
-...         | just (inj₁ m)    = just≢nothing h
-...         | just (inj₂ ¬nrp) = just≢nothing h
-...         | nothing          = base refl ks h
-●-rn-go-never-go {s} {loc} ks base ( x ● y ` l₂ ) h
-    with ●-min-★rn-go {s} {loc} y (just ks) in e₁
-...   | nothing = ●-rn-go-never-go {s} {loc} ks base y e₁
-...   | just ksr with ●-min-★rn-go {s = ( y ● s ` loc )} {l₂} x (just ksr)
-                       in e₂
-...     | just (inj₁ m)    = just≢nothing h
-...     | just (inj₂ ¬nrp) = just≢nothing h
-...     | nothing = ●-rn-go-never-go {s = ( y ● s ` loc )} {l₂} ksr
-                      base x e₂
+-- ●-rn-go-never-go : ∀ { s : RE } { loc : ℕ }
+--   → ( ks : KGap s ) → ( base : Row★-rn-base ) → ( l : RE )
+--   → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
+-- ●-rn-go-never-go {s} {loc} ks base ε h
+--     = ●-go-≢nothing {l = ε} (λ ( u , ( v , d ) ) → no-RP-ε u v d) ks h
+-- ●-rn-go-never-go {s} {loc} ks base ( $ c ` l₁ ) h
+--     = ●-go-≢nothing {l = ( $ c ` l₁ )} (λ ( u , ( v , d ) )
+--         → no-RP-$ u v d) ks h
+-- ●-rn-go-never-go {s} {loc} ks base ( m * nε ` l₁ ) h
+--     with rp? ( m * nε ` l₁ )
+-- ... | no ¬rl = ⊥-elim (¬rl ( ListU {m} {nε} {l₁} (anyTree m ∷ [])
+--           , ( ListU {m} {nε} {l₁} [] , GreedyOrder.sub
+--               (GreedyOrder.star-cons-nil {m} {l₁} {nε} {anyTree m} {[]}) ) ))
+-- ... | yes rl = base refl ks h
+-- ●-rn-go-never-go {s} {loc} ks base ( a + b ` l₂ ) h
+--     with rp? ( a + b ` l₂ )
+-- ...   | no ¬rl = ⊥-elim (¬rl ( LeftU (anyTree a)
+--             , ( RightU (anyTree b) , GreedyOrder.sub
+--                 (GreedyOrder.choice-lr {a} {b} {l₂} {anyTree a}
+--                   {anyTree b}) ) ))
+-- ...   | yes _ with ●-min-★rn-go {s} {loc} a (just ks) in e₂
+-- ...     | nothing = ●-rn-go-never-go {s} {loc} ks base a e₂
+-- ...     | just ka with ●-min-★rn-go {s} {suc loc} b (just ks) in e₃
+-- ...       | nothing = ●-rn-go-never-go {s} {suc loc} ks base b e₃
+-- ...       | just kb with +-goM {l = ( a ● s ` loc )}
+--                               {s = ( b ● s ` suc loc )}
+--                               {suc (suc loc)} (just ka) (just kb) in e₄
+-- ...         | just (inj₁ m)    = just≢nothing h
+-- ...         | just (inj₂ ¬nrp) = just≢nothing h
+-- ...         | nothing          = base refl ks h
+-- ●-rn-go-never-go {s} {loc} ks base ( x ● y ` l₂ ) h
+--     with ●-min-★rn-go {s} {loc} y (just ks) in e₁
+-- ...   | nothing = ●-rn-go-never-go {s} {loc} ks base y e₁
+-- ...   | just ksr with ●-min-★rn-go {s = ( y ● s ` loc )} {l₂} x (just ksr)
+--                        in e₂
+-- ...     | just (inj₁ m)    = just≢nothing h
+-- ...     | just (inj₂ ¬nrp) = just≢nothing h
+-- ...     | nothing = ●-rn-go-never-go {s = ( y ● s ` loc )} {l₂} ksr
+--                       base x e₂
 
 -- THE FACTORIZATION: base ⇒ never ⇒ the sharpened row. (CORRECTION,
 --   (103): the antecedent is REFUTED at the (89) node —
 --   `g103-rn-base✗`/`g103-rn-never✗` — so this chain is VALID but
 --   VACUOUS; the surviving open form is the two-hypothesis
 --   `Row★-core`.)
-●-rn-go-induction : Row★-rn-base → Row★-rn-never
-●-rn-go-induction base {l} {s} {loc} ks h = ●-rn-go-never-go ks base l h
+-- ●-rn-go-induction : Row★-rn-base → Row★-rn-never
+-- ●-rn-go-induction base {l} {s} {loc} ks h = ●-rn-go-never-go ks base l h
 
-Row★-core-free-rn : Row★-rn-never → Row★-core-free
-Row★-core-free-rn never rp kl ks h = never ks h
+-- Row★-core-free-rn : Row★-rn-never → Row★-core-free
+-- Row★-core-free-rn never rp kl ks h = never ks h
 
 -- THE C-REDUCTION, END TO END: the record-free chain never declining
 --   at the bases gives totality. (CORRECTION, (103): this form is
@@ -6082,11 +6082,11 @@ Row★-core-free-rn never rp kl ks h = never ks h
 --   transfer to it, because the list hypothesis lives at the TOP
 --   left while the bridge recursion descends to sub-lefts (reason,
 --   not a proved obstruction).)
-Row★-rn-complete : Row★-rn-base
-                 → ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
-Row★-rn-complete base = KnownM-known-sf
-                          (●-row★-reduce-free
-                            (Row★-core-free-rn (●-rn-go-induction base)))
+-- Row★-rn-complete : Row★-rn-base
+--                  → ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
+-- Row★-rn-complete base = KnownM-known-sf
+--                           (●-row★-reduce-free
+--                             (Row★-core-free-rn (●-rn-go-induction base)))
 
 -- THE BASE CLAIM SPLIT INTO THE CHAIN'S EIGHT NAMED ARMS (this
 --   increment). `●-goM-r0` at a published record is a with-tree over
@@ -6113,26 +6113,26 @@ Row★-rn-arms = ∀ { l s : RE } { loc : ℕ }
 --   arm's `nothing` verdict as an equation — the chain's own with-tree
 --   supplies the reductions, and each equation is about the SOURCE
 --   call (Agda checks the declared types against the pattern refls).
-Row★-rn-arms→base : Row★-rn-arms → Row★-rn-base
-Row★-rn-arms→base arms {l} {s} {loc} ly ks h
-    with zeroMin? {s} ks in z₀
-... | just ( q , eq ) = just≢nothing h
-... | nothing with ●-goM-d {l} {s} {loc} nothing (rp?✓ l ly) in z₁
-...   | just k = just≢nothing h
-...   | nothing with ●-min-★-go {s} {loc} l ks in z₂
-...     | just m = just≢nothing h
-...     | nothing with ●-min-★seq-go {s} {loc} l ks in z₃
-...       | just m = just≢nothing h
-...       | nothing with ●-min-★tail-go {s} {loc} l ks in z₄
-...         | just m = just≢nothing h
-...         | nothing with ●-min-★spine-go {s} {loc} l ks in z₅
-...           | just m = just≢nothing h
-...           | nothing with ●-min-★meet-go {s} {loc} l ks in z₆
-...             | just m = just≢nothing h
-...             | nothing with ●-min-pair-go {s} {loc} l nothing ks
-                        in z₇
-...               | just m = just≢nothing h
-...               | nothing = arms ly ks z₀ z₁ z₂ z₃ z₄ z₅ z₆ z₇
+-- Row★-rn-arms→base : Row★-rn-arms → Row★-rn-base
+-- Row★-rn-arms→base arms {l} {s} {loc} ly ks h
+--     with zeroMin? {s} ks in z₀
+-- ... | just ( q , eq ) = just≢nothing h
+-- ... | nothing with ●-goM-d {l} {s} {loc} nothing (rp?✓ l ly) in z₁
+-- ...   | just k = just≢nothing h
+-- ...   | nothing with ●-min-★-go {s} {loc} l ks in z₂
+-- ...     | just m = just≢nothing h
+-- ...     | nothing with ●-min-★seq-go {s} {loc} l ks in z₃
+-- ...       | just m = just≢nothing h
+-- ...       | nothing with ●-min-★tail-go {s} {loc} l ks in z₄
+-- ...         | just m = just≢nothing h
+-- ...         | nothing with ●-min-★spine-go {s} {loc} l ks in z₅
+-- ...           | just m = just≢nothing h
+-- ...           | nothing with ●-min-★meet-go {s} {loc} l ks in z₆
+-- ...             | just m = just≢nothing h
+-- ...             | nothing with ●-min-pair-go {s} {loc} l nothing ks
+--                         in z₇
+-- ...               | just m = just≢nothing h
+-- ...               | nothing = arms ly ks z₀ z₁ z₂ z₃ z₄ z₅ z₆ z₇
 
 -- THE LOCALIZATION THAT SURVIVES (this increment): the row needs the
 --   RECORD-BEARING chain, not the record-free one. Unfolding the list
@@ -6152,11 +6152,11 @@ Row★-rn-arms→base arms {l} {s} {loc} ly ks h
 --   five scans and the right zero test take no `kl` — they are off
 --   by the (103) octad. So this claim, unlike the record-free one,
 --   is UNREFUTED at every measured node.
-Row★-chain-rec : Set
-Row★-chain-rec = ∀ { l s : RE } { loc : ℕ }
-  → ( p : RP l ) → ( kl : KGap l ) → ( ks : KGap s )
-  → ( e : ●-goM-r0 {l} {s} {loc} (just kl) (just ks) p ≡ nothing )
-  → ⊥
+-- Row★-chain-rec : Set
+-- Row★-chain-rec = ∀ { l s : RE } { loc : ℕ }
+--   → ( p : RP l ) → ( kl : KGap l ) → ( ks : KGap s )
+--   → ( e : ●-goM-r0 {l} {s} {loc} (just kl) (just ks) p ≡ nothing )
+--   → ⊥
 
 -- The unfolding, as a case walk mirroring (102): split the list
 --   engine's two pre-arm scrutinees; the just branches are refuted
@@ -6164,24 +6164,24 @@ Row★-chain-rec = ∀ { l s : RE } { loc : ℕ }
 --   publishes for ANY `just` record, by its `inj₁`/`inj₂` clauses —
 --   so `kl` is split too); what remains IS the armed chain decline,
 --   fed to the claim as-is.
-Row★-chain-rec-core : Row★-chain-rec → Row★-core
-Row★-chain-rec-core rec {l} {s} {loc} rp kl ks g h
-    with zeroMin? {r = l} kl
-... | just ( q , eq ) = just≢nothing g
-... | nothing with rp? s | flatVal? s
-...   | yes rp₁ | _ = rec rp kl ks g
-...   | no ¬rs | nothing = rec rp kl ks g
-...   | no ¬rs | just ( n , fv ) with kl
-...     | inj₁ q₀ = just≢nothing g
-...     | inj₂ q₀ = just≢nothing g
+-- Row★-chain-rec-core : Row★-chain-rec → Row★-core
+-- Row★-chain-rec-core rec {l} {s} {loc} rp kl ks g h
+--     with zeroMin? {r = l} kl
+-- ... | just ( q , eq ) = just≢nothing g
+-- ... | nothing with rp? s | flatVal? s
+-- ...   | yes rp₁ | _ = rec rp kl ks g
+-- ...   | no ¬rs | nothing = rec rp kl ks g
+-- ...   | no ¬rs | just ( n , fv ) with kl
+-- ...     | inj₁ q₀ = just≢nothing g
+-- ...     | inj₂ q₀ = just≢nothing g
 
 -- THE HEADLINE, END TO END, with a LIVE antecedent: the row follows
 --   from the record-bearing chain's totality (contrast
 --   `Row★-rn-complete`, whose antecedent (89) refuted). At
 --   zero-minimum rights the claim's zero arm publishes for ANY `kl`
 --   — `goM-r0-0ʳ` already has that arm for every left.
-Row★-chain-rec-row : Row★-chain-rec → ●-Row★
-Row★-chain-rec-row rec = ●-row★-reduce (Row★-chain-rec-core rec)
+-- Row★-chain-rec-row : Row★-chain-rec → ●-Row★
+-- Row★-chain-rec-row rec = ●-row★-reduce (Row★-chain-rec-core rec)
 
 -- THE ARMED CHAIN DOMINATES THE RECORD-FREE CHAIN, IN GENERAL (this
 --   increment). (104) MEASURED the comparison at ONE node: at (89) the
@@ -6282,8 +6282,8 @@ Row★-rn-base-w = ∀ { l s : RE } { loc : ℕ }
   → ( p : RP l ) → ( ks : KGap s )
   → ( h : ●-goM-r0 {l} {s} {loc} nothing (just ks) p ≡ nothing ) → ⊥
 
-Row★-rn-wbase→base : Row★-rn-base-w → Row★-rn-base
-Row★-rn-wbase→base base-w {l} {s} {loc} ly ks h = base-w (rp?✓ l ly) ks h
+-- Row★-rn-wbase→base : Row★-rn-base-w → Row★-rn-base
+-- Row★-rn-wbase→base base-w {l} {s} {loc} ly ks h = base-w (rp?✓ l ly) ks h
 
 -- THE TRANSFER: the surviving open form follows from the witness-form
 --   base. HONEST STATUS, exactly as (103) marked `Row★-rn-complete`:
@@ -6296,9 +6296,9 @@ Row★-rn-wbase→base base-w {l} {s} {loc} ly ks h = base-w (rp?✓ l ly) ks h
 --   arming must PUBLISH; that is what every armed chain call in the
 --   battery so far does (`g104-klc`), and `Row★-chain-rec` is the
 --   claim that it does so ALWAYS.
-Row★-rn-wbase→chain-rec : Row★-rn-base-w → Row★-chain-rec
-Row★-rn-wbase→chain-rec base-w {l} {s} {loc} p kl ks e
-  = base-w p ks (goM-r0-armed→free kl ks p e)
+-- Row★-rn-wbase→chain-rec : Row★-rn-base-w → Row★-chain-rec
+-- Row★-rn-wbase→chain-rec base-w {l} {s} {loc} p kl ks e
+--   = base-w p ks (goM-r0-armed→free kl ks p e)
 
 -- THE RESIDUAL AT A BARE-STAR LEFT, DISCHARGED ARM BY ARM (this
 --   increment). `Row★-core-free` (68) asks for ONE decline: the
@@ -6332,13 +6332,13 @@ Row★-rn-wbase→chain-rec base-w {l} {s} {loc} p kl ks e
 --   body (`g69-★over`: `refl`, no case split). The right's boundedness
 --   is computed by `bounds` (g69-bnd?), so the class is decidable, not
 --   assumed.
-●-min-★rn-base★ : ∀ { s : RE } ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ )
-  → ( ks : Maybe ( KGap s ) )
-  → ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) ks
-      ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing ks
-      ( ListU (anyTree m List.∷ List.[]) , ListU List.[]
-      , GreedyOrder.sub GreedyOrder.star-cons-nil )
-●-min-★rn-base★ {s} m nε loc₂ loc ks = refl
+-- ●-min-★rn-base★ : ∀ { s : RE } ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ )
+--   → ( ks : Maybe ( KGap s ) )
+--   → ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) ks
+--       ≡ ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing ks
+--       ( ListU (anyTree m List.∷ List.[]) , ListU List.[]
+--       , GreedyOrder.sub GreedyOrder.star-cons-nil )
+-- ●-min-★rn-base★ {s} m nε loc₂ loc ks = refl
 
 -- The chain's FIRST arm, through the bridge: a gap-zero minimum in the
 --   right's own published record settles the node at once (seq₂,
@@ -6668,20 +6668,20 @@ rn?-+-yes a b loc₂ = refl
 ...   | no ¬u  | no ¬v  | just ( q′ , eq′ ) = refl
 ...   | _ | _ | nothing = ⊥-elim (just≢nothing (sym h))
 
-+-goM-zʳ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) ( ks : KGap s )
-  ( hn : zeroMin? { l } kl ≡ nothing )
-  ( q : NRP s ) ( eq : keyN { s } q ≡ zero )
-  → ( h : zeroMin? { s } ks ≡ just ( q , eq ) )
-  → is-just (+-goM { l } { s } { loc } (just kl) (just ks)) ≡ true
-+-goM-zʳ {l} {s} {loc} kl ks hn q eq h
-    with at-dec l zero | at-dec s zero | zeroMin? { l } kl
-       | zeroMin? { s } ks
-...   | yes u₀ | yes v₀ | nothing | just ( q″ , eq″ ) = refl
-...   | yes u₀ | no ¬v  | nothing | just ( q″ , eq″ ) = refl
-...   | no ¬u  | yes v₀ | nothing | just ( q″ , eq″ ) = refl
-...   | no ¬u  | no ¬v  | nothing | just ( q″ , eq″ ) = refl
-...   | _ | _ | just ( q′ , eq′ ) | _ = ⊥-elim (just≢nothing hn)
-...   | _ | _ | nothing | nothing = ⊥-elim (just≢nothing (sym h))
+-- +-goM-zʳ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) ( ks : KGap s )
+--   ( hn : zeroMin? { l } kl ≡ nothing )
+--   ( q : NRP s ) ( eq : keyN { s } q ≡ zero )
+--   → ( h : zeroMin? { s } ks ≡ just ( q , eq ) )
+--   → is-just (+-goM { l } { s } { loc } (just kl) (just ks)) ≡ true
+-- +-goM-zʳ {l} {s} {loc} kl ks hn q eq h
+--     with at-dec l zero | at-dec s zero | zeroMin? { l } kl
+--        | zeroMin? { s } ks
+-- ...   | yes u₀ | yes v₀ | nothing | just ( q″ , eq″ ) = refl
+-- ...   | yes u₀ | no ¬v  | nothing | just ( q″ , eq″ ) = refl
+-- ...   | no ¬u  | yes v₀ | nothing | just ( q″ , eq″ ) = refl
+-- ...   | no ¬u  | no ¬v  | nothing | just ( q″ , eq″ ) = refl
+-- ...   | _ | _ | just ( q′ , eq′ ) | _ = ⊥-elim (just≢nothing hn)
+-- ...   | _ | _ | nothing | nothing = ⊥-elim (just≢nothing (sym h))
 
 -- The fold's FIRST arm, record-free: both sides reach ε and the
 --   node minimum is 0 (`mgp-+-0`) whatever the records say. The
@@ -8771,20 +8771,20 @@ inv-NRP-+ {l} {s} {loc} ( u , ( v , ( d , le ) ) ) with u | v
 --   first answer and falls through to the second on `nothing`, so the
 --   witness pair the `RP` proof carries is always tried, with or
 --   without a left record.
-●-or-second : ∀ { a } { A : Set a } ( x y : Maybe A )
-  → is-just y ≡ true → is-just (●-or {A = A} x y) ≡ true
-●-or-second nothing   y h = h
-●-or-second (just x)  y h = refl
+-- ●-or-second : ∀ { a } { A : Set a } ( x y : Maybe A )
+--   → is-just y ≡ true → is-just (●-or {A = A} x y) ≡ true
+-- ●-or-second nothing   y h = h
+-- ●-or-second (just x)  y h = refl
 
 -- The pair-set pool scan is record-free: its value depends on `l` and
 --   `ks` only.
-●-min-pair-go-record-free : ∀ { s : RE } { loc : ℕ } ( l : RE )
-  ( kl₁ kl₂ : Maybe ( KGap l ) ) ( ks : KGap s )
-  → ●-min-pair-go {s} {loc} l kl₁ ks ≡ ●-min-pair-go {s} {loc} l kl₂ ks
-●-min-pair-go-record-free {s} {loc} l kl₁ kl₂ ks with sf? l | rp? l
-... | yes sf  | yes rpW = refl
-... | yes sf  | no ¬rpW = refl
-... | no ¬sf  | x       = refl
+-- ●-min-pair-go-record-free : ∀ { s : RE } { loc : ℕ } ( l : RE )
+--   ( kl₁ kl₂ : Maybe ( KGap l ) ) ( ks : KGap s )
+--   → ●-min-pair-go {s} {loc} l kl₁ ks ≡ ●-min-pair-go {s} {loc} l kl₂ ks
+-- ●-min-pair-go-record-free {s} {loc} l kl₁ kl₂ ks with sf? l | rp? l
+-- ... | yes sf  | yes rpW = refl
+-- ... | yes sf  | no ¬rpW = refl
+-- ... | no ¬sf  | x       = refl
 
 -- Purpose: the M-side totality REDUCED to two rows: given that the
 --   `+` clause and the RELATED-left `●` clause never decline at
@@ -8812,26 +8812,26 @@ inv-NRP-+ {l} {s} {loc} ( u , ( v , ( d , le ) ) ) with u | v
 --   ONLY at nodes `sf?` marks star-containing, which is the form the
 --   open item is now stated in (§8).
 -- Used by: §8 (the reduced open item); the future engine extension.
-KnownM-known :
-    ( +-row : ∀ { l s : RE } { loc : ℕ }
-      → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-      → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-      → ( e : KnownM? ( l + s ` loc ) ≡ nothing ) → ⊥ )
-  → ( ●-row : ∀ { l s : RE } { loc : ℕ }
-      → ( rl : Dec ( RP l ) ) → ( kl : Maybe ( KGap l ) )
-      → ( ks : Maybe ( KGap s ) )
-      → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-      → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-      → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥ )
-  → ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
-KnownM-known +-row ●-row ε ()
-KnownM-known +-row ●-row ( $ c ` loc ) ()
-KnownM-known +-row ●-row ( l + s ` loc ) e
-  = +-row (KnownM-known +-row ●-row l) (KnownM-known +-row ●-row s) e
-KnownM-known +-row ●-row ( l ● s ` loc ) e
-  = ●-row (rp? l) (KnownM? l) (KnownM? s)
-      (KnownM-known +-row ●-row l) (KnownM-known +-row ●-row s) e
-KnownM-known +-row ●-row ( m * nε ` loc ) e = ★-knownM m nε loc e
+-- KnownM-known :
+--     ( +-row : ∀ { l s : RE } { loc : ℕ }
+--       → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+--       → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+--       → ( e : KnownM? ( l + s ` loc ) ≡ nothing ) → ⊥ )
+--   → ( ●-row : ∀ { l s : RE } { loc : ℕ }
+--       → ( rl : Dec ( RP l ) ) → ( kl : Maybe ( KGap l ) )
+--       → ( ks : Maybe ( KGap s ) )
+--       → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+--       → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+--       → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥ )
+--   → ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
+-- KnownM-known +-row ●-row ε ()
+-- KnownM-known +-row ●-row ( $ c ` loc ) ()
+-- KnownM-known +-row ●-row ( l + s ` loc ) e
+--   = +-row (KnownM-known +-row ●-row l) (KnownM-known +-row ●-row s) e
+-- KnownM-known +-row ●-row ( l ● s ` loc ) e
+--   = ●-row (rp? l) (KnownM? l) (KnownM? s)
+--       (KnownM-known +-row ●-row l) (KnownM-known +-row ●-row s) e
+-- KnownM-known +-row ●-row ( m * nε ` loc ) e = ★-knownM m nε loc e
 ```
 
 ## 8. Status
@@ -10463,6 +10463,36 @@ Closed here:
    assembly: a name-based scope scan with an ASCII-only letter filter
    is BLIND to `ᵍ→ᵖ`/`ᵖ→ᵍ` — the gate caught it. COST: header only,
    no proof term touched.
+   (129) DEAD CODE COMMENTED (this file). A reachability scan over
+   this file's OWN definitions — roots: the 20-name `Iso` import plus
+   the three test modules' token sets — nominated 37 column-0
+   definitions no consumer reaches. The first commenting attempt then
+   FAILED the compile, and the reason is the lesson: the token graph
+   ended every definition BODY at the first line that merely LOOKS
+   like a header, so every use at the head of a continuation line
+   (`  = ●-tail-pair …`) was an INVISIBLE edge. `KnownD-known` sits
+   on a whole chain that looked dead (`●-known` → `●-tail-pair`/
+   `●-tail-noR`/`RP→DNP`/`★-known`…), `der-≟` uses `case-ᵍ-★`/
+   `no-ᵍ-nil-cons`, `nl→dnp` uses `nl→dnp-t`, `KnownM-known-sf`
+   uses `+-row`, `noSide-zeroPair` uses `star-zeroPair`. METHOD
+   THAT WORKS: fixpoint on the file — comment the candidates, scan
+   LIVE (non-commented, in-fence) code for whole-token references,
+   uncomment the hits, repeat; the compile is the final arbiter.
+   A second scan bug, same family: the token boundary did not exclude
+   `-`, so `KnownM-known` "matched" inside `KnownM-known-sf` — the
+   retest showed it commentable. FINAL: 22 definitions COMMENTED IN
+   PLACE (~540 lines, doc comments kept, nothing deleted per the
+   chronological-record convention): the superseded driver pair
+   `KnownM-known`/`+-rowM`, the free-class row chain `Row★-chain-rec`
+   (`-core`/`-row`)/`Row★-rn-*`/`Row★-core-free-rn`/`●-row★-reduce-
+   free(-row)` (the (103)–(117) route the (124) `shape-class`
+   dispatch replaced), the (78)/(79) bridge remnants `●-rn-go-*`/
+   `Periodic-●ʳ/+ˡ/+ʳ` (the `Periodic` CLASS itself stays — the
+   §7 battery reads it), `●-min-★rn-base★`, `●-min-pair-go-record-
+   free`/`●-or-second`/`●-norowM`/`+-goM-zʳ`. The other 15 are
+   LOAD-BEARING and stay. Verified: `SumDriver` exit 0 and the
+   four-module chain gate CHAIN-OK. COST: comments only; no proof
+   term touched.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

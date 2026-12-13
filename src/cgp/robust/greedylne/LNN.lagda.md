@@ -692,6 +692,8 @@ lnn→iso {r * ε∉r ` loc} (lnn-* lnn-r) =  iso {r * ε∉r ` loc} prf
 ### Is LNN necessary for Greedy LNE Isomophism?
 
 No. A counter example, ε + ε is iso but not in LNN.
+(Formalised in `cgp.robust.greedylne.IsoCheck` §6: `iso-εε` together with
+`¬LNN-εε`; the import direction forbids citing it here, `IsoCheck` imports `LNN`.)
 
 
 

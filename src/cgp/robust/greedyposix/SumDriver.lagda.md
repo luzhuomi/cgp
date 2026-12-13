@@ -7397,9 +7397,12 @@ Closed here:
    `RowCover?` is total by that dichotomy, `Row★-core-all` is
    the capstone run at the computed cover, `●-row★-reduce`
    supplies the oracle's ONE hypothesis (`KnownM-known-sf`,
-   `dec-Short?-known`, `dec-Iso?-known` all consume it), and
-   `dec-Iso : ( r ) → Dec (Iso r)` extracts `dec-Iso?`'s answer
-   at every input — the `nothing` branch absurd by the dispatch.
+   `dec-Short?-known`, `dec-Iso?-known`, and through the sub-decisions
+   `dec-Short`/`dec-Long`, all consume it), and
+   `dec-Iso : ( r ) → Dec (Iso r)` combines the two total Dec legs
+   `dec-Short`/`dec-Long` — each one `dec-Short?`/`dec-Long?` with
+   the decline refuted by the dispatch — so the headline itself never
+   sees a `nothing`.
    The (103)/(118) open list is CLOSED: no shape remains that
    the dispatch cannot route. TOOLCHAIN: nothing new — plain
    structural recursion with sibling `with` groups; the
@@ -7625,6 +7628,35 @@ Closed here:
    (122) probe, not a `SumTests` item. COMMENTS ONLY — no code
    moved, no proof term touched. Verified: `IsoCheck`/`SumDriver`/
    `SumBattery` exit 0, CHAIN-OK.
+
+(137) THE REFUTATION MOVED DOWN, THE HEADLINE MADE `Dec`-VALUED.
+   The decision module grew TWO TOTAL PAIR DECISIONS, `dec-Short` :
+   ( r ) → Dec ( ShortPair r ) and `dec-Long` : ( r ) → Dec ( LongPair
+   r ) — the partial legs `dec-Short?`/`dec-Long?` with their decline
+   refuted IN PLACE (`dec-Short?-known` at the supplied row;
+   `dec-Long?-total`, which needs no hypothesis). `dec-Iso` now
+   COMBINES THE TWO `Dec` LEGS DIRECTLY — no `Maybe`, no `nothing`
+   branch, clause for clause the shape of `greedylne.IsoCheck.
+   dec-Iso`, whose totality is absorbed the same way by `dec-NonIso₁/₂`
+   (search + completeness lemma → one `Dec`). WHAT THE TWO PROOFS
+   ACTUALLY SHARE: both are (partial-looking search) + (a refutation
+   of its `nothing`) + (assembly). WHY ONLY `dec-Iso` LOOKED DIFFERENT
+   BEFORE: in the LNE file the search asks only questions the engine
+   ANSWERS COMPLETELY (`EW?`/`CN?`/`EG?`/`DE?`/`GNE?` are `Dec`s; the
+   orders at a fixed tree pair are `Dec`s), so `nothing` carries a
+   NEGATION and the `Maybe` is absorbed at the SUB-lemma; here the
+   fuel tests (`KnownM?`, the residuals) are genuinely INCOMPLETE
+   criteria — their don't-knows are OBSERVED at real regexes (the §7
+   declines) — so `nothing` at the leg level carries only ⊥ GIVEN the
+   row, and the absorption could happen only once `Row★-core-all`
+   supplied the row (124). The engine-layer `Maybe`s are UNTOUCHED
+   (they measure real declines), and `dec-Iso?`, the bridge lemmas and
+   the `sf` theorems all stay: the tests and this audit state verdicts
+   about the partial engine, which needs the engine. NO type changed;
+   `dec-Iso` keeps its name and type and the same computed value at
+   every probed input. Verified: `IsoCheck` exit 0, CHAIN-OK — the
+   (124) `dec-Iso` probes in `IsoDecProbe` re-check the computation
+   by `refl`.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

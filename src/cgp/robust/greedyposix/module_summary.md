@@ -20,7 +20,7 @@ files. Generated from the actual `import` / `open ... public` lines.
 | `SumCompose` | 7686 | **Row composition.** Composes the semilinear and star data into one descriptor at `_●_` nodes (`mgapSC` and the search-layer readings); the row algebra of concatenation. |
 | `SumDriver` | 8268 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public` (the base is visible through it). Audit log + §8 module map live here. |
 | `SumRow` | 207 | **The supplied row.** Block (28): the strongest probe of the related-left `●` row, kept separate because it forces long evaluations; supplies `Row★-core-all` for `dec-Iso`. |
-| `IsoCheck` | 486 | **THE DECISION.** `dec-Short?`/`dec-Long?`/`dec-Iso?`, the bridge lemmas, and total, supplied `dec-Iso`; re-exports `Iso` publicly. |
+| `IsoCheck` | 518 | **THE DECISION.** Partial `dec-Short?`/`dec-Long?`/`dec-Iso?` + bridge lemmas; total pair decisions `dec-Short`/`dec-Long` absorb the refutation; `dec-Iso` combines the two `Dec` legs; re-exports `Iso` publicly. |
 
 ## Robustness consumers (downstream of the decision)
 

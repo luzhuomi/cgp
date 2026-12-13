@@ -16,8 +16,9 @@ The layout:
 * THIS module — the decision layer that consumes them: the pair tests
   `dec-Short?`/`dec-Long?`, the headline `dec-Iso?`, the BRIDGE that
   refutes its only decline (`dec-Short?-known`, `dec-Long?-total`,
-  `dec-Iso?-known`), the star-free case (`dec-*-sf`), and THE HEADLINE
-  AS A TOTAL DECISION: `dec-Iso : ( r : RE ) → Dec (Iso r)`;
+   `dec-Iso?-known`), the star-free case (`dec-*-sf`), the TOTAL PAIR
+   DECISIONS `dec-Short`/`dec-Long` that absorb the refutation, and
+   THE HEADLINE AS A TOTAL DECISION: `dec-Iso : ( r : RE ) → Dec (Iso r)`;
 * `cgp.robust.greedyposix.test.IsoDecProbe` — the machine checks: verdict
   probes, `¬ Iso` counterexamples, and the picture sweeps.
 
@@ -288,7 +289,7 @@ dec-Short?★-ok {m} {nε} {loc} hm km e
 --   does `dec-Short?`. Nothing else is needed: the leg's other inputs —
 --   `crossShort?` (a `Dec`), `bounds` (a value), `resid-●?` (a `Dec`,
 --   MinGap §5) — never decline.
--- Used by: dec-Iso?-known; SumDriver §8 (the headline gap, now stated exactly).
+-- Used by: dec-Iso?-known, dec-Short; SumDriver §8 (the headline gap, now stated exactly).
 dec-Short?-known : ( ●-row★ : ●-Row★ )
   → ( r : RE ) → ( e : dec-Short? r ≡ nothing ) → ⊥
 dec-Short?-known ●-row★ ε ()
@@ -315,6 +316,23 @@ dec-Short?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
   = dec-Short?●-ok (dec-Short?-sf l sf-l) (dec-Short?-sf s sf-s)
       (KnownM?-sf l sf-l) e
 dec-Short?-sf ( m * nε ` loc ) ()
+
+-- THE SHORT LEG AS A TOTAL DECISION. The bridge, with the row SUPPLIED
+--   (`●-row★-reduce Row★-core-all`), is ABSORBED HERE — the `nothing`
+--   of the engine layer is refuted at the sub-lemma, so the layers
+--   above this one see only `Dec`. This is the exact shape of
+--   `greedylne.IsoCheck.dec-NonIso₁`, which absorbs its completeness
+--   lemma `nothing→¬NonIso₁` the same way; the difference is only in
+--   what `nothing` MEANS there (a negation, the search being complete)
+--   versus here (⊥, the search being partial and the row theorem the
+--   only way its decline is impossible). Evaluation at a concrete
+--   regex still runs through `dec-Short?`: the ⊥-elim branch is never
+--   reached.
+-- Used by: dec-Iso.
+dec-Short : ( r : RE ) → Dec ( ShortPair r )
+dec-Short r with dec-Short? r in ds
+...   | just d = d
+...   | nothing = ⊥-elim (dec-Short?-known (●-row★-reduce Row★-core-all) r ds)
 
 -- ===== THE LONG LEG: IT HAS NO GATE ==================================
 
@@ -427,7 +445,7 @@ dec-Long?★-ok {m} {nε} {loc} hm e with dec-Long? m
 --   declines at star-containing lefts, six of them in §7 (31) — and the
 --   reason the leg is total anyway is that every such left CARRIES the
 --   `LongPair` the decline builds.
--- Used by: dec-Iso?-known, dec-Iso?-sf; SumTests §7 (30), SumTests §7 (31); SumDriver §8.
+-- Used by: dec-Iso?-known, dec-Iso?-sf, dec-Long; SumTests §7 (30), SumTests §7 (31); SumDriver §8.
 dec-Long?-total : ( r : RE ) → ( e : dec-Long? r ≡ nothing ) → ⊥
 dec-Long?-total ε ()
 dec-Long?-total ( $ c ` loc ) ()
@@ -436,6 +454,16 @@ dec-Long?-total ( l + s ` loc ) e
 dec-Long?-total ( l ● s ` loc ) e
   = dec-Long?●-total (dec-Long?-total l) (dec-Long?-total s) e
 dec-Long?-total ( m * nε ` loc ) e = dec-Long?★-ok (dec-Long?-total m) e
+
+-- THE LONG LEG AS A TOTAL DECISION: the totality needs NO hypothesis,
+--   so this is the literal counterpart of `greedylne.IsoCheck
+--   .dec-NonIso₂` — a search plus its (hypothesis-free) completeness
+--   lemma, absorbed into one `Dec`.
+-- Used by: dec-Iso.
+dec-Long : ( r : RE ) → Dec ( LongPair r )
+dec-Long r with dec-Long? r in dl
+...   | just d = d
+...   | nothing = ⊥-elim (dec-Long?-total r dl)
 
 -- THE HEADLINE, BRIDGED: ONE hypothesis, the M-row. The long leg needs
 --   NOTHING (it is total, `dec-Long?-total`), so the whole of the
@@ -456,16 +484,20 @@ dec-Iso?-known ●-row★ r e with dec-Short? r in ds | dec-Long? r in dl
 -- (124) THE HEADLINE AS A DECISION PROCEDURE: `dec-Iso?` NEVER
 --   declines — its one open hypothesis (`●-Row★`) is INSTANTIATED
 --   by the reduce of the class-level residual `Row★-core-all`,
---   whose dispatch terminates on every tree. Extracting the
---   decision: the `nothing` branch is unreachable, so every regex
---   gets a `Dec (Iso r)`. COMPUTATION, NOT PROOF-TREE: on any
---   concrete input the answer is `dec-Iso?`'s own evaluation —
---   the induction never unfolds.
+--   whose dispatch terminates on every tree. (137): the refutation
+--   of the decline is ABSORBED INTO THE SUB-DECISIONS `dec-Short`/
+--   `dec-Long`, so the headline is assembled from two `Dec` legs
+--   with NO `Maybe` and NO `nothing` branch — clause for clause the
+--   shape of `greedylne.IsoCheck.dec-Iso`. COMPUTATION, NOT
+--   PROOF-TREE: on any concrete input the answer is `dec-Iso?`'s
+--   own evaluation — the wrappers reduce to it, the induction never
+--   unfolds.
 dec-Iso : ( r : RE ) → Dec ( Iso r )
-dec-Iso r with dec-Iso? r in d
-...   | just dr = dr
-...   | nothing = ⊥-elim (dec-Iso?-known
-                  (●-row★-reduce Row★-core-all) r d)
+dec-Iso r with dec-Short r | dec-Long r
+...   | no ¬sp | no ¬lp
+      = yes (iso (λ u → λ v → ( ᵍ→ᵖ ¬sp , ᵖ→ᵍ ¬lp )))
+...   | yes w | _ = no (noniso₁→¬iso (short→noniso₁ w))
+...   | _ | yes w = no (noniso₂→¬iso (long→noniso₂ w))
 
 -- THE HEADLINE AT A STAR-FREE REGEX: a DECISION, with NO hypothesis —
 --   `dec-Iso?` never declines there. The short leg falls through to the

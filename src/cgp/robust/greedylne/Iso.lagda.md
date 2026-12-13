@@ -59,7 +59,7 @@ Contents:
    decomposition at `●` into child failures or `CatWinNode` / `CatLoseNode`.
 5. Assessment: the exact recursive criterion, its structural records
    `EmptyTree`/`NonEmptyTree`/`EG`/`DE`/`GNE`, and the total decision
-   `dec-Iso-all` in `IsoCheck`, together with the relation to the
+   `dec-Iso` in `IsoCheck`, together with the relation to the
    sufficient-only conditions `LNN`/`RLN`/`RLNN`.
 
 ## 1. The predicate and pair-form failure
@@ -1050,10 +1050,12 @@ fixed tree pair, `iso-if-no-fail` turns two such refutations into an `Iso`
 certificate. The final result is therefore
 
 ```text
-dec-Iso-all : (r : RE) → Dec (Iso r)
+dec-Iso : (r : RE) → Dec (Iso r)
 ```
 
-with no `StarFree` premise. The older `dec-Isoˡ`, based on finite enumeration
+with no `StarFree` premise. This is the counterpart of
+`cgp.robust.greedyposix.IsoCheck.dec-Iso`: same type, hence the same name.
+The older `dec-Isoˡ`, based on finite enumeration
 of star-free parse trees, is retained as an independent cross-check. The
 computed anchors cover `ea`, `skewC`, `balC`, `εε`, and a letter star.
 

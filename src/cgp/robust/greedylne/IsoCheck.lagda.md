@@ -17,7 +17,7 @@ Contents:
    `balC` node gap.
 4. `search-NonIso₁?` / `search-NonIso₂?` — sound by their result types and
    proved COMPLETE by `search-NonIsoᵢ?-complete`. Hence `dec-NonIsoᵢ` are
-   total, and `iso-if-no-fail` yields the final `dec-Iso-all : ∀ r → Dec (Iso r)`
+   total, and `iso-if-no-fail` yields the final `dec-Iso : ∀ r → Dec (Iso r)`
    for every regex, stars included. Calibration covers `ea`, `skewC`,
    `balC`, `εε`, and a letter star.
 5. `dec-Isoˡ` — the independent star-free decision by finite tree
@@ -98,7 +98,7 @@ anyU r = proj₁ (r-∃u r)
 -- Purpose: the LNE order with NO hypothesis on r: trichotomy gives the
 --   positive answer, `>-asym` and `>→¬≡` kill the negatives. The greedy
 --   analogue below is structural on trees rather than a trichotomy proof.
--- Used by: noniso₁-●→, dec-Isoˡ, dec-Iso-all.
+-- Used by: noniso₁-●→, dec-Isoˡ, dec-Iso.
 -- Proof idea: LNEOrder.>-trichotomy is total on trees.
 dec-ˡ : ( r : RE ) → ( u v : U r ) → Dec ( r ⊢ u >ˡ v )
 dec-ˡ r u v with LNEOrder.>-trichotomy u v
@@ -643,7 +643,7 @@ GNE? ( m * nε ` loc ) = yes
 --   `just` is sound by its type. The `nothing` answer is exact at every
 --   constructor: ε/$ have no witness, +/★ descend exactly, and ● checks
 --   both children and its complete EG × EmptyTree × NonEmptyTree residual.
--- Used by: dec-NonIso₁, dec-Iso-all, and the calibration below.
+-- Used by: dec-NonIso₁, dec-Iso, and the calibration below.
 -- Completeness: search-NonIso₁?-complete.
 search-NonIso₁? : ( r : RE ) → Maybe ( NonIso₁ r )
 search-NonIso₁? ε = nothing
@@ -667,7 +667,7 @@ search-NonIso₁? ( m * nε ` loc ) with search-NonIso₁? m
 -- Purpose: find a NonIso₂ pair witness; mirrors half 1, with the ★ clause
 --   justified by `noniso₂-★←` / `noniso₂-★→`, and the ● residual exactly
 --   DE × GNE. Completeness: search-NonIso₂?-complete.
--- Used by: dec-NonIso₂, dec-Iso-all, and the calibration below.
+-- Used by: dec-NonIso₂, dec-Iso, and the calibration below.
 search-NonIso₂? : ( r : RE ) → Maybe ( NonIso₂ r )
 search-NonIso₂? ε = nothing
 search-NonIso₂? ( $ c ` loc ) = nothing
@@ -984,10 +984,13 @@ iso-if-no-fail {r} ¬n₁ ¬n₂ = iso λ u v → to-ˡ u v , to-ᵍ u v
   ... | yes d = d
   ... | no ¬d = ⊥-elim (¬n₂ (u , v , dˡ , ¬d))
 
--- Purpose: the exact static criterion, for EVERY regex (stars included).
---   No finite tree enumeration and no StarFree premise remain.
-dec-Iso-all : ( r : RE ) → Dec ( Iso r )
-dec-Iso-all r with dec-NonIso₁ r | dec-NonIso₂ r
+-- Purpose: THE HEADLINE total decision — same name and type as
+--   `cgp.robust.greedyposix.IsoCheck.dec-Iso`, the two modules' counterpart
+--   results. No finite tree enumeration and no StarFree premise.
+-- Used by: the calibration block below; the assessment of `Iso` §5.
+-- Note: the star-free variant stays qualified as `dec-Isoˡ` (§6).
+dec-Iso : ( r : RE ) → Dec ( Iso r )
+dec-Iso r with dec-NonIso₁ r | dec-NonIso₂ r
 ... | yes w | _ = no (noniso₁→¬iso w)
 ... | _ | yes w = no (noniso₂→¬iso w)
 ... | no ¬n₁ | no ¬n₂ = yes (iso-if-no-fail {r} ¬n₁ ¬n₂)
@@ -1030,7 +1033,7 @@ dec-Iso-all r with dec-NonIso₁ r | dec-NonIso₂ r
 
 -- The general decision goes beyond StarFreeDecide: a letter star is Iso,
 --   and the decision computes this without any star-free certificate.
-✓-dec-iso-star : is-yes? (dec-Iso-all (( $ 'a' ` 1 ) * ε∉$ ` 2 )) ≡ true
+✓-dec-iso-star : is-yes? (dec-Iso (( $ 'a' ` 1 ) * ε∉$ ` 2 )) ≡ true
 ✓-dec-iso-star = refl
 
 -- the two nullability records on the anchors (`ε` is empty and not
@@ -1122,7 +1125,8 @@ no-ε∉-ε ()
 ## 7. Status and comparison with greedy–posix
 
 There is no remaining `●` or star gap in the criterion. Both witness
-searches are complete, and `dec-Iso-all` decides `Iso r` for every regex.
+searches are complete, and `dec-Iso` decides `Iso r` for every regex — the
+same name and type as the greedyposix headline decision.
 The separate star-free `dec-Isoˡ` is only an independent implementation
 cross-check, not a restriction of the main result.
 

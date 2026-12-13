@@ -509,13 +509,14 @@ g123-h8 : ( h : ●-min-★rn-go {s = r32-b} {4785} g121-l8
 g123-h8 = ●-rn-never-NoRel {s = r32-b} {4785} g121-l8
             ( Unit.tt , ( Unit.tt , Unit.tt ) ) g89-ks-b
 
--- (124) THE HEADLINE AS A DECISION PROCEDURE (`dec-Iso`,
---   SumDriver): the shape dispatch makes `Row★-core` a theorem
+-- (124) THE HEADLINE AS A DECISION PROCEDURE (`dec-Iso` of
+--   `IsoCheck`): the shape dispatch makes `Row★-core` a theorem
 --   for EVERY tree, `●-row★-reduce` turns it into the oracle's
 --   one missing hypothesis, and `dec-Iso : ( r ) → Dec (Iso r)`
---   extracts `dec-Iso?`'s answer at every input — the `nothing`
---   branch is absurd BY THE DISPATCH, not by inspection of the
---   node. Battery: the decision computes at derived-free nodes,
+--   computes `dec-Iso?`'s answer at every input — since (137) via
+--   the TOTAL pair decisions `dec-Short`/`dec-Long`, whose `nothing`
+--   is absurd BY THE DISPATCH, not by inspection of the node.
+--   Battery: the decision computes at derived-free nodes,
 --   at the (31) class node (YES), and at the (119) node — whose
 --   `¬ Iso` verdict was a HAND-BUILT witness there and is here
 --   COMPUTED by the procedure.

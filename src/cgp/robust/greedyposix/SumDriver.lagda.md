@@ -171,8 +171,9 @@ is the bridge. Nothing else about them is open.
 (124) UPDATE: that ONE hypothesis is now a THEOREM too. The shape
 dispatch (`shape-class`, `RowCover?`) proves the residual
 `Row★-core` at EVERY tree, `●-row★-reduce` turns it into `●-Row★`,
-and `dec-Iso : ( r ) → Dec (Iso r)` extracts the decision at every
-input; §7 (125) — with the probe batteries now in
+and `dec-Iso : ( r ) → Dec (Iso r)` combines the two total pair
+decisions `dec-Short`/`dec-Long` — the partial legs with their
+decline refuted by the dispatch — at every input; §7 (125) — with the probe batteries now in
 `cgp.robust.greedyposix.test.IsoDecProbe` — computes the verdict at every node of
 the three probe batteries. The headline is a TOTAL decision
 procedure.
@@ -4181,8 +4182,9 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   unknown-child cases) is a theorem, so the headline's open item
 --   is EXACTLY `Row★-core` (CLOSED (124) by the shape dispatch
 --   `Row★-core-all`, below the capstone). `dec-Short?-known`/`dec-Iso?-known`
---   consume the row and therefore consume the reduce.
--- Used by: dec-Short?-known, dec-Iso?-known
+--   consume the row, and the total decision `dec-Short` consumes the
+--   reduce; all consume the reduce.
+-- Used by: dec-Short?-known, dec-Short, dec-Iso?-known
 --   (`cgp.robust.greedyposix.IsoCheck`).
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }

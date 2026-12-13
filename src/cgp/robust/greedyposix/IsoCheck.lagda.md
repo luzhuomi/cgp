@@ -137,7 +137,7 @@ open SumDriver
 --   residual is (the min-gap status of the left, or a witness from the
 --   fueled leg). The `yes` sides need no completeness: every branch
 --   constructs its witness.
--- Used by: dec-Iso?, SumTests §7.
+-- Used by: dec-Iso?, dec-Short, SumTests §7.
 dec-Short? : ( r : RE ) → Maybe ( Dec ( ShortPair r ) )
 dec-Short? ε = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ))
 dec-Short? ( $ c ` loc )
@@ -175,7 +175,7 @@ dec-Short? ( m * nε ` loc ) with dec-Short? m | KnownM? m | nrp? m
 --   proviso). So only an unknown status, or a STAR-CONTAINING left
 --   whose minimal record lacks the shape, leaves the node undecided
 --   there.
--- Used by: dec-Iso?, SumTests §7.
+-- Used by: dec-Iso?, dec-Long, SumTests §7.
 dec-Long? : ( r : RE ) → Maybe ( Dec ( LongPair r ) )
 dec-Long? ε = just (no (λ ( u , ( v , ( ¬d , h ) ) ) → no-LP-ε u v h))
   where

@@ -10447,6 +10447,22 @@ Closed here:
    exported nothing; the chain's `ModuleDoesntExport` warning caught
    it. Fence parity is checked by the gate, not by trust. COST:
    pure moves + pointers, no new lemmas.
+   (128) IMPORT HYGIENE (`Iso.lagda.md`). The module no longer takes
+   its scope wholesale: `SumCompose` — the base `SumDriver` re-exports
+   PUBLICLY, and that re-export is what the (127) assembly had been
+   leaning on for `KnownM?`/`KnownD?`/`KGap` — is imported DIRECTLY,
+   and the `SumDriver` import now lists exactly the 20 names the
+   decision layer consumes: the totality theorems `KnownD-known`/
+   `KnownM?-sf`/`KnownM-known-sf`, the row triple `●-Row★`/
+   `Row★-core-all`/`●-row★-reduce`, the residual tests and
+   mutual-recursion witnesses `sp-*`/`lp-*`, `lp-●-go`, `minDnp?`,
+   `just≢nothing`, `¬<-refl-ℕ` and the certificates `ᵍ→ᵖ`/`ᵖ→ᵍ`.
+   The engine opens copied from the §6.5 header are narrowed to the
+   names the body uses; `WindowDecide`/`LenSearch`/`Semilinear` were
+   not used AT ALL and their imports deleted. NOTE for the next
+   assembly: a name-based scope scan with an ASCII-only letter filter
+   is BLIND to `ᵍ→ᵖ`/`ᵖ→ᵍ` — the gate caught it. COST: header only,
+   no proof term touched.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

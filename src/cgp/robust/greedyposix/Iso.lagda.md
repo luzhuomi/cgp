@@ -22,7 +22,10 @@ The layout:
   probes, `¬ Iso` counterexamples, and the picture sweeps.
 
 The import direction is one-way: `Iso → SumDriver → (everything the
-engine needs)`. `SumDriver` no longer imports this module.
+engine needs)`. `SumDriver` no longer imports this module. The base
+`SumCompose` is imported DIRECTLY here (the same base `SumDriver`
+re-exports publicly), so the `SumDriver` import is a narrow `using`
+list: only the names this layer actually consumes.
 
 ```agda
 
@@ -47,72 +50,30 @@ open IsoCheck public
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
+import cgp.robust.greedyposix.SumCompose as SumCompose
+open SumCompose
+
 import cgp.robust.greedyposix.StarBound as StarBound
-open StarBound
-  using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
-        ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
-        ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
-        ; NormShort; NormLong; short-★-normalize; long-★-normalize
-        ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
+open StarBound using ( bounds; sp-★-nrp; lp-★-dnp )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf? ; is-yes?
-        ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair
-        ; sf-ε; sf-$; sf-+; sf-● )
+open StarFreeDecide using ( StarFree; sf-+; sf-● )
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
-        ; dnp-+; dnp-●?; dnp-★?
-        ; sp-●-right
-        ; ShortPair-+→; ShortPair-+←ˡ; ShortPair-+←ʳ; ShortPair-+←×
-        ; LongPair-+→; LongPair-+←ˡ; LongPair-+←ʳ; LongPair-+←×
-        ; CrossShort; crossShort?; descend-●; descend-●-narrow
-        ; TopShort●; TopShort-●→; topShort→crossSS
-        ; descendLP-●; descendLP-●-narrow
-        ; TopLong●; TopLong-●→; topLong→crossSS
+  using ( dnp?; nrp?
+        ; ShortPair-+←ˡ; ShortPair-+←ʳ; ShortPair-+←×
+        ; LongPair-+←ˡ; LongPair-+←ʳ; LongPair-+←×
+        ; crossShort?
+        ; TopShort-●→; TopLong-●→
         ; sp-●-liftL; sp-●-liftR; lp-●-liftL; lp-●-liftR
-        ; sp-★-lift; lp-★-lift; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
-        ; len-single; rp-●ˡ; rp-●ʳ)
+        ; sp-★-lift; lp-★-lift; no-RP-ε; no-RP-$ )
 
 import cgp.robust.greedyposix.MinGap as MinGap
-open MinGap
-  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
-        ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
-        ; nrp-●ʳ-pad; gap-●-pad; nrp-●ˡ-pad
-        ; nrp-●ˡ-fit; gap-●ˡ-fit
-        ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
-        ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
-        ; dgp-●ʳ; inv-DNP-●; uniq?; gapP; dgapP; lb-DNP-●
-        ; Uniq; uniq-ε; uniq-$; uniq-●; dnp-●ˡ-pad
-        ; lb-DNP-●-pairR; ∸-ext
-        ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
-        ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
-        ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●?; residLP-●?-ok; residLP-fit?)
+open MinGap using ( DGP; ¬nrp; ¬dnp; residLP-●?; residLP-●?-ok )
 
-import cgp.robust.greedyposix.WindowDecide as WindowDecide
-open WindowDecide
-  using ( Window; Pair₂; gapped; MinD; pair-of-win
-        ; minDiff⊎-lb?; minDiff⊎-rb?)
 
-import cgp.robust.greedyposix.LenSearch as LenSearch
-open LenSearch using ( at-dec; lenU)
 
-import cgp.robust.greedyposix.Semilinear as Semilinear
-open Semilinear
-  using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
-        ; minDiff-ub?-just; posVal; posVal-lenSL-known
-        ; exact-∀; ok; fail
-        ; Dist?; realize; realize-Tot; Sem-dec; minVal
-        ; repl; AllP-repl; Tot-repl
-        ; len∈; Tot-unique; Tot-wlen
-        ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
-        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
-        ; cat-zero-pmp?
-        ; Side-pmp; Side-bdd; side-form?; meet-cat-pair; meet-pmp
-        ; lb-minVal; ⊕-liftˡ; ⊕-liftʳ; ∪-liftˡ; ∪-liftʳ
-        ; mon; pt; AllP; Tot; addP≡*; suc-*-≡)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -159,6 +120,12 @@ import Data.Unit as Unit
 
 import cgp.robust.greedyposix.SumDriver as SumDriver
 open SumDriver
+  using ( KnownD-known; KnownM?-sf; KnownM-known-sf
+        ; ●-Row★; Row★-core-all; ●-row★-reduce
+        ; sp-●-resid?; lp-●-resid?; lp-●-go; minDnp?
+        ; sp-+-no; sp-●-no; sp-★-no
+        ; lp-+-no; lp-●-no; lp-★-no
+        ; just≢nothing; ¬<-refl-ℕ; ᵍ→ᵖ; ᵖ→ᵍ)
 
 -- Purpose: the SHORT half of the headline: a partial decision of the
 --   counterexample normal form. COMPLETE at ε and at a letter (no

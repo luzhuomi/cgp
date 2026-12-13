@@ -631,7 +631,7 @@ record builds no witness and says nothing about the other pairs of the
 left factor. THAT case is decided a second time from the FIT record —
 the minimal pair among the pairs that DO carry the residual's shape —
 whenever `sf? l` says the left's pair list is enumerable (MinGap
-`residLP-fit?`, SumCompose `lp-●-go`). AT A STAR-CONTAINING LEFT the
+`residLP-fit?`, SumDriver `lp-●-go`). AT A STAR-CONTAINING LEFT the
 pair list cannot be enumerated, and the clause DOES decline there —
 §7 (31) forces six such lefts — but the decline is not a gap: a LONGER
 minimal pair IS a `LongPair` of the left (MinGap `residLP-●?-ok`), and
@@ -1387,7 +1387,8 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 --   single-tree, `¬DNP→Uniq`). So `dgapSC r ≡ nothing` now means
 --   EXACTLY "the record is the EMPTY one" — the node has NO DNP
 --   pair — never a gap in the criterion.
--- Used by: the SumTests §7 (16) checks, the §8 audit (this module).
+-- Used by: `lp-●-resid?-¬LP`, `dec-Long?★-ok` (the decision module,
+--   `cgp.robust.greedyposix.IsoCheck`), the SumTests §7 (16) checks.
 KnownD-known : ( r : RE ) → ( e : KnownD? r ≡ nothing ) → ⊥
 KnownD-known ε ()
 KnownD-known ( $ c ` loc ) ()
@@ -3737,7 +3738,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   engine takes its derivation-free `●-go` branch there) one of
 --   `●-dist`, `●-goM-★` or the §6.3 pair-set scan fires — the union of
 --   the three is exactly those fourteen (`r32-cover-is`).
--- Used by: SumDriver §8 (the shape the open row still has); §7 (32) of `SumTests`.
+-- Used by: §7 (32) of `SumTests` (exercising the moved machinery).
+-- Cited by: the §8 audit (this module; the shape the open row still has).
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE FIRST STEP OF THE CHAIN, AS A THEOREM: A ZERO MINIMUM =====
@@ -3828,8 +3830,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   whose minimum is POSITIVE — see the block below (the (80) block) for
 --   the other kind, a right with NO related pair, and for the
 --   classification of every right factor into the three kinds.
--- Used by: SumTests §7 (78)/(79); the §6.5 audit (the row's
---   residual, a single kind now).
+-- Used by: SumTests §7 (78)/(79).
+-- Cited by: the §6.5 audit (the row's residual, a single kind now).
 
 -- THE CLASS SEMANTICALLY: the LANGUAGE carries an ordered pair at
 --   long-gap zero. This is what the test decides — `zeroMin?-witness`
@@ -4032,8 +4034,8 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   and a letter concatenation are (i), a star over a `+` body is (ii),
 --   a bare star is (iii); and it derives, instead of measuring, that
 --   the (34) family's own right factors publish (`g80-S1`, `g80-S3`).
--- Used by: §7 (80) of `SumTests`; the §6.5 audit (the residual, ONE
---   kind and no more).
+-- Used by: §7 (80) of `SumTests`.
+-- Cited by: the §6.5 audit (the residual, ONE kind and no more).
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE THIRD RIGHT-FACTOR CLASS: A RIGHT WITH A PERIOD WINDOW ====
@@ -4074,8 +4076,8 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   non-star left. §7 (81) computes the class bit of every right the
 --   batteries use: the three kind-(iii) rights are all in it, and the
 --   pair-free single-valued rights of (80) are all outside it.
--- Used by: §7 (81) of `SumTests`; the §6.5 audit (the residual, and
---   the class that reaches it).
+-- Used by: §7 (81) of `SumTests`.
+-- Cited by: the §6.5 audit (the residual, and the class that reaches it).
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE CLASS IS CLOSED, AND IT IS CREATED AT A STAR — THE ======
@@ -4097,7 +4099,8 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   a pair-free body `m` and ANY star right ` s ★ ` whose body has a
 --   positive value, the node ` m ★ ● s ★ ` is in (79)'s class — no
 --   decision about the right is used anywhere in it.
--- Used by: §7 (82) of `SumTests`; the §6.5 audit.
+-- Used by: §7 (82) of `SumTests`.
+-- Cited by: the §6.5 audit.
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE CLASS REFLECTS THROUGH A PAIR-FREE LEFT: THE LIMIT OF ====
@@ -4124,7 +4127,8 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   of the zero-pair construction reaches them, and a discharge of
 --   `Row★-core-free` there must come from a rule that PUBLISHES a
 --   record (the (80) route), not from a zero pair.
--- Used by: §7 (83) of `SumTests`; the §6.5 audit.
+-- Used by: §7 (83) of `SumTests`.
+-- Cited by: the §6.5 audit.
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- The reduction, SHARPENED: one hypothesis, and it is asked ONLY AT A
@@ -4228,8 +4232,11 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   closed by the `dist-cat` arm. Proving `Row★-core` — or finding
 --   a node where it fails — is now the single remaining question for
 --   the headline.
--- Used by: the §8 audit (this module; the open item, one type — CLOSED (124) by
---   `Row★-core-all`, the shape dispatch below the capstone).
+-- Used by: `dec-Short` (the decision module,
+--   `cgp.robust.greedyposix.IsoCheck`) — with `Row★-core-all`, the
+--   shape dispatch below the capstone.
+-- Cited by: the §8 audit (this module; the open item, one type —
+--   CLOSED (124)).
 --   THE SHARPENED FORM of this
 --   residual — the same ask with ONE hypothesis, the bridge declining
 --   — is `Row★-core-free` below, with `●-row★-reduce-free`.
@@ -7659,6 +7666,25 @@ Closed here:
    every probed input. Verified: `IsoCheck` exit 0, CHAIN-OK — the
    (124) `dec-Iso` probes in `IsoDecProbe` re-check the computation
    by `refl`.
+
+(138) `Used by:` / `Cited by:` SPLIT. A `Used by:` line names CODE
+   CONSUMERS — a definition applied in another definition's body, or
+   exercised in a test term. A reference from a STATUS/audit text (the
+   §6.5 assembly notes, this §8, the §9 status, SumCompose §8) is NOT
+   a use: it moves to a `Cited by:` line. Trigger: (137) left
+   `dec-Iso?-known` with NO code consumer while its Used-by line still
+   pointed at §8 — prose. Fixed on the sweep: `dec-Iso?-known`
+   (none-since-(137), cited by §6.5/§8); `dec-Short?-known`/
+   `dec-Long?-total`/`dec-Iso?-sf` (consumers kept, §-citations
+   split); `●-row★-reduce` (the real consumer `dec-Short` named);
+   `KnownD-known` (its real decision-layer consumers were never
+   listed); `posVal-lenSL-known` (the real consumers `noSide-zeroPair`/
+   `noSide-ZeroGap` named); the (78)-(83)/(35) battery pointers split
+   test-USE from §8-CITATION. Two stale MODULE names corrected:
+   `residLP-●?`/`residLP-fit?` point at `lp-●-go` in SumDriver §6.5
+   (not SumCompose), and `residLP-●?-ok` at `lp-●-go-¬LP` in the
+   DECISION module (not SumDriver §6.5 — it moved in (127)).
+   COMMENTS ONLY. Verified: CHAIN-OK.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

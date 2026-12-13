@@ -289,7 +289,8 @@ dec-Short?★-ok {m} {nε} {loc} hm km e
 --   does `dec-Short?`. Nothing else is needed: the leg's other inputs —
 --   `crossShort?` (a `Dec`), `bounds` (a value), `resid-●?` (a `Dec`,
 --   MinGap §5) — never decline.
--- Used by: dec-Iso?-known, dec-Short; SumDriver §8 (the headline gap, now stated exactly).
+-- Used by: dec-Iso?-known, dec-Short.
+-- Cited by: SumDriver §8 (the headline gap, now stated exactly).
 dec-Short?-known : ( ●-row★ : ●-Row★ )
   → ( r : RE ) → ( e : dec-Short? r ≡ nothing ) → ⊥
 dec-Short?-known ●-row★ ε ()
@@ -445,7 +446,9 @@ dec-Long?★-ok {m} {nε} {loc} hm e with dec-Long? m
 --   declines at star-containing lefts, six of them in §7 (31) — and the
 --   reason the leg is total anyway is that every such left CARRIES the
 --   `LongPair` the decline builds.
--- Used by: dec-Iso?-known, dec-Iso?-sf, dec-Long; SumTests §7 (30), SumTests §7 (31); SumDriver §8.
+-- Used by: dec-Iso?-known, dec-Iso?-sf, dec-Long; SumTests §7 (30),
+--   SumTests §7 (31).
+-- Cited by: SumDriver §6.5/§8 (the long leg has no gate).
 dec-Long?-total : ( r : RE ) → ( e : dec-Long? r ≡ nothing ) → ⊥
 dec-Long?-total ε ()
 dec-Long?-total ( $ c ` loc ) ()
@@ -471,7 +474,11 @@ dec-Long r with dec-Long? r in dl
 --   of the M-oracle at a star-containing node — and nothing else.
 --   (124: the hypothesis is SUPPLIED — `●-row★-reduce Row★-core-all`
 --   — and the extracted decision `dec-Iso` follows immediately below.)
--- Used by: SumDriver §8.
+-- Used by: NONE since (137) — the headline consumes the TOTAL pair
+--   decisions `dec-Short`/`dec-Long`; this bridge is kept as the gap
+--   STATED EXACTLY (one named hypothesis, `●-Row★`).
+-- Cited by: SumDriver §6.5/§8 (the status text audits exactly this
+--   statement); the test modules import it for the SumTests §7 (30) reading.
 dec-Iso?-known : ( ●-row★ : ●-Row★ )
   → ( r : RE ) → ( e : dec-Iso? r ≡ nothing ) → ⊥
 dec-Iso?-known ●-row★ r e with dec-Short? r in ds | dec-Long? r in dl
@@ -505,7 +512,8 @@ dec-Iso r with dec-Short r | dec-Long r
 --   all (`dec-Long?-total`). This is the first theorem making the
 --   headline a decision procedure on a whole class, not a test that
 --   happens to answer on the instances tried.
--- Used by: SumTests §7 (30); SumDriver §8.
+-- Used by: SumTests §7 (30).
+-- Cited by: SumDriver §6.5/§8 (the star-free case).
 dec-Iso?-sf : ( r : RE ) → ( sf : StarFree r )
   → ( e : dec-Iso? r ≡ nothing ) → ⊥
 dec-Iso?-sf r sf e with dec-Short? r in ds | dec-Long? r in dl

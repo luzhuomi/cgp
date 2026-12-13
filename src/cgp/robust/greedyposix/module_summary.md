@@ -1,6 +1,6 @@
 # `cgp/robust/greedyposix/` — module summary and import DAG
 
-State as of audit (137) — after the predicate/decision name swap
+State as of audit (138) — after the predicate/decision name swap
 (`Iso` = the predicate, `IsoCheck` = the decision procedure,
 mirroring `Robust`/`RobustCheck`; (137) added the total pair decisions
 `dec-Short`/`dec-Long` and made `dec-Iso` a pure `Dec` assembly). Line counts are of the current
@@ -15,13 +15,13 @@ files. Generated from the actual `import` / `open ... public` lines.
 | `StarFreeDecide` | 518 | **Star-freeness.** `StarFree`, the decision `sf?`, and the zero-pair facts its answers produce. |
 | `LenSearch` | 690 | **Length search.** `lenU`, enumeration (`upto`), membership (`_∈l_`), minimal-witness searches used by every upper layer. |
 | `Descend` | 1238 | **Descent.** Derivation comparison `der-≟`, descent classification (`desc-cls`), `RP`/`DGP` records, `sp?`/`lp?` decision bits and the `nrp-*`/`der-*` lemmas. |
-| `MinGap` | 2748 | **Minimum gaps.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness. |
+| `MinGap` | 2750 | **Minimum gaps.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness. |
 | `WindowDecide` | 431 | **Two-sided windows.** `Pair₂`/`gapped`/`MinD`, `minDiff⊎?`, the `dec-×`/`srch-list` search combinators, the `+-ub` window at concatenation pairs. |
-| `Semilinear` | 5813 | **The arithmetic half.** `SL` semilinear expressions (`pt`/`∪`/`⊕`/`mon`), `Sem` and `Sem-dec`/`Mon-dec`, boundedness (`Closed`, `head-bdd`), distributions, sides (`Side`/`sdd`/`pmp`), pump certificates, the meet machinery. |
+| `Semilinear` | 5814 | **The arithmetic half.** `SL` semilinear expressions (`pt`/`∪`/`⊕`/`mon`), `Sem` and `Sem-dec`/`Mon-dec`, boundedness (`Closed`, `head-bdd`), distributions, sides (`Side`/`sdd`/`pmp`), pump certificates, the meet machinery. |
 | `SumCompose` | 7686 | **Row composition.** Composes the semilinear and star data into one descriptor at `_●_` nodes (`mgapSC` and the search-layer readings); the row algebra of concatenation. |
-| `SumDriver` | 8331 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public` (the base is visible through it). Audit log + §8 module map live here. |
+| `SumDriver` | 8357 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public` (the base is visible through it). Audit log + §8 module map live here. |
 | `SumRow` | 207 | **The supplied row.** Block (28): the strongest probe of the related-left `●` row, kept separate because it forces long evaluations; supplies `Row★-core-all` for the decision (`dec-Short`, hence `dec-Iso`). |
-| `IsoCheck` | 518 | **THE DECISION.** Partial `dec-Short?`/`dec-Long?`/`dec-Iso?` + bridge lemmas; total pair decisions `dec-Short`/`dec-Long` absorb the refutation; `dec-Iso` combines the two `Dec` legs; re-exports `Iso` publicly. |
+| `IsoCheck` | 526 | **THE DECISION.** Partial `dec-Short?`/`dec-Long?`/`dec-Iso?` + bridge lemmas; total pair decisions `dec-Short`/`dec-Long` absorb the refutation; `dec-Iso` combines the two `Dec` legs; re-exports `Iso` publicly. |
 
 ## Robustness consumers (downstream of the decision)
 
@@ -34,7 +34,7 @@ files. Generated from the actual `import` / `open ... public` lines.
 
 | Module | Lines | Serves |
 |---|---|---|
-| `test/SumBattery` | 3969 | The battery readings of ALL the engines moved out by (132)/(133); opens `SumDriver` + engines with using-lists. |
+| `test/SumBattery` | 3973 | The battery readings of ALL the engines moved out by (132)/(133); opens `SumDriver` + engines with using-lists. |
 | `test/SumTests` | 14102 | The §7 battery: shape-by-shape probes of every descriptor rule. |
 | `test/IsoDecProbe` | 617 | The (119)-(125) verdict probes of `dec-Iso` itself. |
 

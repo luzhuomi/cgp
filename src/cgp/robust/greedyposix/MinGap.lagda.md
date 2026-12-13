@@ -2116,7 +2116,8 @@ residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl nothing
 --   whether some OTHER pair of l is short enough to carry the
 --   residual: `nothing`. The block below (`residLP-fit?`) answers THAT
 --   case outright at a star-free left.
--- Used by: SumCompose §6.5 (lp-●-go).
+-- Used by: `lp-●-go` (SumDriver §6.5), `lp-●-go-¬LP` (the decision
+--   module, `cgp.robust.greedyposix.IsoCheck`).
 -- Proof idea: see residLP-no and the two witness helpers.
 residLP-●? : ∀ { l s : RE }
   → ( dgp : DGP l )
@@ -2166,7 +2167,8 @@ just≢nothing ()
 --   the shape — which is why the long leg needs no hypothesis and no
 --   star-free proviso. (The star-free FIT record below is what the
 --   ENGINE runs; it is not what the totality argument needs.)
--- Used by: SumDriver §6.5 (lp-●-go-¬LP, the totality of the long leg);
+-- Used by: `lp-●-go-¬LP` (the decision module,
+--   `cgp.robust.greedyposix.IsoCheck` — the totality of the long leg);
 --   §7 (31) of `SumTests`, which forces the decline and pins the left's
 --   OWN `yes` verdict — the `LongPair` the decline needs.
 residLP-●?-ok : ∀ { l s : RE } → ( dgp : DGP l )
@@ -2323,7 +2325,7 @@ residLP-fit {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ( ¬d , le ) ) ) ) , best ) bs
 --   carrying the shape itself. This is exactly the question
 --   `residLP-●?` cannot answer from a `DGP` record whose minimal pair
 --   is LONGER.
--- Used by: SumCompose §6.5 (lp-●-go).
+-- Used by: `lp-●-go` (SumDriver §6.5); battery readings in test.SumBattery.
 residLP-fit? : ∀ { l s : RE }
   → ( sf : StarFree l )
   → ( bs : Unbounded s

@@ -3538,7 +3538,8 @@ just≢nothing⁺ ()
 --   is inhabited and no tree of it has length 0, so a positive value
 --   exists. The structural recursion follows the `ε∉` proof; a star
 --   NODE has no ε-free constructor (every such node is a star body).
--- Used by: the stall audit below, §9, SumCompose §8.
+-- Used by: `noSide-zeroPair`, `noSide-ZeroGap` (SumDriver).
+-- Cited by: the stall audit below, Semilinear §9, SumCompose §8.
 posVal-lenSL-known : ( m : RE ) → ( nε : ε∉ m )
   → ( e : posVal (lenSL m) ≡ nothing ) → ⊥
 posVal-lenSL-known ε ()

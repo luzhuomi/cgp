@@ -273,8 +273,8 @@ zm? nothing  = false
 --   engine is handed. (CORRECTED, §7 (100) of `SumTests`: the shifted
 --   battery publishes at ALL twenty — the caveat was a mask-weight
 --   artifact; the gate holds at both layouts.)
--- Used by: SumTests §7 (33)/(34) (`r33-Trn`, `r34-Trn`);
---   the SumDriver §8 audit (the shape the open row still has).
+-- Used by: SumTests §7 (33)/(34) (`r33-Trn`, `r34-Trn`).
+-- Cited by: the SumDriver §8 audit (the shape the open row still has).
 ●-row★-rn : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
@@ -307,8 +307,8 @@ zm? nothing  = false
 --   be run inside the proof; it has to be pinned at the call site, as in
 --   `●-row★-0ˡ`/`●-row★-0ʳ`. Note also that NO hypothesis about the
 --   RIGHT is needed: the arm fires before the right factor is read.
--- Used by: §7 (35) of `SumTests` (`r35-T0ˡ`, `r35-T0ˡ-nd`); SumDriver §8 (the
---   chain, a theorem at its first link).
+-- Used by: §7 (35) of `SumTests` (`r35-T0ˡ`, `r35-T0ˡ-nd`).
+-- Cited by: the SumDriver §8 audit (the chain, a theorem at its first link).
 ●-goM-0ˡ : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( z : zm? (KnownM? l) ≡ true )
@@ -353,7 +353,8 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 --   is present to be abstracted. Pinning it through `zm?` at the `Maybe`
 --   level does NOT: there the scrutinee is hidden inside another
 --   definition and the abstraction never fires.
--- Used by: §7 (35) of `SumTests`; SumDriver §8 (the chain, its second link).
+-- Used by: §7 (35) of `SumTests`.
+-- Cited by: the SumDriver §8 audit (the chain, its second link).
 ●-goM-0ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
@@ -391,7 +392,8 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 --   publication becomes a theorem in the same shape as the two zero arms:
 --   a Boolean equation about the rule's OWN output, pinned at the call
 --   site, is exactly the subterm the goal is stuck on.
--- Used by: §7 (35) of `SumTests`; SumDriver §8 (the chain, its third link).
+-- Used by: §7 (35) of `SumTests`.
+-- Cited by: the SumDriver §8 audit (the chain, its third link).
 ●-goM-dist : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
@@ -448,7 +450,8 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 --   records the FIRST rule to fire per node and its digits are never 7
 --   ("none of them"), so at all fourteen nodes of (33) and all twenty of
 --   (34) the block publishes — thirty-four nodes, one theorem.
--- Used by: §7 (35) of `SumTests`; SumDriver §8 (the chain, its third link, whole).
+-- Used by: §7 (35) of `SumTests`.
+-- Cited by: the SumDriver §8 audit (the chain, its third link, whole).
 ●-goM-block : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
@@ -573,8 +576,9 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
 --   other gaps at a cat are still out of reach of the search — including
 --   every shape whose component has nothing to pump, which is what (39)'s
 --   right is: its first component is the single letter `h `.
--- Used by: SumTests §7 (35)/(39); the SumDriver §8 audit (the chain, soundness
---   complete, converse open — its one counterexample closed by the arm).
+-- Used by: SumTests §7 (35)/(39).
+-- Cited by: the SumDriver §8 audit (the chain, soundness complete,
+--   converse open — its one counterexample closed by the arm).
 ●-goM-r0-publish : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )

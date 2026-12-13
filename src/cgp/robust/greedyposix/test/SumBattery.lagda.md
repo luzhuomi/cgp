@@ -3,7 +3,7 @@
 The definitions here are what the §7 battery (`cgp.robust.greedyposix.test.SumTests`),
 the verdict probes (`cgp.robust.greedyposix.test.IsoDecProbe`) and the
 `●`-row probe (`cgp.robust.greedyposix.SumRow`) reach in `SumDriver`
-that the DECISION layer (`cgp.robust.greedyposix.Iso`) does NOT:
+that the DECISION layer (`cgp.robust.greedyposix.IsoCheck`) does NOT:
 instance witnesses (the `0ˡ/0ʳ/flat` rows, the `●-goM-*` publishing
 witnesses), battery readings (`KnownM?-★*`, the `ZeroGap-*`/`Dich*`
 classes, `per?`/`Periodic`), the free-arm chain (`Row★-core-free`,
@@ -30,8 +30,8 @@ open ParseTree
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
-import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck
+import cgp.robust.greedyposix.Iso as Iso
+open Iso
   using ( tri; ShortPair; LongPair
         ; short→noniso₁; noniso₁→¬iso; long→noniso₂; noniso₂→¬iso)
 

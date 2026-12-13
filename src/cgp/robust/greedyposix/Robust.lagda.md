@@ -56,8 +56,8 @@ open Negation using ( ¬_)
 import Relation.Binary.PropositionalEquality as Eq
 open Eq using (_≡_; refl; trans; sym)
 
-import cgp.robust.greedyposix.Iso as Iso
-open Iso using (Iso; iso)
+import cgp.robust.greedyposix.IsoCheck as IsoCheck
+open IsoCheck using (Iso; iso)
 
 import cgp.ambig.AmbigCheck as AmbigCheck
 open AmbigCheck using (  UnAmbig) 

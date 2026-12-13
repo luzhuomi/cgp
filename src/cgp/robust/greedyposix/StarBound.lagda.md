@@ -1,6 +1,6 @@
 # StarBound: the star layer of the bounded-witness problem
 
-The star layer of the open item left by `cgp.robust.greedyposix.IsoCheck`
+The star layer of the open item left by `cgp.robust.greedyposix.Iso`
 §5: the bounded-witness lemmas for `ShortPair` AND `LongPair` AT A
 TOP-LEVEL STAR, plus bounds computable from the regex. For
 `r = m * nε ` loc` every `ShortPair r` either
@@ -57,8 +57,8 @@ open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
-import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck using (ShortPair; LongPair; tri; no-ᵍ-rl)
+import cgp.robust.greedyposix.Iso as Iso
+open Iso using (ShortPair; LongPair; tri; no-ᵍ-rl)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)

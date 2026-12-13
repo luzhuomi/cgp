@@ -31,8 +31,8 @@ open ParseTree
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
-import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck
+import cgp.robust.greedyposix.Iso as Iso
+open Iso
   using ( tri; ShortPair; LongPair
         ; short→noniso₁; noniso₁→¬iso; long→noniso₂; noniso₂→¬iso)
 
@@ -942,7 +942,7 @@ der-≟ ( m * nε ` loc ) (ListU {m} {nε} {loc} (x ∷ xs)) (ListU {m} {nε} {l
 --   posix→greedy half decides the greedy order at the `len->` branch,
 --   where the absence of a derivation IS the `LongPair` witness, and
 --   maps the inner derivation at the `len-≡` branch.
--- Used by: dec-Iso? (`cgp.robust.greedyposix.Iso`).
+-- Used by: dec-Iso? (`cgp.robust.greedyposix.IsoCheck`).
 -- Proof idea: mutual structural recursion on the derivation; the
 --   sub-regex refutations come from the factor transfers sp-no-*/
 --   lp-no-*.
@@ -1013,9 +1013,9 @@ mutual
 
 (127) MOVE: the DEC layer named at the head of this section — the
 three tests, the bridge, the star-free case and the extraction
-`dec-Iso` — now lives in the module `cgp.robust.greedyposix.Iso`,
+`dec-Iso` — now lives in the module `cgp.robust.greedyposix.IsoCheck`,
 which imports THIS module; the predicate `Iso` itself lives in
-`cgp.robust.greedyposix.IsoCheck`, next to `ShortPair`/`LongPair`;
+`cgp.robust.greedyposix.Iso`, next to `ShortPair`/`LongPair`;
 the verdict probes in `cgp.robust.greedyposix.test.IsoDecProbe`. What
 THIS section keeps is everything the decision consumes: the status
 records and their totality proofs, the residual tests, the
@@ -4134,7 +4134,7 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   star-position analysis of §8: a don't-know is a `●` node with a
 --   RELATED left and A STAR SOMEWHERE IN IT, and nothing else.
 -- Used by: `dec-Short?-known` (THE BRIDGE — moved with the decision
---   layer to `cgp.robust.greedyposix.Iso`, the row's one live use
+--   layer to `cgp.robust.greedyposix.IsoCheck`, the row's one live use
 --   outside this file); §8 (the reduced open item); §7 (29) of
 --   `SumTests` names the shape its row hypothesis has to cover.
 KnownM-known-sf :
@@ -4183,7 +4183,7 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   `Row★-core-all`, below the capstone). `dec-Short?-known`/`dec-Iso?-known`
 --   consume the row and therefore consume the reduce.
 -- Used by: dec-Short?-known, dec-Iso?-known
---   (`cgp.robust.greedyposix.Iso`).
+--   (`cgp.robust.greedyposix.IsoCheck`).
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
   → ( ¬sf : ¬ StarFree ( l ● s ` loc ) )
@@ -5819,8 +5819,8 @@ Row★-core-all {l} rp kl ks g h
 
 (127) MODULE MAP: the decision layer (`dec-Short?`/`dec-Long?`/
 `dec-Iso?`, the bridge lemmas, `dec-Iso`) lives in
-`cgp.robust.greedyposix.Iso`; the predicate `Iso` — with `ShortPair`/
-`LongPair` and the meta-facts — in `cgp.robust.greedyposix.IsoCheck`;
+`cgp.robust.greedyposix.IsoCheck`; the predicate `Iso` — with `ShortPair`/
+`LongPair` and the meta-facts — in `cgp.robust.greedyposix.Iso`;
 the (119)-(125) verdict probes in
 `cgp.robust.greedyposix.test.IsoDecProbe`. THIS file is the ENGINE: the
 status records and their totality, the residual tests, the
@@ -5841,11 +5841,11 @@ engine files (`MinGap`, `StarBound`, `Descend`, `LenSearch`,
 their measurement half is EMPTY (the battery already holds it), and
 170 dead-chain definitions were deleted from them. A reader of the
 DECISION alone needs:
-`SumCompose` → the engine files → THIS file → `Iso`. The status items
+`SumCompose` → the engine files → THIS file → `IsoCheck`. The status items
 below are the chronological record; the
 headline item predates (124) — `dec-Iso` is TOTAL and its named row
 is SUPPLIED (`Row★-core-all`) — and its named lemmas now resolve
-through the `Iso` module.
+through the `IsoCheck` module.
 
 Closed here:
 
@@ -7429,7 +7429,7 @@ Closed here:
    `dec-Long?●-total`, `minDnp?-rec`, `dec-Long?★-ok`,
    `dec-Long?-total`, `dec-Iso?-known`, `dec-Iso?-sf`) and the
    extraction `dec-Iso` move from §6.5 to the module
-   `cgp.robust.greedyposix.Iso`, which imports this file. The `Iso`
+   `cgp.robust.greedyposix.IsoCheck`, which imports this file. The `Iso`
    predicate moves from the old re-export module into `IsoCheck`,
    next to `ShortPair`/`LongPair` (that module re-exports it, so
    `Robust` is untouched). The (119)-(125) verdict probes move from
@@ -7514,7 +7514,7 @@ Closed here:
    lines belong to their definition, `mutual` members attributed —
    edges = whole-token references, so the graph OVER-approximates
    and the split is SAFE in the direction that matters) with two
-   root sets: the 20 names of the `Iso` import, and the token sets
+   root sets: the 20 names of the decision module (`Iso` at the time, `IsoCheck` since (135)) import, and the token sets
    of `test/SumTests`, `test/IsoDecProbe`, `SumRow`. Result: 214
    definitions = 132 in the DECISION's closure + 82 reachable ONLY
    from the tests. The 82 moved VERBATIM — with their doc-comments,
@@ -7527,7 +7527,7 @@ Closed here:
    move compiled FIRST TRY in both directions — this file lost
    nothing it still uses, and the moved code found every name it
    needs. THIS file: 10.4k → 8.2k lines. The decision chain
-   (`SumCompose` → engines → this file → `Iso`) now contains NO
+   (`SumCompose` → engines → this file → `IsoCheck`) now contains NO
    battery reading: no `KnownM?-★*`, no `Periodic`/`Dich*`/`ZeroGap`
    class, no `●-min-★rn-*` bridge narrative — those are `test/`.
    Verified: `SumDriver` exit 0, `SumBattery` exit 0, CHAIN-OK.
@@ -7596,6 +7596,20 @@ Closed here:
    `WindowDecide` 545 → 431 lines. Verified: all six engines exit
    0, CHAIN-OK. COST: deletion of unreferenced chains; no proof
    term touched.
+   (135) PREDICATE/DECISION NAME SWAP. The naming now MIRRORS the
+   `Robust`/`RobustCheck` pair: the module `Iso` holds the isonomy
+   PREDICATE `Iso`, the pair witnesses `ShortPair`/`LongPair` and
+   the meta-facts (former `IsoCheck` content, L1 of the module
+   graph); the module `IsoCheck` hosts the DECISION — `dec-Short?`/
+   `dec-Long?`/`dec-Iso?`, the bridge lemmas, `dec-Iso` (former
+   `Iso` content) — and carries the `open Iso public` re-export.
+   Files swapped with `git mv`; the full paths, import aliases
+   (`as IsoCheck` ↔ `as Iso`), `open` lines, the chain-gate path
+   and the prose pointers were swapped mechanically; the neutral
+   `IsoMod` aliases in the two test files were left alone; NO
+   definition name changed (`dec-Iso`, `NonIso*`, `iso→robust` all
+   keep their names). No proof term touched; everything compiled
+   green FIRST TRY. Verified: `Iso` exit 0, CHAIN-OK.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

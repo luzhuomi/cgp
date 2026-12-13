@@ -54,8 +54,8 @@ open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat)
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
-import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck using (ShortPair; LongPair; tri; no-ᵍ-rl)
+import cgp.robust.greedyposix.Iso as Iso
+open Iso using (ShortPair; LongPair; tri; no-ᵍ-rl)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound

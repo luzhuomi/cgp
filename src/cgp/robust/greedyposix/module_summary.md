@@ -1,14 +1,15 @@
 # `cgp/robust/greedyposix/` — module summary and import DAG
 
-State as of audit (134) (`robust` @ `6148ae3`). Line counts are of the
-current files. Generated from the actual `import` / `open ... public`
-lines, not from memory.
+State as of audit (135) — after the predicate/decision name swap
+(`Iso` = the predicate, `IsoCheck` = the decision procedure,
+mirroring `Robust`/`RobustCheck`). Line counts are of the current
+files. Generated from the actual `import` / `open ... public` lines.
 
 ## Engine / decision layers (the decision chain)
 
 | Module | Lines | Serves |
 |---|---|---|
-| `IsoCheck` | 955 | **The predicate.** `Iso` (short-pair/long-pair isonomy), `ShortPair`/`LongPair`, and the meta-facts linking them to the two orders. Self-contained: only the shared base. |
+| `Iso` | 955 | **The predicate.** `Iso` (short-pair/long-pair isonomy), `ShortPair`/`LongPair`, and the meta-facts linking them to the two orders. Self-contained: only the shared base. |
 | `StarBound` | 1372 | **Star/tree bounds.** `NRP`/`DNP` records and their totality, `MaxLen`/`MinLen`, `Tot` forests and weights, the shape library (`b2b`, `mb2`, `star-*`). |
 | `StarFreeDecide` | 518 | **Star-freeness.** `StarFree`, the decision `sf?`, and the zero-pair facts its answers produce. |
 | `LenSearch` | 690 | **Length search.** `lenU`, enumeration (`upto`), membership (`_∈l_`), minimal-witness searches used by every upper layer. |
@@ -19,7 +20,7 @@ lines, not from memory.
 | `SumCompose` | 7686 | **Row composition.** Composes the semilinear and star data into one descriptor at `_●_` nodes (`mgapSC` and the search-layer readings); the row algebra of concatenation. |
 | `SumDriver` | 8268 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public` (the base is visible through it). Audit log + §8 module map live here. |
 | `SumRow` | 207 | **The supplied row.** Block (28): the strongest probe of the related-left `●` row, kept separate because it forces long evaluations; supplies `Row★-core-all` for `dec-Iso`. |
-| `Iso` | 486 | **THE DECISION.** `dec-Short?`/`dec-Long?`/`dec-Iso?`, the bridge lemmas, and total, supplied `dec-Iso`; re-exports `IsoCheck` publicly. |
+| `IsoCheck` | 486 | **THE DECISION.** `dec-Short?`/`dec-Long?`/`dec-Iso?`, the bridge lemmas, and total, supplied `dec-Iso`; re-exports `Iso` publicly. |
 
 ## Robustness consumers (downstream of the decision)
 
@@ -42,16 +43,16 @@ lines, not from memory.
   shared base: cgp.RE · cgp.ParseTree · cgp.greedy.Order · cgp.posix.Order
                         │ (plus MaxWord/PartialDerivative/AmbigCheck/PDInstance/Utils for Robust*)
                         ▼
-L1  IsoCheck ──────────────────────────────┐
+L1  Iso ───────────────────────────────────┐
       │            ┌──────────────┐        │
       ▼            ▼              ▼        ▼
-L2  StarBound   StarFreeDecide   │      (IsoCheck also feeds SumCompose/SumDriver/Iso directly)
+L2  StarBound   StarFreeDecide   │      (Iso also feeds SumCompose/SumDriver/IsoCheck directly)
       │  ╲          │            │
       ▼    ╲        ▼            ▼
 L3  LenSearch      Descend ─────┤
       │  ╲            │         │
       │    ╲          ▼         ▼
-      ╲     ╲    MinGap ◄───────┘   (MinGap ← Descend, IsoCheck, StarBound, StarFreeDecide)
+      ╲     ╲    MinGap ◄───────┘   (MinGap ← Descend, Iso, StarBound, StarFreeDecide)
         ╲    ╲        │
          ▼    ▼       ▼
 L4      WindowDecide ◄─┘            (WindowDecide ← LenSearch, MinGap, StarBound)
@@ -63,11 +64,11 @@ L5              Semilinear          (Semilinear ← Descend, LenSearch, MinGap, 
 L6              SumCompose          (SumCompose ← all of L1–L5 + Semilinear)
                     │  (open SumCompose public)
                     ▼
-L7              SumDriver           (SumDriver ← everything internal except Iso)
+L7              SumDriver           (SumDriver ← everything internal except IsoCheck)
                  ╱        ╲
                 ▼          ▼
-L8   Iso ────────┘          SumRow          (Iso ← SumDriver, SumCompose, Descend, MinGap,
-     │  (IsoCheck re-exported public)                 StarBound, StarFreeDecide, IsoCheck)
+L8   IsoCheck ──┘          SumRow          (IsoCheck ← SumDriver, SumCompose, Descend, MinGap,
+     │  (Iso re-exported public)                   StarBound, StarFreeDecide, Iso)
      ▼                                            (SumRow ← SumDriver)
 L9  Robust
      ▼
@@ -75,9 +76,9 @@ L10 RobustCheck
 
   MEASUREMENT BRANCH (nothing above imports it):
     test/SumBattery ← SumDriver(sees SumCompose via its public re-export), Semilinear,
-                      MinGap, StarBound, Descend, LenSearch, WindowDecide, StarFreeDecide, IsoCheck
-    test/SumTests   ← SumBattery + SumDriver + Iso + engines
-    test/IsoDecProbe← SumTests + SumBattery + Iso + engines
+                      MinGap, StarBound, Descend, LenSearch, WindowDecide, StarFreeDecide, Iso
+    test/SumTests   ← SumBattery + SumDriver + IsoCheck + engines
+    test/IsoDecProbe← SumTests + SumBattery + IsoCheck + engines
     SumRow          ← test/SumBattery   (the single edge pointing INTO the test/ directory —
                                          a supplied row, not a proof dependency)
 ```
@@ -85,25 +86,26 @@ L10 RobustCheck
 ## Exact edge list
 
 ```
-IsoCheck       → ∅
-StarBound      → IsoCheck
-StarFreeDecide → IsoCheck
+Iso            → ∅
+StarBound      → Iso
+StarFreeDecide → Iso
 LenSearch      → StarBound
-Descend        → IsoCheck, StarBound
-MinGap         → Descend, IsoCheck, StarBound, StarFreeDecide
+Descend        → Iso, StarBound
+MinGap         → Descend, Iso, StarBound, StarFreeDecide
 WindowDecide   → LenSearch, MinGap, StarBound
 Semilinear     → Descend, LenSearch, MinGap, StarBound, WindowDecide
-SumCompose     → Descend, IsoCheck, LenSearch, MinGap, Semilinear, StarBound,
+SumCompose     → Descend, Iso, LenSearch, MinGap, Semilinear, StarBound,
                  StarFreeDecide, WindowDecide
-SumDriver      → everything internal except Iso (and re-exports SumCompose publicly)
-Iso            → SumDriver, SumCompose, Descend, MinGap, StarBound, StarFreeDecide, IsoCheck
+SumDriver      → everything internal except IsoCheck (and re-exports SumCompose publicly)
+IsoCheck       → SumDriver, SumCompose, Descend, MinGap, StarBound, StarFreeDecide, Iso
+                 (and re-exports Iso publicly)
 SumRow         → SumDriver, test.SumBattery
-Robust         → Iso
+Robust         → IsoCheck
 RobustCheck    → Robust
 test.SumBattery   → SumDriver, Semilinear, MinGap, StarBound, Descend, LenSearch,
-                    WindowDecide, StarFreeDecide, IsoCheck
-test.SumTests     → SumBattery, SumDriver, Iso, engines
-test.IsoDecProbe  → SumTests, SumBattery, Iso, engines
+                    WindowDecide, StarFreeDecide, Iso
+test.SumTests     → SumBattery, SumDriver, IsoCheck, engines
+test.IsoDecProbe  → SumTests, SumBattery, IsoCheck, engines
 ```
 
 Two structural facts:
@@ -115,3 +117,9 @@ Two structural facts:
   chain itself never reads the measurement surface (enforced since
   (132), extended to `SumCompose`/`Semilinear` by (133), verified
   empty for the engine layer by (134)).
+
+The `Iso`/`IsoCheck` split mirrors `Robust`/`RobustCheck`: the property
+module below, the check/decision module above it re-exporting the
+property publicly (`RobustCheck` does not currently re-export `Robust`;
+`IsoCheck` does re-export `Iso`, which is what `Robust`'s
+`open IsoCheck using (Iso; iso)` relies on).

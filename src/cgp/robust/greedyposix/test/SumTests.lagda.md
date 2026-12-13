@@ -8,9 +8,9 @@ place. The section numbers keep the numbering of that one document.
 (127) The (119)-(125) VERDICT PROBES — the `g119-*` `¬ Iso`
 counterexamples, the bare-`+` residual surveys, the (124) `dec-Iso`
 checks and the (125) picture sweeps — moved with the decision layer
-to `cgp.robust.greedyposix.IsoDecProbe` (the decision procedures
+to `cgp.robust.greedyposix.IsoCheckDecProbe` (the decision procedures
 themselves — `dec-Short?`/`dec-Long?`/`dec-Iso?`/`dec-Iso` — now
-live in `cgp.robust.greedyposix.Iso`); that module imports THIS one
+live in `cgp.robust.greedyposix.IsoCheck`); that module imports THIS one
 for the shared inputs. The checks below that merely READ the
 decision stay here, interleaved with the oracle probes they are
 part of.
@@ -35,15 +35,15 @@ open ParseTree
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
-import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck
+import cgp.robust.greedyposix.Iso as Iso
+open Iso
   using ( tri; ShortPair; LongPair
         ; short→noniso₁; noniso₁→¬iso; long→noniso₂; noniso₂→¬iso)
 
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
-import cgp.robust.greedyposix.Iso as IsoMod
+import cgp.robust.greedyposix.IsoCheck as IsoMod
 open IsoMod using ( dec-Short?; dec-Long?; dec-Iso?; dec-Iso
         ; dec-Short?-known; dec-Long?-total; dec-Short?-sf
         ; dec-Iso?-sf; dec-Iso?-known)
@@ -14092,11 +14092,11 @@ g118-deep rp kl g h =
 -- THE (119)-(125) VERDICT PROBES — `g119-*`, the bare-`+` residual
 --   surveys, the (122)/(123) bridge and capstone readings, the (124)
 --   `dec-Iso` checks and the (125) picture sweeps — MOVED with the
---   decision layer to `cgp.robust.greedyposix.IsoDecProbe` (127).
+--   decision layer to `cgp.robust.greedyposix.IsoCheckDecProbe` (127).
 --   The inputs they share with this file (`A1`, `rM3`, the
 --   `r32/r33/r34` node families) stay here; the probe module imports
 --   them from this module. The early checks that READ the decision
 --   (`dec-Short?`/`dec-Long?`/`dec-Iso?` at §7 (1)-(16), (30), (31))
 --   stay: they probe the ORACLE layer, and the names now resolve
---   through `cgp.robust.greedyposix.Iso`.
+--   through `cgp.robust.greedyposix.IsoCheck`.
 ```

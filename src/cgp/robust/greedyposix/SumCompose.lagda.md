@@ -100,8 +100,8 @@ open ParseTree
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
-import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck
+import cgp.robust.greedyposix.Iso as Iso
+open Iso
   using ( tri; ShortPair; LongPair
         ; short→noniso₁; noniso₁→¬iso; long→noniso₂; noniso₂→¬iso)
 

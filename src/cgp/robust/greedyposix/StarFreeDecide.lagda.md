@@ -1,6 +1,6 @@
 # StarFreeDecide: the static checker for star-free regexes
 
-The decidable half of `cgp.robust.greedyposix.IsoCheck` §5.2, built.
+The decidable half of `cgp.robust.greedyposix.Iso` §5.2, built.
 For a regex without `*` the tree set `U r` is finite, every order rule
 peels matching tree constructors, and all premises sit on STRICT
 sub-regexes — so both order relations become structural recursion on the
@@ -41,8 +41,8 @@ open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
-import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck using (Iso; iso; aa; maskC; b₁; b+b; no-ᵍ-rl; no-ᵖ-if-shorter; tri)
+import cgp.robust.greedyposix.Iso as Iso
+open Iso using (Iso; iso; aa; maskC; b₁; b+b; no-ᵍ-rl; no-ᵖ-if-shorter; tri)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -475,7 +475,7 @@ dec-Iso r sf = case-Iso {r} {sf} (dec-Iso-all r sf)
 ## 6. Calibration against the IsoCheck examples
 
 The four decision results below compute (`refl`); they agree with the
-hand proofs in `cgp.robust.greedyposix.IsoCheck`: `no ¬iso-aa` and
+hand proofs in `cgp.robust.greedyposix.Iso`: `no ¬iso-aa` and
 `no ¬iso-maskC` on one side, `iso-b₁` and `iso-b+b` on the other —
 the checker and the certificates never disagree on these regexes.
 

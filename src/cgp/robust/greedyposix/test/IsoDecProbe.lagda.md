@@ -9,7 +9,7 @@ the prose below point at the same-numbered batteries of
 probes share with it (`A1`, `rM3`, the `r32/r33/r34` node families,
 the `dec-yes?`/`dec-no?` helpers) are imported from it UNQUALIFIED.
 The decision procedures themselves live in
-`cgp.robust.greedyposix.Iso`.
+`cgp.robust.greedyposix.IsoCheck`.
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -34,15 +34,15 @@ open ParseTree
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
-import cgp.robust.greedyposix.IsoCheck as IsoCheck
-open IsoCheck
+import cgp.robust.greedyposix.Iso as Iso
+open Iso
   using ( tri; ShortPair; LongPair
         ; short→noniso₁; noniso₁→¬iso; long→noniso₂; noniso₂→¬iso)
 
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
-import cgp.robust.greedyposix.Iso as IsoMod
+import cgp.robust.greedyposix.IsoCheck as IsoMod
 open IsoMod using ( dec-Short?; dec-Long?; dec-Iso?; dec-Iso
         ; dec-Short?-known; dec-Long?-total; dec-Short?-sf
         ; dec-Iso?-sf; dec-Iso?-known)

@@ -14,9 +14,9 @@ The decision procedures themselves live in
 ```agda
 {-# OPTIONS --rewriting #-}
 
-module cgp.robust.greedyposix.IsoDecProbe where
+module cgp.robust.greedyposix.test.IsoDecProbe where
 
-import cgp.robust.greedyposix.SumTests as SumTests
+import cgp.robust.greedyposix.test.SumTests as SumTests
 open SumTests
 
 import cgp.robust.greedyposix.SumDriver as SumDriver

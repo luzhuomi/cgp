@@ -5,7 +5,7 @@
 compositions and the search machinery - is
 `cgp.robust.greedyposix.SumCompose`: it is imported here and
 RE-EXPORTED (`open SumCompose public`), so nothing below, and nothing
-in `cgp.robust.greedyposix.SumTests` (the §7 battery), changes name or
+in `cgp.robust.greedyposix.test.SumTests` (the §7 battery), changes name or
 meaning. The section numbers keep the numbering of that one document.
 
 Why the split: the base is 7 600 lines, and checking the one file took
@@ -173,7 +173,7 @@ dispatch (`shape-class`, `RowCover?`) proves the residual
 `Row★-core` at EVERY tree, `●-row★-reduce` turns it into `●-Row★`,
 and `dec-Iso : ( r ) → Dec (Iso r)` extracts the decision at every
 input; §7 (125) — with the probe batteries now in
-`cgp.robust.greedyposix.IsoDecProbe` — computes the verdict at every node of
+`cgp.robust.greedyposix.test.IsoDecProbe` — computes the verdict at every node of
 the three probe batteries. The headline is a TOTAL decision
 procedure.
 
@@ -1016,7 +1016,7 @@ three tests, the bridge, the star-free case and the extraction
 `dec-Iso` — now lives in the module `cgp.robust.greedyposix.Iso`,
 which imports THIS module; the predicate `Iso` itself lives in
 `cgp.robust.greedyposix.IsoCheck`, next to `ShortPair`/`LongPair`;
-the verdict probes in `cgp.robust.greedyposix.IsoDecProbe`. What
+the verdict probes in `cgp.robust.greedyposix.test.IsoDecProbe`. What
 THIS section keeps is everything the decision consumes: the status
 records and their totality proofs, the residual tests, the
 certificate construction `ᵍ→ᵖ`/`ᵖ→ᵍ`, and the row machinery
@@ -8133,7 +8133,7 @@ inv-NRP-+ {l} {s} {loc} ( u , ( v , ( d , le ) ) ) with u | v
 `cgp.robust.greedyposix.Iso`; the predicate `Iso` — with `ShortPair`/
 `LongPair` and the meta-facts — in `cgp.robust.greedyposix.IsoCheck`;
 the (119)-(125) verdict probes in
-`cgp.robust.greedyposix.IsoDecProbe`. THIS file is the ENGINE: the
+`cgp.robust.greedyposix.test.IsoDecProbe`. THIS file is the ENGINE: the
 status records and their totality, the residual tests, the
 certificate construction, and the row machinery the decision
 consumes. The status items below are the chronological record; the
@@ -9727,7 +9727,7 @@ Closed here:
    predicate moves from the old re-export module into `IsoCheck`,
    next to `ShortPair`/`LongPair` (that module re-exports it, so
    `Robust` is untouched). The (119)-(125) verdict probes move from
-   `SumTests` §7 to `cgp.robust.greedyposix.IsoDecProbe`, which
+   `SumTests` §7 to `cgp.robust.greedyposix.test.IsoDecProbe`, which
    imports `SumTests` for the shared inputs; the §7 (1)-(16)/(30)/
    (31) checks that merely READ the decision stay with the oracle
    probes they are interleaved with. `StarFreeDecide` reads the
@@ -9794,6 +9794,14 @@ Closed here:
    deletion removed comment lines ONLY — no live token was touched
    (whole-token rescan: zero mentions), fence parity re-checked.
    Verified: exit 0, CHAIN-OK.
+   (131) TEST SUBFOLDER. `SumTests` and `IsoDecProbe` move to
+   `cgp/robust/greedyposix/test/` (git mv; module names and the
+   `IsoDecProbe → SumTests` edge updated; the §N references in the
+   audit log still resolve — section numbers unchanged). The chain
+   gate now points at the new paths. The purpose is the NEXT step:
+   separating what the DECISION actually needs (this file, the
+   engine, `Iso`) from the measurement surface that merely reads it.
+   Verified: CHAIN-OK.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

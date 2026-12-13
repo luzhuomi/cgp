@@ -75,7 +75,7 @@ search machinery. The headline assembly (§6.5, with the TOTALITY and
 TOTALITY-M notes) and the status of the criterion (§8) live in
 `cgp.robust.greedyposix.SumDriver`, which imports and re-exports this
 module; the §7 machine-check battery lives in
-`cgp.robust.greedyposix.SumTests`. The section numbers are UNCHANGED
+`cgp.robust.greedyposix.test.SumTests`. The section numbers are UNCHANGED
 and name sections of this ONE document wherever they live - a
 "`§7 (23)`" comment here means the (23) block of `SumTests`. This is a
 BUILD change, not a theory change: with the base compiled once into an

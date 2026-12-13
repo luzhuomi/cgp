@@ -18,7 +18,7 @@ The layout:
   refutes its only decline (`dec-Short?-known`, `dec-Long?-total`,
   `dec-Iso?-known`), the star-free case (`dec-*-sf`), and THE HEADLINE
   AS A TOTAL DECISION: `dec-Iso : ( r : RE ) → Dec (Iso r)`;
-* `cgp.robust.greedyposix.IsoDecProbe` — the machine checks: verdict
+* `cgp.robust.greedyposix.test.IsoDecProbe` — the machine checks: verdict
   probes, `¬ Iso` counterexamples, and the picture sweeps.
 
 The import direction is one-way: `Iso → SumDriver → (everything the

@@ -18,7 +18,7 @@ part of.
 ```agda
 {-# OPTIONS --rewriting #-}
 
-module cgp.robust.greedyposix.SumTests where
+module cgp.robust.greedyposix.test.SumTests where
 
 import cgp.robust.greedyposix.SumDriver as SumDriver
 open SumDriver

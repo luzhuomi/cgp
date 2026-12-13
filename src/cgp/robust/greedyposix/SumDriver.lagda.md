@@ -907,7 +907,7 @@ no-ᵍ-nil-cons (GreedyOrder.sub ())
 --   and every premise sits on a strict subtree, so the star case is
 --   covered. At a star a cons/nil pair is related by `star-cons-nil`
 --   and a nil/cons or nil/nil pair by no rule (absurd inversion).
--- Used by: ᵖ→ᵍ (the posix→greedy half of the Iso certificate), §7.
+-- Used by: ᵖ→ᵍ (the posix→greedy half of the Iso certificate), SumTests §7.
 der-≟ : ( r : RE ) → ( u v : U r ) → Dec ( r ⊢ u >ᵍ v )
 der-≟ ε EmptyU EmptyU = no (no-RP-ε EmptyU EmptyU)
 der-≟ ( $ c ` loc ) (LetterU c) (LetterU .c)
@@ -1374,7 +1374,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 
 -- Purpose: EVERY regex gets a D record: `KnownD? r ≡ nothing` is
 --   absurd for every `r`. This RETIRES the §7 (15) audit as a
---   question — the audit's five shapes are instances (§7 (16)) — and
+--   question — the audit's five shapes are instances (SumTests §7 (16)) — and
 --   it says what the DON'T-KNOW paragraph of the `KnownD?` header used
 --   to leave open: `nothing` is never the answer. A MISSING record
 --   never happens; the EMPTY (`inj₂`) record is carried by the rules
@@ -1386,7 +1386,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 --   single-tree, `¬DNP→Uniq`). So `dgapSC r ≡ nothing` now means
 --   EXACTLY "the record is the EMPTY one" — the node has NO DNP
 --   pair — never a gap in the criterion.
--- Used by: the §7 (16) checks, §8.
+-- Used by: the SumTests §7 (16) checks, the §8 audit (this module).
 KnownD-known : ( r : RE ) → ( e : KnownD? r ≡ nothing ) → ⊥
 KnownD-known ε ()
 KnownD-known ( $ c ` loc ) ()
@@ -3688,7 +3688,7 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   missing — `mgpZ?` answers at every body (MinGap §3). The case
 --   tree mirrors `mgpZ?`'s single test (its two branches both
 --   publish).
--- Used by: KnownM-known-sf; the §7 (29)/(31) chains.
+-- Used by: KnownM-known-sf; the SumTests §7 (29)/(31) chains.
 ★-knownM : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → ( e : KnownM? ( m * nε ` loc ) ≡ nothing ) → ⊥
 ★-knownM m nε loc e with rp? m
@@ -3736,7 +3736,7 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   engine takes its derivation-free `●-go` branch there) one of
 --   `●-dist`, `●-goM-★` or the §6.3 pair-set scan fires — the union of
 --   the three is exactly those fourteen (`r32-cover-is`).
--- Used by: §8 (the shape the open row still has); §7 (32) of `SumTests`.
+-- Used by: SumDriver §8 (the shape the open row still has); §7 (32) of `SumTests`.
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE FIRST STEP OF THE CHAIN, AS A THEOREM: A ZERO MINIMUM =====
@@ -3827,7 +3827,7 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   whose minimum is POSITIVE — see the block below (the (80) block) for
 --   the other kind, a right with NO related pair, and for the
 --   classification of every right factor into the three kinds.
--- Used by: §7 (78)/(79) of `SumTests`; the §6.5 audit (the row's
+-- Used by: SumTests §7 (78)/(79); the §6.5 audit (the row's
 --   residual, a single kind now).
 
 -- THE CLASS SEMANTICALLY: the LANGUAGE carries an ordered pair at
@@ -4226,7 +4226,7 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   closed by the `dist-cat` arm. Proving `Row★-core` — or finding
 --   a node where it fails — is now the single remaining question for
 --   the headline.
--- Used by: §8 (the open item, one type — CLOSED (124) by
+-- Used by: the §8 audit (this module; the open item, one type — CLOSED (124) by
 --   `Row★-core-all`, the shape dispatch below the capstone).
 --   THE SHARPENED FORM of this
 --   residual — the same ask with ONE hypothesis, the bridge declining
@@ -4458,7 +4458,7 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   LHS (the `+-row` style): a `...` clause after a nested `with`
 --   belongs to the INNER block, so a level-1 clause written with `...`
 --   after a nested block is read as a missing case.
--- Used by: `+-goM-pub⊎`, `●-min-★rn-sum-pub`, §7 (75).
+-- Used by: `+-goM-pub⊎`, `●-min-★rn-sum-pub`, SumTests §7 (75).
 
 minDiff-ub?-⊥ : ∀ { l s : RE } → ( hl : Unbounded l ) → ( hs : Unbounded s )
   → ( sl : Side ( lenSL l ) ) → ( ss : Side ( lenSL s ) )
@@ -4637,7 +4637,7 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 --   bounds it by the swapped zero pair, so its zero test is YES, and
 --   `●-goM`'s first arm publishes through `mgp-●-0`. The `inj₂` arm
 --   is absurd: every star carries the structural pair (`star-cons-nil`).
--- Used by: ●-row★-core-★, §7 (90).
+-- Used by: ●-row★-core-★, SumTests §7 (90).
 ●-goM-pub★ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( rp : RP m )
   → ( kl : KGap ( m * nε ` loc₂ ) )
@@ -4719,7 +4719,7 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 --   right's UNBOUNDED refutation), which closes the branch. No
 --   hypothesis asks the right for a minimum: the (95) battery
 --   included `inj₂` (no-minimum) rights.
--- Used by: §7 (96) (SumTests restates the whole (95) battery as
+-- Used by: SumTests §7 (96) (restating the whole (95) battery as
 --   corollaries).
 
 ●-rn-★¬rp-core : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
@@ -4814,7 +4814,7 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 --   after the nested chain needs (91)'s EXPLICIT full-LHS clause
 --   style: the dot syntax mis-attaches a sibling branch to the
 --   nearest with-group (measured twice).
--- Used by: §7 (97) (node (iii) of the (95) battery restated as a
+-- Used by: SumTests §7 (97) (node (iii) of the (95) battery restated as a
 --   corollary; a never-measured ★-over-★-related-body node).
 
 ●-rn-★pmp-core : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
@@ -5056,7 +5056,7 @@ ZeroGap-+ʳ {l} {s} {loc} ( q , eq )
 --   covered by a pair: `+-rb` anchors at `keyN` of a KNOWN child
 --   minimum, so there the (75) record hypothesis is the live one, and
 --   at two unbounded sides `+-ub` builds its own pair (`pair₂-ub`).
--- Used by: `+-goM-pub×`, `●-min-★rn-sum-pair`, §7 (76).
+-- Used by: `+-goM-pub×`, `●-min-★rn-sum-pair`, SumTests §7 (76).
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- a MAXIMUM evidence and unboundedness are exclusive: `bounds` really
@@ -5101,7 +5101,7 @@ ZeroGap-+ʳ {l} {s} {loc} ( q , eq )
 --   tree `bigTree` grows past `u`. (Half of the decomposition
 --   above — at a CLOSED right the bounded mode is decided away by
 --   this line; §7 (109) exercises it at ` d2★ `.)
--- Used by: §7 (109).
+-- Used by: SumTests §7 (109).
 sd-bdd-¬ub : ∀ { s : RE } → ( b : Side-bdd (lenSL s) ) → ( hl : Unbounded s )
   → ⊥
 sd-bdd-¬ub {s} ( u , bA ) hl with bigTree s hl u
@@ -5140,7 +5140,7 @@ Dich m nε loc₂ loc s ks = ( hl : Unbounded s )
 --   (`Maybe-polarity` below, one `rewrite`). The `inj₂` form is
 --   ABSURD in this hypothesis — the constructed pair inhabits the class the
 --   verdict denies.
--- Used by: §7 (110).
+-- Used by: SumTests §7 (110).
 Maybe-polarity : {A : Set} {a : Maybe A}
   → is-just a ≡ true → a ≡ nothing → ⊥
 Maybe-polarity {a = a} i j rewrite j = ¬f≡t i
@@ -5191,7 +5191,7 @@ Maybe-polarity {a = a} i j rewrite j = ¬f≡t i
 --   (C) so `mon-side` answers with a pump in EITHER `exact-∀` arm
 --   — the decline is impossible; a failed position search is the
 --   (33) known-length law, absurd at a star.
--- Used by: Dich-pf, §7 (112).
+-- Used by: Dich-pf, SumTests §7 (112).
 noSide-ZeroGap : ( s : RE ) → ( p : Sem-side (lenSL s) ≡ nothing )
   → ZeroGap s
 noSide-ZeroGap ε p = ⊥-elim (just≢nothing p)
@@ -5239,7 +5239,7 @@ noSide-ZeroGap ( m * nε ` loc ) p with rp? m in r0
 --   cannot resume an outer with when the inner chain has the same
 --   column count (the pattern is attributed to the INNERMOST
 --   with): the full-LHS form is the one that nests freely.
--- Used by: §7 (112).
+-- Used by: SumTests §7 (112).
 Dich-pf : ∀ ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s ) → ( ¬rm : ¬ RP m )
   → Dich m nε loc₂ loc s ks
@@ -5810,7 +5810,7 @@ Row★-core-all {l} rp kl ks g h
 --   Nothing at the bridge waits for it: the node is reached today by
 --   `KnownM?'s` star-free fallback and by the `●` chain's own routes
 --   (both measured §7 (77)).
--- Used by: §7 (77).
+-- Used by: SumTests §7 (77).
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 ```
@@ -7610,6 +7610,21 @@ Closed here:
    definition name changed (`dec-Iso`, `NonIso*`, `iso→robust` all
    keep their names). No proof term touched; everything compiled
    green FIRST TRY. Verified: `Iso` exit 0, CHAIN-OK.
+
+(136) CROSS-MODULE POINTER QUALIFICATION. A sweep of every `Used
+   by:` comment in the folder found bare `§N` section pointers with
+   no module named — after (135) the bare `§7` in the decision
+   module's header comments could not be resolved at all (the file
+   has no sections of its own). Every now-CROSS-module pointer names
+   its module: `SumTests §7 (N)` for the battery items, `SumDriver
+   §8` for the shape audit. Pointers to a section of the SAME file
+   (MinGap §3 inside MinGap, §6.5/§8 inside `SumDriver`, §4 inside
+   `WindowDecide`, §7 inside `SumTests`) were left BARE, which is
+   unambiguous. One stale reading was corrected on the way: the
+   `SumBattery` pointer to a "(122)" probe is the `IsoDecProbe`
+   (122) probe, not a `SumTests` item. COMMENTS ONLY — no code
+   moved, no proof term touched. Verified: `IsoCheck`/`SumDriver`/
+   `SumBattery` exit 0, CHAIN-OK.
    The don't-know §7 (25)
   observed at the former `+-rowM` exception is CLOSED: the `+-ub` window at
   a PAIR of concatenation sides is decided from the sides' descent

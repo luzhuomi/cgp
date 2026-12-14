@@ -5675,9 +5675,15 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 --   root: a leg carrying a RELATED-BODY star with no RelPos
 --   witness reaching it, i.e. legs the shape decider cannot
 --   certify either way.
--- Used by: §7 (118) of `SumTests` (the three (107) nodes closed
---   by ONE call each, the hand-built `ZeroGap` terms and the
---   router call folded into shape data).
+-- Used by: `RelPos-zeroGap`, `RelPos→RP`, `RowCover`, `shape-class`,
+--   `RowCover?` (THIS module) — it is IN the decision chain:
+--   `Row★-core-all` runs `RowCover?`, whose class feeds
+--   `●-row★-reduce Row★-core-all`, the ONE hypothesis of `dec-Short`
+--   and `dec-Iso`. NOT measurement surface — the test layer is a leaf
+--   (nothing above imports it), so this cannot live in test/.
+-- Cited by: §7 (118) of `SumTests` (the three (107) nodes closed by
+--   ONE call each — the probes apply `●-row★-core-RowCover` and reach
+--   `RelPos` only through its TYPE).
 RelPos : RE → Set
 RelPos ε                 = ⊥
 RelPos ( $ c ` l )       = ⊥

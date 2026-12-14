@@ -5248,7 +5248,11 @@ noSide-ZeroGap ( m * nε ` loc ) p with rp? m in r0
 --   cannot resume an outer with when the inner chain has the same
 --   column count (the pattern is attributed to the INNERMOST
 --   with): the full-LHS form is the one that nests freely.
--- Used by: SumTests §7 (112).
+-- Used by: `●-row★-core-★-closed` (THIS module — the star clause of
+--   the (124) shape dispatch: `Row★-core-all` → `●-row★-reduce` →
+--   the ONE hypothesis of `dec-Short`/`dec-Iso`), `●-rn-★-pf` (the
+--   the row's star readback); `Dich-rp⊎` (test.SumBattery, applied
+--   AS DATA there, read by §7 (113)); SumTests §7 (112).
 Dich-pf : ∀ ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s ) → ( ¬rm : ¬ RP m )
   → Dich m nε loc₂ loc s ks

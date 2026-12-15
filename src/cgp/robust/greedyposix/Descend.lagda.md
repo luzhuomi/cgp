@@ -23,7 +23,7 @@ right one plus equal left trees) simple descent is NOT sound: §4
 formalizes the counterexample `((a + a) ● mb2)` — a `ShortPair` exists
 at the node while neither subterm has one — and develops BOTH sides:
 lifting lemmas, partial descents (`descend-●`, `descendLP-●`), sound
-re-constructions of the residuals (`TopShort-●→`, `TopLong-●→`), and
+re-constructions of the residuals (`sp-●-←top`, `lp-●-←top`), and
 NARROW lemmas: whenever `crossShort? {s} {s}` says no two trees of `s`
 have ordered lengths, every `●`-witness of either kind descends into a
 subterm. The equal-left-heads split on the `LongPair` side uses
@@ -61,7 +61,7 @@ import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( minTree; bounds; bigTree; anyTree; Unbounded
         ; len-MaxLen; len-MinLen; which-⊎; tree-≟; len-ListU
-        ; inv-★-der; NRP; sp-★-nrp; DNP; lp-★-dnp; dnp-★; ¬der-★; len≥1
+        ; inv-★-der; NRP; sp-★-←nrp; DNP; lp-★-←dnp; dnp-★; ¬der-★; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; mb2; b2b; L-★; R-★; ¬1<1 ; no-sp-mb2; star-★-mb2 )
 
@@ -103,7 +103,8 @@ open Empty using (⊥; ⊥-elim)
 ```agda
 -- Purpose: a pair of trees of the two SUMMANDS of (l + s) whose raw
 --   lengths are ordered (u shorter than v). No derivability involved.
--- Used by: ShortPair-+↔, LongPair-+↔, crossShort?.
+-- Used by: `crossShort?` (its DECISION), `sp-+→`/`lp-+→` (produce it),
+--   `sp-+←×`/`lp-+←×` (consume it).
 -- Proof idea: N/A (record type).
 CrossShort : (l s : RE) → Set
 CrossShort l s = Σ ( U l ) λ u → Σ ( U s ) λ v
@@ -111,7 +112,7 @@ CrossShort l s = Σ ( U l ) λ u → Σ ( U s ) λ v
 
 -- Purpose: the three derivation facts at a sum node (the rule set of
 --   cgp.greedy.Order, inverted by head shape).
--- Used by: ShortPair-+→, LongPair-+→.
+-- Used by: sp-+→, lp-+→.
 -- Proof idea: the outer order is exactly `sub` of the inner one; the
 --   inner rules at a sum index are choice-lr (no premise), choice-ll
 --   and choice-rr; every other rule has a non-sum regex index.
@@ -190,10 +191,10 @@ no-ᵍ-+RL = no-ᵍ-rl   -- proven in IsoCheck (Meta-fact): no inner rule
 --   cross witness (choice-lr relates it unconditionally).
 -- Used by: the starful decision procedure (open), §5 checks.
 -- Proof idea: case split on the head pair; invert dᵍ with §1.
-ShortPair-+→ : ∀ { l s : RE } { loc : ℕ }
+sp-+→ : ∀ { l s : RE } { loc : ℕ }
   → ShortPair ( l + s ` loc )
   → ShortPair l ⊎ ShortPair s ⊎ CrossShort l s
-ShortPair-+→ {l} {s} {loc} (u , v , dᵍ , h) with u | v
+sp-+→ {l} {s} {loc} (u , v , dᵍ , h) with u | v
 ... | LeftU x | LeftU y  = inj₁ (x , y , der-+LL dᵍ , <-L {l} {s} {loc} {x} {y} h)
 ... | RightU x | RightU y = inj₂ (inj₁ (x , y , der-+RR dᵍ , <-R {l} {s} {loc} {x} {y} h))
 ... | LeftU x | RightU y = inj₂ (inj₂ (x , y , h))
@@ -201,23 +202,23 @@ ShortPair-+→ {l} {s} {loc} (u , v , dᵍ , h) with u | v
 
 -- Purpose: the three converse embeddings (each builds a real witness
 --   at the sum node).
-ShortPair-+←ˡ : ∀ { l s : RE } { loc : ℕ }
+sp-+←ˡ : ∀ { l s : RE } { loc : ℕ }
   → ShortPair l → ShortPair ( l + s ` loc )
-ShortPair-+←ˡ {l} {s} {loc} (u , v , dᵍ , h)
+sp-+←ˡ {l} {s} {loc} (u , v , dᵍ , h)
   = LeftU u , LeftU v
     , ( GreedyOrder.sub (GreedyOrder.choice-ll {l} {s} {loc} {u} {v} dᵍ)
       , <-L⇒ {l} {s} {loc} {u} {v} h )
 
-ShortPair-+←ʳ : ∀ { l s : RE } { loc : ℕ }
+sp-+←ʳ : ∀ { l s : RE } { loc : ℕ }
   → ShortPair s → ShortPair ( l + s ` loc )
-ShortPair-+←ʳ {l} {s} {loc} (u , v , dᵍ , h)
+sp-+←ʳ {l} {s} {loc} (u , v , dᵍ , h)
   = RightU u , RightU v
     , ( GreedyOrder.sub (GreedyOrder.choice-rr {l} {s} {loc} {u} {v} dᵍ)
       , <-R⇒ {l} {s} {loc} {u} {v} h )
 
-ShortPair-+←× : ∀ { l s : RE } { loc : ℕ }
+sp-+←× : ∀ { l s : RE } { loc : ℕ }
   → CrossShort l s → ShortPair ( l + s ` loc )
-ShortPair-+←× {l} {s} {loc} (u , v , h)
+sp-+←× {l} {s} {loc} (u , v , h)
   = LeftU u , RightU v
     , ( GreedyOrder.sub (GreedyOrder.choice-lr {l} {s} {loc} {u} {v})
       , <-LR {l} {s} {loc} {u} {v} h )
@@ -227,10 +228,10 @@ ShortPair-+←× {l} {s} {loc} (u , v , h)
 --   the reversed shape (RightU, LeftU) is never related, so it IS the
 --   cross witness.
 -- Used by: the starful decision procedure (open), §5 checks.
-LongPair-+→ : ∀ { l s : RE } { loc : ℕ }
+lp-+→ : ∀ { l s : RE } { loc : ℕ }
   → LongPair ( l + s ` loc )
   → LongPair l ⊎ LongPair s ⊎ CrossShort l s
-LongPair-+→ {l} {s} {loc} (u , v , ¬d , h) with u | v
+lp-+→ {l} {s} {loc} (u , v , ¬d , h) with u | v
 ... | LeftU x | LeftU y
     = inj₁ (x , y , (λ d → ¬d (GreedyOrder.sub
         (GreedyOrder.choice-ll {l} {s} {loc} {x} {y} d))) , <-L {l} {s} {loc} {y} {x} h)
@@ -244,21 +245,21 @@ LongPair-+→ {l} {s} {loc} (u , v , ¬d , h) with u | v
     -- x : U s, y : U l, h : |LeftU y| < |RightU x| — the cross witness.
     = inj₂ (inj₂ (y , x , <-LR⁻ {l} {s} {loc} {y} {x} h))
 
-LongPair-+←ˡ : ∀ { l s : RE } { loc : ℕ }
+lp-+←ˡ : ∀ { l s : RE } { loc : ℕ }
   → LongPair l → LongPair ( l + s ` loc )
-LongPair-+←ˡ {l} {s} {loc} (u , v , ¬d , h)
+lp-+←ˡ {l} {s} {loc} (u , v , ¬d , h)
   = LeftU u , LeftU v
     , ( (λ d → ¬d (der-+LL {l} {s} {loc} d)) , <-L⇒ {l} {s} {loc} {v} {u} h )
 
-LongPair-+←ʳ : ∀ { l s : RE } { loc : ℕ }
+lp-+←ʳ : ∀ { l s : RE } { loc : ℕ }
   → LongPair s → LongPair ( l + s ` loc )
-LongPair-+←ʳ {l} {s} {loc} (u , v , ¬d , h)
+lp-+←ʳ {l} {s} {loc} (u , v , ¬d , h)
   = RightU u , RightU v
     , ( (λ d → ¬d (der-+RR {l} {s} {loc} d)) , <-R⇒ {l} {s} {loc} {v} {u} h )
 
-LongPair-+←× : ∀ { l s : RE } { loc : ℕ }
+lp-+←× : ∀ { l s : RE } { loc : ℕ }
   → CrossShort l s → LongPair ( l + s ` loc )
-LongPair-+←× {l} {s} {loc} (u , v , h)
+lp-+←× {l} {s} {loc} (u , v , h)
   = RightU v , LeftU u , ( no-ᵍ-+RL , <-LR {l} {s} {loc} {u} {v} h )
 ```
 
@@ -317,9 +318,9 @@ inv-●-der (GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc} {u₁} {v₁} {u�
 --   pads the right component arbitrarily; seq₂ pads the left with the
 --   SAME tree).
 -- Used by: the starful decision procedure (open).
-sp-●-liftL : ∀ { l s : RE } { loc : ℕ }
+sp-●-←ˡ : ∀ { l s : RE } { loc : ℕ }
   → ShortPair l → ShortPair ( l ● s ` loc )
-sp-●-liftL {l} {s} {loc} (u , v , dᵍ , h)
+sp-●-←ˡ {l} {s} {loc} (u , v , dᵍ , h)
   = let w = anyTree s
     in PairU u w , PairU v w
      , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u} {v} {w} {w} dᵍ)
@@ -327,9 +328,9 @@ sp-●-liftL {l} {s} {loc} (u , v , dᵍ , h)
                      (sym (flat-PairU-len {l} {s} {loc} {v} {w}))
                      (+-monoˡ-< (length (proj₁ (flat {s} w))) h))   -- pad right
 
-sp-●-liftR : ∀ { l s : RE } { loc : ℕ }
+sp-●-←ʳ : ∀ { l s : RE } { loc : ℕ }
   → ShortPair s → ShortPair ( l ● s ` loc )
-sp-●-liftR {l} {s} {loc} (u , v , dᵍ , h)
+sp-●-←ʳ {l} {s} {loc} (u , v , dᵍ , h)
   = let w = anyTree l
     in PairU w u , PairU w v
      , ( GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc} {w} {w} {u} {v} refl dᵍ)
@@ -353,7 +354,7 @@ also why a witness can exist at `●` while both subterms are clean (the
 --   PAIRED with a strict length deficit between the right components
 --   carried as the exact mixed inequality (the seq₁ right components
 --   are unconstrained by the rules, so this is the precise remainder).
--- Used by: descend-● (third disjunct), TopShort-●→, topShort→crossSS.
+-- Used by: descend-● (third disjunct), sp-●-←top, topShort→crossSS.
 TopShort● : (l s : RE) → Set
 TopShort● l s = Σ[ u₁ ∈ U l ] Σ[ v₁ ∈ U l ]
   ( ( l ⊢ u₁ >ᵍ v₁ )
@@ -434,9 +435,9 @@ descend-● {l} {s} {loc} (u , v , dᵍ , h) with u | v
 --   the witness needs (the two factors do NOT separate arithmetically,
 --   which is why the record carries it verbatim).
 -- Used by: the starful decision procedure (soundness of the ⊎).
-TopShort-●→ : ∀ { l s : RE } { loc : ℕ }
+sp-●-←top : ∀ { l s : RE } { loc : ℕ }
   → TopShort● l s → ShortPair ( l ● s ` loc )
-TopShort-●→ {l} {s} {loc} ( u₁ , ( v₁ , ( d₁ , ( le , ( u₂ , ( v₂ , hraw ) ) ) ) ) )
+sp-●-←top {l} {s} {loc} ( u₁ , ( v₁ , ( d₁ , ( le , ( u₂ , ( v₂ , hraw ) ) ) ) ) )
   = PairU u₁ u₂ , PairU v₁ v₂
     , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d₁)
       , subst₂ _<_ (sym (flat-PairU-len {l} {s} {loc} {u₁} {u₂}))
@@ -483,7 +484,7 @@ which kills the `seq₂` premise on a same-tree padding.
 ```agda
 -- helper: no tree is greedy-related to itself (via >→¬≡, the greedy
 --   order relates only DISTINCT trees).
--- Used by: lp-●-liftL, lp-●-liftR.
+-- Used by: lp-●-←ˡ, lp-●-←ʳ.
 no-ᵍ-self : ∀ { r : RE } (u : U r) → ¬ ( r ⊢ u >ᵍ u )
 no-ᵍ-self u d = GreedyOrder.>→¬≡ d refl
 
@@ -509,9 +510,9 @@ lp-●-padR¬ {l} {s} {loc} {w} {u} {v} ¬d ¬w d
 --   on the free side; non-derivability by the pad lemma; the deficit
 --   is padded by the shared tree).
 -- Used by: the starful decision procedure (soundness of the ⊎), §5.
-lp-●-liftL : ∀ { l s : RE } { loc : ℕ }
+lp-●-←ˡ : ∀ { l s : RE } { loc : ℕ }
   → LongPair l → LongPair ( l ● s ` loc )
-lp-●-liftL {l} {s} {loc} (u , v , ¬d , h)
+lp-●-←ˡ {l} {s} {loc} (u , v , ¬d , h)
   = let w = anyTree s
     in PairU u w , PairU v w
      , ( lp-●-padL¬ {l} {s} {loc} {u} {v} {w} ¬d (no-ᵍ-self w)
@@ -519,9 +520,9 @@ lp-●-liftL {l} {s} {loc} (u , v , ¬d , h)
                      (sym (flat-PairU-len {l} {s} {loc} {u} {w}))
                      (+-monoˡ-< (length (proj₁ (flat {s} w))) h))
 
-lp-●-liftR : ∀ { l s : RE } { loc : ℕ }
+lp-●-←ʳ : ∀ { l s : RE } { loc : ℕ }
   → LongPair s → LongPair ( l ● s ` loc )
-lp-●-liftR {l} {s} {loc} (u , v , ¬d , h)
+lp-●-←ʳ {l} {s} {loc} (u , v , ¬d , h)
   = let w = anyTree l
     in PairU w u , PairU w v
      , ( lp-●-padR¬ {l} {s} {loc} {w} {u} {v} ¬d (no-ᵍ-self w)
@@ -536,7 +537,7 @@ lp-●-liftR {l} {s} {loc} (u , v , ¬d , h)
 --   The tree non-equality is extra content the ShortPair residual does
 --   NOT carry: for a non-derivation, the ABSENCE of seq₂ matters, and
 --   that absence is a fact about TREES, not lengths.
--- Used by: descendLP-●, TopLong-●→, topLong→crossSS.
+-- Used by: descendLP-●, lp-●-←top, topLong→crossSS.
 TopLong● : (l s : RE) → Set
 TopLong● l s = Σ[ u₁ ∈ U l ] Σ[ v₁ ∈ U l ]
   ( ¬ ( l ⊢ u₁ >ᵍ v₁ )
@@ -559,9 +560,9 @@ lp-●-nonder {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} ¬d₁ ¬e d
 --   mixed inequality, not just its cancelled shadow — the coupling of
 --   the two factors is real).
 -- Used by: the starful decision procedure (soundness of the ⊎).
-TopLong-●→ : ∀ { l s : RE } { loc : ℕ }
+lp-●-←top : ∀ { l s : RE } { loc : ℕ }
   → TopLong● l s → LongPair ( l ● s ` loc )
-TopLong-●→ {l} {s} {loc} ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , ( le , ( v₂ , ( u₂ , hraw ) ) ) ) ) ) )
+lp-●-←top {l} {s} {loc} ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , ( le , ( v₂ , ( u₂ , hraw ) ) ) ) ) ) )
   = PairU u₁ u₂ , PairU v₁ v₂
     , ( lp-●-nonder {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} ¬d₁ ¬e
       , subst₂ _<_ (sym (flat-PairU-len {l} {s} {loc} {v₁} {v₂}))
@@ -904,7 +905,7 @@ nrp-●? {l} {s} {loc} nothing nothing (yes ( u , ( v , d ) )) with bounds s
 
 ```agda
 -- Purpose: the search for a related pair carrying a length slack
---   (NRP: the fuel of sp-★-nrp and of the ● ShortPair residual).
+--   (NRP: the fuel of sp-★-←nrp and of the ● ShortPair residual).
 --   COMPLETE at ε, $, + and ★ (stars always succeed: star-cons-nil
 --   relates a singleton forest to the empty forest, which carries any
 --   slack); partial at ● exactly as in nrp-●?.
@@ -956,7 +957,7 @@ dnp-★? {m} {nε} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
 dnp-★? {m} {nε} {loc} nothing = just (dnp-★ {m} {nε} {loc})
 
 -- Purpose: the search for two DISTINCT UNRELATED trees (DNP: the fuel
---   of lp-★-dnp and of the ● LongPair residual). COMPLETE at ε, $, +
+--   of lp-★-←dnp and of the ● LongPair residual). COMPLETE at ε, $, +
 --   (a sum always has one: summand-side trees are distinct
 --   constructors, unrelated by no-ᵍ-rl) and ● (exactly when a side
 --   has one: same-tree padding on the free side is sound by the §4
@@ -983,9 +984,9 @@ len-single {m} {nε} {loc} w
 
 -- helper: lift a body ShortPair through the star (star-head, single
 --   copies).
-sp-★-lift : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+sp-★-←ˡ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → ShortPair m → ShortPair ( m * nε ` loc )
-sp-★-lift {m} {nε} {loc} ( u , ( v , ( d , h ) ) )
+sp-★-←ˡ {m} {nε} {loc} ( u , ( v , ( d , h ) ) )
   = ListU {m} {nε} {loc} (u ∷ []) , ( ListU {m} {nε} {loc} (v ∷ [])
     , ( GreedyOrder.sub
           (GreedyOrder.star-head {m} {loc} {nε} {u} {v} {[]} {[]} d)
@@ -1002,9 +1003,9 @@ no-ᵍ-nil-nil (GreedyOrder.sub ())
 -- helper: lift a body LongPair through the star (single copies are
 --   never related: star-head dies on the body non-derivation,
 --   star-tail on its empty-tails premise).
-lp-★-lift : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+lp-★-←ˡ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → LongPair m → LongPair ( m * nε ` loc )
-lp-★-lift {m} {nε} {loc} ( u , ( v , ( ¬d , h ) ) )
+lp-★-←ˡ {m} {nε} {loc} ( u , ( v , ( ¬d , h ) ) )
   = ListU {m} {nε} {loc} (u ∷ []) , ( ListU {m} {nε} {loc} (v ∷ [])
     , ( ¬der-pair , subst₂ _<_ (sym (len-single {m} {nε} {loc} v))
             (sym (len-single {m} {nε} {loc} u)) h ) ) 
@@ -1063,27 +1064,27 @@ sp-●-right {l} {s} {loc} (just ( u , ( v , ( d , le ) ) ) ) with bounds s
 --   the sub-searches UNLESS the residual fallback says nothing; at ★
 --   complete given (sp? m, nrp? m) both refuted (short-★-normalize:
 --   body branch or NormShort — and NormShort needs exactly NRP
---   fuel, realized by sp-★-nrp in StarBound §9).
+--   fuel, realized by sp-★-←nrp in StarBound §9).
 -- Used by: find-witness?.
 sp? : (r : RE) → Maybe (ShortPair r)
 sp? ε = nothing
 sp? ( $ c ` loc ) = nothing
 sp? ( l + s ` loc ) with sp? l
-... | just w = just (ShortPair-+←ˡ {l} {s} {loc} w)
+... | just w = just (sp-+←ˡ {l} {s} {loc} w)
 ... | nothing with sp? s
-...   | just w = just (ShortPair-+←ʳ {l} {s} {loc} w)
+...   | just w = just (sp-+←ʳ {l} {s} {loc} w)
 ...   | nothing with crossShort? {l} {s}
-...     | yes cx = just (ShortPair-+←× {l} {s} {loc} cx)
+...     | yes cx = just (sp-+←× {l} {s} {loc} cx)
 ...     | no ¬cx = nothing
 sp? ( l ● s ` loc ) with sp? l
-... | just w = just (sp-●-liftL {l} {s} {loc} w)
+... | just w = just (sp-●-←ˡ {l} {s} {loc} w)
 ... | nothing with sp? s
-...   | just w = just (sp-●-liftR {l} {s} {loc} w)
+...   | just w = just (sp-●-←ʳ {l} {s} {loc} w)
 ...   | nothing = sp-●-right {l} {s} {loc} (nrp? l)
 sp? ( m * nε ` loc ) with sp? m
-... | just w = just (sp-★-lift {m} {nε} {loc} w)
+... | just w = just (sp-★-←ˡ {m} {nε} {loc} w)
 ... | nothing with nrp? m
-...   | just n = just (sp-★-nrp {m} {nε} {loc} n)
+...   | just n = just (sp-★-←nrp {m} {nε} {loc} n)
 ...   | nothing = nothing
 ```
 
@@ -1130,28 +1131,28 @@ lp-●-right {l} {s} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
 --   crossShort?); at ● complete given the sub-searches unless the
 --   residual fallback says nothing; at ★ complete given (lp? m, dnp? m)
 --   both refuted (long-★-normalize StarBound §7: body branch —
---   lp-★-lift goes back; NormLong branch — needs exactly DNP fuel,
---   realized by lp-★-dnp there).
+--   lp-★-←ˡ goes back; NormLong branch — needs exactly DNP fuel,
+--   realized by lp-★-←dnp there).
 -- Used by: find-witness?.
 lp? : (r : RE) → Maybe (LongPair r)
 lp? ε = nothing
 lp? ( $ c ` loc ) = nothing
 lp? ( l + s ` loc ) with lp? l
-... | just w = just (LongPair-+←ˡ {l} {s} {loc} w)
+... | just w = just (lp-+←ˡ {l} {s} {loc} w)
 ... | nothing with lp? s
-...   | just w = just (LongPair-+←ʳ {l} {s} {loc} w)
+...   | just w = just (lp-+←ʳ {l} {s} {loc} w)
 ...   | nothing with crossShort? {l} {s}
-...     | yes cx = just (LongPair-+←× {l} {s} {loc} cx)
+...     | yes cx = just (lp-+←× {l} {s} {loc} cx)
 ...     | no ¬cx = nothing
 lp? ( l ● s ` loc ) with lp? l
-... | just w = just (lp-●-liftL {l} {s} {loc} w)
+... | just w = just (lp-●-←ˡ {l} {s} {loc} w)
 ... | nothing with lp? s
-...   | just w = just (lp-●-liftR {l} {s} {loc} w)
+...   | just w = just (lp-●-←ʳ {l} {s} {loc} w)
 ...   | nothing = lp-●-right {l} {s} {loc} (dnp? l)
 lp? ( m * nε ` loc ) with lp? m
-... | just w = just (lp-★-lift {m} {nε} {loc} w)
+... | just w = just (lp-★-←ˡ {m} {nε} {loc} w)
 ... | nothing with dnp? m
-...   | just dn = just (lp-★-dnp {m} {nε} {loc} dn)
+...   | just dn = just (lp-★-←dnp {m} {nε} {loc} dn)
 ...   | nothing = nothing
 ```
 
@@ -1200,7 +1201,7 @@ arithmetic (achieved min/max/unbounded), so the `+` case of the search
 adds no new search. Also closed here at `●`: the full
 lending/descending/reconstructing diagram for BOTH halves
 (`sp-●-lift*`, `lp-●-lift*`, `descend-●`, `descendLP-●`,
-`TopShort-●→`, `TopLong-●→`), the narrow lemmas — when
+`sp-●-←top`, `lp-●-←top`), the narrow lemmas — when
 `crossShort? {s} {s}` says no two trees of `s` have ordered lengths,
 every `●`-witness of either kind descends into a subterm — and now the
 FORWARD construction of the residuals (`sp-●-right`, `lp-●-right`)
@@ -1212,7 +1213,7 @@ Closed in §7 (with StarBound): the `★` node of the search is
 COMPLETE given the body questions — `short-★-normalize` /
 `long-★-normalize` (StarBound §4, §7) put every star witness into the
 descend-or-normal-form alternative, and the normal forms are exactly
-realized by StarBound §9 (`sp-★-nrp` from `NRP`, `lp-★-dnp` from
+realized by StarBound §9 (`sp-★-←nrp` from `NRP`, `lp-★-←dnp` from
 `DNP`; `nrp?` never fails at a star because `star-cons-nil` is
 unguarded). The §7 checks confirm the constructions on data:
 `dec-Iso★ (mb2 ● a★) ≡ false` and `dec-Iso★ (a2 ● a★) ≡ false`

@@ -115,7 +115,7 @@ open StarBound
         ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; NormShort; NormLong; short-★-normalize; long-★-normalize
-        ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
+        ; sp-★-←nrp; lp-★-←dnp; inv-★-der; tree-≟; dnp-★ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ
@@ -126,14 +126,14 @@ open Descend
   using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
         ; dnp-+; dnp-●?; dnp-★?
         ; sp-●-right
-        ; ShortPair-+→; ShortPair-+←ˡ; ShortPair-+←ʳ; ShortPair-+←×
-        ; LongPair-+→; LongPair-+←ˡ; LongPair-+←ʳ; LongPair-+←×
+        ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
+        ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; CrossShort; crossShort?; descend-●; descend-●-narrow
-        ; TopShort●; TopShort-●→; topShort→crossSS
+        ; TopShort●; sp-●-←top; topShort→crossSS
         ; descendLP-●; descendLP-●-narrow
-        ; TopLong●; TopLong-●→; topLong→crossSS
-        ; sp-●-liftL; sp-●-liftR; lp-●-liftL; lp-●-liftR
-        ; sp-★-lift; lp-★-lift; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
+        ; TopLong●; lp-●-←top; topLong→crossSS
+        ; sp-●-←ˡ; sp-●-←ʳ; lp-●-←ˡ; lp-●-←ʳ
+        ; sp-★-←ˡ; lp-★-←ˡ; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
         ; len-single)
 
 import cgp.robust.greedyposix.MinGap as MinGap

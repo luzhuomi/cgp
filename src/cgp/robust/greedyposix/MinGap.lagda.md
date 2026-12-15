@@ -72,7 +72,7 @@ open StarFreeDecide
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( TopShort●; TopShort-●→; dec-Iso★; sp-●-right; nrp?
+  using ( TopShort●; sp-●-←top; dec-Iso★; sp-●-right; nrp?
         ; lp-●-right; dnp?; rp?; RP; inv-●-der; TopLong●; no-ᵍ-self)
 
 import Data.Bool as Bool

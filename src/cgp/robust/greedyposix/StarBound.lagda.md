@@ -947,7 +947,7 @@ minTree ( m * nε ` loc ) = zero , ( ListU [] , ( mn-⋆ , refl ) )
 
 -- Purpose: every regex denotes a nonempty tree set (needed everywhere
 --   an existential over U r is instantiated).
--- Used by: bigTree, sp-●-liftR (the seq₂ padding).
+-- Used by: bigTree, sp-●-←ʳ (the seq₂ padding).
 anyTree : (r : RE) → U r
 anyTree r = proj₁ (proj₂ (minTree r))
 
@@ -1175,7 +1175,7 @@ of `mk-norm` / `mk-normL` / `mk-normL0` with a REPLICATED tail forest
 --   (the winner at least as long as the loser). The star-head branch
 --   of head-case (§4) always carries one; it is also the left factor
 --   of the ● residual TopShort● (Descend §4).
--- Used by: sp-★-nrp (here), Descend §7 (nrp?, sp? at stars and ●).
+-- Used by: sp-★-←nrp (here), Descend §7 (nrp?, sp? at stars and ●).
 NRP : RE → Set
 NRP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ]
           ( ( r ⊢ u >ᵍ v )
@@ -1183,7 +1183,7 @@ NRP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ]
 
 -- Purpose: two DIFFERENT trees with NO derivation between them: the
 --   exact hypothesis of the star LongPair normal form (¬der-★, §7).
--- Used by: lp-★-dnp (here), Descend §7 (dnp?, lp? at stars and ●).
+-- Used by: lp-★-←dnp (here), Descend §7 (dnp?, lp? at stars and ●).
 DNP : RE → Set
 DNP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ] ( ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v ) )
 
@@ -1231,7 +1231,7 @@ rep-tail-len (suc k) = s≤s (rep-tail-len k)
 -- Purpose: the ShortPair normal form (§4) from NRP data: the ∸ slack
 --   is nonnegative by the length evidence, the replicated tail carries
 --   exactly that weight.
--- Used by: sp-★-nrp.
+-- Used by: sp-★-←nrp.
 norm-short-nrp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → NRP m → NormShort m nε loc
 norm-short-nrp {m} {nε} {loc} ( w₁ , ( w₂ , ( d₀ , lte ) ) )
@@ -1246,9 +1246,9 @@ norm-short-nrp {m} {nε} {loc} ( w₁ , ( w₂ , ( d₀ , lte ) ) )
 --   inequality are needed).
 -- Used by: Descend §7 (sp? at a star — the second disjunct of the
 --   star normalization is realized, not just bounded).
-sp-★-nrp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+sp-★-←nrp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → NRP m → ShortPair ( m * nε ` loc )
-sp-★-nrp {m} {nε} {loc} nrp
+sp-★-←nrp {m} {nε} {loc} nrp
   with norm-short-nrp {m} {nε} {loc} nrp
 ... | ( w₁ , ( w₂ , ( t , ( _ , ( dᵍ , ( h , _ ) ) ) ) ) )
     = ListU {m} {nε} {loc} (w₁ ∷ []) , ( ListU {m} {nε} {loc} (w₂ ∷ t)
@@ -1257,7 +1257,7 @@ sp-★-nrp {m} {nε} {loc} nrp
 -- helper: the NormLong from DNP data, split by the head-length
 --   trichotomy (mirrors normL-tri but the forest is built by
 --   replication, no prefix extraction needed).
--- Used by: lp-★-dnp.
+-- Used by: lp-★-←dnp.
 norm-long-dnp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → ( dnp : DNP m )
   → ( ¬e : ¬ ( proj₁ dnp ≡ proj₁ (proj₂ dnp) ) )
@@ -1292,9 +1292,9 @@ dnp→¬ᵍ dnp = proj₂ (proj₂ (proj₂ dnp))
 
 -- Purpose: a real LongPair at the star from DNP data.
 -- Used by: Descend §7 (lp? at a star).
-lp-★-dnp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+lp-★-←dnp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → DNP m → LongPair ( m * nε ` loc )
-lp-★-dnp {m} {nε} {loc} dnp
+lp-★-←dnp {m} {nε} {loc} dnp
   with norm-long-dnp {m} {nε} {loc} dnp (dnp→¬≡ dnp) (dnp→¬ᵍ dnp)
 ... | ( w₁ , ( w₂ , ( t , ( ¬der , ( h , _ ) ) ) ) )
     = ListU {m} {nε} {loc} (w₁ ∷ t) , ( ListU {m} {nε} {loc} (w₂ ∷ [])
@@ -1329,8 +1329,8 @@ Proved here (star layer, BOTH halves + regex bounds):
   forest). So the DNP data of Descend §7 never fails at a star.
 * both normal forms are REALIZED from pure pair data: `NRP m` (a
   related pair with non-positive slack) yields a real
-  `ShortPair (m * nε ` loc)` (`sp-★-nrp`), and `DNP m` (two distinct
-  unrelated trees) yields a `LongPair` (`lp-★-dnp`) — the fuel of the
+  `ShortPair (m * nε ` loc)` (`sp-★-←nrp`), and `DNP m` (two distinct
+  unrelated trees) yields a `LongPair` (`lp-★-←dnp`) — the fuel of the
   §7 witness search of Descend (§9).
 * the GROWTH PUMP (§8): for every `Unbounded r` a tree family
   (`pumpTree`) whose word lengths are an EXACT arithmetic progression
@@ -1351,7 +1351,7 @@ Still open:
    subterm). The equal-left-heads split on the `LongPair` side uses
    `tree-≟` here (§6). Assembled in Descend §7 (`dec-Iso★`): the `+`
    and `★` cases of the search are COMPLETE (the star normal forms
-   above, realized by `sp-★-nrp`/`lp-★-dnp`), and the `●` residual is
+   above, realized by `sp-★-←nrp`/`lp-★-←dnp`), and the `●` residual is
    CONSTRUCTED forward (`sp-●-right`, `lp-●-right`) whenever the
    bounds data witness the mixed inequality (unbounded `s` via
    `bigTree`, or `min < max` at the achieved extremes). What remains

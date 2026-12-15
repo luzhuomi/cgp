@@ -55,7 +55,7 @@ import cgp.robust.greedyposix.SumCompose as SumCompose
 open SumCompose
 
 import cgp.robust.greedyposix.StarBound as StarBound
-open StarBound using ( bounds; sp-★-nrp; lp-★-dnp )
+open StarBound using ( bounds; sp-★-←nrp; lp-★-←dnp )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf-+; sf-● )
@@ -63,12 +63,12 @@ open StarFreeDecide using ( StarFree; sf-+; sf-● )
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
   using ( dnp?; nrp?
-        ; ShortPair-+←ˡ; ShortPair-+←ʳ; ShortPair-+←×
-        ; LongPair-+←ˡ; LongPair-+←ʳ; LongPair-+←×
+        ; sp-+←ˡ; sp-+←ʳ; sp-+←×
+        ; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; crossShort?
-        ; TopShort-●→; TopLong-●→
-        ; sp-●-liftL; sp-●-liftR; lp-●-liftL; lp-●-liftR
-        ; sp-★-lift; lp-★-lift; no-RP-ε; no-RP-$ )
+        ; sp-●-←top; lp-●-←top
+        ; sp-●-←ˡ; sp-●-←ʳ; lp-●-←ˡ; lp-●-←ʳ
+        ; sp-★-←ˡ; lp-★-←ˡ; no-RP-ε; no-RP-$ )
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using ( DGP; ¬nrp; ¬dnp; residLP-●?; residLP-●?-ok )
@@ -143,21 +143,21 @@ dec-Short? ε = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ)
 dec-Short? ( $ c ` loc )
   = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-$ u v dᵍ))
 dec-Short? ( l + s ` loc ) with dec-Short? l | dec-Short? s | crossShort? {l} {s}
-... | just (yes w) | _ | _ = just (yes (ShortPair-+←ˡ {l} {s} {loc} w))
-... | _ | just (yes w) | _ = just (yes (ShortPair-+←ʳ {l} {s} {loc} w))
-... | _ | _ | yes cx = just (yes (ShortPair-+←× {l} {s} {loc} cx))
+... | just (yes w) | _ | _ = just (yes (sp-+←ˡ {l} {s} {loc} w))
+... | _ | just (yes w) | _ = just (yes (sp-+←ʳ {l} {s} {loc} w))
+... | _ | _ | yes cx = just (yes (sp-+←× {l} {s} {loc} cx))
 ... | just (no ¬l) | just (no ¬s) | no ¬cx = just (no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx))
 ... | _ | _ | _ = nothing
 dec-Short? ( l ● s ` loc ) with dec-Short? l | dec-Short? s | sp-●-resid? {l} {s}
-... | just (yes w) | _ | _ = just (yes (sp-●-liftL {l} {s} {loc} w))
-... | _ | just (yes w) | _ = just (yes (sp-●-liftR {l} {s} {loc} w))
-... | _ | _ | just (yes ts) = just (yes (TopShort-●→ {l} {s} {loc} ts))
+... | just (yes w) | _ | _ = just (yes (sp-●-←ˡ {l} {s} {loc} w))
+... | _ | just (yes w) | _ = just (yes (sp-●-←ʳ {l} {s} {loc} w))
+... | _ | _ | just (yes ts) = just (yes (sp-●-←top {l} {s} {loc} ts))
 ... | just (no ¬l) | just (no ¬s) | just (no ¬ts) = just (no (sp-●-no ¬l ¬s ¬ts))
 ... | _ | _ | _ = nothing
 dec-Short? ( m * nε ` loc ) with dec-Short? m | KnownM? m | nrp? m
-... | just (yes w) | _ | _ = just (yes (sp-★-lift {m} {nε} {loc} w))
-... | _ | just (inj₁ mgp) | _ = just (yes (sp-★-nrp {m} {nε} {loc} (proj₁ mgp)))
-... | _ | _ | just n = just (yes (sp-★-nrp {m} {nε} {loc} n))
+... | just (yes w) | _ | _ = just (yes (sp-★-←ˡ {m} {nε} {loc} w))
+... | _ | just (inj₁ mgp) | _ = just (yes (sp-★-←nrp {m} {nε} {loc} (proj₁ mgp)))
+... | _ | _ | just n = just (yes (sp-★-←nrp {m} {nε} {loc} n))
 ... | just (no ¬m) | just (inj₂ ¬nrp) | _ = just (no (sp-★-no {m} {nε} {loc} ¬m ¬nrp))
 ... | _ | _ | _ = nothing
 
@@ -188,20 +188,20 @@ dec-Long? ( $ c ` loc ) = just (no (λ ( u , ( v , ( ¬d , h ) ) ) → no-LP-$ u
       Nat.< length (proj₁ (flat { $ c ` loc } u)) → ⊥
   no-LP-$ (LetterU c) (LetterU .c) h = ⊥-elim (¬<-refl-ℕ h)
 dec-Long? ( l + s ` loc ) with dec-Long? l | dec-Long? s | crossShort? {l} {s}
-... | just (yes w) | _ | _ = just (yes (LongPair-+←ˡ {l} {s} {loc} w))
-... | _ | just (yes w) | _ = just (yes (LongPair-+←ʳ {l} {s} {loc} w))
-... | _ | _ | yes cx = just (yes (LongPair-+←× {l} {s} {loc} cx))
+... | just (yes w) | _ | _ = just (yes (lp-+←ˡ {l} {s} {loc} w))
+... | _ | just (yes w) | _ = just (yes (lp-+←ʳ {l} {s} {loc} w))
+... | _ | _ | yes cx = just (yes (lp-+←× {l} {s} {loc} cx))
 ... | just (no ¬l) | just (no ¬s) | no ¬cx = just (no (lp-+-no {l} {s} {loc} ¬l ¬s ¬cx))
 ... | _ | _ | _ = nothing
 dec-Long? ( l ● s ` loc ) with dec-Long? l | dec-Long? s | lp-●-resid? {l} {s}
-... | just (yes w) | _ | _ = just (yes (lp-●-liftL {l} {s} {loc} w))
-... | _ | just (yes w) | _ = just (yes (lp-●-liftR {l} {s} {loc} w))
-... | _ | _ | just (yes tl) = just (yes (TopLong-●→ {l} {s} {loc} tl))
+... | just (yes w) | _ | _ = just (yes (lp-●-←ˡ {l} {s} {loc} w))
+... | _ | just (yes w) | _ = just (yes (lp-●-←ʳ {l} {s} {loc} w))
+... | _ | _ | just (yes tl) = just (yes (lp-●-←top {l} {s} {loc} tl))
 ... | just (no ¬l) | just (no ¬s) | just (no ¬tl) = just (no (lp-●-no ¬l ¬s ¬tl))
 ... | _ | _ | _ = nothing
 dec-Long? ( m * nε ` loc ) with dec-Long? m | KnownD? m | minDnp? m
-... | just (yes w) | _ | _ = just (yes (lp-★-lift {m} {nε} {loc} w))
-... | _ | _ | just dn = just (yes (lp-★-dnp {m} {nε} {loc} dn))
+... | just (yes w) | _ | _ = just (yes (lp-★-←ˡ {m} {nε} {loc} w))
+... | _ | _ | just dn = just (yes (lp-★-←dnp {m} {nε} {loc} dn))
 ... | just (no ¬m) | just (inj₂ ¬dnp) | _ = just (no (lp-★-no {m} {nε} {loc} ¬m ¬dnp))
 ... | _ | _ | _ = nothing
 

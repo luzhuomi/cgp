@@ -45,7 +45,7 @@ open StarBound
         ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; NormShort; NormLong; short-★-normalize; long-★-normalize
-        ; sp-★-nrp; lp-★-dnp; inv-★-der; tree-≟; dnp-★ )
+        ; sp-★-←nrp; lp-★-←dnp; inv-★-der; tree-≟; dnp-★ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf? ; is-yes?
@@ -57,14 +57,14 @@ open Descend
   using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
         ; dnp-+; dnp-●?; dnp-★?
         ; sp-●-right
-        ; ShortPair-+→; ShortPair-+←ˡ; ShortPair-+←ʳ; ShortPair-+←×
-        ; LongPair-+→; LongPair-+←ˡ; LongPair-+←ʳ; LongPair-+←×
+        ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
+        ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; CrossShort; crossShort?; descend-●; descend-●-narrow
-        ; TopShort●; TopShort-●→; topShort→crossSS
+        ; TopShort●; sp-●-←top; topShort→crossSS
         ; descendLP-●; descendLP-●-narrow
-        ; TopLong●; TopLong-●→; topLong→crossSS
-        ; sp-●-liftL; sp-●-liftR; lp-●-liftL; lp-●-liftR
-        ; sp-★-lift; lp-★-lift; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
+        ; TopLong●; lp-●-←top; topLong→crossSS
+        ; sp-●-←ˡ; sp-●-←ʳ; lp-●-←ˡ; lp-●-←ʳ
+        ; sp-★-←ˡ; lp-★-←ˡ; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
         ; len-single; rp-●ˡ; rp-●ʳ)
 
 import cgp.robust.greedyposix.MinGap as MinGap
@@ -579,8 +579,8 @@ MEMBERS while pairs need a DERIVATION at a pump position
 reach — it exceeds the build budget (past 7 min at a 10 GB heap at (41)'s
 node).
 
-At `+` the decompositions of Descend §2 are IFFs (`ShortPair-+→`/
-`LongPair-+→` and the converse embeddings) and the cross question is
+At `+` the decompositions of Descend §2 are IFFs (`sp-+→`/
+`lp-+→` and the converse embeddings) and the cross question is
 decided by `crossShort?` — so a `+` node is DECIDED whenever both
 children are. At `●` the descents `descend-●`/`descendLP-●` are IFFs
 as well, and the residual is settled by the status of the LEFT factor:
@@ -594,8 +594,8 @@ the normal forms reduce a witness to the body or to
 `NormShort`/`NormLong`, and BOTH normal forms carry their leg's fuel
 (`ns→fuel`, `nl→dnp`) — so a refutation of the fuel (`KnownM? m =
 just (inj₂ ¬nrp)`, `KnownD? m = just (inj₂ ¬dnp)`) refutes the
-residual, and the fuel itself builds the witness (`sp-★-nrp`,
-`lp-★-dnp`).
+residual, and the fuel itself builds the witness (`sp-★-←nrp`,
+`lp-★-←dnp`).
 
 An ORACLE never stalls at a STAR-FREE regex: `sfM`/`sfD` are TOTAL in
 the record type — the search's `none` case IS the empty-family verdict
@@ -663,34 +663,34 @@ StarFreeDecide `dec-ᵍ` it needs no star-free proof.
 -- Used by: ᵍⁱ→ᵖⁱ, ᵖⁱ→ᵍⁱ.
 sp-no-+ˡ : ∀ { l s : RE } { loc : ℕ }
   → ¬ ShortPair ( l + s ` loc ) → ¬ ShortPair l
-sp-no-+ˡ {l} {s} {loc} ¬w w = ¬w (ShortPair-+←ˡ {l} {s} {loc} w)
+sp-no-+ˡ {l} {s} {loc} ¬w w = ¬w (sp-+←ˡ {l} {s} {loc} w)
 sp-no-+ʳ : ∀ { l s : RE } { loc : ℕ }
   → ¬ ShortPair ( l + s ` loc ) → ¬ ShortPair s
-sp-no-+ʳ {l} {s} {loc} ¬w w = ¬w (ShortPair-+←ʳ {l} {s} {loc} w)
+sp-no-+ʳ {l} {s} {loc} ¬w w = ¬w (sp-+←ʳ {l} {s} {loc} w)
 sp-no-●ˡ : ∀ { l s : RE } { loc : ℕ }
   → ¬ ShortPair ( l ● s ` loc ) → ¬ ShortPair l
-sp-no-●ˡ {l} {s} {loc} ¬w w = ¬w (sp-●-liftL {l} {s} {loc} w)
+sp-no-●ˡ {l} {s} {loc} ¬w w = ¬w (sp-●-←ˡ {l} {s} {loc} w)
 sp-no-●ʳ : ∀ { l s : RE } { loc : ℕ }
   → ¬ ShortPair ( l ● s ` loc ) → ¬ ShortPair s
-sp-no-●ʳ {l} {s} {loc} ¬w w = ¬w (sp-●-liftR {l} {s} {loc} w)
+sp-no-●ʳ {l} {s} {loc} ¬w w = ¬w (sp-●-←ʳ {l} {s} {loc} w)
 sp-no-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → ¬ ShortPair ( m * nε ` loc ) → ¬ ShortPair m
-sp-no-★ {m} {nε} {loc} ¬w w = ¬w (sp-★-lift {m} {nε} {loc} w)
+sp-no-★ {m} {nε} {loc} ¬w w = ¬w (sp-★-←ˡ {m} {nε} {loc} w)
 lp-no-+ˡ : ∀ { l s : RE } { loc : ℕ }
   → ¬ LongPair ( l + s ` loc ) → ¬ LongPair l
-lp-no-+ˡ {l} {s} {loc} ¬w w = ¬w (LongPair-+←ˡ {l} {s} {loc} w)
+lp-no-+ˡ {l} {s} {loc} ¬w w = ¬w (lp-+←ˡ {l} {s} {loc} w)
 lp-no-+ʳ : ∀ { l s : RE } { loc : ℕ }
   → ¬ LongPair ( l + s ` loc ) → ¬ LongPair s
-lp-no-+ʳ {l} {s} {loc} ¬w w = ¬w (LongPair-+←ʳ {l} {s} {loc} w)
+lp-no-+ʳ {l} {s} {loc} ¬w w = ¬w (lp-+←ʳ {l} {s} {loc} w)
 lp-no-●ˡ : ∀ { l s : RE } { loc : ℕ }
   → ¬ LongPair ( l ● s ` loc ) → ¬ LongPair l
-lp-no-●ˡ {l} {s} {loc} ¬w w = ¬w (lp-●-liftL {l} {s} {loc} w)
+lp-no-●ˡ {l} {s} {loc} ¬w w = ¬w (lp-●-←ˡ {l} {s} {loc} w)
 lp-no-●ʳ : ∀ { l s : RE } { loc : ℕ }
   → ¬ LongPair ( l ● s ` loc ) → ¬ LongPair s
-lp-no-●ʳ {l} {s} {loc} ¬w w = ¬w (lp-●-liftR {l} {s} {loc} w)
+lp-no-●ʳ {l} {s} {loc} ¬w w = ¬w (lp-●-←ʳ {l} {s} {loc} w)
 lp-no-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → ¬ LongPair ( m * nε ` loc ) → ¬ LongPair m
-lp-no-★ {m} {nε} {loc} ¬w w = ¬w (lp-★-lift {m} {nε} {loc} w)
+lp-no-★ {m} {nε} {loc} ¬w w = ¬w (lp-★-←ˡ {m} {nε} {loc} w)
 
 -- Purpose: the residual records project to the fuel of their leg: a
 --   `TopShort●` head pair IS an `NRP` of the left factor (its first
@@ -770,7 +770,7 @@ nl→dnp {m} {nε} {loc} ( w₁ , ( w₂ , ( t , ( ¬der , ( hlen , _ ) ) ) ) )
 sp-+-no : ∀ { l s : RE } { loc : ℕ }
   → ¬ ShortPair l → ¬ ShortPair s → ¬ CrossShort l s
   → ¬ ShortPair ( l + s ` loc )
-sp-+-no {l} {s} {loc} ¬l ¬s ¬cx w with ShortPair-+→ {l} {s} {loc} w
+sp-+-no {l} {s} {loc} ¬l ¬s ¬cx w with sp-+→ {l} {s} {loc} w
 ... | inj₁ w′        = ¬l w′
 ... | inj₂ (inj₁ w′) = ¬s w′
 ... | inj₂ (inj₂ cx) = ¬cx cx
@@ -794,7 +794,7 @@ sp-★-no {m} {nε} {loc} ¬sm ¬nrp w with short-★-normalize {m} {nε} {loc} 
 lp-+-no : ∀ { l s : RE } { loc : ℕ }
   → ¬ LongPair l → ¬ LongPair s → ¬ CrossShort l s
   → ¬ LongPair ( l + s ` loc )
-lp-+-no {l} {s} {loc} ¬l ¬s ¬cx w with LongPair-+→ {l} {s} {loc} w
+lp-+-no {l} {s} {loc} ¬l ¬s ¬cx w with lp-+→ {l} {s} {loc} w
 ... | inj₁ w′        = ¬l w′
 ... | inj₂ (inj₁ w′) = ¬s w′
 ... | inj₂ (inj₂ cx) = ¬cx cx
@@ -5847,7 +5847,7 @@ Row★-core-all {l} rp kl ks g h
 --   the two sides plus the cross pairs. The lifts are already there
 --   (`nrp-+ˡ`, `nrp-+ʳ`, `nrp-+×`); the inversion is the missing
 --   half, and it is the head-shape analysis of the pair (Descend's
---   `ShortPair-+→` runs the same split for the STRICT relation):
+--   `sp-+→` runs the same split for the STRICT relation):
 --     LeftU/LeftU    `der-+LL`   ⟹ a pair of the left side,
 --     RightU/RightU  `der-+RR`   ⟹ a pair of the right side,
 --     LeftU/RightU   `choice-lr` ⟹ a cross pair (`Pair₂`),
@@ -7021,3 +7021,22 @@ through the `IsoCheck` module.
   code fence was touched; the fence parity of this file is unchanged
   (five blocks). COST: 1429 lines out of §8, into the archive.
   Verified: CHAIN-OK.
+
+(141) PAIR-CONSTRUCTOR NAMING UNIFIED. The two constructor families
+  now MIRROR each other under ONE scheme: prefix `sp-`/`lp-`;
+  `→` DECOMPOSES from the pair at a node, `←<source>` CONSTRUCTS it;
+  source = `ˡ`/`ʳ` (lift from a factor), `×` (cross witness at `+`),
+  `top` (the `TopShort●`/`TopLong●` residual witness at `●`),
+  `nrp`/`dnp` (the record witness at `★`). Table (applied to both
+  families mechanically, 208 sites): `ShortPair-+→`→`sp-+→`,
+  `ShortPair-+←ˡ/←ʳ/←×`→`sp-+←ˡ/←ʳ/←×`, `sp-●-liftL/liftR`→
+  `sp-●-←ˡ/←ʳ`, `TopShort-●→`→`sp-●-←top`, `sp-★-lift`→`sp-★-←ˡ`,
+  `sp-★-nrp`→`sp-★-←nrp`; `LongPair-+→`→`lp-+→`,
+  `LongPair-+←ˡ/←ʳ/←×`→`lp-+←ˡ/←ʳ/←×`, `lp-●-liftL/liftR`→
+  `lp-●-←ˡ/←ʳ`, `TopLong-●→`→`lp-●-←top`, `lp-★-lift`→`lp-★-←ˡ`,
+  `lp-★-dnp`→`lp-★-←dnp`. UNTOUCHED: the decision helpers
+  (`sp-●-right`/`lp-●-right`, `lp-●-go`, the `*-resid?` tests, the
+  `sp-no-*`/`lp-no-*` refuters) and the TYPES `TopShort●`/`TopLong●`;
+  no type or proof term changed — IDENTIFIERS ONLY. The archive
+  (`test/StatusArchive.md`) was renamed at the same pass so old
+  citations stay greppable. Verified: CHAIN-OK.

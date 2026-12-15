@@ -1,8 +1,10 @@
 # `cgp/robust/greedyposix/` — module summary and import DAG
 
-State as of audit (140) — after the research archive moved out of
-`SumDriver` §8 to `test/StatusArchive.md` (pre-(100) record, prose
-only, no structure changed; (139) machine-checked every `Used by:`
+State as of audit (141) — after the pair-constructor families were
+renamed to one `sp-`/`lp-` + `→`-decompose/`←`-construct scheme
+(identifiers only, no types touched); (140) moved the research
+archive out of `SumDriver` §8 to `test/StatusArchive.md` (pre-(100)
+record, prose only, no structure changed; (139) machine-checked every `Used by:`
 consumer pointer in `SumDriver`; (138) split `Used by:` from
 `Cited by:`; (137) added the total pair decisions `dec-Short`/
 `dec-Long` and made `dec-Iso` a pure `Dec` assembly). Line counts are of the current

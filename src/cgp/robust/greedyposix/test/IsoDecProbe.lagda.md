@@ -45,6 +45,7 @@ open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 import cgp.robust.greedyposix.IsoCheck as IsoMod
 open IsoMod using ( dec-Short?; dec-Long?; dec-Iso?; dec-Iso
         ; dec-Short; dec-Short?2; dec-MGP
+        ; dec-Long; dec-Long?2
         ; dec-Short?-known; dec-Long?-total; dec-Short?-sf
         ; dec-Iso?-sf; dec-Iso?-known)
 
@@ -675,4 +676,69 @@ mgpD-b2b : Nullary.isNo (dec-MGP b2b) ≡ true
 mgpD-b2b = refl
 mgpD-star : Nullary.isYes (dec-MGP star-b2b) ≡ true
 mgpD-star = refl
+
+-- (144) THE LONG LEG WITH NO `Maybe`, AGREEMENT MEASURED. Same reading
+--   of the D-side oracle: `knownD` is `KnownD?` through `KnownD-known`
+--   (NO row — the D chain closed outright, `SumDriver` §3), and
+--   `dec-Long?2` builds its verdict under the left child's own `no`
+--   witness, the hypothesis `lp-●-resid?-¬LP` asks for at the (31)
+--   stall. Against `dec-Long` the polarity bits agree at EVERY node of
+--   both batteries — 18/18 on (32) and 14/14 on (33), the family that
+--   produced the (31) don't-knows — and at the (124) headline nodes.
+
+lp2-agree-ε : Nullary.isYes (dec-Long?2 ε) ≡ Nullary.isYes (dec-Long ε)
+lp2-agree-ε = refl
+lp2-agree-$ : Nullary.isYes (dec-Long?2 ( $ 'q' ` 480 ))
+          ≡ Nullary.isYes (dec-Long ( $ 'q' ` 480 ))
+lp2-agree-$ = refl
+lp2-agree-492 : Nullary.isYes (dec-Long?2 ( A1 ● rM2 ` 492 ))
+            ≡ Nullary.isYes (dec-Long ( A1 ● rM2 ` 492 ))
+lp2-agree-492 = refl
+lp2-agree-rC : Nullary.isYes (dec-Long?2 g119-rC)
+           ≡ Nullary.isYes (dec-Long g119-rC)
+lp2-agree-rC = refl
+
+lp2-agree32 : ℕ
+lp2-agree32 =
+          sp-bit (dec-Long?2 r32-N01) (dec-Long r32-N01)
+          + sp-bit (dec-Long?2 r32-N02) (dec-Long r32-N02)
+          + sp-bit (dec-Long?2 r32-N03) (dec-Long r32-N03)
+          + sp-bit (dec-Long?2 r32-N04) (dec-Long r32-N04)
+          + sp-bit (dec-Long?2 r32-N05) (dec-Long r32-N05)
+          + sp-bit (dec-Long?2 r32-N06) (dec-Long r32-N06)
+          + sp-bit (dec-Long?2 r32-N07) (dec-Long r32-N07)
+          + sp-bit (dec-Long?2 r32-N08) (dec-Long r32-N08)
+          + sp-bit (dec-Long?2 r32-N09) (dec-Long r32-N09)
+          + sp-bit (dec-Long?2 r32-N10) (dec-Long r32-N10)
+          + sp-bit (dec-Long?2 r32-N11) (dec-Long r32-N11)
+          + sp-bit (dec-Long?2 r32-N12) (dec-Long r32-N12)
+          + sp-bit (dec-Long?2 r32-N13) (dec-Long r32-N13)
+          + sp-bit (dec-Long?2 r32-N14) (dec-Long r32-N14)
+          + sp-bit (dec-Long?2 r32-N15) (dec-Long r32-N15)
+          + sp-bit (dec-Long?2 r32-N16) (dec-Long r32-N16)
+          + sp-bit (dec-Long?2 r32-N17) (dec-Long r32-N17)
+          + sp-bit (dec-Long?2 r32-N18) (dec-Long r32-N18)
+
+lp2-agree32-is : lp2-agree32 ≡ 18
+lp2-agree32-is = refl
+
+lp2-agree33 : ℕ
+lp2-agree33 =
+          sp-bit (dec-Long?2 r33-N01) (dec-Long r33-N01)
+          + sp-bit (dec-Long?2 r33-N02) (dec-Long r33-N02)
+          + sp-bit (dec-Long?2 r33-N03) (dec-Long r33-N03)
+          + sp-bit (dec-Long?2 r33-N04) (dec-Long r33-N04)
+          + sp-bit (dec-Long?2 r33-N05) (dec-Long r33-N05)
+          + sp-bit (dec-Long?2 r33-N06) (dec-Long r33-N06)
+          + sp-bit (dec-Long?2 r33-N07) (dec-Long r33-N07)
+          + sp-bit (dec-Long?2 r33-N08) (dec-Long r33-N08)
+          + sp-bit (dec-Long?2 r33-N09) (dec-Long r33-N09)
+          + sp-bit (dec-Long?2 r33-N10) (dec-Long r33-N10)
+          + sp-bit (dec-Long?2 r33-N11) (dec-Long r33-N11)
+          + sp-bit (dec-Long?2 r33-N12) (dec-Long r33-N12)
+          + sp-bit (dec-Long?2 r33-N13) (dec-Long r33-N13)
+          + sp-bit (dec-Long?2 r33-N14) (dec-Long r33-N14)
+
+lp2-agree33-is : lp2-agree33 ≡ 14
+lp2-agree33-is = refl
 ```

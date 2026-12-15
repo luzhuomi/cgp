@@ -7104,3 +7104,29 @@ through the `IsoCheck` module.
   REFERENCE fixed at `●-Row★`: the un-star-restricted driver it named
   as "§6, below" never existed HERE — the instance is the one above.
   Verified: CHAIN-OK.
+
+(144) THE LONG LEG WITHOUT A `Maybe` LAYER — AND THE ONE HYPOTHESIS IT
+  DOES NEED. `knownD : ( r ) → KLong r` is the D-status as a VALUE and
+  needs NO row: `KnownD-known` closes every regex outright (the D chain
+  is the single shared numeric chain, §3) — the asymmetry with the M
+  side of (143) is a property of the two oracles, not of the write-up.
+  `dec-Long?2 : ( r ) → Dec ( LongPair r )` then follows the shape of
+  `dec-Short?2`, with ONE difference that the machine forced: the `★`
+  clause reduces exactly as the short one (an `inj₁` D-record IS the
+  fuel — `minDnp?` only ever serves `proj₁` of it — and an `inj₂ ¬dnp`
+  status settles the node through the body), but `lp-●-resid?` DOES
+  decline at a star-containing left whose minimal pair lacks the
+  residual's shape (the (31) stall), and its refuter `lp-●-resid?-¬LP`
+  asks for the LEFT CHILD'S OWN `no` witness. So the clause branches on
+  the left child FIRST and reads the test through `from-just` under that
+  `no ¬l` pattern — the same fact `dec-Long?●-total` reads off the
+  clause, here used CONSTRUCTIVELY instead of to refute a decline. NO
+  `nothing` arm, no `⊥-elim`; `dec-Long?`, `dec-Long?-total` and the
+  absorbed `dec-Long` are UNCHANGED (their Used-by lines now name the
+  probe readings that consume them). AGREEMENT MEASURED: `test
+  .IsoDecProbe` sums the polarity-equality bits of `dec-Long?2` against
+  `dec-Long` — 18/18 on the §7 (32) battery and 14/14 on (33), the
+  family that produced the (31) don't-knows — plus the four (124)
+  headline nodes one by one. With this, BOTH normal-form legs are
+  available with no `Maybe` anywhere in their assembly.
+  Verified: CHAIN-OK.

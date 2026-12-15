@@ -188,6 +188,13 @@ KnownM-known = KnownM-known-sf (●-row★-reduce Row★-core-all)
 knownM : ( r : RE ) → KGap r
 knownM r = from-just (KnownM? r) (KnownM-known r)
 
+-- THE D-STATUS AS A VALUE — and here NO row is needed: `KnownD-known`
+--   closes every regex OUTRIGHT (the D chain is one shared numeric
+--   chain, `●-tail-pair`/`●-tail-noR`, `SumDriver` §3).
+-- Used by: dec-Long?2 (this module).
+knownD : ( r : RE ) → KLong r
+knownD r = from-just (KnownD? r) (KnownD-known r)
+
 -- `MGP r` DECIDED AT EVERY REGEX: the status publishes the record
 --   (`inj₁`), and `¬ NRP r` refutes it outright — no pair, no minimum.
 -- Used by: the `mgpD-*` probes of `test.IsoDecProbe`.
@@ -396,7 +403,7 @@ dec-Short?-sf ( m * nε ` loc ) ()
 --   only way its decline is impossible). Evaluation at a concrete
 --   regex still runs through `dec-Short?`: the ⊥-elim branch is never
 --   reached.
--- Used by: dec-Iso.
+-- Used by: dec-Iso; the `sp2-agree-*` readings of `test.IsoDecProbe`.
 dec-Short : ( r : RE ) → Dec ( ShortPair r )
 dec-Short r with dec-Short? r in ds
 ...   | just d = d
@@ -438,6 +445,50 @@ lp-●-resid?-¬LP {l} {s} ¬l e with KnownD? l in kdeq
 ... | just (inj₁ dgp) with lp-●-go {l} {s} dgp in go
 ...   | just d  = just≢nothing e
 ...   | nothing = lp-●-go-¬LP ¬l dgp go
+
+-- THE LONG LEG WITH NO `Maybe` LAYER — and it needs a HYPOTHESIS the
+--   short leg did not, which is why it sits HERE, at the refutation it
+--   consumes. `knownD` is TOTAL with no row at all (`KnownD-known`), so
+--   the `★` clause reduces exactly as the short one does: an `inj₁`
+--   D-record IS the fuel (`minDnp?` only ever serves `proj₁` of it), an
+--   `inj₂ ¬dnp` status settles the node through the body. The `●`
+--   clause is the asymmetric one: `lp-●-resid?` CAN decline at a
+--   star-containing left whose minimal pair lacks the residual's shape
+--   — the (31) stall — and the refutation `lp-●-resid?-¬LP` asks for
+--   the LEFT CHILD'S OWN `no` witness. That witness is in scope precisely
+--   in the branch where the residual is consulted (the clause's own
+--   `no ¬l` pattern, the reading of `dec-Long?●-total`), so the clause
+--   branches on the left child FIRST and the test is read through
+--   `from-just` under it. NO `nothing` arm, no `⊥-elim`; `dec-Long?`
+--   and the total `dec-Long` are UNCHANGED.
+-- Used by: the `lp2-agree-*` readings of `test.IsoDecProbe`.
+dec-Long?2 : ( r : RE ) → Dec ( LongPair r )
+dec-Long?2 ε = no (λ ( u , ( v , ( ¬d , h ) ) ) → ¬LP-ε u v h)
+  where
+  ¬LP-ε : ( u v : U ε ) → length (proj₁ (flat {ε} v)) Nat.< length (proj₁ (flat {ε} u)) → ⊥
+  ¬LP-ε EmptyU EmptyU h = ⊥-elim (¬<-refl-ℕ h)
+dec-Long?2 ( $ c ` loc ) = no (λ ( u , ( v , ( ¬d , h ) ) ) → ¬LP-$ u v h)
+  where
+  ¬LP-$ : ( u v : U ( $ c ` loc ) )
+    → length (proj₁ (flat { $ c ` loc } v))
+      Nat.< length (proj₁ (flat { $ c ` loc } u)) → ⊥
+  ¬LP-$ (LetterU c) (LetterU .c) h = ⊥-elim (¬<-refl-ℕ h)
+dec-Long?2 ( l + s ` loc ) with dec-Long?2 l | dec-Long?2 s | crossShort? {l} {s}
+... | yes w | _ | _ = yes (lp-+←ˡ {l} {s} {loc} w)
+... | _ | yes w | _ = yes (lp-+←ʳ {l} {s} {loc} w)
+... | _ | _ | yes cx = yes (lp-+←× {l} {s} {loc} cx)
+... | no ¬l | no ¬s | no ¬cx = no (lp-+-no {l} {s} {loc} ¬l ¬s ¬cx)
+dec-Long?2 ( l ● s ` loc ) with dec-Long?2 l
+... | yes w = yes (lp-●-←ˡ {l} {s} {loc} w)
+... | no ¬l with dec-Long?2 s
+        | from-just (lp-●-resid? {l} {s}) (lp-●-resid?-¬LP {l} {s} ¬l)
+...   | yes w | _ = yes (lp-●-←ʳ {l} {s} {loc} w)
+...   | _ | yes tl = yes (lp-●-←top {l} {s} {loc} tl)
+...   | no ¬s | no ¬tl = no (lp-●-no ¬l ¬s ¬tl)
+dec-Long?2 ( m * nε ` loc ) with knownD m | dec-Long?2 m
+... | inj₁ dgp | _ = yes (lp-★-←dnp {m} {nε} {loc} (proj₁ dgp))
+... | inj₂ ¬dnp | yes w = yes (lp-★-←ˡ {m} {nε} {loc} w)
+... | inj₂ ¬dnp | no ¬m = no (lp-★-no {m} {nε} {loc} ¬m ¬dnp)
 
 -- the clauses of the LONG LEG, as lemmas: the `+` clause's third input
 --   is again `crossShort?`, and the `●` clause's is `lp-●-resid?`,
@@ -529,7 +580,7 @@ dec-Long?-total ( m * nε ` loc ) e = dec-Long?★-ok (dec-Long?-total m) e
 --   so this is the literal counterpart of `greedylne.IsoCheck
 --   .dec-NonIso₂` — a search plus its (hypothesis-free) completeness
 --   lemma, absorbed into one `Dec`.
--- Used by: dec-Iso.
+-- Used by: dec-Iso; the `lp2-agree-*` readings of `test.IsoDecProbe`.
 dec-Long : ( r : RE ) → Dec ( LongPair r )
 dec-Long r with dec-Long? r in dl
 ...   | just d = d

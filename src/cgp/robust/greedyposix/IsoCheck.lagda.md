@@ -71,7 +71,7 @@ open Descend
         ; sp-★-←ˡ; lp-★-←ˡ; no-RP-ε; no-RP-$ )
 
 import cgp.robust.greedyposix.MinGap as MinGap
-open MinGap using ( DGP; ¬nrp; ¬dnp; residLP-●?; residLP-●?-ok )
+open MinGap using ( DGP; MGP; ¬nrp; ¬dnp; residLP-●?; residLP-●?-ok )
 
 
 
@@ -162,30 +162,39 @@ dec-Short? ( m * nε ` loc ) with dec-Short? m | KnownM? m | nrp? m
 ... | _ | _ | _ = nothing
 
 
-{-
-dec-Short?2 : ( r : RE ) → ( Dec ( ShortPair r ) )
-dec-Short?2 ε = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ))
-dec-Short?2 ( $ c ` loc )
-  = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-$ u v dᵍ))
-dec-Short?2 ( l + s ` loc ) with dec-Short?2 l | dec-Short?2 s | crossShort? {l} {s}
-... | (yes w) | _ | _ = (yes (sp-+←ˡ {l} {s} {loc} w))
-... | _ | (yes w) | _ = (yes (sp-+←ʳ {l} {s} {loc} w))
-... | _ | _ | yes cx = (yes (sp-+←× {l} {s} {loc} cx))
-... | (no ¬l) | (no ¬s) | no ¬cx = (no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx))
+-- The `Maybe` LAYER, ELIMINATED: a value whose DECLINE is refuted. The
+--   `nothing` branch is that refutation, so no `Maybe` pattern survives
+--   in the two definitions below.
+-- Used by: KnownM-known, knownM (this module).
+from-just : {A : Set} → ( d : Maybe A ) → ( ( d ≡ nothing ) → ⊥ ) → A
+from-just (just x) ¬n = x
+from-just nothing ¬n = ⊥-elim (¬n refl)
 
-dec-Short?2 ( l ● s ` loc ) with dec-Short?2 l | dec-Short?2 s | sp-●-resid? {l} {s}
-... | (yes w) | _ | _ = (yes (sp-●-←ˡ {l} {s} {loc} w))
-... | _ | (yes w) | _ = (yes (sp-●-←ʳ {l} {s} {loc} w))
-... | _ | _ | (yes ts) = (yes (sp-●-←top {l} {s} {loc} ts))
-... | (no ¬l) | (no ¬s) | (no ¬ts) = (no (sp-●-no ¬l ¬s ¬ts))
+-- THE M-STATUS DRIVER, INSTANCED. `KnownM-known-sf` is the structural
+--   driver (ε/$ by the dispatch's absurd patterns, `+` by the closed
+--   `+-row`, `●` by `KnownM?-sf` at a star-free node and by its row
+--   hypothesis at a star-containing one, `★` by `★-knownM`); the row
+--   hypothesis is `●-Row★`, and the (124) shape dispatch PROVES it
+--   (`●-row★-reduce Row★-core-all`). So this is the un-star-restricted
+--   totality the TOTALITY-M note describes: `KnownM?` NEVER declines.
+-- Used by: knownM, dec-Short?2 (this module).
+KnownM-known : ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
+KnownM-known = KnownM-known-sf (●-row★-reduce Row★-core-all)
 
-dec-Short?2 ( m * nε ` loc ) with dec-Short?2 m | KnownM? m | nrp? m
-... | just (yes w) | _ | _ = just (yes (sp-★-←ˡ {m} {nε} {loc} w))
-... | _ | just (inj₁ mgp) | _ = just (yes (sp-★-←nrp {m} {nε} {loc} (proj₁ mgp)))
-... | _ | _ | just n = just (yes (sp-★-←nrp {m} {nε} {loc} n))
-... | just (no ¬m) | just (inj₂ ¬nrp) | _ = just (no (sp-★-no {m} {nε} {loc} ¬m ¬nrp))
-... | _ | _ | _ = nothing
--}
+-- THE STATUS ORACLE AS A VALUE: the record the decision reads, with no
+--   `Maybe` around it. This is the fact the retired `mgpZ?2` stub was
+--   asking for, stated at the level where the composition theses live.
+-- Used by: dec-MGP, dec-Short?2 (this module).
+knownM : ( r : RE ) → KGap r
+knownM r = from-just (KnownM? r) (KnownM-known r)
+
+-- `MGP r` DECIDED AT EVERY REGEX: the status publishes the record
+--   (`inj₁`), and `¬ NRP r` refutes it outright — no pair, no minimum.
+-- Used by: the `mgpD-*` probes of `test.IsoDecProbe`.
+dec-MGP : ( r : RE ) → Dec ( MGP r )
+dec-MGP r with knownM r
+... | inj₁ mgp = yes mgp
+... | inj₂ ¬np = no ( λ { ( p , _ ) → ¬np p } )
 
 -- Purpose: the LONG half of the headline: the same recursion on the
 --   dual normal form. COMPLETE at ε and at a letter (the single tree
@@ -258,6 +267,38 @@ sp-●-resid?-known {l} {s} km e with KnownM? l
 ... | just (inj₁ mgp)  = just≢nothing e
 ... | just (inj₂ ¬nrp) = just≢nothing e
 ... | nothing          = km refl
+
+-- THE SHORT LEG WITH NO `Maybe` LAYER. It sits HERE because it consumes
+--   the refutation above. The recursion is `dec-Short?`'s, at the TOTAL
+--   oracle: the `★` clause reads `knownM m` — an `inj₁` record publishes
+--   the star witness outright (its pair IS the fuel), an `inj₂` status
+--   REDUCES the question to the body, which is the normal form's fuel
+--   clause, so the body's own answer decides it — and the `●` clause's
+--   residual test is `sp-●-resid?` through `from-just`, its decline
+--   being exactly an unknown left status, impossible at `KnownM-known`.
+--   NO `nothing` arm and no `⊥-elim` anywhere: the same decision as
+--   `dec-Short`, CONSTRUCTED rather than absorbed (the `sp2-agree-*`
+--   probes of `test.IsoDecProbe` read the two polarities side by side).
+-- Used by: the `sp2-agree-*` probes of `test.IsoDecProbe`.
+dec-Short?2 : ( r : RE ) → Dec ( ShortPair r )
+dec-Short?2 ε = no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ)
+dec-Short?2 ( $ c ` loc )
+  = no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-$ u v dᵍ)
+dec-Short?2 ( l + s ` loc ) with dec-Short?2 l | dec-Short?2 s | crossShort? {l} {s}
+... | yes w | _ | _ = yes (sp-+←ˡ {l} {s} {loc} w)
+... | _ | yes w | _ = yes (sp-+←ʳ {l} {s} {loc} w)
+... | _ | _ | yes cx = yes (sp-+←× {l} {s} {loc} cx)
+... | no ¬l | no ¬s | no ¬cx = no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx)
+dec-Short?2 ( l ● s ` loc ) with dec-Short?2 l | dec-Short?2 s
+      | from-just (sp-●-resid? {l} {s}) (sp-●-resid?-known {l} {s} (KnownM-known l))
+... | yes w | _ | _ = yes (sp-●-←ˡ {l} {s} {loc} w)
+... | _ | yes w | _ = yes (sp-●-←ʳ {l} {s} {loc} w)
+... | _ | _ | yes ts = yes (sp-●-←top {l} {s} {loc} ts)
+... | no ¬l | no ¬s | no ¬ts = no (sp-●-no ¬l ¬s ¬ts)
+dec-Short?2 ( m * nε ` loc ) with dec-Short?2 m | knownM m
+... | _ | inj₁ mgp = yes (sp-★-←nrp {m} {nε} {loc} (proj₁ mgp))
+... | yes w | inj₂ ¬np = yes (sp-★-←ˡ {m} {nε} {loc} w)
+... | no ¬m | inj₂ ¬np = no (sp-★-no {m} {nε} {loc} ¬m ¬np)
 
 -- The three clauses of the SHORT LEG, as lemmas: each says what a
 --   `nothing` out of that clause means. The `+` clause's third input is

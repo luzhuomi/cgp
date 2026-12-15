@@ -4185,8 +4185,11 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 -- The row, NAMED. Until now the hypothesis existed only as the inline
 --   binder of `KnownM-known-sf`; writing it as a type makes it an
 --   object one can quantify over, and this is verbatim that binder's
---   type. `KnownM-known` (§6, below) still carries the older,
---   un-star-restricted form of the same shape as its `●-row` binder.
+--   type. The UN-STAR-RESTRICTED instance of the driver — named
+--   `KnownM-known` in the TOTALITY-M note above — IS DEFINED, at this
+--   closed row, as `KnownM-known` of
+--   `cgp.robust.greedyposix.IsoCheck` (143): `KnownM-known-sf`
+--   applied to `●-row★-reduce Row★-core-all`.
 --   FOUR INSTANCES OF THIS TYPE ARE THEOREMS and need no argument:
 --   `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat` above, one per shape the
 --   `●` clause reads off `kl`/`ks` and the tests `flatVal?`/`rp?`
@@ -4208,7 +4211,8 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   consume the row, and the total decision `dec-Short` consumes the
 --   reduce; all consume the reduce.
 -- Used by: `●-row★-reduce` (THIS module), `dec-Short?-known`,
---   `dec-Iso?-known` (`cgp.robust.greedyposix.IsoCheck`).
+--   `dec-Iso?-known`, `KnownM-known`/`knownM`/`dec-Short?2`
+--   (`cgp.robust.greedyposix.IsoCheck`, 143).
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
   → ( ¬sf : ¬ StarFree ( l ● s ` loc ) )
@@ -7071,4 +7075,32 @@ through the `IsoCheck` module.
   `Used by:` lines and the §7 status bullet) now name
   `mgpSF?`/`srch→MGP`/`mgpSR`; the §7 prose still NAMES `mgpAny?` as
   removed machinery (left alone). `MinGap` §7 records both facts.
+  Verified: CHAIN-OK.
+
+(143) THE SHORT LEG WITHOUT A `Maybe` LAYER: THE DRIVER INSTANCED.
+  `●-Row★` has a THEOREM as its witness (`●-row★-reduce
+  Row★-core-all`, the (124) dispatch), so the M-status driver is
+  DEFINED, not postulated: `KnownM-known : ( r ) → ¬ ( KnownM? r ≡
+  nothing )` — `KnownM-known-sf` at that row — and `knownM : ( r ) →
+  KGap r` is the STATUS AS A VALUE (helper `from-just`: a value whose
+  decline is refuted; the `nothing` branch IS the refutation, so no
+  `Maybe` pattern survives). All in `cgp.robust.greedyposix.IsoCheck`,
+  where the oracles are read. Two consumers: `dec-MGP : ( r ) → Dec (
+  MGP r)` — the honest form of the `mgpZ?2` stub retired by (142): the
+  status publishes the record (`inj₁`), `¬ NRP r` refutes it (`inj₂`) —
+  and `dec-Short?2 : ( r ) → Dec ( ShortPair r )`, the draft the
+  pre-refactor commit left commented out, NOW TYPE-CHECKED: the `★`
+  clause reads the status instead of `KnownM?` (an `inj₁` record IS the
+  fuel; an `inj₂` status REDUCES the node to its body — the normal
+  form's own fuel clause), and the `●` clause's residual test is
+  `sp-●-resid?` through `from-just` with `sp-●-resid?-known` as the
+  refutation. NO `nothing` arm, NO `⊥-elim`: the same decision as
+  `dec-Short`, CONSTRUCTED rather than absorbed — `dec-Short` itself
+  is UNCHANGED. AGREEMENT IS MEASURED, not argued: `sp-bit` sums the
+  polarity-equality bits, and over the 18 nodes of the §7 (32) battery
+  (all former don't-know territory) the sum is 18; the (124) headline
+  nodes are checked one by one, and `dec-MGP` reads NO at `b2b` and
+  YES at `star-b2b` (`test.IsoDecProbe`). NOTE the STALE FORWARD
+  REFERENCE fixed at `●-Row★`: the un-star-restricted driver it named
+  as "§6, below" never existed HERE — the instance is the one above.
   Verified: CHAIN-OK.

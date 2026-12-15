@@ -44,6 +44,7 @@ open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.IsoCheck as IsoMod
 open IsoMod using ( dec-Short?; dec-Long?; dec-Iso?; dec-Iso
+        ; dec-Short; dec-Short?2; dec-MGP
         ; dec-Short?-known; dec-Long?-total; dec-Short?-sf
         ; dec-Iso?-sf; dec-Iso?-known)
 
@@ -614,4 +615,64 @@ g125-picN =
 
 g125-picN-is : g125-picN ≡ 0
 g125-picN-is = refl
+
+-- (143) THE SHORT LEG WITH NO `Maybe`, AGREEMENT MEASURED.
+--   `dec-Short?2` (IsoCheck) builds its verdict at the TOTAL status
+--   oracle: `knownM` is `KnownM?` read through `KnownM-known` — the
+--   driver `KnownM-known-sf` at the CLOSED row (`●-row★-reduce
+--   Row★-core-all`, the (124) dispatch) — so its case tree has NO
+--   `nothing` arm and no `⊥-elim`; `dec-Short` computes `dec-Short?`
+--   and refutes the decline. Two DIFFERENT programs, so the agreement
+--   is READ OFF THE MACHINE, not assumed: `sp-bit` is 1 exactly where
+--   the polarities match, and the sum over the 18 nodes of the (32)
+--   battery — every one of them former don't-know territory — is 18.
+--   `dec-MGP` is the SAME oracle as `Dec (MGP r)` — the honest form of
+--   the retired `mgpZ?2` stub: NO at a single-tree regex, YES at a star
+--   root.
+
+sp-bit : {A : Set} → ( d₁ d₂ : Dec A ) → ℕ
+sp-bit (yes _) (yes _) = suc zero
+sp-bit (no ¬p₁) (no ¬p₂) = suc zero
+sp-bit _ _ = zero
+
+sp2-agree-ε : Nullary.isYes (dec-Short?2 ε) ≡ Nullary.isYes (dec-Short ε)
+sp2-agree-ε = refl
+sp2-agree-$ : Nullary.isYes (dec-Short?2 ( $ 'q' ` 480 ))
+          ≡ Nullary.isYes (dec-Short ( $ 'q' ` 480 ))
+sp2-agree-$ = refl
+sp2-agree-492 : Nullary.isYes (dec-Short?2 ( A1 ● rM2 ` 492 ))
+            ≡ Nullary.isYes (dec-Short ( A1 ● rM2 ` 492 ))
+sp2-agree-492 = refl
+sp2-agree-rC : Nullary.isYes (dec-Short?2 g119-rC)
+           ≡ Nullary.isYes (dec-Short g119-rC)
+sp2-agree-rC = refl
+
+sp2-agree32 : ℕ
+sp2-agree32 =
+          sp-bit (dec-Short?2 r32-N01) (dec-Short r32-N01)
+          + sp-bit (dec-Short?2 r32-N02) (dec-Short r32-N02)
+          + sp-bit (dec-Short?2 r32-N03) (dec-Short r32-N03)
+          + sp-bit (dec-Short?2 r32-N04) (dec-Short r32-N04)
+          + sp-bit (dec-Short?2 r32-N05) (dec-Short r32-N05)
+          + sp-bit (dec-Short?2 r32-N06) (dec-Short r32-N06)
+          + sp-bit (dec-Short?2 r32-N07) (dec-Short r32-N07)
+          + sp-bit (dec-Short?2 r32-N08) (dec-Short r32-N08)
+          + sp-bit (dec-Short?2 r32-N09) (dec-Short r32-N09)
+          + sp-bit (dec-Short?2 r32-N10) (dec-Short r32-N10)
+          + sp-bit (dec-Short?2 r32-N11) (dec-Short r32-N11)
+          + sp-bit (dec-Short?2 r32-N12) (dec-Short r32-N12)
+          + sp-bit (dec-Short?2 r32-N13) (dec-Short r32-N13)
+          + sp-bit (dec-Short?2 r32-N14) (dec-Short r32-N14)
+          + sp-bit (dec-Short?2 r32-N15) (dec-Short r32-N15)
+          + sp-bit (dec-Short?2 r32-N16) (dec-Short r32-N16)
+          + sp-bit (dec-Short?2 r32-N17) (dec-Short r32-N17)
+          + sp-bit (dec-Short?2 r32-N18) (dec-Short r32-N18)
+
+sp2-agree32-is : sp2-agree32 ≡ 18
+sp2-agree32-is = refl
+
+mgpD-b2b : Nullary.isNo (dec-MGP b2b) ≡ true
+mgpD-b2b = refl
+mgpD-star : Nullary.isYes (dec-MGP star-b2b) ≡ true
+mgpD-star = refl
 ```

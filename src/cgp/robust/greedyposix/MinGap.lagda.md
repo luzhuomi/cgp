@@ -576,7 +576,8 @@ mgpSF? r sf with mgpSR r sf
 --   stub that asked for one is retired: at a `+`/`●` node CONTAINING a
 --   star the minimum is produced by COMPOSITION — `KnownM?` and its
 --   totality (the (124) dispatch), one level UP — not by anything
---   MinGap proves. The total no-`Maybe` facts available HERE are
+--   MinGap proves — the assembly there is `IsoCheck`'s `dec-MGP` (143).
+--   The total no-`Maybe` facts available HERE are
 --   exactly the two above: `mgp★` at every star root, `mgpSF?` at
 --   every star-free regex. (The `nothing` of `mgpZ?`/`dgpZ?` at `+`/●
 --   is a don't-know, never a no-verdict — §7 status.)

@@ -171,12 +171,23 @@ is the bridge. Nothing else about them is open.
 (124) UPDATE: that ONE hypothesis is now a THEOREM too. The shape
 dispatch (`shape-class`, `RowCover?`) proves the residual
 `Row★-core` at EVERY tree, `●-row★-reduce` turns it into `●-Row★`,
-and `dec-Iso : ( r ) → Dec (Iso r)` combines the two total pair
-decisions `dec-Short`/`dec-Long` — the partial legs with their
-decline refuted by the dispatch — at every input; §7 (125) — with the probe batteries now in
+and `dec-Iso : ( r ) → Dec (Iso r)` combines the two pair decisions
+at every input; §7 (125) — with the probe batteries now in
 `cgp.robust.greedyposix.test.IsoDecProbe` — computes the verdict at every node of
 the three probe batteries. The headline is a TOTAL decision
 procedure.
+
+(145) UPDATE — WHAT `dec-Iso` COMBINES TODAY. The two legs are
+`dec-Short?2`/`dec-Long?2` (143/144): the partial legs REBUILT at the
+instantiated status oracles (`knownM` at this row, `knownD` with no
+hypothesis at all), so NO `Maybe` appears anywhere in the assembly. The
+(137) wrappers `dec-Short`/`dec-Long` — `dec-Short?`/`dec-Long?` with
+the decline refuted at the sub-lemma — are RETIRED: the rebuilt legs
+play their role, and `test.IsoDecProbe` MEASURES the substitution
+(polarity bits against the partial tests, and the publication counts,
+18/18 and 14/14). `dec-Short?`/`dec-Long?` THEMSELVES stay: they are
+what the bridge (`dec-Short?-known`, `dec-Iso?-known`), the star-free
+case and §7 read.
 
 The row is a THEOREM on the three shapes that `●` inspects BEFORE any
 scan rule, i.e. everything its dispatch reads off its two child records
@@ -831,8 +842,9 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   `dec-Long?` reaches that case through its `yes`-leg (the
 --   `minDnp?` fuel), not through the residual. The refutation side
 --   carries no proviso in either leg (MinGap `residLP-no`).
--- Used by: `dec-Short?`, `sp-●-resid?-known`, `dec-Short?●-ok`
---   (`cgp.robust.greedyposix.IsoCheck`).
+-- Used by: `dec-Short?`, `sp-●-resid?-known`, `dec-Short?●-ok`, and
+--   read through `from-just` by the no-`Maybe` leg `dec-Short?2`
+--   (`cgp.robust.greedyposix.IsoCheck`, 143).
 sp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( TopShort● l s ) )
 sp-●-resid? {l} {s} with KnownM? l
 ... | just (inj₁ mgp) = just (resid-●? {l} {s} mgp (bounds s))
@@ -861,7 +873,9 @@ lp-●-resid? {l} {s} with KnownD? l
 --   — a `nothing` from the leg at a KNOWN status is only the failure
 --   of the minimal pair, not a refutation of the shape.
 -- Used by: `dec-Long?`, `minDnp?-rec`, `dec-Long?★-ok`
---   (`cgp.robust.greedyposix.IsoCheck`).
+--   (`cgp.robust.greedyposix.IsoCheck`). NOT read by the no-`Maybe`
+--   leg `dec-Long?2` (144): its `★` clause takes `proj₁` of the
+--   `inj₁` record from `knownD` directly.
 minDnp? : ( r : RE ) → Maybe ( DNP r )
 minDnp? r with KnownD? r
 ... | just (inj₁ dgp) = just ( proj₁ dgp )
@@ -1392,7 +1406,9 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 --   EXACTLY "the record is the EMPTY one" — the node has NO DNP
 --   pair — never a gap in the criterion.
 -- Used by: `lp-●-resid?-¬LP`, `dec-Long?★-ok` (the decision module,
---   `cgp.robust.greedyposix.IsoCheck`), the SumTests §7 (16) checks
+--   `cgp.robust.greedyposix.IsoCheck`) and THROUGH them the no-`Maybe`
+--   leg `dec-Long?2` there (144, via its `knownD`),
+--   the SumTests §7 (16) checks
 --   and the §7 (31) `lp31-D*` anchors.
 KnownD-known : ( r : RE ) → ( e : KnownD? r ≡ nothing ) → ⊥
 KnownD-known ε ()
@@ -4159,7 +4175,9 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   RELATED left and A STAR SOMEWHERE IN IT, and nothing else.
 -- Used by: `dec-Short?-known` (THE BRIDGE — moved with the decision
 --   layer to `cgp.robust.greedyposix.IsoCheck`, the row's one live use
---   outside this file); §8 (the reduced open item); §7 (29) of
+--   outside this file) and the INSTANTIATED driver `KnownM-known` of
+--   that module (143, at `●-row★-reduce Row★-core-all`); §8 (the
+--   reduced open item); §7 (29) of
 --   `SumTests` names the shape its row hypothesis has to cover.
 KnownM-known-sf :
     ( ●-row★ : ∀ { l s : RE } { loc : ℕ }
@@ -4208,8 +4226,8 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   unknown-child cases) is a theorem, so the headline's open item
 --   is EXACTLY `Row★-core` (CLOSED (124) by the shape dispatch
 --   `Row★-core-all`, below the capstone). `dec-Short?-known`/`dec-Iso?-known`
---   consume the row, and the total decision `dec-Short` consumes the
---   reduce; all consume the reduce.
+--   consume the row, and the driver instance `KnownM-known`
+--   (IsoCheck, 143) consumes the reduce; all consume the reduce.
 -- Used by: `●-row★-reduce` (THIS module), `dec-Short?-known`,
 --   `dec-Iso?-known`, `KnownM-known`/`knownM`/`dec-Short?2`
 --   (`cgp.robust.greedyposix.IsoCheck`, 143).
@@ -4255,9 +4273,11 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   closed by the `dist-cat` arm. Proving `Row★-core` — or finding
 --   a node where it fails — is now the single remaining question for
 --   the headline.
--- Used by: `dec-Short` (the decision module,
---   `cgp.robust.greedyposix.IsoCheck`) — with `Row★-core-all`, the
---   shape dispatch below the capstone.
+-- Used by: `●-row★-reduce` (THIS module) and its instance
+--   `Row★-core-all`, the shape dispatch below the capstone; through
+--   that reduce the bridge `dec-Short?-known`/`dec-Iso?-known` and the
+--   driver instance `KnownM-known` of
+--   `cgp.robust.greedyposix.IsoCheck` (143).
 -- Cited by: the §8 audit (this module; the open item, one type —
 --   CLOSED (124)).
 --   THE SHARPENED FORM of this
@@ -5284,7 +5304,9 @@ noSide-ZeroGap ( m * nε ` loc ) p with rp? m in r0
 --   with): the full-LHS form is the one that nests freely.
 -- Used by: `●-row★-core-★-closed` (THIS module — the star clause of
 --   the (124) shape dispatch: `Row★-core-all` → `●-row★-reduce` →
---   the ONE hypothesis of `dec-Short`/`dec-Iso`), `●-rn-★-pf` (the
+--   the ONE hypothesis of the decision chain, consumed by its
+--   instance `KnownM-known` in `cgp.robust.greedyposix.IsoCheck`),
+--   `●-rn-★-pf` (the
 --   the row's star readback); `Dich-rp⊎` (test.SumBattery, applied
 --   AS DATA there, read by §7 (113)); SumTests §7 (112).
 Dich-pf : ∀ ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
@@ -5721,8 +5743,10 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 -- Used by: `RelPos-zeroGap`, `RelPos→RP`, `RowCover`, `shape-class`,
 --   `RowCover?` (THIS module) — it is IN the decision chain:
 --   `Row★-core-all` runs `RowCover?`, whose class feeds
---   `●-row★-reduce Row★-core-all`, the ONE hypothesis of `dec-Short`
---   and `dec-Iso`. NOT measurement surface — the test layer is a leaf
+--   `●-row★-reduce Row★-core-all`, the ONE hypothesis of the decision
+--   chain — read by its instance `KnownM-known` and thence by
+--   `dec-Short?2`/`dec-MGP`/`dec-Iso` (`cgp.robust.greedyposix.IsoCheck`).
+--   NOT measurement surface — the test layer is a leaf
 --   (nothing above imports it), so this cannot live in test/.
 -- Cited by: §7 (118) of `SumTests` (the three (107) nodes closed by
 --   ONE call each — the probes apply `●-row★-core-RowCover` and reach
@@ -7129,4 +7153,33 @@ through the `IsoCheck` module.
   family that produced the (31) don't-knows — plus the four (124)
   headline nodes one by one. With this, BOTH normal-form legs are
   available with no `Maybe` anywhere in their assembly.
+  Verified: CHAIN-OK.
+
+(145) THE `Maybe`-FED WRAPPERS RETIRED: `dec-Short`/`dec-Long` ARE
+  GONE. The headline was rewired onto `dec-Short?2`/`dec-Long?2`, and
+  the (137) wrappers — `dec-Short?`/`dec-Long?` with the decline
+  refuted by `dec-Short?-known`/`dec-Long?-total` — became
+  UNREFERENCED; they and their section headers are REMOVED from
+  `IsoCheck`. Nothing else disappears: the partial tests (read by the
+  bridge, the star-free case and §7), the bridge itself (`dec-Short?-
+  known`, `dec-Long?-total`, `dec-Iso?-known`, kept as the gap STATED
+  EXACTLY) and the two no-`Maybe` legs all stay. NO COVERAGE IS LOST —
+  the agreement readings are RE-AIMED at the partial tests, which is the
+  STRONGER measurement: `sp-pol (dec-X? r) (dec-X?2 r)` is 1 ONLY where
+  the engine PUBLISHES a verdict of the SAME polarity (a don't-know
+  scores 0), so `sp2-agree32 ≡ 18`, `lp2-agree32 ≡ 18`, `lp2-agree33 ≡
+  14` now say BOTH things at once — the engine declines at NONE of those
+  nodes and the constructed legs match it at ALL of them — while
+  `sp2-answers32 ≡ 18`, `lp2-answers32 ≡ 18`, `lp2-answers33 ≡ 14`
+  state the publication count on its own. THE MACHINE CORRECTED ONE
+  MEASUREMENT on the way: comparing the constructed polarity against
+  `is-just` (DOES THE TEST PUBLISH?) fails AT `ε` — `false ≢ true` —
+  because publishing `no` is not being YES; `dec-yes?` is the right
+  comparator at the (124) headline nodes. Live consumer lists are
+  UPDATED for the removed names (`●-Row★`, `Row★-core`,
+  `KnownM-known-sf`, `sp-●-resid?`, `minDnp?`, `KnownD-known`, the
+  `Dich-pf`/`RowCover?` decision-chain notes): the row's live readers
+  are the bridge AND the instantiated driver `KnownM-known`;
+  `KnownD-known` feeds `knownD` and, through it, `dec-Long?2`.
+  Historical §8 entries are left as the record they are.
   Verified: CHAIN-OK.

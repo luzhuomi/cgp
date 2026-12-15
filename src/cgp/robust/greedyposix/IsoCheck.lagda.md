@@ -13,11 +13,12 @@ The layout:
   `KnownM?`/`KnownD?`, the residual tests `sp-●-resid?`/`lp-●-resid?`,
   the certificate construction `ᵍ→ᵖ`/`ᵖ→ᵍ`, and the row machinery
   `●-Row★`/`Row★-core`/`Row★-core-all`;
-* THIS module — the decision layer that consumes them: the pair tests
-  `dec-Short?`/`dec-Long?`, the headline `dec-Iso?`, the BRIDGE that
-  refutes its only decline (`dec-Short?-known`, `dec-Long?-total`,
-   `dec-Iso?-known`), the star-free case (`dec-*-sf`), the TOTAL PAIR
-   DECISIONS `dec-Short`/`dec-Long` that absorb the refutation, and
+* THIS module — the decision layer that consumes them: the partial pair
+  tests `dec-Short?`/`dec-Long?`, the headline `dec-Iso?`, the BRIDGE
+  that refutes its only decline (`dec-Short?-known`, `dec-Long?-total`,
+   `dec-Iso?-known`), the star-free case (`dec-*-sf`), the TOTAL LEGS
+   `dec-Short?2`/`dec-Long?2` — the same decisions assembled with NO
+   `Maybe` at the instantiated status oracles (`knownM`, `knownD`) — and
    THE HEADLINE AS A TOTAL DECISION: `dec-Iso : ( r : RE ) → Dec (Iso r)`;
 * `cgp.robust.greedyposix.test.IsoDecProbe` — the machine checks: verdict
   probes, `¬ Iso` counterexamples, and the picture sweeps.
@@ -137,7 +138,8 @@ open SumDriver
 --   residual is (the min-gap status of the left, or a witness from the
 --   fueled leg). The `yes` sides need no completeness: every branch
 --   constructs its witness.
--- Used by: dec-Iso?, dec-Short, SumTests §7.
+-- Used by: dec-Iso?, dec-Short?-known, dec-Short?-sf, SumTests §7;
+--   the `sp2-agree-*`/`sp2-answers*` readings of `test.IsoDecProbe` (145).
 dec-Short? : ( r : RE ) → Maybe ( Dec ( ShortPair r ) )
 dec-Short? ε = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ))
 dec-Short? ( $ c ` loc )
@@ -217,7 +219,8 @@ dec-MGP r with knownM r
 --   proviso). So only an unknown status, or a STAR-CONTAINING left
 --   whose minimal record lacks the shape, leaves the node undecided
 --   there.
--- Used by: dec-Iso?, dec-Long, SumTests §7.
+-- Used by: dec-Iso?, dec-Long?-total, SumTests §7;
+--   the `lp2-agree-*`/`lp2-answers*` readings of `test.IsoDecProbe` (145).
 dec-Long? : ( r : RE ) → Maybe ( Dec ( LongPair r ) )
 dec-Long? ε = just (no (λ ( u , ( v , ( ¬d , h ) ) ) → no-LP-ε u v h))
   where
@@ -283,9 +286,10 @@ sp-●-resid?-known {l} {s} km e with KnownM? l
 --   clause, so the body's own answer decides it — and the `●` clause's
 --   residual test is `sp-●-resid?` through `from-just`, its decline
 --   being exactly an unknown left status, impossible at `KnownM-known`.
---   NO `nothing` arm and no `⊥-elim` anywhere: the same decision as
---   `dec-Short`, CONSTRUCTED rather than absorbed (the `sp2-agree-*`
---   probes of `test.IsoDecProbe` read the two polarities side by side).
+--   NO `nothing` arm and no `⊥-elim` anywhere: the SAME decision as the
+--   engine's `dec-Short?`, CONSTRUCTED rather than read through the
+--   don't-know (the `sp2-agree-*` probes of `test.IsoDecProbe` read the
+--   constructed polarity against the engine's answer side by side).
 -- Used by: the `sp2-agree-*` probes of `test.IsoDecProbe`.
 dec-Short?2 : ( r : RE ) → Dec ( ShortPair r )
 dec-Short?2 ε = no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ)
@@ -363,7 +367,7 @@ dec-Short?★-ok {m} {nε} {loc} hm km e
 --   does `dec-Short?`. Nothing else is needed: the leg's other inputs —
 --   `crossShort?` (a `Dec`), `bounds` (a value), `resid-●?` (a `Dec`,
 --   MinGap §5) — never decline.
--- Used by: dec-Iso?-known, dec-Short.
+-- Used by: dec-Iso?-known.
 -- Cited by: SumDriver §8 (the headline gap, now stated exactly).
 dec-Short?-known : ( ●-row★ : ●-Row★ )
   → ( r : RE ) → ( e : dec-Short? r ≡ nothing ) → ⊥
@@ -391,23 +395,6 @@ dec-Short?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
   = dec-Short?●-ok (dec-Short?-sf l sf-l) (dec-Short?-sf s sf-s)
       (KnownM?-sf l sf-l) e
 dec-Short?-sf ( m * nε ` loc ) ()
-
--- THE SHORT LEG AS A TOTAL DECISION. The bridge, with the row SUPPLIED
---   (`●-row★-reduce Row★-core-all`), is ABSORBED HERE — the `nothing`
---   of the engine layer is refuted at the sub-lemma, so the layers
---   above this one see only `Dec`. This is the exact shape of
---   `greedylne.IsoCheck.dec-NonIso₁`, which absorbs its completeness
---   lemma `nothing→¬NonIso₁` the same way; the difference is only in
---   what `nothing` MEANS there (a negation, the search being complete)
---   versus here (⊥, the search being partial and the row theorem the
---   only way its decline is impossible). Evaluation at a concrete
---   regex still runs through `dec-Short?`: the ⊥-elim branch is never
---   reached.
--- Used by: dec-Iso; the `sp2-agree-*` readings of `test.IsoDecProbe`.
-dec-Short : ( r : RE ) → Dec ( ShortPair r )
-dec-Short r with dec-Short? r in ds
-...   | just d = d
-...   | nothing = ⊥-elim (dec-Short?-known (●-row★-reduce Row★-core-all) r ds)
 
 -- ===== THE LONG LEG: IT HAS NO GATE ==================================
 
@@ -459,8 +446,8 @@ lp-●-resid?-¬LP {l} {s} ¬l e with KnownD? l in kdeq
 --   in the branch where the residual is consulted (the clause's own
 --   `no ¬l` pattern, the reading of `dec-Long?●-total`), so the clause
 --   branches on the left child FIRST and the test is read through
---   `from-just` under it. NO `nothing` arm, no `⊥-elim`; `dec-Long?`
---   and the total `dec-Long` are UNCHANGED.
+--   `from-just` under it. NO `nothing` arm, no `⊥-elim`; the partial
+--   `dec-Long?` is UNCHANGED.
 -- Used by: the `lp2-agree-*` readings of `test.IsoDecProbe`.
 dec-Long?2 : ( r : RE ) → Dec ( LongPair r )
 dec-Long?2 ε = no (λ ( u , ( v , ( ¬d , h ) ) ) → ¬LP-ε u v h)
@@ -564,7 +551,7 @@ dec-Long?★-ok {m} {nε} {loc} hm e with dec-Long? m
 --   declines at star-containing lefts, six of them in §7 (31) — and the
 --   reason the leg is total anyway is that every such left CARRIES the
 --   `LongPair` the decline builds.
--- Used by: dec-Iso?-known, dec-Iso?-sf, dec-Long; SumTests §7 (30),
+-- Used by: dec-Iso?-known, dec-Iso?-sf; SumTests §7 (30),
 --   SumTests §7 (31).
 -- Cited by: SumDriver §6.5/§8 (the long leg has no gate).
 dec-Long?-total : ( r : RE ) → ( e : dec-Long? r ≡ nothing ) → ⊥
@@ -576,24 +563,14 @@ dec-Long?-total ( l ● s ` loc ) e
   = dec-Long?●-total (dec-Long?-total l) (dec-Long?-total s) e
 dec-Long?-total ( m * nε ` loc ) e = dec-Long?★-ok (dec-Long?-total m) e
 
--- THE LONG LEG AS A TOTAL DECISION: the totality needs NO hypothesis,
---   so this is the literal counterpart of `greedylne.IsoCheck
---   .dec-NonIso₂` — a search plus its (hypothesis-free) completeness
---   lemma, absorbed into one `Dec`.
--- Used by: dec-Iso; the `lp2-agree-*` readings of `test.IsoDecProbe`.
-dec-Long : ( r : RE ) → Dec ( LongPair r )
-dec-Long r with dec-Long? r in dl
-...   | just d = d
-...   | nothing = ⊥-elim (dec-Long?-total r dl)
-
 -- THE HEADLINE, BRIDGED: ONE hypothesis, the M-row. The long leg needs
 --   NOTHING (it is total, `dec-Long?-total`), so the whole of the
 --   headline's remaining gap is `●-Row★` — the related-left `●` clause
 --   of the M-oracle at a star-containing node — and nothing else.
 --   (124: the hypothesis is SUPPLIED — `●-row★-reduce Row★-core-all`
 --   — and the extracted decision `dec-Iso` follows immediately below.)
--- Used by: NONE since (137) — the headline consumes the TOTAL pair
---   decisions `dec-Short`/`dec-Long`; this bridge is kept as the gap
+-- Used by: NONE since (137) — the headline runs on its OWN total legs;
+--   this bridge is kept as the gap
 --   STATED EXACTLY (one named hypothesis, `●-Row★`).
 -- Cited by: SumDriver §6.5/§8 (the status text audits exactly this
 --   statement); the test modules import it for the SumTests §7 (30) reading.
@@ -609,14 +586,14 @@ dec-Iso?-known ●-row★ r e with dec-Short? r in ds | dec-Long? r in dl
 -- (124) THE HEADLINE AS A DECISION PROCEDURE: `dec-Iso?` NEVER
 --   declines — its one open hypothesis (`●-Row★`) is INSTANTIATED
 --   by the reduce of the class-level residual `Row★-core-all`,
---   whose dispatch terminates on every tree. (137): the refutation
---   of the decline is ABSORBED INTO THE SUB-DECISIONS `dec-Short`/
---   `dec-Long`, so the headline is assembled from two `Dec` legs
---   with NO `Maybe` and NO `nothing` branch — clause for clause the
---   shape of `greedylne.IsoCheck.dec-Iso`. COMPUTATION, NOT
+--   whose dispatch terminates on every tree. (145): the headline is
+--   assembled from the two NO-`Maybe` LEGS `dec-Short?2`/`dec-Long?2`
+--   — NO `Maybe` and NO `nothing` branch anywhere in its assembly —
+--   clause for clause the shape of `greedylne.IsoCheck.dec-Iso`.
+--   COMPUTATION, NOT
 --   PROOF-TREE: on any concrete input the answer is `dec-Iso?`'s
---   own evaluation — the wrappers reduce to it, the induction never
---   unfolds.
+--   own evaluation — the two legs reproduce it clause by clause, the
+--   induction never unfolds.
 dec-Iso : ( r : RE ) → Dec ( Iso r )
 dec-Iso r with dec-Short?2 r | dec-Long?2 r
 ...   | no ¬sp | no ¬lp

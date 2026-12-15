@@ -1,7 +1,10 @@
 # `cgp/robust/greedyposix/` — module summary and import DAG
 
-State as of audit (141) — after the pair-constructor families were
-renamed to one `sp-`/`lp-` + `→`-decompose/`←`-construct scheme
+State as of audit (142) — after the min-gap layer was stated without
+`Maybe` (`mgp★` at every star root, `mgpSF?` as an exact `Dec` at
+star-free regexes; the `mgpZ?2` stub retired as unreachable at this
+level); (141) renamed the pair-constructor families to one
+`sp-`/`lp-` + `→`-decompose/`←`-construct scheme
 (identifiers only, no types touched); (140) moved the research
 archive out of `SumDriver` §8 to `test/StatusArchive.md` (pre-(100)
 record, prose only, no structure changed; (139) machine-checked every `Used by:`
@@ -19,11 +22,11 @@ files. Generated from the actual `import` / `open ... public` lines.
 | `StarFreeDecide` | 518 | **Star-freeness.** `StarFree`, the decision `sf?`, and the zero-pair facts its answers produce. |
 | `LenSearch` | 690 | **Length search.** `lenU`, enumeration (`upto`), membership (`_∈l_`), minimal-witness searches used by every upper layer. |
 | `Descend` | 1238 | **Descent.** Derivation comparison `der-≟`, descent classification (`desc-cls`), `RP`/`DGP` records, `sp?`/`lp?` decision bits and the `nrp-*`/`der-*` lemmas. |
-| `MinGap` | 2750 | **Minimum gaps.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness. |
+| `MinGap` | 2810 | **Minimum gaps.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness; `mgpSF?` decides `MGP` at star-free regexes and `mgp★` supplies it at every star root — both with no `Maybe` (142). |
 | `WindowDecide` | 431 | **Two-sided windows.** `Pair₂`/`gapped`/`MinD`, `minDiff⊎?`, the `dec-×`/`srch-list` search combinators, the `+-ub` window at concatenation pairs. |
 | `Semilinear` | 5814 | **The arithmetic half.** `SL` semilinear expressions (`pt`/`∪`/`⊕`/`mon`), `Sem` and `Sem-dec`/`Mon-dec`, boundedness (`Closed`, `head-bdd`), distributions, sides (`Side`/`sdd`/`pmp`), pump certificates, the meet machinery. |
 | `SumCompose` | 7686 | **Row composition.** Composes the semilinear and star data into one descriptor at `_●_` nodes (`mgapSC` and the search-layer readings); the row algebra of concatenation. |
-| `SumDriver` | 7022 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public` (the base is visible through it). §8 keeps the module map + the cited log (100)–(139); the pre-(100) research record moved by (140) to `test/StatusArchive.md`. |
+| `SumDriver` | 7074 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public` (the base is visible through it). §8 keeps the module map + the cited log (100)–(142); the pre-(100) research record moved by (140) to `test/StatusArchive.md`. |
 | `SumRow` | 207 | **The supplied row.** Block (28): the strongest probe of the related-left `●` row, kept separate because it forces long evaluations; supplies `Row★-core-all` for the decision (`dec-Short`, hence `dec-Iso`). |
 | `IsoCheck` | 526 | **THE DECISION.** Partial `dec-Short?`/`dec-Long?`/`dec-Iso?` + bridge lemmas; total pair decisions `dec-Short`/`dec-Long` absorb the refutation; `dec-Iso` combines the two `Dec` legs; re-exports `Iso` publicly. |
 
@@ -38,7 +41,7 @@ files. Generated from the actual `import` / `open ... public` lines.
 
 | Module | Lines | Serves |
 |---|---|---|
-| `test/SumBattery` | 3973 | The battery readings of ALL the engines moved out by (132)/(133); opens `SumDriver` + engines with using-lists. |
+| `test/SumBattery` | 4025 | The battery readings of ALL the engines moved out by (132)/(133); opens `SumDriver` + engines with using-lists; (142) adds the no-`Maybe` min-gap readings (`mgpSF-no-b2b`, `mgpSF-yes-Xl`, `mgp-Xl-gap`, `mgp★-minlen`, `mgp★-swap0`). |
 | `test/SumTests` | 14102 | The §7 battery: shape-by-shape probes of every descriptor rule. |
 | `test/IsoDecProbe` | 617 | The (119)-(125) verdict probes of `dec-Iso` itself. |
 | `test/StatusArchive.md` | 1448 | NOT A MODULE (documentation, nothing imports it): the pre-(100) research record moved out of `SumDriver` §8 by (140); era tags before (100) resolve here. |

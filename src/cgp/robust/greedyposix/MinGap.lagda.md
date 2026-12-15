@@ -140,7 +140,8 @@ gapP r ( u , v ) = length (proj₁ (flat {r} u)) ∸ length (proj₁ (flat {r} v
 -- Purpose: an ordered pair (NRP, StarBound §9) of MINIMAL gap: the one
 --   number the ● residual needs from the left factor. Minimality is
 --   stated over tree pairs, so it never mentions derivations.
--- Used by: mgp? (§3), resid-●? (§4).
+-- Used by: lift-swap, lift-min, mgp★, mgpZ?, srch→MGP/mgpSF? (§3);
+--   resid-●? (§4); mgp-●ʳ, mgp-●ˡ-flat (§6).
 MGP : RE → Set
 MGP r = Σ[ p ∈ NRP r ]
   ( (q : NRP r) → gapP r ( proj₁ p , proj₁ (proj₂ p) )
@@ -178,7 +179,8 @@ data _∈l_ {A : Set} : A → List A → Set where
 
 -- Purpose: enumerate ALL trees of a star-free regex (finitely many;
 --   the star case is impossible).
--- Used by: mgp? (§3), its correctness proofs.
+-- Used by: mgpSR (§3) and dgpSR (§6) as the COMPLETE pair list;
+--   allTrees∈ (its correctness), srch→MGP/¬nrp/¬dnp read that list.
 allTrees : (r : RE) → (sf : StarFree r) → List (U r)
 allTrees RE.ε sf-ε = EmptyU ∷ []
 allTrees ( $ c ` loc ) sf-$ = LetterU c ∷ []
@@ -340,7 +342,8 @@ combine A key P dec x xs (found m m∈ mP best) with dec x
 --   MINIMAL key (with proofs) when one exists, `none` exactly when no
 --   ordered pair exists. Structural recursion; `dec` supplies every
 --   decision as a value.
--- Used by: mgp?, the §5 checks.
+-- Used by: mgpSR (§3), dgpSR (§6); the search-layer readings of
+--   `test.SumBattery`.
 srch : (A : Set) → (key : A → ℕ) → (P : A → Set)
   → ((a : A) → Dec (P a)) → (ps : List A) → SR key P ps
 srch A key P dec [] = none (not-in-nil A P)
@@ -511,6 +514,21 @@ lift-min m nε loc ¬rp with minTree m
                 (∸-monoˡ-≤ (wlen {m} vs)
                   (★-min-bound {m} {nε} {loc} mi ¬rp us vs d)) ) )
 
+-- Purpose: the MGP of a STAR ROOT, TOTAL and WITHOUT `Maybe`: the body
+--   either carries a derivation (the gap-0 swap pair) or has none (the
+--   minLen pair through star-cons-nil). This is the exact content of the
+--   star arm of `mgpZ?`, as a direct construction: at a star root
+--   `MGP` NEVER fails, so no `Maybe` and no verdict is needed.
+-- Used by: `mgp★-minlen`, `mgp★-swap0` of `test.SumBattery`. (`mgpZ?`
+--   keeps its own case split: its value is scrutinised by `KnownM?`'s
+--   star clause and mirrored, one with-level at a time, by the
+--   `KnownM?-★rel` family in `test.SumBattery` — routing it through
+--   here adds a level those proofs do not mirror.)
+mgp★ : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ ) → MGP ( m * nε ` loc )
+mgp★ m nε loc with rp? m
+... | no ¬rp = lift-min m nε loc ¬rp
+... | yes ( u , ( v , d ) ) = lift-swap m nε loc u v d
+
 -- Purpose: MGP of a STAR whose body carries ANY derivation (rp? m,
 --   decided COMPLETELY in Descend §7): the swap-tail pair is gap-0 and
 --   gap 0 is trivially minimal. When the body has NO derivation (bodies
@@ -526,9 +544,42 @@ mgpZ? ( m * nε ` loc ) with rp? m
 ... | no ¬rp = just ( lift-min m nε loc ¬rp )
 ... | yes ( u , ( v , d ) ) = just ( lift-swap m nε loc u v d )
 
+-- helper: a winner of the search over the COMPLETE tree-pair list of a
+--   STAR-FREE regex IS an MGP: `allTrees∈` lists every tree, so the
+--   list-minimality function transports to minimality over ALL `NRP`
+--   pairs (the same transport `¬nrp` reads for the negative side).
+-- Used by: mgpSF?.
+srch→MGP : ∀ { r : RE } { sf : StarFree r } { p : U r × U r }
+  → p ∈l allPairs (allTrees r sf)
+  → OrdP r sf p
+  → ((q : U r × U r) → q ∈l allPairs (allTrees r sf) → OrdP r sf q
+     → gapP r p Nat.≤ gapP r q)
+  → MGP r
+srch→MGP {r = r} {sf} {p = ( u , v )} p∈ ( d , le ) best
+  = ( ( u , ( v , ( d , le ) ) )
+    , λ q → best ( proj₁ q , proj₁ (proj₂ q) )
+             (allPairs∈ (allTrees r sf) (allTrees∈ r sf (proj₁ q))
+                        (allTrees∈ r sf (proj₁ (proj₂ q))))
+             ( proj₂ (proj₂ q) ) )
 
-mgpZ?2 : ( l : RE ) → Dec ( MGP l )
-mgpZ?2 = {!!} 
+-- Purpose: `MGP r` DECIDED for every STAR-FREE regex — no `Maybe`, the
+--   enumeration is EXACT: `found` is the record (srch→MGP), and `none`
+--   is exactly the statement that NO ordered pair of r exists (¬nrp:
+--   every tree of a star-free regex is listed).
+-- Used by: `mgpSF-no-b2b`, `mgpSF-yes-Xl`, `mgp-Xl-gap` of `test.SumBattery`.
+mgpSF? : ( r : RE ) → ( sf : StarFree r ) → Dec ( MGP r )
+mgpSF? r sf with mgpSR r sf
+... | found p p∈ pP best = yes ( srch→MGP p∈ pP best )
+... | none noq = no ( λ { ( q , _ ) → ¬nrp r sf noq q } )
+
+-- NO `Dec ( MGP l )` at EVERY regex can live in THIS module, and the
+--   stub that asked for one is retired: at a `+`/`●` node CONTAINING a
+--   star the minimum is produced by COMPOSITION — `KnownM?` and its
+--   totality (the (124) dispatch), one level UP — not by anything
+--   MinGap proves. The total no-`Maybe` facts available HERE are
+--   exactly the two above: `mgp★` at every star root, `mgpSF?` at
+--   every star-free regex. (The `nothing` of `mgpZ?`/`dgpZ?` at `+`/●
+--   is a don't-know, never a no-verdict — §7 status.)
 ```
 
 ## 4. The complete residual decider
@@ -2355,12 +2406,17 @@ residLP-fit? {l} {s} sf bs with dgpFitSR l sf
 
 Closed here:
 
-* `MGP r` — the minimal-gap ordered pair — is COMPUTED for star-free
-  `r` by finite enumeration (`mgp?`). Completeness is CARRIED, not
+* `MGP r` — the minimal-gap ordered pair — is DECIDED for star-free
+  `r` by finite enumeration (`mgpSF?`, NO `Maybe`: `yes` is the record,
+  built from the winner by `srch→MGP`; `no` is the search's own
+  evidence that no listed pair is ordered, which IS `¬ NRP r` — `¬nrp`).
+  Completeness is CARRIED, not
   stated as an equation: `srch` returns either a winner with its
   membership, its proof and its minimality function, or a function
   witnessing that no listed pair passes — which IS the `nothing` verdict
-  (no ordered pair exists then);
+  (no ordered pair exists then). At a STAR ROOT no verdict is needed:
+  `MGP` always EXISTS there (`mgp★` — `rp?` decides the body: the gap-0
+  swap pair, or the minLen pair when it has no derivation);
 * `resid-●?`: given `MGP l`, the residual `TopShort● l s` is DECIDED
   for EVERY `s` (bounded: min gap versus `maxLen ∸ minLen`; unbounded:
   always realisable). The coupled difference-set question of IsoCheck
@@ -2455,7 +2511,7 @@ Closed here:
   remains the direct proof at `b2b`. `mgpAny?` computes the
   MGP for every regex of the COMPOSED shape (star roots via `mgpZ?`;
   `●` over an `rp? = no` left, recursively) — its `nothing` is a
-  don't-know, NOT the exact no-verdict of `mgp?`. The flagged case
+  don't-know, NOT the exact no-verdict of `mgpSF?`. The flagged case
   `m2 = b2b ● b2b★` is settled here: the gap and long-gap are both
   `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-goM`/`lp-●-dgp` run
   the ● residuals COMPLETELY on that data (realised at the unbounded

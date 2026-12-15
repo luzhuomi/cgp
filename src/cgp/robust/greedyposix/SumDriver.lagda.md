@@ -7040,3 +7040,35 @@ through the `IsoCheck` module.
   no type or proof term changed — IDENTIFIERS ONLY. The archive
   (`test/StatusArchive.md`) was renamed at the same pass so old
   citations stay greppable. Verified: CHAIN-OK.
+
+(142) MIN-GAP WITHOUT `Maybe`: WHAT `MinGap` CAN AND CANNOT DECIDE.
+  The stub `mgpZ?2 : ( l : RE ) → Dec ( MGP l )` is REPLACED by the
+  two facts THIS module can carry. `mgp★`: at a STAR ROOT `MGP`
+  ALWAYS EXISTS — `rp? m` decides the body, a derivation gives the
+  gap-0 swap pair (`lift-swap`), a pair-free body the minLen pair
+  (`lift-min`) — so no verdict and no `Maybe` is needed. `mgpSF?`: at
+  a STAR-FREE regex `MGP` is DECIDED EXACTLY, through the new
+  `srch→MGP` (a winner of the COMPLETE pair list IS the record:
+  `allTrees∈` lists every tree, so list-minimality transports to
+  minimality over all `NRP` pairs) and `¬nrp` (the `none` evidence IS
+  `¬ NRP r`). A TOTAL `Dec ( MGP l )` CANNOT live here: at a
+  `+`/`●` node with a star-containing child the minimum comes from
+  COMPOSITION (`mgp-3f`/`mgp-noL`/`mgp-noR` and the `KnownM?`
+  dispatch — `SumCompose`, which cannot import `MinGap`).
+  `mgpZ?`/`dgpZ?` are UNCHANGED, and routing `mgpZ?`'s star arm
+  through `mgp★` was TRIED and REJECTED: `KnownM?`'s star clause
+  scrutinises `mgpZ? ( m * nε )`, and the `KnownM?-★rel` family of
+  `test.SumBattery` mirrors that case tree ONE with-level at a time —
+  the extra level leaves `●-goM`'s `zeroMin?` scrutinee unmatchable
+  (`UnequalTerms` at the `just≢nothing e` clause). MEASURED, not
+  assumed. BATTERY READINGS added to `test.SumBattery`:
+  `mgpSF-no-b2b` (the NO at a unique regex is the enumeration's own
+  verdict), `mgpSF-yes-Xl` + `mgp-Xl-gap` (the §5 demo, machine-
+  checked: the winner of the COMPLETE search is the gap-0 cross pair
+  the sampled search misses), `mgp★-minlen` (gap = minLen b2b = 2 at
+  a pair-free body), `mgp★-swap0` (gap 0 at a body carrying an order
+  pair). Consumer pointers to the long-deleted `mgp?` (three
+  `Used by:` lines and the §7 status bullet) now name
+  `mgpSF?`/`srch→MGP`/`mgpSR`; the §7 prose still NAMES `mgpAny?` as
+  removed machinery (left alone). `MinGap` §7 records both facts.
+  Verified: CHAIN-OK.

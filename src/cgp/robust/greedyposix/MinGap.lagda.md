@@ -525,6 +525,10 @@ mgpZ? ( l ● s ` loc ) = nothing
 mgpZ? ( m * nε ` loc ) with rp? m
 ... | no ¬rp = just ( lift-min m nε loc ¬rp )
 ... | yes ( u , ( v , d ) ) = just ( lift-swap m nε loc u v d )
+
+
+mgpZ?2 : ( l : RE ) → Dec ( MGP l )
+mgpZ?2 = {!!} 
 ```
 
 ## 4. The complete residual decider

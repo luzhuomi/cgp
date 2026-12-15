@@ -161,6 +161,32 @@ dec-Short? ( m * nε ` loc ) with dec-Short? m | KnownM? m | nrp? m
 ... | just (no ¬m) | just (inj₂ ¬nrp) | _ = just (no (sp-★-no {m} {nε} {loc} ¬m ¬nrp))
 ... | _ | _ | _ = nothing
 
+
+{-
+dec-Short?2 : ( r : RE ) → ( Dec ( ShortPair r ) )
+dec-Short?2 ε = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ))
+dec-Short?2 ( $ c ` loc )
+  = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-$ u v dᵍ))
+dec-Short?2 ( l + s ` loc ) with dec-Short?2 l | dec-Short?2 s | crossShort? {l} {s}
+... | (yes w) | _ | _ = (yes (sp-+←ˡ {l} {s} {loc} w))
+... | _ | (yes w) | _ = (yes (sp-+←ʳ {l} {s} {loc} w))
+... | _ | _ | yes cx = (yes (sp-+←× {l} {s} {loc} cx))
+... | (no ¬l) | (no ¬s) | no ¬cx = (no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx))
+
+dec-Short?2 ( l ● s ` loc ) with dec-Short?2 l | dec-Short?2 s | sp-●-resid? {l} {s}
+... | (yes w) | _ | _ = (yes (sp-●-←ˡ {l} {s} {loc} w))
+... | _ | (yes w) | _ = (yes (sp-●-←ʳ {l} {s} {loc} w))
+... | _ | _ | (yes ts) = (yes (sp-●-←top {l} {s} {loc} ts))
+... | (no ¬l) | (no ¬s) | (no ¬ts) = (no (sp-●-no ¬l ¬s ¬ts))
+
+dec-Short?2 ( m * nε ` loc ) with dec-Short?2 m | KnownM? m | nrp? m
+... | just (yes w) | _ | _ = just (yes (sp-★-←ˡ {m} {nε} {loc} w))
+... | _ | just (inj₁ mgp) | _ = just (yes (sp-★-←nrp {m} {nε} {loc} (proj₁ mgp)))
+... | _ | _ | just n = just (yes (sp-★-←nrp {m} {nε} {loc} n))
+... | just (no ¬m) | just (inj₂ ¬nrp) | _ = just (no (sp-★-no {m} {nε} {loc} ¬m ¬nrp))
+... | _ | _ | _ = nothing
+-}
+
 -- Purpose: the LONG half of the headline: the same recursion on the
 --   dual normal form. COMPLETE at ε and at a letter (the single tree
 --   of those indices has no strict pair), at `+` whenever both

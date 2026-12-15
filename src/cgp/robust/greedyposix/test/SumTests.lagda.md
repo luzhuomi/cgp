@@ -49,8 +49,7 @@ open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.IsoCheck as IsoMod
 open IsoMod using ( dec-Short?; dec-Long?; dec-Iso?; dec-Iso
-        ; dec-Short?-known; dec-Long?-total; dec-Short?-sf
-        ; dec-Iso?-sf; dec-Iso?-known)
+        ; dec-Short?-known; dec-Long?-total; dec-Iso?-known)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
@@ -2249,19 +2248,27 @@ sf29★-notsf = refl
 --   `dec-Iso?-known`: the headline is total under exactly that one
 --   hypothesis, no more. The LONG LEG NEEDS NOTHING: `dec-Long?-total`
 --   refutes a don't-know at EVERY regex (see (31) for what that buys).
---   `dec-Iso?-sf` asks for even less at a star-free regex:
---   `KnownM?-sf` supplies the M-record, `KnownD-known` the D-record,
---   `resid-●?` is a total `Dec`, and the LP residual is closed by the
---   left factor's own verdict. Read back at the (29) node — the (28)
+--   Read back at the (29) node — the (28)
 --   shape with its star replaced by letters and its union branches in
 --   the other order (see (29)) — the two legs publish, the headline
 --   publishes, and it publishes with a YES certificate, so `Iso` is
---   PROVED for that regex; `sf30-noDN` is a term of the theorem's
---   conclusion type at the node, with no row and no window. The node
+--   PROVED for that regex. The node
 --   costs the same as the rest of this battery; the §7 (28) node with
 --   the star in it is the one that needs minutes and gigabytes
 --   (`SumRow`) — the star is what makes it a row question rather than
 --   a decidable one.
+--   (147) THE STAR-FREE LEMMAS ARE GONE; THE READINGS ARE NOT. This
+--   battery used to build `sf30-noDN-SP`/`sf30-noDN` from
+--   `dec-Short?-sf`/`dec-Iso?-sf`, the statements "cannot decline AT A
+--   STAR-FREE REGEX, with no hypothesis" — the strongest hypothesis-free
+--   form that existed BEFORE the row was proved. Those lemmas are
+--   REMOVED from `IsoCheck`: `dec-Short?-known`/`dec-Iso?-known` at
+--   `●-row★-reduce Row★-core-all` give the SAME conclusion at EVERY
+--   regex and take no `StarFree r` argument, so the star-free form is
+--   the weaker half of an already unconditional statement. The two
+--   witnesses are RE-AIMED at the bridge (see below) — the check gets
+--   STRONGER, not smaller. `sf30-noDN-LP` never needed a hypothesis:
+--   `dec-Long?-total` is unconditional and stays as it was.
 
 -- which SIDE the headline answers with; its certificate is a record, so
 --   only the constructor is pinned.
@@ -2285,21 +2292,30 @@ sf30-N-iso : iso-side? (dec-Iso? sf29-N) ≡ true
 sf30-N-iso = refl
 
 --   THE THEOREMS AT THE NODE: each leg, and the headline, cannot
---     decline. No `●-row★`, no row of any kind.
+--     decline. No `●-row★` written at this node, no row of any kind.
+--     (147) RE-AIMED, AND STRONGER: the short-leg and headline
+--     witnesses used to be built by `dec-Short?-sf`/`dec-Iso?-sf`, the
+--     star-free-only form. They now come from the BRIDGE at the row the
+--     shape dispatch PROVES (`●-row★-reduce Row★-core-all`): same
+--     conclusion type, no `StarFree` argument, and it holds at every
+--     regex rather than only a star-free one.
 sf30-noDN-SP : ( e : dec-Short? sf29-N ≡ nothing ) → ⊥
-sf30-noDN-SP = dec-Short?-sf sf29-N sf29-sf
+sf30-noDN-SP = dec-Short?-known (●-row★-reduce Row★-core-all) sf29-N
 
 sf30-noDN-LP : ( e : dec-Long? sf29-N ≡ nothing ) → ⊥
 sf30-noDN-LP = dec-Long?-total sf29-N
 
 sf30-noDN : ( e : dec-Iso? sf29-N ≡ nothing ) → ⊥
-sf30-noDN = dec-Iso?-sf sf29-N sf29-sf
+sf30-noDN = dec-Iso?-known (●-row★-reduce Row★-core-all) sf29-N
 
---   WHERE THE BRIDGE STILL NEEDS A HYPOTHESIS: the starred (28) shape
---     above is not star-free (`sf29★-notsf`), so `dec-Iso?-sf` does not
---     reach it and `dec-Iso?-known` would ask for `●-Row★` there — the
---     short leg only; the long leg is answered by `dec-Long?-total`
---     with no hypothesis. What is known about that node is the ORACLE
+--   WHERE THE ROW IS ACTUALLY ASKED FOR: the starred (28) shape
+--     above is not star-free (`sf29★-notsf`) — it was the boundary of
+--     the removed `-sf` lemmas, and since (124) it is not a boundary of
+--     anything: the bridge discharges it through the PROVED row rather
+--     than by excluding the shape. The short leg is the only one with a
+--     hypothesis to discharge at all; the long leg is answered by
+--     `dec-Long?-total` with no hypothesis. What is known about that
+--     node directly is the ORACLE
 --     half of the row: §7 (28) (`SumRow`) forces `KnownM?` at it by
 --     evaluation and it publishes; neither leg of the headline has been
 --     forced there.

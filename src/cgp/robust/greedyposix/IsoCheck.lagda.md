@@ -16,7 +16,7 @@ The layout:
 * THIS module — the decision layer that consumes them: the partial pair
   tests `dec-Short?`/`dec-Long?`, the headline `dec-Iso?`, the BRIDGE
   that refutes its only decline (`dec-Short?-known`, `dec-Long?-total`,
-   `dec-Iso?-known`), the star-free case (`dec-*-sf`), the TOTAL LEGS
+`dec-Iso?-known`), the TOTAL LEGS
    `dec-Short?2`/`dec-Long?2` — the same decisions assembled with NO
    `Maybe` at the instantiated status oracles (`knownM`, `knownD`) — and
    THE HEADLINE AS A TOTAL DECISION: `dec-Iso : ( r : RE ) → Dec (Iso r)`;
@@ -58,8 +58,6 @@ open SumCompose
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound using ( bounds; sp-★-←nrp; lp-★-←dnp )
 
-import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf-+; sf-● )
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
@@ -122,7 +120,7 @@ import Data.Unit as Unit
 
 import cgp.robust.greedyposix.SumDriver as SumDriver
 open SumDriver
-  using ( KnownD-known; KnownM?-sf; KnownM-known-sf
+  using ( KnownD-known; KnownM-known-sf
         ; ●-Row★; Row★-core-all; ●-row★-reduce
         ; sp-●-resid?; lp-●-resid?; lp-●-go; minDnp?
         ; sp-+-no; sp-●-no; sp-★-no
@@ -138,7 +136,7 @@ open SumDriver
 --   residual is (the min-gap status of the left, or a witness from the
 --   fueled leg). The `yes` sides need no completeness: every branch
 --   constructs its witness.
--- Used by: dec-Iso?, dec-Short?-known, dec-Short?-sf, SumTests §7;
+-- Used by: dec-Iso?, dec-Short?-known, SumTests §7;
 --   the `sp2-agree-*`/`sp2-answers*` readings of `test.IsoDecProbe` (145).
 dec-Short? : ( r : RE ) → Maybe ( Dec ( ShortPair r ) )
 dec-Short? ε = just (no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ))
@@ -318,7 +316,7 @@ dec-Short?2 ( m * nε ` loc ) with dec-Short?2 m | knownM m
 --   left status (`sp-●-resid?-known`); the `★` clause additionally
 --   reads `nrp? m`, and where that declines the record itself already
 --   settled the node.
--- Used by: dec-Short?-known, dec-Short?-sf.
+-- Used by: dec-Short?-known.
 dec-Short?+-ok : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( dec-Short? l ≡ nothing ) → ⊥ )
   → ( hs : ( dec-Short? s ≡ nothing ) → ⊥ )
@@ -381,20 +379,6 @@ dec-Short?-known ●-row★ ( l ● s ` loc ) e
 dec-Short?-known ●-row★ ( m * nε ` loc ) e
   = dec-Short?★-ok (dec-Short?-known ●-row★ m) (KnownM-known-sf ●-row★ m) e
 
--- The SHORT LEG AT A STAR-FREE REGEX: NO hypothesis at all. Every
---   factor of a star-free regex is star-free, so `KnownM?-sf` supplies
---   the record the `●` clause needs, and the star clause is absurd.
--- Used by: dec-Iso?-sf; SumTests §7 (30).
-dec-Short?-sf : ( r : RE ) → ( sf : StarFree r )
-  → ( e : dec-Short? r ≡ nothing ) → ⊥
-dec-Short?-sf ε sf ()
-dec-Short?-sf ( $ c ` loc ) sf ()
-dec-Short?-sf ( l + s ` loc ) (sf-+ sf-l sf-s) e
-  = dec-Short?+-ok (dec-Short?-sf l sf-l) (dec-Short?-sf s sf-s) e
-dec-Short?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
-  = dec-Short?●-ok (dec-Short?-sf l sf-l) (dec-Short?-sf s sf-s)
-      (KnownM?-sf l sf-l) e
-dec-Short?-sf ( m * nε ` loc ) ()
 
 -- ===== THE LONG LEG: IT HAS NO GATE ==================================
 
@@ -551,7 +535,7 @@ dec-Long?★-ok {m} {nε} {loc} hm e with dec-Long? m
 --   declines at star-containing lefts, six of them in §7 (31) — and the
 --   reason the leg is total anyway is that every such left CARRIES the
 --   `LongPair` the decline builds.
--- Used by: dec-Iso?-known, dec-Iso?-sf; SumTests §7 (30),
+-- Used by: dec-Iso?-known; SumTests §7 (30),
 --   SumTests §7 (31).
 -- Cited by: SumDriver §6.5/§8 (the long leg has no gate).
 dec-Long?-total : ( r : RE ) → ( e : dec-Long? r ≡ nothing ) → ⊥
@@ -569,10 +553,11 @@ dec-Long?-total ( m * nε ` loc ) e = dec-Long?★-ok (dec-Long?-total m) e
 --   of the M-oracle at a star-containing node — and nothing else.
 --   (124: the hypothesis is SUPPLIED — `●-row★-reduce Row★-core-all`
 --   — and the extracted decision `dec-Iso` follows immediately below.)
--- Used by: NONE — the headline runs on its OWN legs
---   (`dec-Short?2`/`dec-Long?2`);
---   this bridge is kept as the gap
---   STATED EXACTLY (one named hypothesis, `●-Row★`).
+-- Used by: the §7 (30) node witness of `SumTests` (`sf30-noDN`), RE-AIMED
+--   here by (147) — the headline itself runs on its OWN legs
+--   (`dec-Short?2`/`dec-Long?2`); this bridge is kept as the gap
+--   STATED EXACTLY (one named hypothesis, `●-Row★`), and (147) discharges
+--   that hypothesis with `●-row★-reduce Row★-core-all` where a reading needs it.
 -- Cited by: SumDriver §6.5/§8 (the status text audits exactly this
 --   statement); the test modules import it for the SumTests §7 (30) reading.
 dec-Iso?-known : ( ●-row★ : ●-Row★ )
@@ -602,21 +587,5 @@ dec-Iso r with dec-Short?2 r | dec-Long?2 r
 ...   | yes w | _ = no (noniso₁→¬iso (short→noniso₁ w))
 ...   | _ | yes w = no (noniso₂→¬iso (long→noniso₂ w))
 
--- THE HEADLINE AT A STAR-FREE REGEX: a DECISION, with NO hypothesis —
---   `dec-Iso?` never declines there. The short leg falls through to the
---   star-free enumeration (`KnownM?-sf`); the long leg needs no help at
---   all (`dec-Long?-total`). This is the first theorem making the
---   headline a decision procedure on a whole class, not a test that
---   happens to answer on the instances tried.
--- Used by: SumTests §7 (30).
--- Cited by: SumDriver §6.5/§8 (the star-free case).
-dec-Iso?-sf : ( r : RE ) → ( sf : StarFree r )
-  → ( e : dec-Iso? r ≡ nothing ) → ⊥
-dec-Iso?-sf r sf e with dec-Short? r in ds | dec-Long? r in dl
-...   | just (no ¬sp) | just (no ¬lp) = just≢nothing e
-...   | just (yes w) | _ = just≢nothing e
-...   | just (no ¬sp) | just (yes w) = just≢nothing e
-...   | nothing | _ = dec-Short?-sf r sf ds
-...   | just (no ¬sp) | nothing = dec-Long?-total r dl
 
 ```

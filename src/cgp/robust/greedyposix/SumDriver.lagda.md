@@ -160,13 +160,23 @@ decision procedure with an explicit don't-know:
     dec-Long?  : (r) → Maybe (Dec (LongPair r))
     dec-Iso?   : (r) → Maybe (Dec (Iso r))
 
-STATUS, stated in §6.5's BRIDGE subsection: these three are TOTAL AT
-EVERY STAR-FREE REGEX with NO hypothesis (`dec-Short?-sf`,
-`dec-Long?-total`, `dec-Iso?-sf`); `dec-Long?` is TOTAL AT EVERY
-REGEX, with no hypothesis at all; and the short leg's don't-knows are
+STATUS, stated in §6.5's BRIDGE subsection: `dec-Long?` is TOTAL AT EVERY
+REGEX, with no hypothesis at all; the short leg's don't-knows are
 covered by exactly ONE named hypothesis, `●-Row★` (the M-oracle's
 related-left `●` clause at a star-containing node) — `dec-Iso?-known`
 is the bridge. Nothing else about them is open.
+
+(147) UPDATE — THE STAR-FREE FORM OF THAT SENTENCE IS GONE. It used to
+read "TOTAL AT EVERY STAR-FREE REGEX with NO hypothesis", via
+`dec-Short?-sf`/`dec-Iso?-sf`. That was the strongest HYPOTHESIS-FREE
+statement available BEFORE the row was proved. The row IS proved now, so
+the same two conclusions follow from `dec-Short?-known`/`dec-Iso?-known`
+at `●-row★-reduce Row★-core-all` at EVERY regex, star-free or not: the
+star-free form is a weaker half of an unconditional statement, and its
+only reader (`SumTests` §7 (30)) is superseded there. What `★`-freeness
+still decides is in the ENGINE and stays untouched: `sf?`, `sfM`/`sfM-go`
+(the exact search `●-go`/`+-go` fall through to), `KnownM?-sf` (the
+`sf?`-yes arm of the driver) and `KnownM-known-sf` (the driver itself).
 
 (124) UPDATE: that ONE hypothesis is now a THEOREM too. The shape
 dispatch (`shape-class`, `RowCover?`) proves the residual
@@ -5929,7 +5939,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(146). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(147). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -6365,4 +6375,40 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   (`●-goM` 63/27, `●-min-★rn-go` 162/23, `KnownM?` 202/54), and the
   publication those nodes demonstrated is now a THEOREM
   (`Row★-core-all`).
+  Verified: CHAIN-OK.
+
+(147) THE STAR-FREE CASE OF THE DECISION IS REMOVED — SUBSUMED, NOT
+  WRONG. `IsoCheck.dec-Short?-sf` and `IsoCheck.dec-Iso?-sf` (the
+  statements "the short leg / the headline cannot decline at a STAR-FREE
+  regex, with no hypothesis") are DELETED, and the two witnesses that
+  applied them, `SumTests` §7 (30) `sf30-noDN-SP`/`sf30-noDN`, are
+  RE-AIMED at the bridge: same type, now
+  `dec-Short?-known (●-row★-reduce Row★-core-all) sf29-N` and
+  `dec-Iso?-known (●-row★-reduce Row★-core-all) sf29-N`. Net: 41 lines
+  out, 10 in in `IsoCheck` (622 → 591 — its `StarFreeDecide` import
+  block and the `KnownM?-sf` name in its `SumDriver` list go with the
+  lemmas; the two `Used by:` notes grow to record the re-aim);
+  `SumTests` gains 16 lines of prose and NO new check. WHY: the `-sf`
+  pair was the strongest HYPOTHESIS-FREE statement available before the row was
+  proved; now the bridge at the PROVED row gives the SAME conclusion
+  type at EVERY regex and takes no `StarFree r` argument, so the
+  star-free form is the weaker half of an unconditional statement and
+  the readings survive by being pointed at the stronger one. NOTHING
+  ELSE GOES — a use-scan over every module ran BEFORE cutting and every
+  callee keeps a live consumer, by CODE SITES (agda lines, comments
+  excluded): `KnownM?-sf` 9 sites, `dec-Short?+-ok`/`dec-Short?●-ok` 3
+  each (the bridge's `+`/`●` clauses), `dec-Long?-total` 13 (4 of them
+  `SumTests`: `sf30-noDN-LP`, `lp31-noDN₃/₅/₆`), `just≢nothing` 315.
+  The star-free machinery in the ENGINE is UNTOUCHED and load-bearing:
+  `sf?` 99 sites, `sfM-go` 13 — `sf?` is evaluated inside
+  `KnownM-known-sf`'s `●` clause and inside `sfM-go`, an arm of
+  `●-go`/`+-go` that `KnownM?`/`KnownD?` reach. §6.5's STATUS paragraph,
+  which asserted the star-free form, is rewritten; the (127) inventory
+  of moved names is LEFT AS WRITTEN — it is the record of that move.
+  NOTE the deadness this scan FOUND and did NOT act on: the bridge pair
+  has no code consumer outside `IsoCheck` — `dec-Short?-known` is
+  applied only by `dec-Iso?-known` and by the two re-aimed §7 (30)
+  readings, and `dec-Iso?-known` by one of those — so after this unit
+  the bridge is READ again, but it is kept as the gap STATED EXACTLY,
+  not because the decision computes with it.
   Verified: CHAIN-OK.

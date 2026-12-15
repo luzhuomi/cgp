@@ -569,7 +569,8 @@ dec-Long?-total ( m * nε ` loc ) e = dec-Long?★-ok (dec-Long?-total m) e
 --   of the M-oracle at a star-containing node — and nothing else.
 --   (124: the hypothesis is SUPPLIED — `●-row★-reduce Row★-core-all`
 --   — and the extracted decision `dec-Iso` follows immediately below.)
--- Used by: NONE since (137) — the headline runs on its OWN total legs;
+-- Used by: NONE — the headline runs on its OWN legs
+--   (`dec-Short?2`/`dec-Long?2`);
 --   this bridge is kept as the gap
 --   STATED EXACTLY (one named hypothesis, `●-Row★`).
 -- Cited by: SumDriver §6.5/§8 (the status text audits exactly this

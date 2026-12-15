@@ -8,10 +8,14 @@ place. The section numbers keep the numbering of that one document.
 (127) The (119)-(125) VERDICT PROBES — the `g119-*` `¬ Iso`
 counterexamples, the bare-`+` residual surveys, the (124) `dec-Iso`
 checks and the (125) picture sweeps — moved with the decision layer
-to `cgp.robust.greedyposix.IsoCheckDecProbe` (the decision procedures
+to `cgp.robust.greedyposix.test.IsoDecProbe` (the decision procedures
 themselves — `dec-Short?`/`dec-Long?`/`dec-Iso?`/`dec-Iso` — now
 live in `cgp.robust.greedyposix.IsoCheck`); that module imports THIS one
-for the shared inputs. The checks below that merely READ the
+for the shared inputs. UPDATE (146): that module is the DECISION probe —
+it keeps the `g119-*` witnesses, the (124)/(125) checks and the
+(143)-(145) agreement readings; the engine-layer families there (the
+`●-goM`/`●-min-★rn-go`/`KnownM?` publications and the (122)/(123)
+bridge-law probes) were removed. The checks below that merely READ the
 decision stay here, interleaved with the oracle probes they are
 part of.
 
@@ -14092,7 +14096,11 @@ g118-deep rp kl g h =
 -- THE (119)-(125) VERDICT PROBES — `g119-*`, the bare-`+` residual
 --   surveys, the (122)/(123) bridge and capstone readings, the (124)
 --   `dec-Iso` checks and the (125) picture sweeps — MOVED with the
---   decision layer to `cgp.robust.greedyposix.IsoCheckDecProbe` (127).
+--   decision layer to `cgp.robust.greedyposix.test.IsoDecProbe` (127).
+--   AS OF (146) that module keeps the DECISION layer only: the
+--   `g119-*` witnesses, the (124)/(125) checks and the (143)-(145)
+--   agreement readings; the residual-survey and bridge-law families
+--   there were removed.
 --   The inputs they share with this file (`A1`, `rM3`, the
 --   `r32/r33/r34` node families) stay here; the probe module imports
 --   them from this module. The early checks that READ the decision

@@ -181,7 +181,7 @@ procedure.
 `dec-Short?2`/`dec-Long?2` (143/144): the partial legs REBUILT at the
 instantiated status oracles (`knownM` at this row, `knownD` with no
 hypothesis at all), so NO `Maybe` appears anywhere in the assembly. The
-(137) wrappers `dec-Short`/`dec-Long` — `dec-Short?`/`dec-Long?` with
+the earlier wrappers `dec-Short`/`dec-Long` — `dec-Short?`/`dec-Long?` with
 the decline refuted at the sub-lemma — are RETIRED: the rebuilt legs
 play their role, and `test.IsoDecProbe` MEASURES the substitution
 (polarity bits against the partial tests, and the publication counts,
@@ -5899,11 +5899,14 @@ Row★-core-all {l} rp kl ks g h
 
 ## 8. Status
 
-(127) MODULE MAP: the decision layer (`dec-Short?`/`dec-Long?`/
-`dec-Iso?`, the bridge lemmas, `dec-Iso`) lives in
+(127) MODULE MAP: the decision layer — the partial tests
+`dec-Short?`/`dec-Long?`/`dec-Iso?`, the bridge lemmas, the no-`Maybe`
+legs `dec-Short?2`/`dec-Long?2`/`dec-MGP` and the headline `dec-Iso` —
+lives in
 `cgp.robust.greedyposix.IsoCheck`; the predicate `Iso` — with `ShortPair`/
 `LongPair` and the meta-facts — in `cgp.robust.greedyposix.Iso`;
-the (119)-(125) verdict probes in
+the DECISION probes — the `dec-Iso` verdicts and picture sweeps, and the
+(143)-(145) agreement readings against the partial tests — in
 `cgp.robust.greedyposix.test.IsoDecProbe`. THIS file is the ENGINE: the
 status records and their totality, the residual tests, the
 certificate construction, and the row machinery the decision
@@ -5925,787 +5928,18 @@ their measurement half is EMPTY (the battery already holds it), and
 DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
-(1)–(99) chronicle — lives in `test/StatusArchive.md`; the log
-below, (100)–(139), is the record from the row theorem onward. The
-headline item predates (124) — `dec-Iso` is TOTAL and its named row
-is SUPPLIED (`Row★-core-all`) — and its named lemmas now resolve
-through the `IsoCheck` module.
+(1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
+spans (124)–(146). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+row theorem and its capstone — and the subject-gone entries (129),
+(130), (137) were REMOVED by (146): their code and their open questions
+are settled in the definitions themselves, and the records are in the
+git history. A reference to one of those numbers inside a kept entry is
+the DATED WORDING of the entry that wrote it; §7's own numbered items
+keep their numbers and remain the citable index of the measurements. The
+headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
+(`Row★-core-all`) — and its named lemmas resolve through the
+`IsoCheck` module.
 
-   (100) THE ROW'S SHARPENING STANDS — A RECORDED REFUTATION WAS AN
-   ARTIFACT (`SumTests` §7 (100)): the (34) battery's location caveat
-   claimed the identical battery shifted to source locations 200-249
-   has the bridge DECLINING at two nodes — which would REFUTE
-   `Row★-core-free`, the row's one-decline sharpening and headline
-   open question. The claim never reconciled arithmetically: the
-   `r34-rn` mask weights node 12 by `2248` (left in place — its
-   all-published value `1048775` is self-consistent), and `1048575`
-   is all-published at CORRECT weights, not a two-bit clearing; the
-   probe itself was never kept in the file. §7 (100) rebuilds the
-   battery EXACTLY, shifted by −2000 (letters 200-203, internals
-   204-226, nodes 230-249), and measures both masks at correct
-   weights: `lo34-rn ≡ 1048575` — every bridge bit publishes at the
-   shifted ASTs — and `lo34-resid ≡ 0`. So the bridge gate holds at
-   BOTH layouts, no measured node anywhere declines the bridge at a
-   related left over a published right record, and `Row★-core-free`
-   stands UNREFUTED and open (needed only at positive-record rights,
-   per the (80) kind-split). (CORRECTION, (103): the last clauses
-   overreach — the (89) node IS a measured bridge decline at a related
-   left over a published right record (`g89-bridge-nothing`) and
-   refutes the bare `Row★-core-free` (`g89-cex✗`); the claim stands
-   only scoped to the (33)/(34)-style battery nodes, and the
-   SURVIVING open form is the two-hypothesis `Row★-core`.)
-   Correction pointers go to the three
-   texts that carried the claim; the (33) battery has no such claim
-   of its own — all three mentions trace to this one probe. At these
-   twenty nodes a uniform location shift changed no scan decision
-   (measured); no general shift-invariance of the scans is claimed.
-   (101) THE OPEN QUESTION FACTORED THROUGH THE BRIDGE'S OWN
-   RECURSION (`Row★-rn-base` + `●-rn-go-induction` + `Row★-rn-complete`):
-   the bridge recurses on STRICT SUBTERMS of its left at `●` and `+`,
-   and every non-recursive arm is a theorem or a base chain call:
-   the no-RP arms by `●-go-≢nothing` (star and `+` no-arms are
-   UNREACHABLE — both shapes carry a structural pair: `star-cons-nil`
-   and `choice-lr` over `anyTree`), the publication arms by
-   `just≢nothing h`, the remaining arms exactly the record-free chain
-   `●-goM-r0 … nothing ks (rp? …)` at a base or after a declined
-   `+-goM`. So ONE claim — the chain never declines at ANY left with
-   the pair `rp?` computes (`Row★-rn-base`) — gives the bridge
-   never declining (`Row★-rn-never`, via the induction
-   `●-rn-go-induction`, a case walk mirroring `●-rn-go-0`), gives
-   `Row★-core-free`, and with the existing reduces gives the FULL
-   TOTALITY of the record oracle (`Row★-rn-complete`) — the
-   sharpest localization of the row's open question on record: one
-   engine call, at a base, no hypotheses about the left. (69)/(79)
-   are exactly `Row★-rn-base` at bare-star bases over bounded and
-   gap-zero rights; (96)/(97) refute `Row★-rn-never` directly at
-   their star classes; the base is UNREFUTED at every measured node
-   ((100) removed the only candidate). (CORRECTION, (103): the
-   unrefutedness clauses are FALSE as stated — (89) refutes
-   `Row★-rn-base`/`Row★-rn-never` at its node (`g103-rn-base✗`,
-   `g103-rn-never✗`: at a star left the bridge IS the base chain
-   call), so `Row★-rn-complete` is VACUOUS; (96)/(97) do not refute
-   the never-claim, they PROVE it at their class. What survives
-   unrefuted at every measured node is the two-hypothesis
-   `Row★-core` (at (89) the list answers, `g89-list-answers`; the
-   list-AND-bridge residual measures 0 at every battery, (99)/(100)).) MECHANISM (P101, measured):
-   the base chain call in a GOAL must name the pair as `rp?✓ l refl`
-   — the projection of the SAME `rp?` evaluation the engine performs;
-   a yes-branch witness BOUND BY A SPLIT does not convert against
-   the chain call inside an assumption's normal form (the engine's
-   pair normalizes further).
-   (102) THE BASE CLAIM SPLIT INTO THE CHAIN'S EIGHT NAMED ARMS
-   (`Row★-rn-arms` + `Row★-rn-arms→base`): `●-goM-r0` at a published
-   record is a with-tree over eight calls — the right's zero test
-   `zeroMin?`, the distribution lift `●-goM-d`, and the six `●` scans
-   `●-min-★-go`, `●-min-★seq-go`, `●-min-★tail-go`,
-   `●-min-★spine-go`, `●-min-★meet-go`, `●-min-pair-go` (their
-   source-level order is SumCompose's chain case tree, 7271). The
-   reduction proves the base claim from the eight named arm declines,
-   progressively splitting each call — and (P102, MEASURED) the split
-   fires ALL EIGHT arms at a SCHEMATIC left, right and location:
-   unlike the (69) arm DISCHARGE, which needed scan VALUES and failed
-   at schematic inputs, the split only consumes each arm's `nothing`
-   verdict as an equation from its own pattern-refl; Agda checks the
-   declared equation types against those refls, and they are about
-   the SOURCE calls (each intermediate `just` arm is closed by
-   `just≢nothing h`, which requires the chain to reduce through
-   exactly that arm — so the eight-level walk is genuinely the
-   chain's own case tree). Effect: the single open engine call is
-   now a conjunction of EIGHT NAMED decision procedures; future
-   per-arm batteries measure one name at a time and the arm
-   discharges by name. (69)/(71) already discharge the scan arms at
-   bounded rights for every body; `Row★-rn-arms` is unrefuted at
-   every measured node — (100) found no node where all eight decline
-   together, and the batteries' bridge bits are the compiled
-   conjunction. (CORRECTION, (103): the last clause is FALSE —
-   (89) is a measured node where ALL EIGHT arms decline together
-   (`g103-rn-arms✗`, eight `refl` arm bits at `r32-mb★ ● r32-b`);
-   `Row★-rn-arms→base` stands but with a refuted antecedent. The
-   list-AND-bridge residual of `Row★-core` remains measured-empty
-   everywhere — that is the surviving form.)
-   (103) SCOPE CORRECTION, MEASURED AT THE COUNTEREXAMPLE
-   (`SumTests` §7 (103)): the (100)-(102) claims that the bridge
-   never declines at a related left over a published right record,
-   and that `Row★-rn-base`/`Row★-rn-never`/`Row★-rn-arms` are
-   unrefuted, were FALSE UNSCOPED: the (89) node — the star
-   ` r32-mb★ ` over the letter ` r32-b ` — IS that measurement
-   (`g89-bridge-nothing`), and at a star left the bridge IS the
-   base chain call, so the (89) instance refutes all four free
-   forms with direct `refl` measurements: `g103-chain-nothing` (the
-   chain at the `rp?✓` pair, no conversion work — the (101)
-   shared-projection mechanism makes `refl` go through),
-   `g103-rn-base✗`, `g103-rn-never✗`, and `g103-rn-arms✗` — EIGHT
-   `refl` arm bits: at (89) ALL EIGHT (102) arms decline together
-   (the star scans ask a pair-free body and fail, per (89); the
-   pair-scan declines too). `Row★-rn-complete` is therefore
-   VACUOUS, and `Row★-rn-arms→base` valid-but-unused. THE
-   SURVIVING OPEN FORM IS THE TWO-HYPOTHESIS `Row★-core`: at (89)
-   the record list WITH the left's zero record ANSWERS
-   (`g89-list-answers`), and the list-AND-bridge residual measures
-   `0` at every battery ((33)/(34)/(99)/(100) masks). The scoped
-   claims stand: no such decline at the (33)/(34)-style battery
-   nodes (`lo34-rn`), none at the (99) family (`g99-*`). Also
-   corrected in place: (96)/(97) do not refute the never-claim,
-   they PROVE it at their classes. Lesson recorded: a sharpened
-   residual form must be checked against the file's OWN
-   counterexamples before being called open — the (89) node
-   predated (100)-(102) and sat 3500 lines away.
-   (104) THE ROW LOCALIZES TO THE RECORD-BEARING CHAIN
-   (`Row★-chain-rec` + `Row★-chain-rec-core` + `Row★-chain-rec-row`):
-   unfolding the list engine through its OWN pre-arm clauses
-   (`●-goM`'s left zero test, then `●-goM-r`'s flat-value lift)
-   shows every list decline REVEALS a decline of
-   `●-goM-r0 (just kl) (just ks) rp` — the (102) chain ARMED with
-   the left's record at its two kl arms (the just branches are
-   refuted by the engine's own clauses: `mgp-●-0` publishes, and
-   `●-goM-flat` publishes for ANY record verdict, `inj₁` AND `inj₂`,
-   so the split on `kl`'s constructor is what closes the flat
-   branch). Hence `Row★-core` needs no bridge reasoning at all —
-   the bridge hypothesis is never used — and with the existing
-   reduce, `Row★-chain-rec-row`: the row's totality follows from
-   ONE armed engine call. UNLIKE the record-free claim this one is
-   UNREFUTED at every measured node, and §7 (104) measures it AT
-   (89), the node that killed the record-free chain: all eight
-   record-free arms were off ((103) octad); arming the two kl arms
-   makes the DISTANCE LIFT publish (`g104-arm1` — the left's key-0
-   record feeds `●-dist`'s pool, the same data `g89-list-answers`
-   runs through) while the pair-set arm stays off (`g104-arm7`,
-   bit `false`); the armed chain PUBLISHES (`g104-klc`). At
-   zero-minimum rights the armed chain's zero arm publishes for ANY
-   `kl` — `goM-r0-0ʳ` already proves that arm for every left. So
-   the program's open question is now exactly: at a related left
-   with a ZERO-FREE left record (`zeroMin? kl ≡ nothing` — the
-   armed claim's remaining territory, since (89)-type lefts are
-   answered at the list's first arm), the record-armed chain never
-   declines. MECHANISM: the (102) split-mechanism carries the
-   unfolding; nested with-clauses must be written with the OUTER
-   branches BEFORE the inner `with` (a nested `with` closes the
-   clause chain — measured `UnexpectedWithPatterns`).
-   (105) THE STAR LEFT SIDE OF THE ROW CLOSED BY ONE ROUTER
-   (`●-row★-core-★-cls` + §7 (105) instances): the `Row★-core`
-   hypothesis pair AT A BARE-STAR LEFT is refuted by ONE call — the
-   split on `rp? m` chooses the (90) related-body law (no right
-   hypothesis; such lefts' records are never zero-free,
-   `star-zeroPair-RP` + `zeroMin?-min`) or the (96)/(97)
-   trichotomy (right zero bit | boundedness refutation | (64) meet
-   decision). The class argument is the trichotomy AS A PATTERN
-   (bit or refutation), never an equation through a with-split: at
-   a goal of `⊥` NO occurrence is abstracted, and a pattern
-   equation cannot bridge the engine's frozen with-applications
-   (measured `UnequalTerms`; contrast (102), where the hypothesis
-   being refined did the bridging). Instances: (89) through the
-   (90) path (restating `g90-core✗` via the router), (95)-node (i)
-   through the bounded path, node (iii) through the meet-decision
-   path. The family's remaining cell — unbounded right, meet
-   decision declining, zero test declining — is the (80) "rights
-   the descriptor cannot describe" terrain: no law reaches it, and
-   no measured node is a don't-know there (every battery right
-   satisfies one class). WITH (104), the row's open-claim territory
-   is now: COMPOSITE (`●`/`+`) lefts over kind-(iii) rights, and
-   star lefts over non-descriptor rights. (CORRECTION (107): the
-   COMPOSITE-left sentence holds only for lefts ALL of whose
-   factors are zero-pair-free; a composite containing ONE gap-zero
-   factor is closed by the left-class rule, see the (107) entry.)
-   File note: the driver's
-   laws live in ONE huge ```agda region — an insertion there must
-   add NO fence (fence parity breaks parsing far away; measured).
-   (106) FRONTIER CELL 2 HUNTED AND FOUND MEASURED-EMPTY
-   (`SumTests` §7 (106)): the (105) star-left cell — UNBOUNDED
-   right, meet decision declining, zero test declining — reads
-   structurally as `Sem-side (lenSL s) ≡ nothing` (the descriptor-
-   undecidable rights; `cat-zero-pmp?` declines at exactly those
-   and at bounded descriptors). MEASURED: (a) the §9 undecidable
-   regex `mc2` COMPLETES a row instance at a pair-free-body star
-   (its record exists, `g106-hs?`) but not the cell — the record
-   carries a ZERO minimum (`g106-zm`), the right-zero arm answers,
-   and bridge, ARMED chain and machine all publish at ` d2★ ● mc2 `
-   (`g106-rn`/`g106-klc`/`g106-mach`). (b) Constructed zero-free
-   unbounded rights (parity-shifted pumps, one word per length)
-   are all DESCRIBABLE (`g106-nd2` flipped: the descriptor merges
-   the union) and their nodes are answered by the MEET arm
-   (`g106-pmp2`). (c) Grammar fact: a star cannot be a star BODY
-   — `ε∉` has no star constructor — so single-word-pump languages
-   have no exotic pump syntax left to break the descriptor on.
-   Evidence pattern (measured, not theorem): undecidable ⇒ same-
-   length collisions ⇒ zero-min record ⇒ arm 0 answers;
-   zero-free ⇒ one word per length ⇒ pump-describable ⇒ meet arm
-   answers. A law closing that dichotomy
-   (`zero-free ∧ Unbounded → Sem-side publishes`-style) would
-   settle the star side of the row by law — natural next step;
-   the cell itself is now a legal open shape, not a measured one.
-   (107) THE LEFT-CLASS ROUTER `●-row★-core-0ˡ-cls` — THE FIRST
-   LAWS AT THE (92) COMPOSITE-LEFT FAMILY (`SumTests` §7 (107)):
-   the (105) twin through the LEFT side. At a left that IS a
-   gap-zero language (`ZeroGap`, (79)) AND carries a published
-   record, the record's zero test cannot decline (`zeroMin?-yes`
-   at the `inj₁` verdict; the class's pair refutes an `inj₂`
-   verdict on the spot), and the passed test fires the list's
-   FIRST arm — so no residual PAIR assembles, and the bridge
-   hypothesis is never read. The CLASS CALCULUS gains its left-
-   side rules, each a line on existing machinery: `ZeroGap-★rel`
-   ((90)'s `star-zeroPair-RP` as a class rule), `ZeroGap-●ˡ`
-   (MinGap `nrp-●ˡ-pad` + `gap-●-padˡ` — the near factor pads
-   exactly like the far one), `ZeroGap-+ˡ`/`-+ʳ` (Descend
-   `nrp-+ˡ`/`+ʳ`, `keyN` of an injected pair IS the leg's key).
-   INSTANCES: (89) refuted through a SECOND independent route
-   (class vs (90)'s chain law); the (92)-(A) padded node — its
-   bridge decline is LIVE (`g92-n5✗`), the only measured decline
-   outside (89), and its records/pair publish (measured refls) —
-   the first law at that node; two (92)-(B) kind-(iii) nodes,
-   star at the NEAR factor and the `+` root, through
-   `ZeroGap-●ˡ`/`-+ʳ`. MECHANISM (measured): the case walk
-   matches `kl` by CONSTRUCTOR pattern in the left-hand side,
-   THEN splits the engine's own scrutinee at the refined
-   argument — the combined form `with zeroMin? kl in z₀ | kl`
-   leaves the `●-goM` clause under `g` FROZEN (`UnequalTerms`).
-   TERRITORY AFTER (107): COMPOSITE lefts ALL of whose factors
-   are zero-pair-free, over kind-(iii) rights; star lefts over
-   non-descriptor rights (measured-empty, (106)). A zero-pair
-   class CANNOT live at a pair-free left's node over a
-   kind-(iii) right (`ZeroGap-●-inv` + `zeroMin?-no`, (83)) —
-   the remaining family is exactly the one (83) proved no
-   zero-pair construction can reach.
-   (108) THE BRIDGE-SIDE DESCENT ROUTER `●-rn-go-never-●` +
-   pair form `●-row★-core-●-never` (`SumTests` §7 (108)): the
-   (92) note — "the row's claim does not decompose at a spine" —
-   is true OF THE PAIR; the BRIDGE claim DOES decompose, and the
-   leg refuters exist, asking only locally present data: (86) at
-   a pair-free leg (its `inj₂`-right case needs no record at all
-   — the bridge at a letter IS the `●-go` clause, publishing at
-   both polarities, measured by the with-split firing on a closed
-   call), the (97) meet-decision law at a classed star leg. So a
-   HIGHER-ORDER pair of refuter functions — the near one a family
-   over the PRODUCED record `kr`, split by pattern — refutes the
-   residual at any spine whose legs admit refuters, and the form
-   COMPOSES to any nesting depth (the instances below run it at
-   depth 2). The `+` root needs NO new law: its clause falls
-   through to the plain chain, and (75)'s record law refutes the
-   fall-through from leg data — a leg record carrying a MINIMUM,
-   which (86) supplies. MEASURED notes: the meet decision's last
-   location argument is the node where the bridge RUNS — for the
-   near leg that is the ACCUMULATOR's position `loc₂`, not the
-   outer node's (a first guess at the wrong location gave
-   `UnequalTerms` on the two node types); a nested `with` on a
-   Σ-valued helper inside a `with` branch closes the clause chain
-   — the descent and the leg helper go in ONE group (one pattern
-   vector). INSTANCES — the three (92)-(B) shapes of the LAST
-   open family, every factor zero-pair-free (letters and the
-   pair-free-body star ` d2★ `, POSITIVE record) over the
-   kind-(iii) right ` d2★ `: star at the NEAR factor
-   (` g108-core-A `, accumulator bit `g108-pmp50`), star at the
-   FAR factor (` g108-core-B `, bit `g108-pmp53`), and the `+`
-   root (` g108-core-C `, bridge publishes by composition
-   `g108-pubC`). All three meet-decision bits compute ON.
-   TERRITORY AFTER (108): the residual pair is refuted at every
-   left whose leaves are pair-free or classed star factors —
-   every CONSTRUCTED star factor has met the (96)/(97)
-   trichotomy — and related-body stars are on the left-class
-   route ((107), their `ZeroGap` carries through `●` and `+`).
-   The only left shape still legally open is one carrying a
-   pair-free-body star factor over an UNBOUNDED right at which
-   the meet decision declines: cell 2's shape AT A FACTOR.
-   (109) THE DESCRIPTOR DICHOTOMY, NAMED (`Dich`) — THE STAR
-   CELL REDUCED TO ONE PROPOSITION (`SumTests` §7 (109)): that
-   last shape's refusal modes separate BY LAW — the pair-body mode
-   is the (90) path; the bounded-DESCRIPTOR mode is refuted by the
-   theorem `sd-bdd-¬ub` (`bigTree` grows a tree past the
-   descriptor's bound, `len∈` describes its length in the
-   descriptor's own `Sem`; §7 (109) PROVES no bounded side exists
-   at ` d2★ ` — not a measurement); what remains is stated ONCE,
-   NAMED: `Dich` — at an unbounded right over a pair-free body, a
-   declining meet decision forces a zero-minimum record: (106)'s
-   evidence pattern as a proposition. Two laws price the claim:
-   `●-row★-core-★-Dich` refutes the bare-star pair given it, and
-   `★-cls-Dich` COMPUTES the (105)-class argument every (108)
-   star leg consumes — under `Dich` every left shape closes by
-   law. The claim DISCHARGES at all three right kinds (§7 (109)):
-   bounded (the (89) node — `Unbounded` of a letter is absurd),
-   descriptor-published (node (iii) — the ON bit `g97-pmp` makes
-   a decline absurd; its class argument now COMPUTED,
-   `g109-cls-n3`), and undecidable `mc2` (zero-min record
-   `g106-zm` — the pair refuted at ` d2★ ● mc2 `). No right on
-   file refutes `Dich`; the open half is exactly (106)'s
-   "undecidable ⇒ same-length collisions". MEASURED notes:
-   `●-min-★rn-go` NORMALIZES to a chain whose first arm is
-   `zeroMin? ks`, so a with-split of that test rewrites the
-   NORMAL FORM of hypotheses mentioning the chain (P92 again) —
-   split it LAST, only where no chain hypothesis is passed on
-   (then the `just` polarity contradicts `h` directly, the (96)
-   mechanism); at a split's OWN polarity the goal's occurrences
-   rewrite through the clause guard (`refl`), while at a call to
-   an externally-declared parameter they stay unresolved
-   (transport via the `in`-equation, (102)); `cong suc` cannot
-   lift `_≤_` — `s≤s` is the constructor.
-   (110) THE CLAIM DISCHARGED BY THE ZERO-PAIR CLASS (`ZeroGap→Dich`,
-   `SumTests` §7 (110)): `Dich`'s third hypothesis — a record with
-   no zero minimum — is refuted BY LAW at any right carrying a
-   CONSTRUCTED zero pair: the class `ZeroGap` IS `zeroMin?`'s
-   `just` payload, so `zeroMin?-yes` answers the test on EVERY
-   record (`inj₁` form) and the `inj₂` verdict is absurd in the
-   witness itself. §7 (110) builds the witness at `mc2` from the
-   (106) bit (`zeroMin?-witness g106-ks g106-zm`) and re-derives
-   the (109) `mc2` discharge from the law. MEASURED: the claim's
-   hypothesis is a `Maybe` equation while the (83) lemmas answer in
-   `Bool` bits — the polarities meet only through the head of
-   `just` (one `rewrite`, `Maybe-polarity`); an `is-just`-bridge
-   through the SEARCH value type-checks only at the `just`
-   polarity — the zero test reads the RECORD, not the search.
-   TERRITORY AFTER (110): `Dich` now holds at every right on file
-   whose pair class is nonempty AT A CONSTRUCTED WITNESS or whose
-   descriptor publishes; the only shape that could still refute it
-   is an UNBOUNDED right that is zero-pair-FREE with a DECLINING
-   descriptor — no such grammar exists on file.
-   (111) THE UNQUALIFIED CLAIM IS FALSE — THE DECLINE'S MODE MUST
-   BE NAMED (`SumTests` §7 (111)): `cat-zero-pmp?` declines for
-   THREE reasons — descriptor-less, bounded side (absurd under
-   `Unbounded`, `sd-bdd-¬ub`), or `rp? m ≡ yes`, a reading of the
-   BODY, not of the right. §7 (111) realizes the third at the (90)
-   paired body ` b + b·b ` over the zero-free star ` d2★ `: every
-   hypothesis of `Dich` is inhabited by `refl` bits (`g111-side`
-   ON — the right's descriptor is FOUND; `g111-rp-bit` ON — the
-   body carries the pair `g90-rp-mb`; `g111-z` OFF — the record
-   is zero-free; `g111-ub` — `u-⋆`), so NO proof of unqualified
-   `Dich` exists. No consumer is harmed: `●-row★-core-★-Dich`
-   splits `rp? m` and routes the `yes` polarity to the (90) path
-   before `dich` is called, and `★-cls-Dich` carries `¬rm` as a
-   parameter — the claim was only ever asked at the `no ¬rp`
-   polarity. The (110) territory statement STANDS for rights alone
-   (the counterexample's right descriptor PUBLISHES; the decline
-   was the left's): what (111) moves is the target of the last
-   theorem — the residual for the unconditional headline is the
-   RESTRICTED claim, at the `no ¬rp` polarity the decline can
-   only be the descriptor-less mode, and there the question is
-   the semilinear core: `Sem-side (lenSL s) ≡ nothing ∧
-   Unbounded s ⇒ ZeroGap s`.
-   (112) THE RESTRICTED CLAIM IS THE THEOREM — THE SEMILINEAR CORE
-   (`noSide-ZeroGap` + helper `¬rp-Side-bdd` + `Dich-pf`,
-   `SumTests` §7 (112)): the (111) counterexample is exactly the
-   PAIRED body, and at a PAIR-FREE body the claim HOLDS — with NO
-   `Unbounded` hypothesis, the core is hypothesis-free. SEMANTIC
-   CORE: a DESCRIPTOR-LESS description carries a ZERO PAIR, by
-   structure — both sub-searches present is absurd (the engine's
-   merges `∪-merge`/`⊕-merge` are TOTAL: `nothing` needs an ABSENT
-   child), one absent recurses and the pair inherits through the
-   node (`ZeroGap-+ˡ/ʳ`, `ZeroGap-●ˡ/ʳ`), and at a star the pair-
-   FREE body answers its descriptor search with a BOUND
-   (`¬rp-Side-bdd`: a sum or star is ABSURD from the CONSTRUCTED
-   pairs of `rp?` — `choice-lr`, `star-cons-nil` — ε and a letter
-   carry their own bound, a concatenation MERGES bounds into a
-   bound), so `mon-side` publishes a pump in EITHER `exact-∀` arm
-   and the decline is IMPOSSIBLE; a PAIRED body gives the pair
-   directly (`ZeroGap-★rel`); a failed position search is the (33)
-   known-length law. THE CLAIM FOLLOWS AT ITS TRUE FORM:
-   `Dich-pf … ( ¬rm : ¬ RP m )` — the descriptor-less polarity
-   contradicts the zero pair at EITHER record KIND (the (110)
-   bridge at an `inj₁`, the class verdict at an `inj₂`), and the
-   `just sd` polarity descends the bit IN PLACE: the `in sa`
-   abstraction exposes the bit as a with-application whose LAST
-   arm is `side-form? sd` SYNTACTICALLY, and each clause tail
-   rewrites the next arm to its computed value (PMP → `just
-   (meet-cat-pair …)`, absurd at the declined bit; bounded →
-   `sd-bdd-¬ub`; paired body → the hypothesis). TOOLCHAIN NOTES
-   (measured, keep): (i) a NAMED (`in`) abstraction rewrites the
-   bit ONE arm and STOPS — a hypothesis typed by a deeper
-   with-application no longer unifies with the same call written
-   syntactically, so a descent must CONTINUE in the SAME
-   definition through clause-tail splits; (ii) a dot-style
-   continuation cannot resume an outer `with` when the inner
-   chain has the SAME column count — the pattern is attributed to
-   the INNERMOST with; the full-LHS form nests freely. INSTANCES:
-   `g112-noside` — an mc2-SHAPED descriptor-less right from
-   letters only (NEW grammar at the `mon-cat-1` boundary, same
-   shape class as `mc2-none`); `g112-zg` — the core applied, zero
-   pair with NO bit read; `g112-rp-uni`/`g112-rp-bod` — the
-   decisive pairs ON; `g112-c-d2` — the helper at the pair-free
-   ` d2 `, bound inside the proof; `g112-dich-n3` — the (109)
-   star leg discharged by the LAW instead of the measured ON bit.
-   With (111) the headline's status is CLOSED: the unconditional
-   claim is FALSE, the mode-restricted claim is THEOREM, and the
-   mode `¬ RP m` is exactly the one both consumers ask. COST: 3
-   lemmas, 9 battery terms, settled first in two probe modules
-   (a shape probe + the with-descent probe) before one line went
-   into the real files.
-   (113) THE TWO FORMS COMPLETING THE CLAIM — THE HONEST
-   WEAKENING AND THE DISJUNCTIVE HEADLINE (`Dich-β` +
-   `Dich-β→Dich` + `Dich-β-pf` + `Dich-rp⊎`, `SumTests` §7
-   (113)): (111)+(112) pin the claim's boundary EXACTLY — it
-   fails only in the `rp? m ≡ yes` mode — so the remaining design
-   work is FORM. THE WEAKENING: `Dich`'s `Unbounded s` argument
-   is consumed by EXACTLY ONE arm of the (112) proof, the
-   bounded-descriptor refutation through `sd-bdd-¬ub`; the claim
-   stated AT THAT REFUTATION — no `Side-bdd` witness, reusing the
-   (109)(A) `β`-name — is a STRICT generalization, and
-   `Dich-β→Dich` reads the connection the other way (the weakened
-   claim IMPLIES the named one at every point). Witness-absence
-   needs no `Unbounded` vocabulary: `g109-β-d2★` already WAS that
-   proof, so `g113-β-n3` proves the claim AT the (109) star leg
-   from `g90-¬rp-d2` and `g109-β-d2★` alone — the word
-   `Unbounded` never SPOKEN (`g113-β-pf-n3` the claim as a
-   record) — and `g113-β-use` reaches the same endpoint as
-   `g112-dich-n3` by a NEW hypothesis route. THE DISJUNCTION: the unconditional content is
-   not the claim but a CASE SUM — a declined meet either READS
-   THE LEFT (`RP m`, the (111) third reason promoted to a NAMED
-   disjunct) or REFUTES the record — decided by `rp?`, no new
-   semantics. It SUBSUMES both increments: `g113-or` AT the
-   (111) counterexample keeps every hypothesis of the FALSE
-   unqualified claim, and the TRUE disjunct there is the left,
-   inhabited by the (90) witness (`g113-or-left`). COST: 4 small
-   lemmas (the β-proof re-runs the (112) descent verbatim, one
-   arm refuted by its own hypothesis), 5 battery terms.
-   (114) THE ARMED CHAIN DOMINATES THE RECORD-FREE CHAIN — THE OPEN
-   QUESTION LOCALIZED (`●-dist-pool✗` + `goM-r0-armed→free` +
-   `Row★-rn-base-w` + `Row★-rn-wbase→base` +
-   `Row★-rn-wbase→chain-rec`, `SumTests` §7 (114)): (104) MEASURED
-   the comparison at ONE node — the free chain declines at (89), the
-   record-armed chain PUBLISHES there. The comparison is now A
-   THEOREM, for every node, witness and left record: `kl` reaches
-   EXACTLY two calls ((102)'s localization) and only ever WEAKENS
-   them — `●-dist`'s PAIR POOL grows by the record's minimal pair
-   (`●-or (●-try q₁) (●-try q₂)` vs the tail `●-try q₂`, monotone:
-   `●-dist-pool✗`), and an EMPTY (`inj₂`) record keeps the pools
-   LITERALLY the same call; `●-min-pair-go`'s `kl` argument is in
-   NEITHER scrutinee NOR body. So an ARMED decline forces a FREE
-   decline at the SAME node with the SAME witness —
-   `goM-r0-armed→free`, a case walk driven by the chain's own
-   with-tree as in `Row★-rn-arms→base`: each `just` arm of EITHER
-   chain contradicts the armed decline hypothesis, the free lift's
-   `just` arm contradicts the armed pool's decline through
-   `●-dist-pool✗`, and the bottom is the free chain run entirely
-   through declined arms, `refl`. THE WITNESS FORM: the (102) base
-   with the witness QUANTIFIED (`Row★-rn-base-w`) is the STRONGER
-   statement (`Row★-rn-wbase→base` at the computed `rp?✓`) and it is
-   EXACTLY the shape a `Row★-chain-rec` counterexample would produce
-   from its own `p` — hence the transfer `Row★-rn-wbase→chain-rec`.
-   HONEST STATUS, as (103) marked `Row★-rn-complete`: the
-   antecedent is REFUTED — §7 (114) feeds (89)'s measured decline
-   through BOTH witnesses (`g114-base-w✗`, reusing
-   `g103-chain-nothing` verbatim; `g114-base-w✗★`, with the decline
-   at the EXPLICIT witness as a new `refl`, `g114-chain★` — the
-   decline is no `rp?`-witness artefact) — the implication is VALID
-   BUT VACUOUS. WHAT MOVES IS THE OPEN QUESTION ITSELF:
-   `Row★-chain-rec` is now EXACTLY the unproved HALF of the
-   domination — at EVERY node of the free chain's decline territory
-   the arming must PUBLISH — and the battery's territory there is
-   ONE node, (89), where the arming DOES publish (`g104-klc`);
-   `g114-dn-89` instantiates the domination AT that node, its
-   hypothesis refuted by that measurement and its conclusion the
-   measured `refl`. The surviving counterexample shape is pinned:
-   an `inj₁` left record (at `inj₂` the chains are ONE call), and
-   only zero-free records are ever asked (the row's `zeroMin? kl`
-   split is the list's first arm, `mgp-●-0`). COST: 5 lemmas (pool
-   contradiction, the walk, three claim-level lines), 4 battery
-   terms. TOOLCHAIN NOTES (measured, keep): (i) splitting a stuck
-   call WHOLE (`with ●-dist {…} (just kl) p in d₁`) evaluates its
-   definition's own with-tree and rewrites every occurrence through
-   it; an explicit LATER re-split of inner calls that split already
-   forced (`●-goM-★`, `sfM-go`) is harmless — the walk then serves
-   BOTH chains at once wherever their arms are syntactically the
-   SAME calls; (ii) but arms that are DIFFERENT applications (the
-   pair-arms, `●-min-pair-go l (just kl) ks` vs `… l nothing ks`)
-   never rewrite each other — the fix is to split their SHARED
-   scrutinees (`sf? l in sfl | rp? l in rpl`) as standalone
-   abstracts, which reduces both heads, then ONE split of the
-   shared `●-min-pair` search finishes both sides; (iii) the (112)
-   nesting rule holds as measured: a nested `with` in a NON-FINAL
-   branch forces the full-LHS form to resume the outer abstraction
-   — write the nested split in the LAST branch, or pay the full
-   LHS. (The `min-rp` scrutinee takes a `Maybe`, so the pool walk
-   reads `min-rp (just kl)`.)
-   (115) THE STAR CASE OF THE ROW CLAIM IS UNCONDITIONAL — THE
-   CLAIM PARAMETER IS GONE FROM THE STAR SIDE (`●-row★-core-★-closed`,
-   `SumTests` §7 (115)): every datum the star case of `Row★-core`
-   ever asked for is now a theorem — a RELATED body is the (90) path
-   (`●-row★-core-★`), a PAIR-FREE body the (112) `Dich-pf` — so the
-   star case assembles as ONE machine `rp? m` split at the BODY,
-   with NO claim, class or bit parameter anywhere (`●-row★-core-★-Dich`
-   fed by `Dich-pf` at the computed `¬ RP`). §7 instantiates it at
-   the (109) node pair and at the (106) cell-2 shape ` d2★ ● mc2 `
-   — the (105) open sentence ("star lefts over non-descriptor
-   rights, measured-empty") is CLOSED BY LAW: the battery items are
-   the (109) instances (`g109-n89✗`, `g109-mc✗`) with the
-   hand-carried `Dich` hypothesis ABSENT (`g115-n89`, `g115-mc✗`,
-   `g115-core-n3`). NO SPLIT-FREE ORACLE-SIDE TWIN EXISTS (two
-   hard toolchain walls, measured): (A) at variable level a `refl`
-   for a split bit type-checks only against occurrences in a CONTEXT
-   type (the (113) `★-cls-Dich` pattern); against a CALLEE signature
-   occurrence nothing is rewritten — `refl` at
-   `is-just (cat-zero-pmp? m nε loc₂ loc s) ≡ true` met the
-   δ-unfolded stuck term `… | Sem-side (lenSL s)`; THAT is why the
-   (96)–(98) legs take their bits as hypotheses; (B) the δ-tree of
-   `KnownM? ( m★ ● s )` CONTAINS `rp? m` (inside `mgpZ?` at a star)
-   and `KnownM? s` — a split of either rewrites the δ-unfolding of
-   the CONTEXT hypothesis `e : KnownM? (…) ≡ nothing` into a
-   half-evaluated `●-goM` spine, and every star leg expects `e`
-   UNREWRITTEN (`UnequalTerms` on two partial spines). So the
-   case-sum over the body pair cannot live inside an oracle-shaped
-   law: the related-body branch stays `KnownM?-★rel` (91), the
-   pair-free branches the (96)–(98) legs + `Dich-pf`, and the ROW
-   runs through the CORE claim, whose hypotheses are engine-shaped —
-   exactly where this entry's lemma IS the star case. And
-   `●-row★-reduce` cannot consume a shape-restricted core (it
-   quantifies the left over ALL regexes; `l ≡ m * nε ` loc₂`,
-   `UnequalTerms`). THE OPEN CASE OF `Row★-core` IS NOW EXACTLY THE
-   COMPOSITE LEFT. COST: 1 lemma (the two-line assembly), 3 battery
-   terms.
-   (116) THE BRIDGE-LEVEL STAR LEG, UNCONDITIONAL — THE (108)
-   FAMILY WITHOUT A SINGLE COMPUTED BIT (`●-rn-★-pf`, `SumTests`
-   §7 (116)): (96)+(97)+(98) each asked ONE cell bit and (105)
-   asked the class DISJUNCTION as data; (108) had named the last
-   open LEFT shape as a pair-free-body star FACTOR over an
-   unbounded right whose meet decision declines — cell 2 AT A
-   FACTOR. The four legs are now ONE law: the free chain
-   (`●-min-★rn-go`, the (96) `step1` conversion) never declines at
-   a star left over a pair-free body, at ANY right whose record is
-   in hand. The walk is `●-rn-★pmp-core`'s verbatim case map —
-   the chain's own with-tree, arms fired by splitting its own
-   scrutinees in order — with the single hypothesis `p0` replaced
-   by the (112) `Dich-pf` APPLIED AS DATA at the bottom cell:
-   `dich` being a CONTEXT value, its codomain's occurrences of
-   `cat-zero-pmp?`/`zeroMin?` ARE rewritten by the walk's own
-   splits, so both bits arrive as `refl` (the (113) `★-cls-Dich`
-   idiom — the (115) wall (A) holds only against CALLEE-signature
-   occurrences, and this walk feeds NO callee a split bit); the
-   related-body mode needs no argument either — the walk's `rp? m`
-   arm fires YES and dies on `¬rm`. INSTANCES: the (106) cell at
-   the bridge level (`g116-rn-mc` — `g106-pmp`, the meet OFF, is
-   no longer an exception but the `Dich-pf` arm) and the (108)
-   spine pair re-derived with the measured ON-bits REMOVED
-   (`g116-core-A` vs `g108-core-A`: `g108-pmp50` gone;
-   `g116-core-B` vs `g108-core-B`: `g108-pmp53` gone; the letter
-   legs needed no bits in the first place). TOOLCHAIN: the lemma
-   must be WRITTEN AFTER `Dich`/`Dich-pf` (definition order,
-   NotIn scope at first attempt). COST: 2 lemmas (the walk + the
-   conversion shell), 5 battery terms.
-   (117) THE (103) OPEN CLASS — COMPOSITE LEFTS WITH ALL-PAIR-FREE
-   FACTORS — CLOSED BY INDUCTION (`NoRel★` + `●-rn-never-NoRel` +
-   `●-row★-core-NoRel`, `SumTests` §7 (117)): the surviving open
-   form of `Row★-core` since (103) was the two-hypothesis claim
-   at a COMPOSITE left; (108) built the spine descent and (116)
-   its unconditional star-leg refuter, but only node by node.
-   HERE THE WHOLE CLASS CLOSES AT ONCE: the shape predicate
-   `NoRel★ b l` walks the `●`-tree and the star bodies; the
-   BRIDGE form (b = true) demands `¬ RP` at each star body — the
-   exact hypothesis of (116) — and is `⊥` at `+` (the only
-   measured `+`-law, (75) `●-min-★rn-sum-pub`, asks leg records
-   carrying MINIMA: an `inj₂`-record breaks it, so no
-   unconditional `+`-law exists); the ROW form (b = false) asks
-   NOTHING at the top star because its row case is (115), which
-   is unconditional (it splits `rp? m` inside), and demands the
-   BRIDGE form at both factors. The bridge theorem is the (100)
-   induction `●-rn-go-never-go` with the refuted `Row★-rn-base`
-   hypothesis REPLACED by the shape data: ε/`$ c ` legs die on
-   `no-RP-ε`/`no-RP-$` through `●-go-≢nothing` — ANY record form,
-   the (86) `●-min-★rn-go-¬rp` (which needs an `inj₁` record) is
-   NOT needed; pair-free stars are `●-rn-★-pf`; spines run
-   `●-rn-go-never-●` in both directions and the near leg recurses
-   at the ACCUMULATOR right with the PRODUCED record `kr` — the
-   shape data is invariant under the right, which is exactly the
-   monotonicity the (92) note said the induction lacked. NO
-   with-abstraction anywhere: data arrives by PATTERN, no
-   hypothesis occurrence is rewritten (neither (115) wall is
-   touched; the recursion passes hypotheses ONLY to `just`-arms).
-   TOOLCHAIN (measured, 5 rounds): named implicit patterns `{s}
-   {loc}` may NOT appear after explicit args in a clause LHS
-   (`WrongHidingInLHS`); the cure is to omit them — inference
-   pins them from `kr : KGap ( y ● s ` loc )` and the decline
-   hypothesis (the (115) "pass implicits explicitly" rule applies
-   only to bit-evidence args); hidden-λ implicit binders fail the
-   same way when the expected type has no implicit prefix (the
-   `hx` type is fully applied); and `⊥-elim f x` parses as
-   `(⊥-elim f) x` — the refuting function must be applied INSIDE
-   (`⊥-elim (f x)`) or the error reads `UnequalTypes ... has
-   type ⊥`. INSTANCES: `g117-a`/`g117-b` = the (108) spine pair
-   (depth-two `●`-reading at 4750/4751 and 4752/4753) restated
-   as ONE call each with pure-structure data (`Unit.tt`,
-   `g90-¬rp-d2`) — the hyA/hxA/hyB/hxB plumbing and the (116)
-   leg restatements deleted; `g117-bridge` = the star factor
-   alone, shape-dispatched. STILL OPEN after (117): `+`-trees,
-   and trees with a RELATED-BODY star at a FACTOR position —
-   there the bridge is FALSE (g103: the chain at ` mb★ ` really
-   declines) and the only measured refuter is the (107) class
-   router, which asks the left's class AND record as data. COST:
-   1 predicate + 2 theorems (one induction each), 6 battery terms.
-   (118) THE COMPOSITE CASE CLOSED AS A CLASS — `Row★-core` AT
-   EVERY COVERED TREE, ONE CALL (`RelPos` + `RelPos-zeroGap` +
-   `RowCover` + `●-row★-core-RowCover`, `SumTests` §7 (118)):
-   (107) closed composite lefts with a gap-zero factor ONE NODE AT
-   A TIME (hand-built `ZeroGap` terms + the router call); (117)
-   closed all-pair-free trees. Here the two routes become ONE
-   DISPATCH on shape data: `RelPos l` = a related-body star sits
-   at a FACTOR position (the data is the body pair `RP m` —
-   decidable by `rp?`, spelled at every battery);
-   `RelPos-zeroGap` runs (79)'s class calculus
-   (`ZeroGap-★rel`→`ZeroGap-●ˡ/●ʳ/+ˡ/+ʳ`) by induction on that
-   position data — no engine hypothesis, no with-abstraction, the
-   induction is pure class data (this is why no (115)/(116) wall
-   is hit: the first compile passed); `RowCover l` offers the
-   bridge route (`inj₁`: the (117) `●-row★-core-NoRel` at the
-   spine) or the class route (`inj₂`: the (107) router fed the
-   computed class) at a `●` spine, and the class route ONLY at a
-   `+` root — honest, because the bare `+`-law (75) asks leg
-   records carrying minima (the (92)-(B)/n7 pattern). Top stars
-   need no data ((115)); ε/`$ c` need none (`rp` absurd). The
-   two branches genuinely differ at mixed trees: `g118-deep` —
-   ` b ● ( d2★ ● mb★ ) ` 4758/4757 over ` d2★ ` 4759, NOT on
-   file before — has a pair-free star (`¬ RP d2`, `g90-¬rp-d2`)
-   AND a related-body star among its factors: the bridge route
-   fails there (the ` mb★ ` factor's chain really declines, (89)/
-   `g103`), the class route succeeds from the OTHER star found at
-   DEPTH TWO. The (107) trio (n5/n6/n7 — the (92)-(A) padded
-   node, the near-star spine over the kind-(iii) right, the
-   `+` root) restates as three one-line calls with a bare shape
-   term (`inj₂ (inj₂ g90-rp-mb)` etc.). NOT covered, stated
-   exactly: trees carrying a BARE `+` factor or root (no
-   related-body star anywhere inside that `+`-subtree) — the
-   (103) list minus (107)/(112)/(115)/(116)/(117)/(118) is
-   exactly that shape (`Dich` itself is a theorem, `Dich-pf`
-   (112), the star side carries no residual). COST:
-   2 predicates + 2 theorems (1 induction, 1 flat dispatch),
-   4 battery terms.
-   (119) THE FIRST MACHINE-CHECKED `¬ Iso` VERDICT — AT A BARE-`+`
-   NODE, AND THE ENGINE ANSWERS `no` (`SumTests` §7 (119)): the
-   (118) frontier left exactly one open shape for `Row★-core` —
-   trees with a bare `+` subtree. Testing whether that class can
-   REFUTE the row claim, the node ` lC = b + d2★ ` over ` r32-b `
-   (non-star-free row ` rC = lC ● b ` at 4760/4761) was measured.
-   THE VERDICT: `Iso` FAILS there — `ShortPair rC` with
-   ` uC = "bb" ` (LeftU at the choice, length 2) and ` vC = "ddb" `
-   (RightU one `dd` iteration, length 3): greedy prefers the left
-   alternative (`choice-lr`) although it is STRICTLY SHORTER, and
-   POSIX's top level compares word LENGTHS first (`len->`/`len-≡`),
-   so no POSIX derivation exists; `g119-¬iso` (and the same at the
-   `+` root alone, `g119-¬isoL`). THE ENGINE DECIDES IT:
-   `dec-Iso? rC` is `just` — the answer is `no` by soundness —
-   and the record side publishes at the same node
-   (`g119-scan`/`g119-chain`/`g119-oracle`), so (C) is NOT a
-   `Row★-core` residual: the bare-`+` class stays OPEN (unproven),
-   not falsified. PROCESS CORRECTION, recorded deliberately: an
-   earlier probe at this node was written WITHOUT ```agda fences
-   and produced "measurements" Agda never checked (the file was an
-   empty module) — including a claimed `Row★-core` counterexample
-   and mutually contradictory verdict bits (`crossShort?` both yes
-   and no). That counterexample claim is RETRACTED; the tell was
-   the contradiction. Every number in this entry is inside the
-   file's checked fence. For the future bare-`+` work the useful
-   fact is the SHAPE of this node: residual scan AND free chain
-   both publish here, so the two-hypothesis residual does not
-   arise — whether ANY bare-`+` node has both declining is still
-   the open measurement, and the next step is a small survey of
-   bare-`+` nodes varying right-record polarity and star/letter
-   legs before any proof attempt. COST: 16 battery terms.
-   (120) THE BARE-`+` RESIDUAL SURVEY — CLEAN (`SumTests` §7
-   (120)): the (119) follow-up, run BEFORE any proof attempt.
-   Five shapes of the (118) open class, each measured for the
-   `Row★-core` residual: N1 both legs pair-free NON-STAR over a
-   pair-free right with cross gap 1 (the riskiest cell — both
-   leg records `inj₂`); N5 equal-length letter legs (gap 0);
-   N6 the longer leg on the LEFT; N3 the N1 left over a
-   pair-CARRYING right (` d2★ `); N7 a SPINE whose near factor
-   is the bare `+`. AT EVERY NODE: the residual scan `●-goM`
-   publishes, the free chain `●-min-★rn-go` publishes, and
-   `dec-Iso?` answers — NO residual exists. So the bare-`+`
-   class is not falsified, and the survey points the next
-   increment at a single lemma instead of a case analysis:
-   `+-goM` PUBLISHES whenever both leg records are `just` —
-   the (100) induction's `base` at the merge decline is never
-   reached at these nodes, and if that lemma holds, the bare-`+`
-   row case follows from the (117) leg recursion alone (the
-   merge can then never be the reason `h` declines). If the
-   lemma turns out false, the node where it fails is the first
-   real counterexample to the row claim. COST: 28 battery terms.
-   (121) THE (75) MERGE DECLINE IS NOT A RESIDUAL — THE NAIVE
-   LEMMA IS FALSE, THE ROW CASE IS A BRIDGE LAW (`SumTests` §7
-   (121)): the (120) survey pointed at proving "`+-goM` publishes
-   on `just` inputs" as the last step. THAT LEMMA IS FALSE IN
-   GENERAL — the (75) note already measured the counterexample
-   (`$ a + ($ c ● $ d) `: both records present, both empty, no
-   cross NRP, `+-lb`'s "all three families empty" `nothing`).
-   Measuring the same shape AS A ROW tells the real story: at
-   ` $a + ($c ● $d) ` over a letter the residual scan PUBLISHES
-   the empty verdict and the free chain PUBLISHES via the exact
-   star-free search `sfM` (the row is star-free), `dec-Iso?`
-   answers (N8); over ` d2★ ` — NON-star-free, no exact-search
-   rescue possible — the merge publishes by itself (N9, padded
-   star pairs give both leg-rights an NRP); a star in the right
-   `+` leg over a letter publishes too (N10). So the residual
-   never arises at a bare-`+` left, and the correct next lemma is
-   NOT merge totality but the BRIDGE law: the free chain never
-   declines at a `+` left whose legs are pair-free over a record
-   right. Two rescue routes, both measured: `sfM` at star-free
-   rows, `+-goM-pub⊎` at non-star-free rows (some leg-right has
-   an NRP, so some leg record is `inj₁`). This also closes the
-   question the (100) induction's `base` at the merge decline
-   had left open: that case is always rescued downstream, it
-   never produces a `Row★-core` residual. COST: 14 battery terms.
-   (122) THE BARE-`+` BRIDGE LAW (`●-rn-never-sum-nsf`, `SumTests`
-   §7 (122)): at a NON-STAR-FREE row with pair-free legs, the free
-   chain NEVER declines at a `+` left — the engine-level reason
-   for the (120)/(121) measurements, now proved. The `+` clause
-   computes both leg chains and merges through `+-goM`; leg
-   declines are impossible by the (117) induction
-   (`●-rn-never-NoRel`), and the merge's `nothing` case is
-   impossible at a non-star-free row: some factor carries a star,
-   `nrp-of-¬sf` turns it into a related pair, `nrp-●ˡ-pad`/
-   `nrp-●ʳ-pad` lifts it into that leg's accumulated right, so
-   that leg's record MUST be `inj₁` (its `inj₂` polarity would
-   refute the constructed pair), and `+-goM-pub⊎` publishes the
-   merge on an `inj₁` record of EITHER side. So `h` never holds
-   at these nodes — the bare-`+` row case is closed for
-   NON-STAR-FREE rows; star-free rows are `KnownM?-sf` territory
-   (no `sfM` walk needed). TOOLCHAIN (measured): (a) the (98)
-   sibling-with wall (`UnexpectedWithPatterns`) is avoided by
-   putting the polarity splits `with ka | kb` BEFORE the
-   star-position split, which is LAST — no sibling section ever
-   follows a nested with; (b) with-refined variables must be
-   NAMED and then used (`kb` vs the wildcard `w`, `ka` vs
-   `inj₁ pL` — the with refines the merge in `em` but NOT in the
-   application term); (c) `+-goM-pub⊎`'s first argument is the
-   SUM record (`inj₂ nL`), not the `¬ NRP` proof component.
-   INSTANCES: N9 (star in the right factor — the `s`-case) and
-   N10 (a star in the right `+` leg — the `b`-case), restated as
-   one call each; the pair-free witness is `RP-●¬` + `no-RP-$`.
-   COST: 1 theorem (with-walk + pair-data contradiction), 3
-   battery terms + 1 refutation.
-   (123) THE CAPSTONE AT `+` ROOTS (`NoRel★ (+)`, bridge-induction
-   `+` clause, `RowCover (+)`, `SumTests` §7 (123)): the pair-free
-   shape data now REACHES `+` roots — `NoRel★ b (a₁ + a₂ ` l)` is
-   the strict leg pair, the (117) bridge induction gains a real
-   `+` clause, and `RowCover (+)` gains the legs branch beside
-   `RelPos`. The `+` clause splits `sf?` of the ROW FIRST (its own
-   first-line split — the only position where the engine's `sfM`
-   fallback can be moved, see (b)) and then runs the (122) walk:
-   star-free rows are closed by the exact search, non-star-free
-   rows by the pair-data argument (`+-goM-pub⊎` + `nrp-of-¬sf`).
-   `●-rn-never-sum-nsf` becomes a ONE-LINE wrapper of the extended
-   induction (`¬sf` kept in the signature for the battery); the
-   row claim at a `+` left with pair-free legs is `●-row★-core-sum`
-   — both halves in one named lemma — and the capstone
-   `●-row★-core-RowCover` accepts `inj₁ ( nr-a , nr-b )` at `+`
-   roots. TOOLCHAIN (measured): (a) the (115) wall (A) FINAL
-   FORM: `sfM-go r`/`●-min-★rn-go` do NOT reduce at VARIABLE
-   regexes even with `sf : StarFree r` in the context — `sf?` is
-   a decision procedure stuck on variables, and a `let`-equation
-   or `refl` about the reduced value NEVER type-checks (five
-   attempts measured); the ONLY working position for the star-free
-   equation is `sfM-go-nothing`'s OWN parameter — its first-line
-   `with sf? r` rewrites the parameter's type (exactly how
-   `KnownM?-sf` composes `●-goM-sf`'s output); so every star-free
-   refutation routes `●-goM-sf`/`●-goM-r0-sf` THROUGH
-   `sfM-go-nothing` and never through `just≢nothing` at a new
-   type; (b) at a `+` left the engine's own `rp?` fallback BUILDS
-   the pair (`LeftU` of the min trees), so the `rl` bound by MY
-   split is an opaque projection ≠ the refined occurrence in the
-   with-abstraction — pass the RP witness as `_` and let
-   unification read it from the with-refined `h`; (c) a helper
-   whose head takes explicit `a b loc₂` must be called with them
-   (`{s} {loc}` implicit-only looks identical but misapplies).
-   INSTANCES: N8 (star-free row over a letter — the new exact-
-   search branch) and N9/N10 (the (122) nodes) as ONE capstone
-   call each, plus the bridge law at a `+` root as one direct
-   induction call (`g123-h8`). The (118) honest gap "a tree
-   carrying a BARE `+` factor" is closed for the pair-free-legs
-   shape at EVERY row. COST: 4 lemmas + 1 wrapper, 5 battery
-   terms, 1 battery call re-wrapped.
    (124) THE HEADLINE AS A DECISION PROCEDURE (`RelPos→RP`/
    `shape-class`/`RowCover?`/`Row★-core-all`/`dec-Iso`,
    `SumTests` §7 (124)): the residual `Row★-core` closes AS A
@@ -6789,45 +6023,6 @@ through the `IsoCheck` module.
    assembly: a name-based scope scan with an ASCII-only letter filter
    is BLIND to `ᵍ→ᵖ`/`ᵖ→ᵍ` — the gate caught it. COST: header only,
    no proof term touched.
-   (129) DEAD CODE COMMENTED (this file). A reachability scan over
-   this file's OWN definitions — roots: the 20-name `Iso` import plus
-   the three test modules' token sets — nominated 37 column-0
-   definitions no consumer reaches. The first commenting attempt then
-   FAILED the compile, and the reason is the lesson: the token graph
-   ended every definition BODY at the first line that merely LOOKS
-   like a header, so every use at the head of a continuation line
-   (`  = ●-tail-pair …`) was an INVISIBLE edge. `KnownD-known` sits
-   on a whole chain that looked dead (`●-known` → `●-tail-pair`/
-   `●-tail-noR`/`RP→DNP`/`★-known`…), `der-≟` uses `case-ᵍ-★`/
-   `no-ᵍ-nil-cons`, `nl→dnp` uses `nl→dnp-t`, `KnownM-known-sf`
-   uses `+-row`, `noSide-zeroPair` uses `star-zeroPair`. METHOD
-   THAT WORKS: fixpoint on the file — comment the candidates, scan
-   LIVE (non-commented, in-fence) code for whole-token references,
-   uncomment the hits, repeat; the compile is the final arbiter.
-   A second scan bug, same family: the token boundary did not exclude
-   `-`, so `KnownM-known` "matched" inside `KnownM-known-sf` — the
-   retest showed it commentable. FINAL: 22 definitions COMMENTED IN
-   PLACE (~540 lines, doc comments kept, nothing deleted per the
-   chronological-record convention): the superseded driver pair
-   `KnownM-known`/`+-rowM`, the free-class row chain `Row★-chain-rec`
-   (`-core`/`-row`)/`Row★-rn-*`/`Row★-core-free-rn`/`●-row★-reduce-
-   free(-row)` (the (103)–(117) route the (124) `shape-class`
-   dispatch replaced), the (78)/(79) bridge remnants `●-rn-go-*`/
-   `Periodic-●ʳ/+ˡ/+ʳ` (the `Periodic` CLASS itself stays — the
-   §7 battery reads it), `●-min-★rn-base★`, `●-min-pair-go-record-
-   free`/`●-or-second`/`●-norowM`/`+-goM-zʳ`. The other 15 are
-   LOAD-BEARING and stay. Verified: `SumDriver` exit 0 and the
-   four-module chain gate CHAIN-OK. COST: comments only; no proof
-   term touched.
-   (130) FOLLOW-UP: the 22 (129) comments were then DELETED outright
-   — 708 lines including their doc-comment runs, deleted from the
-   (129) commit's own diff so block boundaries are exact. This entry
-   and (129) are the record. Three stale `Used by:` pointers
-   re-aimed (`nrp-of-¬sf` → `+-row`/`noSide-zeroPair`, `★-knownM`
-   → `KnownM-known-sf`, `Periodic` → `Periodic-●ˡ` only). The
-   deletion removed comment lines ONLY — no live token was touched
-   (whole-token rescan: zero mentions), fence parity re-checked.
-   Verified: exit 0, CHAIN-OK.
    (131) TEST SUBFOLDER. `SumTests` and `IsoDecProbe` move to
    `cgp/robust/greedyposix/test/` (git mv; module names and the
    `IsoDecProbe → SumTests` edge updated; the §N references in the
@@ -6953,54 +6148,6 @@ through the `IsoCheck` module.
    (122) probe, not a `SumTests` item. COMMENTS ONLY — no code
    moved, no proof term touched. Verified: `IsoCheck`/`SumDriver`/
    `SumBattery` exit 0, CHAIN-OK.
-
-(137) THE REFUTATION MOVED DOWN, THE HEADLINE MADE `Dec`-VALUED.
-   The decision module grew TWO TOTAL PAIR DECISIONS, `dec-Short` :
-   ( r ) → Dec ( ShortPair r ) and `dec-Long` : ( r ) → Dec ( LongPair
-   r ) — the partial legs `dec-Short?`/`dec-Long?` with their decline
-   refuted IN PLACE (`dec-Short?-known` at the supplied row;
-   `dec-Long?-total`, which needs no hypothesis). `dec-Iso` now
-   COMBINES THE TWO `Dec` LEGS DIRECTLY — no `Maybe`, no `nothing`
-   branch, clause for clause the shape of `greedylne.IsoCheck.
-   dec-Iso`, whose totality is absorbed the same way by `dec-NonIso₁/₂`
-   (search + completeness lemma → one `Dec`). WHAT THE TWO PROOFS
-   ACTUALLY SHARE: both are (partial-looking search) + (a refutation
-   of its `nothing`) + (assembly). WHY ONLY `dec-Iso` LOOKED DIFFERENT
-   BEFORE: in the LNE file the search asks only questions the engine
-   ANSWERS COMPLETELY (`EW?`/`CN?`/`EG?`/`DE?`/`GNE?` are `Dec`s; the
-   orders at a fixed tree pair are `Dec`s), so `nothing` carries a
-   NEGATION and the `Maybe` is absorbed at the SUB-lemma; here the
-   fuel tests (`KnownM?`, the residuals) are genuinely INCOMPLETE
-   criteria — their don't-knows are OBSERVED at real regexes (the §7
-   declines) — so `nothing` at the leg level carries only ⊥ GIVEN the
-   row, and the absorption could happen only once `Row★-core-all`
-   supplied the row (124). The engine-layer `Maybe`s are UNTOUCHED
-   (they measure real declines), and `dec-Iso?`, the bridge lemmas and
-   the `sf` theorems all stay: the tests and this audit state verdicts
-   about the partial engine, which needs the engine. NO type changed;
-   `dec-Iso` keeps its name and type and the same computed value at
-   every probed input. Verified: `IsoCheck` exit 0, CHAIN-OK — the
-   (124) `dec-Iso` probes in `IsoDecProbe` re-check the computation
-   by `refl`.
-
-(138) `Used by:` / `Cited by:` SPLIT. A `Used by:` line names CODE
-   CONSUMERS — a definition applied in another definition's body, or
-   exercised in a test term. A reference from a STATUS/audit text (the
-   §6.5 assembly notes, this §8, the §9 status, SumCompose §8) is NOT
-   a use: it moves to a `Cited by:` line. Trigger: (137) left
-   `dec-Iso?-known` with NO code consumer while its Used-by line still
-   pointed at §8 — prose. Fixed on the sweep: `dec-Iso?-known`
-   (none-since-(137), cited by §6.5/§8); `dec-Short?-known`/
-   `dec-Long?-total`/`dec-Iso?-sf` (consumers kept, §-citations
-   split); `●-row★-reduce` (the real consumer `dec-Short` named);
-   `KnownD-known` (its real decision-layer consumers were never
-   listed); `posVal-lenSL-known` (the real consumers `noSide-zeroPair`/
-   `noSide-ZeroGap` named); the (78)-(83)/(35) battery pointers split
-   test-USE from §8-CITATION. Two stale MODULE names corrected:
-   `residLP-●?`/`residLP-fit?` point at `lp-●-go` in SumDriver §6.5
-   (not SumCompose), and `residLP-●?-ok` at `lp-●-go-¬LP` in the
-   DECISION module (not SumDriver §6.5 — it moved in (127)).
-   COMMENTS ONLY. Verified: CHAIN-OK.
 
 (139) USED-BY AUDIT, WHOLE FILE. Every `Used by:` block in this file
   (64) was checked against a machine scan: for each subject, the exact
@@ -7157,7 +6304,7 @@ through the `IsoCheck` module.
 
 (145) THE `Maybe`-FED WRAPPERS RETIRED: `dec-Short`/`dec-Long` ARE
   GONE. The headline was rewired onto `dec-Short?2`/`dec-Long?2`, and
-  the (137) wrappers — `dec-Short?`/`dec-Long?` with the decline
+  the earlier wrappers — `dec-Short?`/`dec-Long?` with the decline
   refuted by `dec-Short?-known`/`dec-Long?-total` — became
   UNREFERENCED; they and their section headers are REMOVED from
   `IsoCheck`. Nothing else disappears: the partial tests (read by the
@@ -7182,4 +6329,40 @@ through the `IsoCheck` module.
   are the bridge AND the instantiated driver `KnownM-known`;
   `KnownD-known` feeds `knownD` and, through it, `dec-Long?2`.
   Historical §8 entries are left as the record they are.
+  Verified: CHAIN-OK.
+
+(146) THE RECORD TRIMMED TO WHAT THE CODE STILL IS. Two removals, each
+  measured BEFORE cutting.
+  THIS SECTION: entries (100)-(123) — the row theorem, its descriptor
+  dichotomy, its capstone — and (129), (130), (137) are DELETED:
+  873 lines out, 56 in (the rewrites above and below), NET −817.
+  The first group's question is CLOSED BY
+  A THEOREM (`Row★-core-all`) and every definition it named sits in this
+  file with its own `Used by:` chain; the last three describe code that
+  NO LONGER EXISTS — the commented-out dead blocks (129)/(130) and the
+  `Maybe`-fed wrappers retired by (145). The records are in git; the
+  numbers remain meaningful exactly where they were always used, as §7's
+  own item numbers. SAFETY CHECK FIRST: a scan of every module for
+  numbered §8 citations found ZERO (`Cited by:` lines name §7 items or
+  say `§8 audit` generically), so deleting entries strands no pointer.
+  `test.IsoDecProbe`: the ENGINE-layer families are removed (363 out,
+  53 in, NET −310: the file 823 → 513) — the `g119-scan/chain/oracle`
+  readings, the whole (120) residual survey, the (121) scan/chain/oracle
+  readings, the (122) bridge-law and (123) free-chain refutations, and
+  every `is-just (dec-Iso? …)` don't-know check. WHAT STAYS is the decision:
+  the `g119-*` HAND-BUILT `¬ Iso` witnesses — the terms the COMPUTED
+  verdict is checked against — the (124)/(125) `dec-Iso` verdicts and
+  picture sweeps, and the (143)-(145) agreement readings, which keep the
+  partial tests `dec-Short?`/`dec-Long?` as comparators. The regexes
+  those probes feed on (`g119-lC/rC`, `g121-la/lcd/l8/l10`) stay; the
+  KGap/RP witnesses that ONLY fed the deleted scans go with them, and
+  the `using` lists are cut back from 344 to 174 names (14 blocks —
+  what goes is the semilinear/min-gap/descent machinery the deleted
+  engine probes consumed; the name test is a CONSERVATIVE substring
+  test, so a few now-idle names stay). NO MEASUREMENT IS STRANDED: the
+  engines those probes read are READ elsewhere — the §7 batteries of
+  `SumTests` and `test.SumBattery` apply them as readings
+  (`●-goM` 63/27, `●-min-★rn-go` 162/23, `KnownM?` 202/54), and the
+  publication those nodes demonstrated is now a THEOREM
+  (`Row★-core-all`).
   Verified: CHAIN-OK.

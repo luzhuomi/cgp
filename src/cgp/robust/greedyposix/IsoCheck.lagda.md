@@ -618,7 +618,7 @@ dec-Iso?-known ●-row★ r e with dec-Short? r in ds | dec-Long? r in dl
 --   own evaluation — the wrappers reduce to it, the induction never
 --   unfolds.
 dec-Iso : ( r : RE ) → Dec ( Iso r )
-dec-Iso r with dec-Short r | dec-Long r
+dec-Iso r with dec-Short?2 r | dec-Long?2 r
 ...   | no ¬sp | no ¬lp
       = yes (iso (λ u → λ v → ( ᵍ→ᵖ ¬sp , ᵖ→ᵍ ¬lp )))
 ...   | yes w | _ = no (noniso₁→¬iso (short→noniso₁ w))

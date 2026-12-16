@@ -4,22 +4,20 @@
 module cgp.robust.greedylne.GreedyLNEUtils where
 
 import cgp.RE as RE
-open RE using (RE;  ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ;   ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? ; first ; ε∉r→¬first-r≡[] )
+open RE using (RE;  ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∉r→¬ε∈r )
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* )
 
 
 import cgp.ParseTree as ParseTree
-open ParseTree using ( U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ; flat ; unflat ; unflat∘proj₂∘flat ; flat∘unflat ;  inv-flat-pair-fst ; inv-flat-pair-snd ; inv-flat-star ; inv-leftU ; inv-rightU ; inv-pairU ; inv-listU;  unListU ; listU∘unListU ; LeftU≢RightU ; RightU≢LeftU ; proj₁∘LeftU≢proj₁∘RightU ; r-∃u)
+open ParseTree using ( U; LetterU ;  LeftU ; RightU ; PairU ; ListU ; flat )
 
 
 import cgp.empty.AllEmptyParseTree as AllEmpty
-open AllEmpty using ( mkAllEmptyU ; mkAllEmptyU-sound ; mkAllEmptyU-complete ; Flat-[] ; flat-[] ;  mkAllEmptyU≢[] ; proj₁flat-v≡[]→ε∈r )
+open AllEmpty using ( Flat-[] ; proj₁flat-v≡[]→ε∈r )
 
 
 import cgp.PDInstance as PDI
-open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* )
 
 
 
@@ -54,43 +52,38 @@ open LNEMax renaming ( ≥-Max to ≥-Maxˡ ; ≥-max to ≥-maxˡ )
 
 
 import cgp.Utils as Utils
-open Utils using (any-right-concat; any-left-concat ; all-concat ;  ∷-inj  ; ¬∷≡[]  ; inv-map-[] ; length>0→¬≡[] ; ¬≡[]→¬length≡0 ; ¬≡[]→length>0 ; []→length≡0 ; length≡0→[] ; >0→¬≡0 ; n≡0→¬n>0 )
+open Utils using ( ¬≡[]→length>0 ; []→length≡0 ; length≡0→[] ; >0→¬≡0 )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; concatMap ; _∷ʳ_ ; length )
+open List using (List ; _∷_ ; [] ; _++_ ; length )
 
 import Data.List.Properties
-open Data.List.Properties using (  ++-assoc ;  ++-identityʳ ; ++-identityˡ ; {-  unfold-reverse ; -} ∷ʳ-++ ; ++-cancelˡ ;  ++-conicalʳ ;  ++-conicalˡ ; length-++  )
+open Data.List.Properties using ( {-  unfold-reverse ; -} ∷ʳ-++ ;  ++-conicalʳ ;  ++-conicalˡ ; length-++  )
 
 
 import Data.Char as Char
 open Char using (Char )
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero ; _>_ ; _+_ )
+open Nat using ( ℕ ; suc ; _>_ ; _+_ )
 
 import Data.Nat.Properties as NatProperties
-open NatProperties using ( m+n≡0⇒m≡0 ; +-monoʳ-≤ ; <⇒≤ ; ≤-trans ; ≤-refl ; +-identityˡ ; +-identityʳ ; m≤m+n ; +-suc )
+open NatProperties using ( m+n≡0⇒m≡0 ; +-suc )
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong₂; cong-app; subst; _≢_)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl; trans; sym; cong; cong₂; subst)
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map)
-open import Data.List.Relation.Unary.Any using (Any; here; there ; map)
 
 import Data.List.Relation.Unary.Any.Properties
-open Data.List.Relation.Unary.Any.Properties using ( ¬Any[] )
 
 import Data.List.Membership.Propositional
-open Data.List.Membership.Propositional using (_∈_)
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
-open Σ using (proj₁ ; proj₂)
+open Product using ( _,_ ; Σ)
+open Σ using (proj₁ )
 
 import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
@@ -100,16 +93,14 @@ open Empty using (⊥-elim; ⊥)
 
 import Relation.Nullary as Nullary
 import Relation.Nullary.Negation as Negation
-open Negation using (contradiction; contraposition)
 open Nullary using (¬_)
 
 import Relation.Nullary.Decidable as Decidable
 open Decidable using
   ( Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?)
 
-open import Function using (_∘_ ; flip)
+open import Function using (_∘_ )
 
-open import Level using (Level)
 
 ```
 
@@ -330,8 +321,8 @@ pair-second-empty : ∀ { l r : RE } { loc : ℕ }
   → { u₁ : U l } { u₂ : U r }
   → proj₁ (flat (PairU {l} {r} {loc} u₁ u₂)) ≡ []
   → proj₁ (flat u₂) ≡ []
-pair-second-empty pair≡[] =
-  ++-conicalʳ _ _ pair≡[]
+pair-second-empty {l} {r} {loc} {u₁} {u₂} pair≡[] =
+  ++-conicalʳ (proj₁ (flat {l} u₁)) _ pair≡[]
 
 -- Purpose: Show that a nonempty pair with an empty first component has a nonempty second component.
 -- Used by: The second-component PairU repair branch.

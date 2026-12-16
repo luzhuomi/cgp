@@ -11,47 +11,25 @@ and re-exports everything below with ` public ` .
 module cgp.relatedwork.RelatedWorkMamourasBase where
 
 import cgp.RE as RE
-open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ;  ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? )
+open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ;  ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ )
 
 
 import cgp.Utils as Utils
-open Utils using (foldr++ys-map-λ_→[]-xs≡ys ; all-concat ; ∷-inj  ;
-  w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ ;
-  w₁++w₂≡w₃++w₄len-w₁<len-w₂→∃w₅≢[]w₁w₅≡w₃×w₂≡w₅w₄ ;
-  ¬m>n→n≡m⊎n>m ;
-  len-w₁++w₃>len-w₂++w₃→len-w₁>len-w₂ ; concatmap-λx→[]-xs≡[] ;
-  length≡0→[] ; ¬≡[]→¬length≡0 ;
-  dec-elim ; maybe-just-≟ ; n∸0≡n ; dec-∃-range ;
-  +-1≡suc ; suc-∸-1 ; ∸-suc-≤ ; ∸-step-≤)
+open Utils using (
+  dec-elim ; maybe-just-≟ ; dec-∃-range ; ∸-step-≤)
 
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* ; []∈⟦r⟧→¬ε∉r )
 
 
 import cgp.ParseTree as ParseTree
 open ParseTree using ( U; EmptyU ; LetterU ;
-  LeftU ; RightU ; PairU ; ListU ; flat ; unflat ; unListU ; listU∘unListU ; 
-  unflat∘proj₂∘flat ; flat∘unflat ;
-  inv-listU ; inv-listU1 ; inv-pairU ; inv-leftU ; inv-rightU ;
-  _⊢_≟_  ; ¬|list-u∷us|≡[] ) 
+  LeftU ; RightU ; PairU ; ListU ; flat ) 
 
 import cgp.empty.AllEmptyParseTree as AllEmptyParseTree
-open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-[] ;
-  proj₁flat-v≡[]→ε∈r ; flat-[]→flat-[]-left ; flat-[]→flat-[]-right ; mkAllEmptyU≢[]  )
 
 
 import cgp.PDInstance as PDI
-open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* ;
-  pdinstance-left ; pdinstance-right ;
-  pdinstance-star ; mkinjList ;
-  pdinstance-fst ; mkinjFst ;
-  pdinstance-snd ; mkinjSnd ; mk-snd-pdi ;
-  concatmap-pdinstance-snd ; zip-es-flat-[]-es ;
-  pdinstance-assoc ; mkinjAssoc ; inv-assoc-sound ;
-  compose-pdi-with ;
-  concatmap-pdinstance-snd-[]≡[] 
-  ) 
 
 
 
@@ -64,36 +42,28 @@ open PartialDerivative using ( pdU[_,_] ; -- pdUConcat ;
 
 
 import cgp.posix.Order as PosixOrder
-open PosixOrder using ( _⊢_>_ ; len-≡ ; len-> ;
-  _⊢_>ⁱ_ ; seq₁ ; seq₂ ;
-  choice-ll ; choice-rr ;
-  choice-lr ;
-  star-head ; star-cons-nil ; star-tail ;
-  >→¬≡
-  )
 
 import cgp.relatedwork.RelatedWorkCUrban as RelatedWorkCUrban
-open RelatedWorkCUrban  using ( _,_⇒_ ; p₁ ; pc ; p+l ; p+r ; ps ; p[] ; p* ; ∈⟦→⇒ ; ∈⟦→⇒*-go ; ∈⟦→⇒●-go ; *-fb ; ∈⟦-+-elim ; ∈⟦-●-elim ; ∈⟦-ε-elim ; ∈⟦-decides ; elim-star ; list≡-decides ; ∈⟦-*-empty-r* ; find-longest-split ; NoShorter ; ∈⟦→⇒-ε ; ∈⟦→⇒-$ ; plus-right-member ; plus-right-∈⟦→⇒ ; ⇒-member ; ⇒→>-max ; >-anti-sym ; >-max→⇒ ; intersect-memberʳ ; >→¬< )
 
 import Data.Char as Char
 open Char using (Char )
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero ; _>_ ; _≥_ ; _≤_  ; _+_  )
+open Nat using ( ℕ ; suc ; zero ; _≤_  ; _+_  )
 
 import Data.Nat.Properties as NatProperties
-open import Data.Nat using (_<_ ; _≤_ ; _≟_ ; _≤?_ ; zero ; suc ; _+_ ; _∸_ ; s<s ; z<s ; z≤n ; s≤s)
+open import Data.Nat using (_<_ ; _≟_ ; _≤?_ ; _∸_ ; z<s ; z≤n ; s≤s)
 open import Data.Empty using (⊥ ; ⊥-elim)
-open NatProperties using ( ≤-reflexive ;  <⇒≤ ; ≤-trans ; <-trans ; +-monoʳ-≤ ; ≤-refl ; <-irrefl ; suc-injective ; +-cancelˡ-< ; <⇒≯ ; <⇒≱ ; <-cmp ; +-suc ; +-identityʳ ;
-  ≤-antisym ; m∸n≡0⇒m≤n ; n≤1+n ; ≤-step ; m≤n⇒m<n∨m≡n ; ≤-pred ;
-  m+[n∸m]≡n ; n∸n≡0 ; +-∸-comm ; ∸-+-assoc ; +-monoʳ-< ; +-monoˡ-≤ ; m≤m+n ;
+open NatProperties using (  <⇒≤ ; ≤-trans ; +-monoʳ-≤ ; ≤-refl ; <-irrefl ; +-suc ; +-identityʳ ;
+  ≤-antisym ; m∸n≡0⇒m≤n ; n≤1+n ; m≤n⇒m<n∨m≡n ; ≤-pred ;
+  m+[n∸m]≡n ; n∸n≡0 ; +-∸-comm ; ∸-+-assoc ; +-monoʳ-< ; m≤m+n ;
   ∸-monoˡ-≤ )
 
 import Data.Maybe as Maybe
 open Maybe using (Maybe ; just ; nothing )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; head; tail; concatMap ; _∷ʳ_ ; length ; take ; drop )
+open List using (List ; _∷_ ; [] ; _++_ ; length ; take ; drop )
 
 import Data.List.Properties
 open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++-cancelˡ ; ++-cancelʳ ; ++-conicalʳ ; ++-conicalˡ ;
@@ -102,19 +72,16 @@ open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++
   -- ; length-++-sucʳ -- this is only available after v2.3
   )
 
-open import Data.List.Membership.Propositional using (_∈_; _∉_)
-open import Data.List.Relation.Unary.Any using (here ; there)
-open import Data.List.Membership.Propositional.Properties using (∈-++⁻ ; ∈-++⁺ˡ ; ∈-++⁺ʳ)
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong₂; cong-app; subst; subst₂; inspect; Reveal_·_is_; [_]; _≢_)
+open Eq using (_≡_; refl; trans; sym; cong; cong₂; subst; subst₂; inspect; [_])
 
 open import Relation.Nullary using (¬_)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq.≡-Reasoning using (begin_;  step-≡-∣;  step-≡-⟩; _∎)
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
+open Product using ( _,_; Σ-syntax; ∃-syntax; _×_ ; Σ)
 open Σ using (proj₁ ; proj₂)
 
 
@@ -1471,7 +1438,7 @@ mutual
     rewrite greedyU-flat l₁ i s₁ w a₁ | greedyU-flat l₂ s₁ j w b₁ =
     begin
       take ( s₁ ∸ i ) ( drop i w ) ++ take ( j ∸ s₁ ) ( drop s₁ w )
-    ≡⟨ cong₂ _++_ refl ( cong ( λ n → take ( j ∸ s₁ ) ( drop n w ) ) ( sym ( m+[n∸m]≡n ( rij⊨w→i≤j a₁ ) ) ) ) ⟩
+    ≡⟨ cong ( λ n → take ( s₁ ∸ i ) ( drop i w ) ++ take ( j ∸ s₁ ) ( drop n w ) ) ( sym ( m+[n∸m]≡n ( rij⊨w→i≤j a₁ ) ) ) ⟩
       take ( s₁ ∸ i ) ( drop i w ) ++ take ( j ∸ s₁ ) ( drop ( i + ( s₁ ∸ i ) ) w )
     ≡⟨ take-split w i ( s₁ ∸ i ) ( j ∸ s₁ ) ⟩
       take ( ( s₁ ∸ i ) + ( j ∸ s₁ ) ) ( drop i w )
@@ -1503,7 +1470,7 @@ mutual
           | greedyList-flat r nε loc j₁ j w ( proj₁ ( find-<-Min* r nε loc w j₁ j t₂ ) ) =
     begin
       take ( j₁ ∸ i ) ( drop i w ) ++ take ( j ∸ j₁ ) ( drop j₁ w )
-    ≡⟨ cong₂ _++_ refl ( cong ( λ n → take ( j ∸ j₁ ) ( drop n w ) ) ( sym ( m+[n∸m]≡n ( <⇒≤ i<j₁ ) ) ) ) ⟩
+    ≡⟨ cong ( λ n → take ( j₁ ∸ i ) ( drop i w ) ++ take ( j ∸ j₁ ) ( drop n w ) ) ( sym ( m+[n∸m]≡n ( <⇒≤ i<j₁ ) ) ) ⟩
       take ( j₁ ∸ i ) ( drop i w ) ++ take ( j ∸ j₁ ) ( drop ( i + ( j₁ ∸ i ) ) w )
     ≡⟨ take-split w i ( j₁ ∸ i ) ( j ∸ j₁ ) ⟩
       take ( ( j₁ ∸ i ) + ( j ∸ j₁ ) ) ( drop i w )
@@ -1796,7 +1763,7 @@ mutual
 
   -- ● : split at s₀ = i + length ( flat v₁ ) .
   U⊨ ( l₁ ● l₂ ` loc ) i j w i≤j ( PairU v₁ v₂ ) w₁' w₂' fp fl fw
-    rewrite fp =
+    =
     ( ⊨● l₁ l₂ loc i j w s₀ i≤s₀ s₀≤j
         ( U⊨ l₁ i s₀ w i≤s₀ v₁ ( proj₁ ( flat v₁ ) ) ( drop s₀ w ) refl fl₁ fw₁ )
         ( U⊨ l₂ s₀ j w s₀≤j v₂ ( proj₁ ( flat v₂ ) ) ( drop j w ) refl fl₂ fw₂ ) )
@@ -1828,7 +1795,7 @@ mutual
 
   -- * ( non-empty list ) : split at s₀ = i + length ( flat u ) .
   U⊨ ( r * n₀ ` loc ) i j w i≤j ( ListU ( u ∷ us ) ) w₁' w₂' fp fl fw
-    rewrite fp =
+    =
     ( ⊨∷ r n₀ loc w i j
         ( s₀ , subst ( λ x → x < s₀ ) ( +-identityʳ i )
                   ( +-monoʳ-< i ( ε∉r→0<flat r n₀ u ) ) , s₀≤j

@@ -4,24 +4,20 @@ module cgp.greedy.ExtendedOrder where
 
 import cgp.RE as RE
 open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ;
-  ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ; ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? ;
-  first ; ε∉r→¬first-r≡[] )
+  ε∉ ; ε∈  ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∈? )
 
 
 import cgp.Utils as Utils
-open Utils using (foldr++ys-map-λ_→[]-xs≡ys ; all-concat ; ∷-inj ; ¬∷≡[] ; inv-map-[] ; inv-concatMap-map-f-[] ) 
 
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* )
 
 
 import cgp.ParseTree as ParseTree
 open ParseTree using (
-  U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ;
-  flat ; unflat ; unflat∘proj₂∘flat ; flat∘unflat ; flat-Uε≡[];
-  inv-flat-pair-fst ; inv-flat-pair-snd ; inv-flat-star ; unListU ; listU∘unListU ;
-  u-of-r*-islist ; pair-≡ ; left-≡ ; right-≡ ; inv-leftU ; inv-rightU ; inv-pairU ; inv-listU ; LeftU≢RightU ; RightU≢LeftU ; proj₁∘LeftU≢proj₁∘RightU)
+  U; LetterU ;  LeftU ; RightU ; PairU ; ListU ;
+  flat ; unflat ; unflat∘proj₂∘flat ; flat-Uε≡[];
+  u-of-r*-islist ; pair-≡ ; left-≡ ; right-≡ ; inv-pairU )
 
 import cgp.empty.AllEmptyParseTree as AllEmptyParseTree
 open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-[] ; mkAllEmptyU≢[] )
@@ -29,8 +25,8 @@ open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-
 import cgp.PDInstance as PDI
 open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* ;
   pdinstance-left ; pdinstance-right ;
-  pdinstance-star ; mkinjList ;
-  pdinstance-fst ; mkinjFst ;
+  pdinstance-star ;
+  pdinstance-fst ;
   pdinstance-snd ; mk-snd-pdi ; mkinjSnd ;
   concatmap-pdinstance-snd ; zip-es-flat-[]-es ;
   compose-pdi-with ; 
@@ -49,11 +45,9 @@ open Recons using ( Recons ; recons ;
 import cgp.greedy.PartialDerivative as PartialDerivative
 open PartialDerivative using (
   pdU[_,_] ; pdUConcat ;
-  pdinstance-dist ; inv-dist ; dist ; dist-inv-dist-u≡u ; inv-dist-dist-u≡u ; mkinjDist ;
+  pdinstance-dist ; inv-dist ;
   pdUMany[_,_]; pdUMany-aux;
   advance-pdi*-with-c ;
-  injId ;
-  pdUMany-aux-cs-[]≡[];
   parseAll[_,_] ; buildU;
   inv-recons-dist-right ; inv-recons-dist-left ;
 
@@ -63,7 +57,7 @@ open PartialDerivative using (
 
 
 import cgp.greedy.Order as GreedyOrder
-open GreedyOrder using ( _⊢_>_ ; sub ;   _⊢_>ⁱ_ ; seq₁ ; seq₂ ; choice-ll ; choice-rr ; choice-lr ; star-head ; star-cons-nil ;
+open GreedyOrder using ( _⊢_>_ ; sub ; seq₁ ; seq₂ ; choice-ll ; choice-rr ; choice-lr ; star-head ; star-cons-nil ;
   >-sorted ; >-nil ; >-cons ; concat-sorted ; 
   mkAllEmptyU-sorted ;
   >-maybe ; >-nothing ; >-just ;
@@ -76,54 +70,49 @@ import Data.Char as Char
 open Char using (Char )
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero )
+open Nat using ( ℕ )
 
 import Data.Maybe as Maybe
 open Maybe using (Maybe ; just ; nothing )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; head; concatMap ; _∷ʳ_  )
+open List using (List ; _∷_ ; [] ; _++_ ; [_]; head; concatMap ; _∷ʳ_  )
 
 import Data.List.Properties
-open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++-cancelˡ ; ++-conicalˡ ; ++-conicalʳ ;  ++-assoc )
+open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ )
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong-app; subst)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl; sym; cong)
+open Eq.≡-Reasoning using (begin_;  step-≡-∣;  step-≡-⟩; _∎)
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
+open Product using ( _,_; ∃-syntax; _×_ ; Σ)
 open Σ using (proj₁ ; proj₂)
 
 import Data.Sum as Sum
-open Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
+open Sum using ( inj₁; inj₂) renaming ([_,_] to case-⊎)
 
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map ; tabulate )
+open All using (All ; _∷_ ; [] )
 
-open import Data.List.Relation.Unary.Any using (Any; here; there ; map)
 
 import Data.List.Relation.Unary.Any.Properties
-open Data.List.Relation.Unary.Any.Properties using ( ¬Any[] )
 
 
 
 import Data.List.Membership.Propositional
-open Data.List.Membership.Propositional using (_∈_)
 
 
 import Relation.Nullary as Nullary 
 import Relation.Nullary.Negation using (contradiction; contraposition)
-open Nullary using (¬_)
 
 import Relation.Nullary.Decidable as Decidable
 open Decidable using
   ( Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?)
 
-open import Function using (_∘_ ; flip)
 ```
 
 
@@ -1120,15 +1109,15 @@ compose-pdi-with-ex*>-head-map-compose-pdi-with : ∀ { d r : RE } { pref : List
   → ( pdis : List (PDInstance d c) )
   → Ex>-maybe pdi (head pdis)
   -------------------------------------------------------------------------------------------------
-  → Ex*>-maybe (compose-pdi-with d→r s-ev-d-r pdi) (head (List.map (compose-pdi-with d→r s-ev-d-r) pdis))
+  → Ex*>-maybe (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r pdi) (head (List.map (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r) pdis))
 compose-pdi-with-ex*>-head-map-compose-pdi-with {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r pdi []  ex>-nothing = ex*>-nothing   
 compose-pdi-with-ex*>-head-map-compose-pdi-with {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r
   pdi₁@(pdinstance {p₁} {d} {c} p₁→d s-ev-p₁-d)
   (pdi₂@(pdinstance {p₂} {d} {c} p₂→d s-ev-p₂-d) ∷ pdis )
   (ex>-just pdi₁>pdi₂@(>-pdi _ _ u₁→u₂→rec₁→rec₂→u₁>u₂ ) ) = ex*>-just (*>-pdi -- u₁ and u₂ of U d
                              {r} {pref ∷ʳ c}
-                             (compose-pdi-with d→r s-ev-d-r pdi₁)
-                             (compose-pdi-with d→r s-ev-d-r pdi₂) -- from the same pdinstance* 
+                             (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r pdi₁)
+                             (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r pdi₂) -- from the same pdinstance* 
                              ex*>-ev ) 
   where
             -- 1) from inv-recons*-compose-pdi-with we note that
@@ -1140,14 +1129,14 @@ compose-pdi-with-ex*>-head-map-compose-pdi-with {d} {r} {pref} {c} d→r s-ev-d-
             --  if can we show u₁ = d→r v₁ and u₂ = d→ r v₂ ? 
 
     ex*>-ev : ∀ (u₁ u₂ : U r )
-      → Recons* u₁ (compose-pdi-with d→r s-ev-d-r (pdinstance p₁→d s-ev-p₁-d))
-      → Recons* u₂ (compose-pdi-with d→r s-ev-d-r (pdinstance p₂→d s-ev-p₂-d))
+      → Recons* u₁ (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r (pdinstance p₁→d s-ev-p₁-d))
+      → Recons* u₂ (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r (pdinstance p₂→d s-ev-p₂-d))
       ----------------------------------------------------------------------------
       → r ⊢ u₁ > u₂
     ex*>-ev u₁ u₂
             rec*₁@(recons* {- {p₁} {r} {w₁} {pref++c} -} u₁ ( w₁∈⟦p₁⟧ , d→r∘p₁→d-unflat-w₁∈⟦p₁⟧≡u₁ ) )
             rec*₂@(recons* {- {p₂} {r} {w₂} {pref++c} -} u₂ ( w₂∈⟦p₂⟧ , d→r∘p₁→d-unflat-w₂∈⟦p₂⟧≡u₂ ) )
-            with inv-recons*-compose-pdi-with u₁ pdi₁ d→r s-ev-d-r rec*₁     | inv-recons*-compose-pdi-with u₂ pdi₂ d→r s-ev-d-r rec*₂             
+            with inv-recons*-compose-pdi-with {r} {d} {pref} {c} u₁ pdi₁ d→r s-ev-d-r rec*₁     | inv-recons*-compose-pdi-with {r} {d} {pref} {c} u₂ pdi₂ d→r s-ev-d-r rec*₂             
     ... | recons* {d} {r} {cw₁} {pref} u₁ ( cw₁∈⟦d⟧ , d→r-unflat-cw₁∈⟦d⟧≡u₁ ) | recons* {d} {r} {cw₂} {pref} u₂ ( cw₂∈⟦d⟧ , d→r-unflat-cw₂∈⟦d⟧≡u₂ ) 
             rewrite sym d→r∘p₁→d-unflat-w₁∈⟦p₁⟧≡u₁ | sym  d→r∘p₁→d-unflat-w₂∈⟦p₂⟧≡u₂ = 
                 >-inc-d→r (p₁→d (unflat w₁∈⟦p₁⟧) ) (p₂→d (unflat w₂∈⟦p₂⟧)  )  (u₁→u₂→rec₁→rec₂→u₁>u₂ (p₁→d (unflat w₁∈⟦p₁⟧))
@@ -1163,13 +1152,13 @@ map-compose-pdi-with-sorted : ∀ { d r : RE } { pref : List Char} { c : Char }
   → ( pdis : List (PDInstance d c) )
   → Ex>-sorted pdis
   -------------------------------------------------------------
-  → Ex*>-sorted {r}  (List.map (compose-pdi-with d→r s-ev-d-r) pdis )
+  → Ex*>-sorted {r}  (List.map (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r) pdis )
 map-compose-pdi-with-sorted {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r [] ex>-nil = ex*>-nil
 map-compose-pdi-with-sorted {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r (pdi ∷ pdis)  (ex>-cons pdis-sorted pdi>head-pdis) =
   ex*>-cons ind-hyp
-  (compose-pdi-with-ex*>-head-map-compose-pdi-with d→r s-ev-d-r >-inc-d→r pdi pdis pdi>head-pdis)
+  (compose-pdi-with-ex*>-head-map-compose-pdi-with {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r pdi pdis pdi>head-pdis)
   where
-    ind-hyp : Ex*>-sorted {r}  (List.map (compose-pdi-with d→r s-ev-d-r) pdis )
+    ind-hyp : Ex*>-sorted {r}  (List.map (compose-pdi-with {r} {d} {pref} {c} d→r s-ev-d-r) pdis )
     ind-hyp = map-compose-pdi-with-sorted {d} {r} {pref} {c} d→r s-ev-d-r >-inc-d→r pdis pdis-sorted 
 
 
@@ -1182,8 +1171,8 @@ advance-pdi*-with-c-sorted : ∀ { r : RE } { pref : List Char} { c : Char }
 advance-pdi*-with-c-sorted {r} {pref} {c} pdi@(pdinstance* {d} {r} {pref} d→r s-ev-d-r) (*>-inc d→r-inc-ev) 
   with pdU[ d , c ]    | pdU-sorted { d } {c} 
 ... | []               | _                                          = ex*>-nil
-... | (pdi₁ ∷ pdis₁ ) | ex>-cons ex>-sorted-pdis₁ pdi₁>head-pdis₁  = ex*>-cons (map-compose-pdi-with-sorted d→r s-ev-d-r d→r-inc-ev pdis₁ ex>-sorted-pdis₁)
-                                                                               (compose-pdi-with-ex*>-head-map-compose-pdi-with d→r s-ev-d-r d→r-inc-ev pdi₁ pdis₁ pdi₁>head-pdis₁  )
+... | (pdi₁ ∷ pdis₁ ) | ex>-cons ex>-sorted-pdis₁ pdi₁>head-pdis₁  = ex*>-cons (map-compose-pdi-with-sorted {d} {r} {pref} {c} d→r s-ev-d-r d→r-inc-ev pdis₁ ex>-sorted-pdis₁)
+                                                                               (compose-pdi-with-ex*>-head-map-compose-pdi-with {d} {r} {pref} {c} d→r s-ev-d-r d→r-inc-ev pdi₁ pdis₁ pdi₁>head-pdis₁  )
 
 
 
@@ -1217,16 +1206,16 @@ advance-pdi*-with-c-all>head-concatmap-advance-pdi*-with-c {r}  {pref} {c}
   where
       go : ( pdis₁' : List ( PDInstance d₁ c ) )
         → All ( λ pdi' → Ex*>-maybe pdi' (head
-                ((List.map (compose-pdi-with d₂→r s-ev-d₂r) (pdi₂' ∷ pdis₂')) ++ (List.foldr _++_ [] (List.map advance-pdi*-with-c pdis))))) (List.map (compose-pdi-with d₁→r s-ev-d₁r) pdis₁')
+                ((List.map (compose-pdi-with {r} {d₂} {pref} {c} d₂→r s-ev-d₂r) (pdi₂' ∷ pdis₂')) ++ (List.foldr _++_ [] (List.map advance-pdi*-with-c pdis))))) (List.map (compose-pdi-with {r} {d₁} {pref} {c} d₁→r s-ev-d₁r) pdis₁')
       go [] = []
-      go (pdi₁' ∷ pdis₁' ) = (ex*>-just (*>-pdi (compose-pdi-with d₁→r s-ev-d₁r pdi₁') (compose-pdi-with d₂→r s-ev-d₂r pdi₂') ev->)) ∷ (go pdis₁')
+      go (pdi₁' ∷ pdis₁' ) = (ex*>-just (*>-pdi (compose-pdi-with {r} {d₁} {pref} {c} d₁→r s-ev-d₁r pdi₁') (compose-pdi-with {r} {d₂} {pref} {c} d₂→r s-ev-d₂r pdi₂') ev->)) ∷ (go pdis₁')
         where
           ev-> : ( u₁ : U r)
                → ( u₂ : U r)
-               → ( Recons* u₁ (compose-pdi-with d₁→r s-ev-d₁r pdi₁') )
-               → ( Recons* u₂ (compose-pdi-with d₂→r s-ev-d₂r pdi₂') ) 
+               → ( Recons* u₁ (compose-pdi-with {r} {d₁} {pref} {c} d₁→r s-ev-d₁r pdi₁') )
+               → ( Recons* u₂ (compose-pdi-with {r} {d₂} {pref} {c} d₂→r s-ev-d₂r pdi₂') ) 
                → r ⊢ u₁ > u₂
-          ev-> u₁ u₂ recons₁ recons₂ = u₁→u₂→rec₁→rec₂→u₁>u₂ u₁ u₂ (inv-recons*-compose-pdi-with u₁ pdi₁' d₁→r s-ev-d₁r recons₁) (inv-recons*-compose-pdi-with u₂ pdi₂' d₂→r s-ev-d₂r recons₂)  
+          ev-> u₁ u₂ recons₁ recons₂ = u₁→u₂→rec₁→rec₂→u₁>u₂ u₁ u₂ (inv-recons*-compose-pdi-with {r} {d₁} {pref} {c} u₁ pdi₁' d₁→r s-ev-d₁r recons₁) (inv-recons*-compose-pdi-with {r} {d₂} {pref} {c} u₂ pdi₂' d₂→r s-ev-d₂r recons₂)  
         
 
 concatmap-advance-pdi*-with-c-sorted : ∀ { r : RE } { pref : List Char } { c : Char }

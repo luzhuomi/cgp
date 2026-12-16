@@ -11,28 +11,25 @@ import cgp.Utils as Utils
 open Utils using ( ∷-inj ) 
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; concatMap )
+open List using (List ; _∷_ ; [] ; _++_ ; [_])
 
 import Data.List.Properties
-open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++-cancelˡ ; ++-conicalʳ ; ++-conicalˡ ;
-  length-++ 
-  )
+open Data.List.Properties using ( ++-conicalˡ )
 
 
 import Data.Char as Char
 open Char using (Char)
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero )
+open Nat using ( ℕ )
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong-app; subst)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl; sym; cong)
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
+open Product using ( _,_; ∃-syntax; _×_ ; Σ)
 open Σ using (proj₁ ; proj₂)
 
 import Data.Sum as Sum
@@ -47,7 +44,6 @@ import Relation.Nullary.Decidable as Decidable
 open Decidable using
   ( Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?)
 
-open import Function using (_∘_)
 ```
 
 

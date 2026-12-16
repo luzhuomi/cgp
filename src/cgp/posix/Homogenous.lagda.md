@@ -4,27 +4,23 @@ module cgp.posix.Homogenous where
 
 import cgp.RE as RE
 open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ;
-  ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ; ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? ;
-  first ; ε∉r→¬first-r≡[] )
+  ε∉ ; ε∈  ; ε∈? )
 
 import cgp.Utils as Utils
-open Utils using (foldr++ys-map-λ_→[]-xs≡ys ; all-concat ; ∷-inj ; ¬∷≡[] ; inv-map-[] ; inv-concatMap-map-f-[] ) 
+open Utils using ( all-concat ) 
 
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* )
 
 
 import cgp.ParseTree as ParseTree
 open ParseTree using (
-  U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ;
-  flat ; unflat ; unflat∘proj₂∘flat ; flat∘unflat ;
-  flat-Uε≡[] ;
-  inv-flat-pair-fst ; inv-flat-pair-snd ; inv-flat-star ; unListU ; listU∘unListU ;
-  u-of-r*-islist ; pair-≡ ; left-≡ ; right-≡ ; inv-leftU ; inv-rightU ; inv-pairU ; inv-listU ; LeftU≢RightU ; RightU≢LeftU ; proj₁∘LeftU≢proj₁∘RightU)
+  U; LetterU ;  LeftU ; RightU ;
+  flat ;
+  flat-Uε≡[] )
 
 import cgp.empty.AllEmptyParseTree as AllEmptyParseTree
-open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-[] ; mkAllEmptyU≢[] ; all-flat-[]-left ; all-flat-[]-right ; proj₁flat-v≡[]→ε∈r)
+open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; Flat-[] ; flat-[] )
 
 import cgp.PDInstance as PDI
 open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* ; 
@@ -33,18 +29,11 @@ open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* ;
   pdinstance-fst ; mkinjFst   ; mkinjFstSoundEv ; 
   pdinstance-snd ; mk-snd-pdi ; mkinjSnd ; mkinjSndSoundEv ; 
   concatmap-pdinstance-snd ; zip-es-flat-[]-es  ;
-  pdinstance-assoc; inv-assoc ;
   compose-pdi-with; compose-pdi-with-soundEv  ; concatmap-pdinstance-snd-[]≡[]
   ) 
 
 
 import cgp.Recons as Recons
-open Recons using ( Recons ; recons ;
-  Recons* ; recons* ;
-  inv-recons-left ;   inv-recons-right ; inv-recons-fst ; inv-recons-snd ; inv-recons-star ; inv-recons-assoc ; 
-  inv-recons*-compose-pdi-with ; 
-  ¬recons-right-from-pdinstance-left ; ¬recons-left-from-pdinstance-right ; ¬recons-[]-from-pdinstance-star 
-  )
 
 
 import cgp.posix.PartialDerivative as PartialDerivative
@@ -66,57 +55,50 @@ import Data.Char as Char
 open Char using (Char )
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero ; _≥_ )
+open Nat using ( ℕ )
 
 import Data.Nat.Properties as NatProperties
-open NatProperties using ( ≤-reflexive ;  <⇒≤ ; ≤-trans ; <-trans ; +-monoʳ-≤ ; ≤-refl ; <-irrefl ; suc-injective ; +-cancelˡ-< ; <⇒≯ ; <⇒≱ )
 
 
 import Data.Maybe as Maybe
-open Maybe using (Maybe ; just ; nothing )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; head; concatMap ; _∷ʳ_ ; length  )
+open List using (List ; _∷_ ; [] ; _++_ ; [_]; concatMap ; _∷ʳ_ )
 
 import Data.List.Properties
-open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++-cancelˡ ; ++-conicalˡ ; ++-conicalʳ ;  ++-assoc ; map-++ )
+open Data.List.Properties using (  ++-identityʳ )
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong-app; subst)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl; sym; cong; subst)
+open Eq.≡-Reasoning using (begin_;  step-≡-∣;  step-≡-⟩; _∎)
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
-open Σ using (proj₁ ; proj₂)
+open Product using ( _,_; ∃-syntax ; Σ)
+open Σ using (proj₁ )
 
 import Data.Sum as Sum
-open Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
 
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map ; tabulate )
+open All using (All ; _∷_ ; [] )
 
-open import Data.List.Relation.Unary.Any using (Any; here; there ; map)
 
 import Data.List.Relation.Unary.Any.Properties
-open Data.List.Relation.Unary.Any.Properties using ( ¬Any[] )
 
 
 import Data.List.Membership.Propositional
-open Data.List.Membership.Propositional using (_∈_)
 
 
 import Relation.Nullary as Nullary 
 import Relation.Nullary.Negation using (contradiction; contraposition)
-open Nullary using (¬_)
 
 import Relation.Nullary.Decidable as Decidable
 open Decidable using
   ( Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?)
 
-open import Function using (_∘_ ; flip)
+open import Function using (_∘_ )
 
 ```
 
@@ -419,10 +401,10 @@ concatmap-advance-pdi*-with-c-pdis-homgenous* {r} {pref} {c} {pdi₀ ∷ pdis₀
     map-helper : (in' : U d → U r)
               → (s-ev' : ∀ (u : U d) → proj₁ (flat (in' u)) ≡ pref ++ proj₁ (flat u))
               → (qjs : List (PDInstance d c)) → All (Inhabit p) qjs
-              → All (Inhabit* {r} {pref ∷ʳ c} p) (List.map (compose-pdi-with in' s-ev') qjs)
+              → All (Inhabit* {r} {pref ∷ʳ c} p) (List.map (compose-pdi-with {r} {d} {pref} {c} in' s-ev') qjs)
     map-helper in' s-ev' [] [] = []
     map-helper in' s-ev' (pdinstance pj-inj pj-sev ∷ qjs) (hide .(pj-inj) .(pj-sev) ∷ ihs) =
-      hide* {p} {r} {pref ∷ʳ c} (in' ∘ pj-inj) (compose-pdi-with-soundEv in' s-ev' pj-inj pj-sev)
+      hide* {p} {r} {pref ∷ʳ c} (in' ∘ pj-inj) (compose-pdi-with-soundEv {p} {d} {r} {pref} {c} in' s-ev' pj-inj pj-sev)
         ∷ map-helper in' s-ev' qjs ihs
 
     nonempty-helper : (xs : List (PDInstance* r pref)) → All (Inhabit* d) xs

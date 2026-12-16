@@ -1,0 +1,167 @@
+# `cgp/robust/greedyposix/` — module summary and import DAG
+
+State as of audit (151) — `SumDriver`'s re-export of the BASE gets its
+EXACT `using` list: 51 names, the ones this module or its four base-only
+consumers actually read (the scan is §8 (151)); the other ~100 base
+names were passing through for nothing. Before that: (150),
+`SumDriver.minDnp?` is DELETED: after (148)
+it had no consumer (its three readers were the partial long leg and its
+two `★` clause lemmas), and the total leg `long?` never read it — its
+`★` clause takes `proj₁` of the D-record from `knownD`. Before that:
+(149), the two LEGS are RENAMED: `dec-Short?2` →
+`short?`, `dec-Long?2` → `long?` (the `…2` suffix was an artifact of the
+partial pair that (148) deleted; the two legs are the only pair
+decisions left). `SumDriver` §8's earlier entries keep the old names as
+dated wording. Before that: (148), the PARTIAL DECISION REMOVED —
+`IsoCheck.dec-Short?`/`dec-Long?`/`dec-Iso?`, their per-clause decline
+lemmas and the bridge (`dec-Short?-known`, `dec-Long?-total`,
+`dec-Iso?-known`) are gone: the module's own legs `short?`/
+`long?` have no `nothing` arm, so the headline `dec-Iso` is a
+total `Dec (Iso r)` and a partial copy of the same recursion has no
+subject. `SumTests` loses the §7 readings that applied them and its
+whole `IsoCheck` import; `test/IsoDecProbe` loses the (143)-(145)
+agreement layer (its comparator is gone). Coverage that goes with it is
+listed in the (148) record. Before that: (147), the star-free case of
+the decision removed as subsumed; (146), the RECORD TRIM —
+`SumDriver` §8 keeps
+only the decision-era entries ((124) onward; (100)-(123), (129), (130),
+(137) deleted), and `test/IsoDecProbe` is scoped to the DECISION layer
+(the engine-layer publications, residual surveys and bridge readings there
+were removed, with their now-unused `using` names). Nothing else changed.
+Earlier: (145) retired the `Maybe`-fed wrappers `dec-Short`/
+`dec-Long` once the headline was rewired onto the no-`Maybe`
+legs (`dec-Short?2`, `dec-Long?2`, from the
+instantiated status oracles `KnownM-known`/`knownM` of (143) and
+`knownD` of (144)); (142) stated the
+min-gap layer without `Maybe` (`mgp★` at every star root, `mgpSF?` as
+an exact `Dec` at
+star-free regexes; the `mgpZ?2` stub retired as unreachable at this
+level); (141) renamed the pair-constructor families to one
+`sp-`/`lp-` + `→`-decompose/`←`-construct scheme
+(identifiers only, no types touched); (140) moved the research
+archive out of `SumDriver` §8 to `test/StatusArchive.md` (pre-(100)
+record, prose only, no structure changed; (139) machine-checked every `Used by:`
+consumer pointer in `SumDriver`; (138) split `Used by:` from
+`Cited by:`; (137) added the total pair decisions `dec-Short`/
+`dec-Long` and made `dec-Iso` a pure `Dec` assembly). Line counts are of the current
+files. Generated from the actual `import` / `open ... public` lines.
+
+## Engine / decision layers (the decision chain)
+
+| Module | Lines | Serves |
+|---|---|---|
+| `Iso` | 955 | **The predicate.** `Iso` (short-pair/long-pair isonomy), `ShortPair`/`LongPair`, and the meta-facts linking them to the two orders. Self-contained: only the shared base. |
+| `StarBound` | 1372 | **Star/tree bounds.** `NRP`/`DNP` records and their totality, `MaxLen`/`MinLen`, `Tot` forests and weights, the shape library (`b2b`, `mb2`, `star-*`). |
+| `StarFreeDecide` | 518 | **Star-freeness.** `StarFree`, the decision `sf?`, and the zero-pair facts its answers produce. |
+| `LenSearch` | 690 | **Length search.** `lenU`, enumeration (`upto`), membership (`_∈l_`), minimal-witness searches used by every upper layer. |
+| `Descend` | 1238 | **Descent.** Derivation comparison `der-≟`, descent classification (`desc-cls`), `RP`/`DGP` records, `sp?`/`lp?` decision bits and the `nrp-*`/`der-*` lemmas. |
+| `MinGap` | 2811 | **Minimum gaps.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness; `mgpSF?` decides `MGP` at star-free regexes and `mgp★` supplies it at every star root — both with no `Maybe` (142). |
+| `WindowDecide` | 431 | **Two-sided windows.** `Pair₂`/`gapped`/`MinD`, `minDiff⊎?`, the `dec-×`/`srch-list` search combinators, the `+-ub` window at concatenation pairs. |
+| `Semilinear` | 5814 | **The arithmetic half.** `SL` semilinear expressions (`pt`/`∪`/`⊕`/`mon`), `Sem` and `Sem-dec`/`Mon-dec`, boundedness (`Closed`, `head-bdd`), distributions, sides (`Side`/`sdd`/`pmp`), pump certificates, the meet machinery. |
+| `SumCompose` | 7686 | **Row composition.** Composes the semilinear and star data into one descriptor at `_●_` nodes (`mgapSC` and the search-layer readings); the row algebra of concatenation. |
+| `SumDriver` | 6568 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public using (…51 names)` — the base slice actually read here or by `SumRow`/the tests, which reach the base only through it (151). §8 keeps the module map + the decision-era log (124)–(149); the pre-(100) research record moved by (140) to `test/StatusArchive.md`, the pre-(124) campaign and the subject-gone entries cut by (146). |
+| `SumRow` | 207 | **The supplied row.** Block (28): the strongest probe of the related-left `●` row, kept separate because it forces long evaluations; supplies `Row★-core-all` for the decision (its driver instance, hence `dec-Iso`). |
+| `IsoCheck` | 333 | **THE DECISION, TOTAL.** The status oracles INSTANCED (`KnownM-known`/`knownM`, `knownD`) give the no-`Maybe` legs `short?`/`long?` (143/144; renamed in (149), they were `dec-Short?2`/`dec-Long?2`) and `dec-MGP`; `dec-Iso` combines the two legs into `Dec (Iso r)`; `dec-MGP` decides the status question itself. No `Maybe` anywhere: the partial tests `dec-Short?`/`dec-Long?`/`dec-Iso?`, their clause lemmas and the bridge are removed (148), the `Maybe`-fed wrappers retired (145), the star-free lemmas removed (147) — this module imports no `Maybe`-layer or star-free machinery. re-exports `Iso` publicly. |
+
+## Robustness consumers (downstream of the decision)
+
+| Module | Lines | Serves |
+|---|---|---|
+| `Robust` | 247 | The property `Robust r` (greedy vs posix maximal parse trees agree word-by-word) and the bridge `iso→robust`; example witnesses. |
+| `RobustCheck` | 808 | The criteria side: `NonRobust`, the characterization `Robust ↔ ¬ NonRobust`, decision criteria in the shape of `AmbigCheck` §13. |
+
+## Measurement surface (`test/`, never imported by the decision)
+
+| Module | Lines | Serves |
+|---|---|---|
+| `test/SumBattery` | 4025 | The battery readings of ALL the engines moved out by (132)/(133); opens `SumDriver` + engines with using-lists; (142) adds the no-`Maybe` min-gap readings (`mgpSF-no-b2b`, `mgpSF-yes-Xl`, `mgp-Xl-gap`, `mgp★-minlen`, `mgp★-swap0`). |
+| `test/SumTests` | 13865 | The §7 battery: shape-by-shape probes of every descriptor rule. Since (148) it reads NO decision name — the verdict readings of the partial tests are gone; what remains probes the records, the residual tests and the row machinery. |
+| `test/IsoDecProbe` | 319 | The DECISION-layer probes only, as scoped by (146): the `g119-*` hand-built `¬ Iso` witnesses, the (124)/(125) `dec-Iso` verdict checks and picture sweeps (52 nodes, every bit pinned by evaluation), and `dec-MGP` polarity at `b2b`/`star-b2b`. The (143)-(145) agreement readings are gone (148): they compared the total legs against the partial tests, which no longer exist. The engine-layer families that were here (the `●-goM`/`●-min-★rn-go`/`KnownM?` publications, the (120)/(121) residual surveys, the (122)/(123) bridge readings) were removed; that coverage stays in §7 and `test/SumBattery`. |
+| `test/StatusArchive.md` | 1448 | NOT A MODULE (documentation, nothing imports it): the pre-(100) research record moved out of `SumDriver` §8 by (140); era tags before (100) resolve here. |
+
+## Import DAG (internal edges only; every module also imports the shared base)
+
+```
+  shared base: cgp.RE · cgp.ParseTree · cgp.greedy.Order · cgp.posix.Order
+                        │ (plus MaxWord/PartialDerivative/AmbigCheck/PDInstance/Utils for Robust*)
+                        ▼
+L1  Iso ───────────────────────────────────┐
+      │            ┌──────────────┐        │
+      ▼            ▼              ▼        ▼
+L2  StarBound   StarFreeDecide   │      (Iso also feeds SumCompose/SumDriver/IsoCheck directly)
+      │  ╲          │            │
+      ▼    ╲        ▼            ▼
+L3  LenSearch      Descend ─────┤
+      │  ╲            │         │
+      │    ╲          ▼         ▼
+      ╲     ╲    MinGap ◄───────┘   (MinGap ← Descend, Iso, StarBound, StarFreeDecide)
+        ╲    ╲        │
+         ▼    ▼       ▼
+L4      WindowDecide ◄─┘            (WindowDecide ← LenSearch, MinGap, StarBound)
+                  │
+                  ▼
+L5              Semilinear          (Semilinear ← Descend, LenSearch, MinGap, StarBound, WindowDecide)
+                    │
+                    ▼
+L6              SumCompose          (SumCompose ← all of L1–L5 + Semilinear)
+                    │  (open SumCompose public)
+                    ▼
+L7              SumDriver           (SumDriver ← everything internal except IsoCheck)
+                 ╱        ╲
+                ▼          ▼
+L8   IsoCheck ──┘          SumRow          (IsoCheck ← SumDriver, SumCompose, Descend, MinGap,
+     │  (Iso re-exported public)                   StarBound, Iso — NO StarFreeDecide (147))
+     ▼                                            (SumRow ← SumDriver)
+L9  Robust
+     ▼
+L10 RobustCheck
+
+  MEASUREMENT BRANCH (nothing above imports it):
+    test/SumBattery ← SumDriver(sees the 51-name base slice via its re-export), Semilinear,
+                      MinGap, StarBound, Descend, LenSearch, WindowDecide, StarFreeDecide, Iso
+    test/SumTests   ← SumBattery + SumDriver + engines   (no IsoCheck since (148))
+    test/IsoDecProbe← SumTests + SumBattery + IsoCheck + engines
+    SumRow          ← test/SumBattery   (the single edge pointing INTO the test/ directory —
+                                         a supplied row, not a proof dependency)
+```
+
+## Exact edge list
+
+```
+Iso            → ∅
+StarBound      → Iso
+StarFreeDecide → Iso
+LenSearch      → StarBound
+Descend        → Iso, StarBound
+MinGap         → Descend, Iso, StarBound, StarFreeDecide
+WindowDecide   → LenSearch, MinGap, StarBound
+Semilinear     → Descend, LenSearch, MinGap, StarBound, WindowDecide
+SumCompose     → Descend, Iso, LenSearch, MinGap, Semilinear, StarBound,
+                 StarFreeDecide, WindowDecide
+SumDriver      → everything internal except IsoCheck (and re-exports the 51 base names its chain reads, 151)
+IsoCheck       → SumDriver, SumCompose, Descend, MinGap, StarBound, Iso
+                 (and re-exports Iso publicly)
+SumRow         → SumDriver, test.SumBattery
+Robust         → IsoCheck
+RobustCheck    → Robust
+test.SumBattery   → SumDriver, Semilinear, MinGap, StarBound, Descend, LenSearch,
+                    WindowDecide, StarFreeDecide, Iso
+test.SumTests     → SumBattery, SumDriver, engines
+test.IsoDecProbe  → SumTests, SumBattery, IsoCheck, engines
+```
+
+Two structural facts:
+
+* Nothing outside this folder imports any of its modules: the DAG has a
+  single top, `RobustCheck`.
+* The test→engine direction is one-way: the only arrow pointing into
+  `test/` is `SumRow → SumBattery` (the supplied row). The decision
+  chain itself never reads the measurement surface (enforced since
+  (132), extended to `SumCompose`/`Semilinear` by (133), verified
+  empty for the engine layer by (134)).
+
+The `Iso`/`IsoCheck` split mirrors `Robust`/`RobustCheck`: the property
+module below, the check/decision module above it re-exporting the
+property publicly (`RobustCheck` does not currently re-export `Robust`;
+`IsoCheck` does re-export `Iso`, which is what `Robust`'s
+`open IsoCheck using (Iso; iso)` relies on).

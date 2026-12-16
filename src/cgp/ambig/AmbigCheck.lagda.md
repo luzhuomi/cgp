@@ -73,26 +73,28 @@ form.
 module cgp.ambig.AmbigCheck where
 
 import cgp.RE as RE
-open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∈; ε∈?; ε∈ε; ε∈_●_; ε∈_+_ ; ε∈_<+_ ; ε∈_+>_ ; ε∈* ; ε∉$ ; ε∉_+_ ; ε∉r→¬ε∈r )
+open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∈; ε∈ε; ε∈_●_; ε∈_+_ ; ε∈_<+_ ; ε∈_+>_ ; ε∈* ; ε∉$ ; ε∉_+_ ; ε∉r→¬ε∈r )
 
 import cgp.ParseTree as ParseTree
-open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU ; unListU ; flat ; r-∃u ; inv-leftU ; inv-rightU ; inv-pairU ; LeftU≢RightU ; RightU≢LeftU ; _⊢_≟_ )
+open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU ; flat ; r-∃u ; inv-leftU ; inv-rightU ; inv-pairU ; LeftU≢RightU ; _⊢_≟_ )
 
 import cgp.PDInstance as PDI
-open PDI using ( PDInstance ; pdinstance ; pdinstance-left ; pdinstance-right ; pdinstance-fst ; PDInstance* ; pdinstance* )
+open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* )
 
 import cgp.posix.PartialDerivative as PosixPD
 
 import cgp.empty.AllEmptyParseTree as AllEmpty
-open AllEmpty using ( mkAllEmptyU ; Flat-[] ; flat-[] ; mkAllEmptyU-sound )
+open AllEmpty using ( mkAllEmptyU ; flat-[] ; mkAllEmptyU-sound )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; concatMap ; length)
+open List using (List ; _∷_ ; [] ; _++_ ; concatMap ; length)
 
-open import Data.List.Properties using (++-assoc ; ∷-injectiveˡ ; ∷-injectiveʳ ; length-map ; length-++ ; ∷-injective ; ++-identityʳ)
+open import Data.List.Properties using (++-assoc ; ∷-injectiveˡ ; ∷-injectiveʳ ; ++-identityʳ)
 
 import Data.Bool.Base as Bool
 open Bool using (Bool; true; false; _∨_)
+
+import Data.Bool.ListAction as ListAction
 
 import Data.Char as Char
 open Char using (Char)
@@ -335,7 +337,7 @@ CtxT-pres-flat : ∀ ( ctx : Ctx ) { p : RE } { u v : U p }
   → proj₁ (flat {plug ctx p} (CtxT ctx u)) ≡ proj₁ (flat {plug ctx p} (CtxT ctx v))
 CtxT-pres-flat 𝟘 eq = eq
 CtxT-pres-flat (Ctx●R ctx s loc) eq = cong₂ _++_ (CtxT-pres-flat ctx eq) refl
-CtxT-pres-flat (L●Ctx s ctx loc) eq = cong₂ _++_ refl (CtxT-pres-flat ctx eq)
+CtxT-pres-flat (L●Ctx s ctx loc) eq = cong₂ _++_ (refl {x = proj₁ (flat (proj₁ (r-∃u s)))}) (CtxT-pres-flat ctx eq)
 CtxT-pres-flat (Ctx+R ctx s loc) eq = CtxT-pres-flat ctx eq
 CtxT-pres-flat (L+Ctx s ctx loc) eq = CtxT-pres-flat ctx eq
 
@@ -624,7 +626,7 @@ _≟₀_ : ( r s : RE ) → Dec ( r ≈₀ s )
 
 -- list membership via the location insensitive equality
 any-≈₀ : ( r : RE ) → ( rs : List RE ) → Bool
-any-≈₀ r rs = List.any ( λ s → ⌊ r ≟₀ s ⌋) rs
+any-≈₀ r rs = ListAction.any ( λ s → ⌊ r ≟₀ s ⌋) rs
 
 ```
 
@@ -1381,7 +1383,7 @@ pd*-Ambig→Ambig : ∀ { r : RE } { pref : List Char }
   → ( ∀ ( u v : U (pd*-expr pdi) ) → pd*-inj pdi u ≡ pd*-inj pdi v → u ≡ v )
   → Ambig (pd*-expr pdi)
   → Ambig r
-pd*-Ambig→Ambig pdi inj-inj = lift-Ambig (pd*-inj pdi) (pd*-ev pdi) inj-inj
+pd*-Ambig→Ambig (pdinstance* {p} {r} {pref} inj ev) inj-inj = lift-Ambig {w = pref} inj ev inj-inj
 
 pd*-A1→Ambig : ∀ { r : RE } { pref : List Char }
   → ( pdi : PDInstance* r pref )

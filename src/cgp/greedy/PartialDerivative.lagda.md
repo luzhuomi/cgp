@@ -11,14 +11,14 @@ TODO:
 module cgp.greedy.PartialDerivative where
 
 import cgp.RE as RE
-open RE using (RE;  ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ;   ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? ; first ; ε∉r→¬first-r≡[] )
+open RE using (RE;  ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ; ε∉$ ; ε∈? ; first ; ε∉r→¬first-r≡[] )
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* )
+open Word using ( _∈⟦_⟧ ; ε )
 
 
 import cgp.ParseTree as ParseTree
-open ParseTree using ( U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ; flat ; unflat ; unflat∘proj₂∘flat ; flat∘unflat ; flat-Uε≡[] ;   inv-flat-pair-fst ; inv-flat-pair-snd ; inv-flat-star ; inv-leftU ; inv-rightU ; inv-pairU ; inv-listU;  unListU ; listU∘unListU ; LeftU≢RightU ; RightU≢LeftU ; proj₁∘LeftU≢proj₁∘RightU )
+open ParseTree using ( U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ; flat ; unflat ; unflat∘proj₂∘flat ; flat∘unflat ; flat-Uε≡[] ;   inv-flat-pair-fst ; inv-flat-pair-snd ; inv-flat-star ; inv-leftU ; inv-rightU ; proj₁∘LeftU≢proj₁∘RightU )
 
 
 import cgp.empty.AllEmptyParseTree as AllEmpty
@@ -27,11 +27,10 @@ open AllEmpty using ( mkAllEmptyU ; mkAllEmptyU-sound ; mkAllEmptyU-complete ; F
 import cgp.PDInstance as PDI
 open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* ;
   pdinstance-left ; pdinstance-right ;
-  pdinstance-star ; mkinjList ; 
-  pdinstance-fst ; mkinjFst ;
-  pdinstance-snd ; mkinjSnd ; mk-snd-pdi ;
+  pdinstance-star ; 
+  pdinstance-fst ; mk-snd-pdi ;
   concatmap-pdinstance-snd  ; zip-es-flat-[]-es ;
-  pdinstance-assoc ; mkinjAssoc ; inv-assoc ; assoc ; assoc-inv-assoc-u≡u ;
+  pdinstance-assoc ;
   compose-pdi-with 
   ) 
 
@@ -39,7 +38,6 @@ import cgp.Recons as Recons
 open Recons using ( Recons ; recons ; 
   any-recons-left ; any-recons-right ;
   any-recons-fst ; any-recons-star ;
-  any-recons-pdinstance-snd ;
   any-recons-concatmap-pdinstance-snd ;
   any-recons-assoc ;
   Recons* ; recons* ;
@@ -50,36 +48,35 @@ import cgp.Utils as Utils
 open Utils using (any-right-concat; any-left-concat ; all-concat ;  ∷-inj  ; ¬∷≡[]  ; inv-map-[]  )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; concatMap ; _∷ʳ_  )
+open List using (List ; _∷_ ; [] ; _++_ ; [_]; concatMap ; _∷ʳ_  )
 
 import Data.List.Properties
-open Data.List.Properties using (  ++-assoc ;  ++-identityʳ ; ++-identityˡ ; {-  unfold-reverse ; -} ∷ʳ-++ ; ++-cancelˡ ;  ++-conicalʳ ;  ++-conicalˡ  )
+open Data.List.Properties using (  ++-assoc ;  ++-identityʳ ; {-  unfold-reverse ; -} ∷ʳ-++ ; ++-cancelˡ ;  ++-conicalʳ ;  ++-conicalˡ  )
 
 
 import Data.Char as Char
 open Char using (Char )
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero )
+open Nat using ( ℕ )
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong-app; subst)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl; sym; cong)
+open Eq.≡-Reasoning using (begin_;  step-≡-∣;  step-≡-⟩; _∎)
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map)
-open import Data.List.Relation.Unary.Any using (Any; here; there ; map)
+open All using (All ; _∷_ ; [] )
+open import Data.List.Relation.Unary.Any using (Any; here; there )
 
 import Data.List.Relation.Unary.Any.Properties
 open Data.List.Relation.Unary.Any.Properties using ( ¬Any[] )
 
 import Data.List.Membership.Propositional
-open Data.List.Membership.Propositional using (_∈_)
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
+open Product using ( _,_; ∃-syntax; _×_ ; Σ)
 open Σ using (proj₁ ; proj₂)
 
 import Data.Sum as Sum
@@ -93,7 +90,7 @@ import Relation.Nullary.Decidable as Decidable
 open Decidable using
   ( Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?)
 
-open import Function using (_∘_ ; flip)
+open import Function using (_∘_ )
 
 ```
 
@@ -479,7 +476,7 @@ pdU-complete {l + s ` loc} {c}  {w} (LeftU u)  proj1-flat-leftu≡cw =   any-lef
     xs =  pdU-complete {l} {c} u proj1-flat-leftu≡cw
     ys : Any (Recons { l + s ` loc} {c} (LeftU u)) (List.map pdinstance-left pdU[ l , c ])
     ys =  any-recons-left {l} {s} {loc} {c}  {w} {u} pdU[ l , c ]  xs      
-pdU-complete {l + s ` loc} {c}  {w} (RightU u)  proj1-flat-rightu≡cw = any-right-concat ys
+pdU-complete {l + s ` loc} {c}  {w} (RightU u)  proj1-flat-rightu≡cw = any-right-concat {xs = List.map pdinstance-left pdU[ l , c ]} ys
   where
     xs : Any (Recons {s} {c} u) pdU[ s , c ]
     xs =  pdU-complete {s} {c} u proj1-flat-rightu≡cw
@@ -805,7 +802,7 @@ any-recons*-concatmap-advance-with-c : ∀ { r : RE } { pref : List Char } { c :
 any-recons*-concatmap-advance-with-c {r} {pref} {c} {cs} u proj1-flatu≡pref++ccs ( pdi@(pdinstance* {d} {r} {_pref} d→r s-ev-d-r )  ∷ pdis) any-recons*u-pdis
   with any-recons*u-pdis
 ... | here px@(recons* u' ( w∈⟦d⟧ , d→r-unflat-w∈⟦d⟧≡u' )) = any-left-concat (any-advance-pdi*-with-c {r} {pref} {c} {cs} u proj1-flatu≡pref++ccs pdi px)
-... | there pxs = any-right-concat (any-recons*-concatmap-advance-with-c {r} {pref} {c} {cs} u proj1-flatu≡pref++ccs pdis pxs )
+... | there pxs = any-right-concat {xs = advance-pdi*-with-c {r} {pref} {c} pdi} (any-recons*-concatmap-advance-with-c {r} {pref} {c} {cs} u proj1-flatu≡pref++ccs pdis pxs )
 
 -------------------------------------------------------------------------------------------------------------
 -- Sub Lemma 23.1 - 23.3 END 
@@ -1112,7 +1109,7 @@ parseAll-complete {r} u = proj₁ (flat u) , find pdinstances any-recons*-pdinst
     find : ∀ ( pdis :  List (PDInstance* r (proj₁ (flat u)))  ) →  Any (Recons* {r} {proj₁ (flat u)} u ) pdis → Any ( _≡_ u ) (concatMap buildU pdis)
     find []            any-recons*           = Nullary.contradiction any-recons* ¬Any[]
     find (pdi ∷ pdis)  (here recons*-u-pdi)  = any-left-concat (buildU-complete u pdi recons*-u-pdi)
-    find (pdi ∷ pdis)  (there pxs)           = any-right-concat (find pdis pxs)     
+    find (pdi ∷ pdis)  (there pxs)           = any-right-concat {xs = buildU pdi} (find pdis pxs)     
     
 ```
 
@@ -1424,8 +1421,7 @@ first≢[]→¬pdUConcat≡[] {l + s ` loc₁} {r} {ε∈ ε∈l + ε∈s} {loc�
       ∎ 
     
     ind-hyp-l : ¬ (pdUConcat l r ε∈l loc₂ c ≡ [] )
-    ind-hyp-l rewrite sym (proj₁ c₁≡c×cs₁++first-s++first-r≡cs) |
-                      sym (proj₂ c₁≡c×cs₁++first-s++first-r≡cs)  = first≢[]→¬pdUConcat≡[] {l} {r} {ε∈l} {loc₂} {c₁} {cs₁ ++ first r} first-l++first-r≡c₁∷cs₁++first-r 
+    ind-hyp-l rewrite sym (proj₁ c₁≡c×cs₁++first-s++first-r≡cs) = first≢[]→¬pdUConcat≡[] {l} {r} {ε∈l} {loc₂} {c₁} {cs₁ ++ first r} first-l++first-r≡c₁∷cs₁++first-r 
 first≢[]→¬pdUConcat≡[] {l + s ` loc₁} {r} {ε∈ ε∈l <+ ε∉s} {loc₂} {c} {cs} first-l+s●r≡c∷cs with  ε∈? l in l-eq
 ... | no ¬ε∈l = Nullary.contradiction ε∈l ¬ε∈l
 ... | yes ε∈l with first l in first-l-eq | first s in first-s-eq

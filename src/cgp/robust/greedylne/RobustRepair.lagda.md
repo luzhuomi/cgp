@@ -7,7 +7,7 @@ import cgp.RE as RE
 open RE using (RE)
 
 import cgp.ParseTree as ParseTree
-open ParseTree using (U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat)
+open ParseTree using (U; flat)
 
 -- Shared utilities and order renamings.
 import cgp.robust.greedylne.GreedyLNEUtils as Utils
@@ -25,11 +25,10 @@ import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_; >→¬≡ to >ᵍ→¬≡; u>v→¬v>u to u>ᵍv→¬v>ᵍu)
 
 import cgp.greedy.MaxWord as GreedyMax
-open GreedyMax renaming (≥-Max to ≥-Maxᵍ; ≥-max to ≥-maxᵍ) using (_⊢_≥_)
+open GreedyMax renaming (≥-Max to ≥-Maxᵍ; ≥-max to ≥-maxᵍ) using ()
 
 import cgp.lne.Order as LNEOrder
 open LNEOrder renaming (_⊢_>_ to _⊢_>ˡ_; >→¬≡ to >ˡ→¬≡)
-open LNEOrder using (_⊢_≥_; >-trichotomy)
 
 import cgp.lne.MaxWord as LNEMax
 open LNEMax renaming (≥-Max to ≥-Maxˡ; ≥-max to ≥-maxˡ)
@@ -38,7 +37,7 @@ import cgp.Word as Word
 open Word using (_∈⟦_⟧)
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; sym; trans; subst; _≢_)
+open Eq using (_≡_; sym; trans; subst)
 
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
@@ -47,11 +46,11 @@ import Data.Sum as Sum
 open Sum using (_⊎_; inj₁; inj₂)
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; ∃-syntax; _×_)
+open Product using ( _,_; ∃-syntax; _×_)
 open Product.Σ using (proj₁; proj₂)
 
 import Data.List as DataList
-open DataList using (List; _∷_; [])
+open DataList using (List)
 
 import Data.Char as Char
 open Char using (Char)

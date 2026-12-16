@@ -87,7 +87,7 @@ import cgp.ambig.AmbigCheck as AmbigCheck
 open AmbigCheck using ( pd-expr ; pd*-expr ; pd*-Desc )
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_] ; _∷ʳ_ ; map ; concatMap ; length)
+open List using (List ; _∷_ ; [] ; _++_ ; _∷ʳ_ ; map ; concatMap ; length)
 
 import Data.List.Properties as ListProps
 open ListProps using ( ++-identityʳ )
@@ -117,16 +117,15 @@ import Data.Nat as Nat
 open Nat using (ℕ ; zero ; suc)
 
 import Data.Product as Prod
-open Prod using (proj₁ ; proj₂ ; _×_ ; _,_ ; Σ)
+open Prod using (proj₁ ; _,_ )
 
 import Data.Sum as Sum
-open Sum using (_⊎_ ; inj₁ ; inj₂)
 
 import Relation.Binary.PropositionalEquality as Eq
 open Eq using (_≡_ ; refl ; sym ; trans ; cong ; cong₂ ; subst)
 
 import Relation.Nullary as Nullary
-open Nullary using (¬_ ; Dec ; yes ; no)
+open Nullary using ( Dec ; yes ; no)
 
 ```
 

@@ -30,13 +30,13 @@ there.
 module cgp.ambig.Soundness where
 
 import cgp.RE as RE
-open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉ ; ε∉$ ; ε∈ ; ε∈?)
+open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉ ; ε∈ ; ε∈?)
 
 import cgp.ParseTree as ParseTree
-open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU ; unListU ; flat ; r-∃u ; LeftU≢RightU )
+open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; ListU ; unListU ; flat ; r-∃u ; LeftU≢RightU )
 
 import cgp.ambig.AmbigCheck as AmbigCheck
-open AmbigCheck using ( Ambig ; AmbigA1 ; AmbigA2 ; Ctx ; 𝟘 ; Ctx●R ; L●Ctx ; Ctx+R ; L+Ctx ; plug ; CtxT ; CtxT-pres-flat ; CtxT-injective ; A1→Ambig ; A2→Ambig )
+open AmbigCheck using ( Ambig ; AmbigA1 ; AmbigA2 ; Ctx ; 𝟘 ; Ctx●R ; L●Ctx ; Ctx+R ; L+Ctx ; plug ; CtxT ; CtxT-pres-flat ; CtxT-injective ; A2→Ambig )
 
 import cgp.PDInstance as PDI
 open PDI using ( PDInstance ; pdinstance ; pdinstance-left ; pdinstance-right ; pdinstance-fst ; PDInstance* ; pdinstance* )
@@ -46,9 +46,9 @@ import cgp.empty.AllEmptyParseTree as AllEmpty
 import cgp.posix.PartialDerivative as PosixPD
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; map ; concatMap ; length)
+open List using (List ; _∷_ ; [] ; _++_ ; map ; length)
 
-open import Data.List.Properties using (++-assoc ; ∷-injectiveˡ ; ∷-injectiveʳ ; length-map ; length-++ ; ∷-injective ; ++-identityʳ)
+open import Data.List.Properties using ( ∷-injectiveʳ ; length-map ; length-++ ; ∷-injective ; ++-identityʳ)
 
 import Data.List.Relation.Unary.Any as ListAny
 open ListAny using (Any; here; there)
@@ -60,7 +60,7 @@ import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
 
 import Data.Bool.Base as Bool
-open Bool using (Bool; true; false; _∨_)
+open Bool using ( true ; Bool)
 
 import Data.Char as Char
 open Char using (Char)
@@ -77,28 +77,25 @@ import Relation.Binary.PropositionalEquality as Eq
 open Eq using (_≡_; refl; trans; cong; sym; cong₂; subst)
 
 import Data.Product as Product
-open Product using ( Σ ; Σ-syntax ; ∃-syntax ; _,_ ; _×_ )
+open Product using ( Σ-syntax ; ∃-syntax ; _,_ ; _×_ ; Σ)
 
 import Data.Sum as Sum
 -- (not opened: `inj₁`/`inj₂` are used as pattern variables in §3)
 open Σ using (proj₁ ; proj₂)
 
 import Data.Maybe as Maybe
-open Maybe using ( Maybe ; just ; nothing )
 
 import Relation.Nullary as Nullary
 open Nullary using (¬_)
 
 import Relation.Nullary.Decidable as Decidable
-open Decidable using ( Dec; yes; no; ⌊_⌋)
+open Decidable using ( yes; no)
 
 open AmbigCheck using ( _≈₀_ ; ≈₀-sym ; Cast ; Cast-pres-flat ; canonic ; sum-spine ; sum-spine∷
-  ; pd-expr ; pd-inj ; pd*-expr ; pd-alts ; dups-≈₀ ; pd-Idemp? ; pd-alts∈ ; pd-alts∈-inv
-  ; dups-≈₀-dups ; Dups-w ; Dups-w-++-split
-  ; Dups-w-cross ; pd-alts-Dups-w-classify ; pd-a3-target
-  ; pd-a3-Idemp-applied ; pd-a3-continuations ; lift-Ambig ; lift-Ctx ; pd*-inj ; pd*-Desc
-  ; pd*-Ambig→Ambig ; pd*-A1→Ambig ; pd*-A2→Ambig ; crit ; crit-A3-test )
-open AmbigCheck._≈₀_ using ( ≈₀-ε ; ≈₀-$ ; ≈₀-● ; ≈₀-+ ; ≈₀-* )
+  ; pd-expr ; pd-inj ; pd*-expr ; pd-alts ; pd-Idemp? ; dups-≈₀-dups ; Dups-w ; Dups-w-++-split
+  ; pd-alts-Dups-w-classify ; pd-a3-target
+  ; pd-a3-Idemp-applied ; pd-a3-continuations ; lift-Ambig ; lift-Ctx ; pd*-inj ; pd*-Ambig→Ambig ; crit )
+open AmbigCheck._≈₀_ using ( ≈₀-ε ; ≈₀-$ ; ≈₀-● )
 open AmbigCheck.Dups-w using ( dups-at )
 
 import cgp.Utils as Utils
@@ -425,8 +422,8 @@ lift-Ctx-dup→Ambig : ∀ { r p : RE } { w : List Char }
   → plug ctx (l + s ` loc) ≡ p
   → l ≈₀ s
   → Ambig r
-lift-Ctx-dup→Ambig {p = p} inj ev inj-inj ctx {l} {s} {loc} eq dup =
-  lift-Ambig inj ev inj-inj (Ctx-dup→Ambig ctx {l} {s} {loc} p eq dup)
+lift-Ctx-dup→Ambig {p = p} {w} inj ev inj-inj ctx {l} {s} {loc} eq dup =
+  lift-Ambig {w = w} inj ev inj-inj (Ctx-dup→Ambig ctx {l} {s} {loc} p eq dup)
 pd*-Ctx-dup→Ambig : ∀ { r : RE } { pref : List Char }
   → ( pdi : PDInstance* r pref )
   → ( ∀ ( u v : U (pd*-expr pdi) ) → pd*-inj pdi u ≡ pd*-inj pdi v → u ≡ v )

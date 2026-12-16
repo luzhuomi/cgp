@@ -4,28 +4,26 @@
 module cgp.lne.MaxWord where
 
 import Agda.Primitive as Prim
-open Prim using (Level)
 
 import cgp.RE as RE
-open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ;  ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? )
+open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ε∈? )
 
 
 import cgp.Utils as Utils
-open Utils using (foldr++ys-map-λ_→[]-xs≡ys ; all-concat ; ¬≡[]→length>0 ; ¬≡0→>0 ; length≡0→[] ; n≡0→¬n>0 ;
-  ¬nothing≡just ; just-injective ; head-x∷xs≡just-x ; map-id  ; map-cong ; map-∘-eq ; concatMap-∘-eq ; map-++-distrib ;
-  concatMap-map-commute  ; concatMap-cong ; concat-++ ; concatMap-++-distrib ; all-map-∈ 
- )
+open Utils using ( all-concat ; ¬≡[]→length>0 ; length≡0→[] ; n≡0→¬n>0 ;
+  ¬nothing≡just ; just-injective ; map-id  ; map-cong ; map-∘-eq ; concatMap-∘-eq ; map-++-distrib ;
+  concatMap-map-commute  ; concatMap-cong ; concatMap-++-distrib )
 
 
 import cgp.Word as Word
-open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* ; []∈⟦r⟧→¬ε∉r ; []∈⟦r⟧→ε∈r )
+open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; []∈⟦r⟧→ε∈r )
 
 
 import cgp.ParseTree as ParseTree
 open ParseTree using ( U; EmptyU ; LetterU ;  LeftU ; RightU ; PairU ; ListU ; unListU ; flat ; unflat ; unflat∘proj₂∘flat ; flat∘unflat ; flat-Uε≡[] ; inv-pairU ) 
 
 import cgp.empty.AllEmptyParseTree as AllEmptyParseTree
-open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; mkAllEmptyU-complete ; mkAllEmptyU≢[] ; Flat-[] ; flat-[] ; proj₁flat-v≡[]→ε∈r )
+open AllEmptyParseTree using ( mkAllEmptyU ; mkAllEmptyU-sound ; mkAllEmptyU-complete ; mkAllEmptyU≢[] ; Flat-[] ; flat-[] )
 
 import cgp.Recons as Recons
 open Recons using ( Recons ; recons )
@@ -37,8 +35,7 @@ open PDI using ( PDInstance ; pdinstance ; PDInstance* ; pdinstance* ;
   pdinstance-star ; mkinjList ;
   pdinstance-fst ; mkinjFst ; mkinjFstSoundEv ;
   pdinstance-snd ; mkinjSnd ; mk-snd-pdi ; mkinjSndSoundEv ; 
-  concatmap-pdinstance-snd ; concatmap-pdinstance-snd-[]≡[] ; zip-es-flat-[]-es ;
-  pdinstance-assoc ; mkinjAssoc ; inv-assoc-sound ;
+  concatmap-pdinstance-snd ; zip-es-flat-[]-es ;
   compose-pdi-with 
   ) 
 
@@ -65,8 +62,7 @@ open Order -- TODO: we should only whitelist those are used here
 import cgp.lne.ExtendedOrder as ExtendedOrder
 open ExtendedOrder using (
   pdU-sorted ;
-  Ex>-sorted ; ex>-nil ; ex>-cons ;
-  Ex>-maybe ; ex>-nothing ; ex>-just ;
+  Ex>-sorted ; ex>-cons ; ex>-just ;
   >-pdi-trans ;
   _,_⊢_>_ ; >-pdi )
 
@@ -74,13 +70,13 @@ import Data.Char as Char
 open Char using (Char ; toℕ )
 
 import Data.Char.Properties as CharProperties
-open CharProperties using (≈⇒≡ ; _≈?_ ; ≈-reflexive)
+open CharProperties using (≈⇒≡ )
 
 import Data.Nat as Nat
-open Nat using ( ℕ ; suc ; zero ; _+_ ; _∸_ ; _≤_ )
+open Nat using ( ℕ ; _+_ )
 
 import Data.Nat.Properties as NatProperties
-open NatProperties using ( ≤-reflexive ;  <⇒≤ ; ≤-trans ; <-trans ; +-monoʳ-≤ ; ≤-refl ; <-irrefl ; suc-injective ; +-cancelˡ-< ; <⇒≯ ; <⇒≱ ; _≟_ ; m+n≤o⇒m≤o∸n ; m≤o∸n⇒m+n≤o ; m+n≤o⇒n≤o ; +-identityʳ ; +-identityˡ ; m≤m+n ; m≤n+m ; +-comm ; m+n≡0⇒m≡0 ; m+n≡0⇒n≡0 ; ≡ᵇ⇒≡ ; ≡⇒≡ᵇ )
+open NatProperties using ( _≟_ )
 
 
 
@@ -101,35 +97,31 @@ open Product using (Σ; _,_; ∃; ∃-syntax; _×_)
 open Σ using (proj₁ ; proj₂)
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; head; tail; concatMap ; _∷ʳ_ ; length ; foldr )
+open List using (List ; _∷_ ; [] ; _++_ ; [_]; head; concatMap ; _∷ʳ_ ; length ; foldr )
 
 import Data.List.Properties
-open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ∷ʳ-++ ; ++-cancelˡ ; ++-conicalʳ ; ++-conicalˡ ; length-++ ; ++-assoc ; ∷-injective ; ≡-dec )
+open Data.List.Properties using (  ++-identityʳ ; ++-identityˡ ; ++-conicalʳ ; ++-conicalˡ ; length-++ ; ++-assoc ; ∷-injective ; ≡-dec )
 
 
-open import Data.List.Relation.Unary.Any using (Any; here; there ; map)
 
 import Data.List.Membership.Propositional as Membership
-open Membership using (_∈_)
 
 import Data.List.Membership.Propositional.Properties as MembershipProperties
-open MembershipProperties using (∈-concat⁺′ ; ∈-concat⁻′ ; ∈-map⁺ ; ∈-map⁻ ; ∈-++⁻)
+open MembershipProperties using ( ∈-++⁻)
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; _≢_; refl; trans; sym; cong; cong₂; cong-app; subst; inspect)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using ( _≢_; cong₂)
+open Eq.≡-Reasoning using (begin_;  step-≡-⟩; _∎)
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
-open Σ using (proj₁ ; proj₂)
+open Product using ( Σ-syntax)
 
 import Data.Sum as Sum
-open Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map ; lookup)
+open All using (All ; _∷_ ; [] ; lookup)
 import Data.List.Relation.Unary.All.Properties as AllProperties
 open AllProperties using (++⁺)
 
@@ -144,7 +136,7 @@ import Relation.Nullary.Decidable as Decidable
 open Decidable using
   ( Dec; yes; no; ⌊_⌋; True; toWitness; fromWitness; _×-dec_; _⊎-dec_; ¬?; map′)
 
-open import Function using (_∘_ ; flip ; case_of_)
+open import Function using (_∘_ )
 
 
 import Data.List.Relation.Unary.Any.Properties
@@ -1155,7 +1147,7 @@ first-inhabit-yes-eq-full : ∀ { r : RE } { c : Char } { w : List Char }
   → first-inhabit r c w (pdi' ∷ pdis) ≡ just pdi'
 first-inhabit-yes-eq-full {r} {c} {w} (pdinstance {p} .{r} .{c} inj sev) pdis w∈src
   with w ∈?⟦ p ⟧ in d-eq
-... | yes _ rewrite d-eq = refl
+... | yes _ = refl
 ... | no ¬w∈src' = ⊥-elim (¬w∈src' w∈src)
 
 
@@ -1445,9 +1437,8 @@ first-inhabit-++-just : ∀ { r : RE } { c : Char } { w : List Char }
   → first-inhabit r c w (xs ++ ys) ≡ just pdil
 first-inhabit-++-just [] ys pdil ()
 first-inhabit-++-just {w = w} (x ∷ xs) ys pdil eq with w ∈?⟦ pdi-src x ⟧
-... | yes w∈src-x rewrite first-inhabit-yes-eq-full x xs w∈src-x rewrite sym eq = refl
-... | no ¬w∈src-x rewrite first-inhabit-no-eq x (xs ++ ys) ¬w∈src-x
-  rewrite first-inhabit-++-just xs ys pdil eq = refl
+... | yes w∈src-x rewrite sym eq = refl
+... | no ¬w∈src-x rewrite first-inhabit-++-just xs ys pdil eq = refl
 
 
 
@@ -2104,7 +2095,7 @@ mutual
     → (first-inhabit ($ c' ` loc) c' []  pdU[ $ c' ` loc , c' ]) ≡ just pdi
     → ≥-Max-PDInstance { $ c' ` loc } { c' } [] pdi
   first-pdU-accept-w-isMax-$ {c'} loc pdi eq with c' Char.≟ c' in d-eq
-  ... | yes refl rewrite pdU[$c]≡∷ {c'} {loc} =
+  ... | yes refl =
     subst (λ x → ≥-Max-PDInstance { $ c' ` loc } { c' } [] x)
           (sym (just-injective (trans (sym eq) eq-concrete)))
           (≥-max-pdi EmptyU [] max-empty max-letter)
@@ -2399,7 +2390,7 @@ mutual
   buildU-≡-map-inj-parseAll-[] : ∀ {r : RE} {pref : List Char} (pdi* : PDInstance* r pref)
     → buildU pdi* ≡ List.map (pdi*-inj pdi*) (parseAll[ pdi*-src pdi* , [] ])
   buildU-≡-map-inj-parseAll-[] (pdinstance* {p} {r} {pref} inj s-ev) =
-    trans (buildU-≡-map-inj-buildU-root inj s-ev)
+    trans (buildU-≡-map-inj-buildU-root {p} {r} {pref} inj s-ev)
           (cong (List.map inj) (sym (parseAll-[]≡buildU-root {p})))
 
   -- Decomposition: parseAll[d, c∷cs] = concatMap (map (pdi-inj pdi) ∘ parseAll[pdi-src pdi, cs]) (pdU[d, c])

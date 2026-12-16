@@ -3,16 +3,14 @@
 module cgp.relatedwork.RelatedWorkCUrban where
 
 import cgp.RE as RE
-open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ ; ε∈  ; ε∈_+_  ; ε∈_<+_ ; ε∈_+>_ ; ε∈_●_ ; ε∈*  ; ε∈ε ; ε∉r→¬ε∈r ; ¬ε∈r→ε∉r ;  ε∉fst ; ε∉snd ; ε∉$ ; ε∉_+_ ; ε∉? ; ε∈? )
+open RE using (RE; ε ; $_`_ ; _●_`_ ; _+_`_ ; _*_`_ ; ε∉ )
 
 import cgp.Utils as Utils
-open Utils using (¬∷≡[] ;
-  foldr++ys-map-λ_→[]-xs≡ys ; all-concat ; ∷-inj  ;
+open Utils using (
   w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ ;
   w₁++w₂≡w₃++w₄len-w₁<len-w₂→∃w₅≢[]w₁w₅≡w₃×w₂≡w₅w₄ ;
   ¬m>n→n≡m⊎n>m ;
-  len-w₁++w₃>len-w₂++w₃→len-w₁>len-w₂ ; concatmap-λx→[]-xs≡[] ;
-  length≡0→[] ; ¬≡[]→¬length≡0 )
+  len-w₁++w₃>len-w₂++w₃→len-w₁>len-w₂ )
 
 import cgp.Word as Word
 open Word using ( _∈⟦_⟧ ; ε ;  $_ ; _+L_ ; _+R_ ; _●_⧺_ ; _* ; []∈⟦r⟧→¬ε∉r )
@@ -22,27 +20,23 @@ open ParseTree using ( U; EmptyU ; LetterU ; LeftU ; RightU ; PairU ; ListU ; fl
 
 open import Data.Char using (Char; _≟_)
 open import Data.List.Base as ListBase hiding ([_])
-open ListBase using (List; []; _∷_; _++_; _∷ʳ_)
 [_] : Char → List Char
 [_] x = x ∷ []
-open import Data.List.Properties using (∷ʳ-++ ; ++-cancelˡ ; ++-identityʳ ; ++-identityˡ ; ∷-injective ; ++-assoc ;   length-++ )
-open import Relation.Nullary using (¬_ ; contradiction)
-open import Function using (_$_)
+open import Data.List.Properties using ( ++-identityʳ ; ++-identityˡ ; ∷-injective ; ++-assoc ;   length-++ )
+open import Relation.Nullary using (¬_ )
 open import Relation.Binary.PropositionalEquality as Eq hiding ([_])
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong₂; cong-app; subst; inspect; _≢_)
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq.≡-Reasoning using (begin_;  step-≡-⟩; _∎)
 
 
-open import Data.Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ ; proj₁ ; proj₂)
+open import Data.Product using (Σ; _,_; ∃-syntax; _×_ ; proj₁ ; proj₂)
 open import Data.Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
 open import Data.Empty using (⊥ ; ⊥-elim)
-open import Data.Nat using (  ℕ ; suc ; zero ; _>_ ; _≥_ ; _≤_  ; _+_ ; _<?_ ) 
+open import Data.Nat using (  ℕ ; _>_ ; _+_ ; _<?_ ) 
 open import Relation.Nullary.Decidable using (Dec; yes; no)
 import Data.Nat.Properties as NatProperties
-open import Data.Nat using (_<_ ; _≤_ ; zero ; suc ; _+_ ; _∸_ ; s<s ; z<s ; z≤n ; s≤s)
-open import Data.Empty using (⊥ ; ⊥-elim)
-open NatProperties using ( ≤-reflexive ;  <⇒≤ ; ≤-trans ; <-trans ; +-monoʳ-≤ ; ≤-refl ; <-irrefl ; suc-injective ; +-cancelˡ-< ; <⇒≯ ; <⇒≱ ; <-cmp ; +-suc ; +-identityʳ )
+open import Data.Nat using ( z≤n ; s≤s)
+open NatProperties using ( <-irrefl ; +-cancelˡ-< ; <⇒≯ )
 
 
 import cgp.posix.Order as PosixOrder
@@ -50,13 +44,12 @@ open PosixOrder using ( _⊢_>_ ; len-≡ ; len-> ;
   _⊢_>ⁱ_ ; seq₁ ; seq₂ ;
   choice-ll ; choice-rr ;
   choice-lr ;
-  star-head ; star-cons-nil ; star-tail ;
+  star-head ; star-tail ;
   >→¬≡
   )
 
 import Relation.Nullary as Nullary 
 import Relation.Nullary.Negation using (contradiction; contraposition)
-open Nullary using (¬_)
 
 
 
@@ -402,7 +395,7 @@ mutual
       noShorter' : NoShorter l r (prefix ++ [ d ]) ds
       noShorter' {w₁} {w₂} w₁w₂≡w₁' w₁⊏pfx'd w₁∈l w₂∈r with ⊏-split w₁⊏pfx'd
       ... | inj₁ w₁⊏pfx = noShorter (trans w₁w₂≡w₁' (++-assoc prefix [ d ] ds)) w₁⊏pfx w₁∈l w₂∈r
-      ... | inj₂ w₁≡pfx rewrite w₁≡pfx = inj2-yes-pfx r prefix w₂ d ds (trans w₁w₂≡w₁' (++-assoc prefix [ d ] ds)) ¬p∈r w₂∈r
+      ... | inj₂ w₁≡pfx = inj2-yes-pfx r prefix w₂ d ds (trans (trans (cong₂ _++_ (sym w₁≡pfx) refl) w₁w₂≡w₁') (++-assoc prefix [ d ] ds)) ¬p∈r w₂∈r
   ... | no ¬p∈l | _ = subst (λ w → Dec (w ∈⟦ l ● r ` loc ⟧)) (++-assoc prefix [ d ] ds) (∈⟦-●-search l r loc (prefix ++ [ d ]) ds noShorter')
     where
       noShorter' : NoShorter l r (prefix ++ [ d ]) ds
@@ -836,7 +829,7 @@ Lemma : a posix parse tree is the max value in posix ordering >
           anti-longest-ev-part1 : ∃[ w₅ ] ( ¬ w₅ ≡ [] ) ×
                                           ( (proj₁ (flat {r} v)) ++ w₅ ≡ (proj₁ (flat {r} u)) ) ×
                                           ( (proj₁ (flat {r * ε∉r ` loc} (ListU vs))) ≡ w₅ ++ (proj₁ (flat {r * ε∉r ` loc} (ListU us)))) 
-          anti-longest-ev-part1 rewrite sym (⇒-member w₂,r*→list-vs)  = w₁++w₂≡w₃++w₄len-w₁<len-w₂→∃w₅≢[]w₁w₅≡w₃×w₂≡w₅w₄ {proj₁ (flat {r} v)} {proj₁ (flat {r * ε∉r ` loc} (ListU vs))} {proj₁ (flat {r} u)} {proj₁ (flat {r * ε∉r ` loc} (ListU us))}  |list-v∷vs|≡|list-u∷us|   len|v|<len|u|
+          anti-longest-ev-part1 = w₁++w₂≡w₃++w₄len-w₁<len-w₂→∃w₅≢[]w₁w₅≡w₃×w₂≡w₅w₄ {proj₁ (flat {r} v)} {proj₁ (flat {r * ε∉r ` loc} (ListU vs))} {proj₁ (flat {r} u)} {proj₁ (flat {r * ε∉r ` loc} (ListU us))}  |list-v∷vs|≡|list-u∷us|   len|v|<len|u|
           anti-longest-ev : ∃[ w₃ ] ∃[ w₄ ] ( ¬ w₃ ≡ [] ) ×
                                             ( w₃ ++ w₄ ≡ proj₁ (flat {r * ε∉r ` loc} (ListU vs)) ) ×
                                             ( ( (proj₁ (flat {r} v)) ++ w₃ ) ∈⟦ r ⟧ ) ×
@@ -852,8 +845,8 @@ Lemma : a posix parse tree is the max value in posix ordering >
     ... | no ¬len|v|<len|u| with (¬m>n→n≡m⊎n>m ¬len|v|<len|u|)
     ...                      | inj₂ len|v|>len|u| = star-head (len-> len|v|>len|u|)
     ...                      | inj₁ len|v|≡len|u| with r ⊢ v ≟ u
-    ...                                            | no ¬v≡u = star-head (⇒→>-max  w₁,r→v u ¬v≡u  (proj₁ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ |list-v∷vs|≡|list-u∷us| len|v|≡len|u|)) )
-    ...                                            | yes v≡u = star-tail v≡u (⇒→>-max w₂,r*→list-vs (ListU us)  ¬list-vs≡list-us  (proj₂ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ |list-v∷vs|≡|list-u∷us| len|v|≡len|u|)))
+    ...                                            | no ¬v≡u = star-head (⇒→>-max  w₁,r→v u ¬v≡u  (proj₁ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ {proj₁ (flat {r} v)} {proj₁ (flat {r * ε∉r ` loc} (ListU vs))} {proj₁ (flat {r} u)} {proj₁ (flat {r * ε∉r ` loc} (ListU us))} |list-v∷vs|≡|list-u∷us| len|v|≡len|u|)) )
+    ...                                            | yes v≡u = star-tail v≡u (⇒→>-max w₂,r*→list-vs (ListU us)  ¬list-vs≡list-us  (proj₂ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ {proj₁ (flat {r} v)} {proj₁ (flat {r * ε∉r ` loc} (ListU vs))} {proj₁ (flat {r} u)} {proj₁ (flat {r * ε∉r ` loc} (ListU us))} |list-v∷vs|≡|list-u∷us| len|v|≡len|u|)))
                                                          where
                                                            ¬list-vs≡list-us : ¬ (ListU {r}  {ε∉r} {loc} vs) ≡ (ListU {r}  {ε∉r} {loc} us)
                                                            ¬list-vs≡list-us list-vs≡list-us =  ¬list-v∷vs≡list-u∷us ( Eq.cong₂ (λ x xs → ListU  {r}  {ε∉r} {loc} (x ∷ xs)) v≡u vs≡us )
@@ -875,7 +868,7 @@ Lemma : a posix parse tree is the max value in posix ordering >
           anti-longest-ev-part1 : ∃[ w₅ ] ( ¬ w₅ ≡ [] ) ×
                                           ( (proj₁ (flat {l} v₁)) ++ w₅ ≡ (proj₁ (flat {l} u₁)) ) ×
                                           ( (proj₁ (flat {r} v₂)) ≡ w₅ ++ (proj₁ (flat {r} u₂))) 
-          anti-longest-ev-part1 rewrite sym (⇒-member w₂,r→v₂)  = w₁++w₂≡w₃++w₄len-w₁<len-w₂→∃w₅≢[]w₁w₅≡w₃×w₂≡w₅w₄  {proj₁ (flat {l} v₁)} {proj₁ (flat {r} v₂)} {proj₁ (flat {l} u₁)} {proj₁ (flat {r} u₂)} |pair-v₁v₂|≡|pair-u₁u₂|   len|v₁|<len|u₁|
+          anti-longest-ev-part1 = w₁++w₂≡w₃++w₄len-w₁<len-w₂→∃w₅≢[]w₁w₅≡w₃×w₂≡w₅w₄  {proj₁ (flat {l} v₁)} {proj₁ (flat {r} v₂)} {proj₁ (flat {l} u₁)} {proj₁ (flat {r} u₂)} |pair-v₁v₂|≡|pair-u₁u₂|   len|v₁|<len|u₁|
           anti-longest-ev : ∃[ w₃ ] ∃[ w₄ ] ( ¬ w₃ ≡ [] ) ×
                                             ( w₃ ++ w₄ ≡ proj₁ (flat {r} v₂) ) ×
                                             ( ( (proj₁ (flat {l} v₁)) ++ w₃ ) ∈⟦ l ⟧ ) ×
@@ -892,8 +885,8 @@ Lemma : a posix parse tree is the max value in posix ordering >
     ... | no ¬len|v₁|<len|u₁| with (¬m>n→n≡m⊎n>m ¬len|v₁|<len|u₁|)
     ...                        | inj₂ len|v₁|>len|u₁| = seq₁ (len-> len|v₁|>len|u₁|)
     ...                        | inj₁ len|v₁|≡len|u₁| with l ⊢ v₁ ≟ u₁
-    ...                                                | no ¬v₁≡u₁ = seq₁ (⇒→>-max  w₁,l→v₁ u₁ ¬v₁≡u₁ (proj₁ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ |pair-v₁v₂|≡|pair-u₁u₂| len|v₁|≡len|u₁|)))
-    ...                                                | yes v₁≡u₁ = seq₂ v₁≡u₁ (⇒→>-max w₂,r→v₂ u₂  ¬v₂≡u₂ (proj₂ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ |pair-v₁v₂|≡|pair-u₁u₂| len|v₁|≡len|u₁|)) )
+    ...                                                | no ¬v₁≡u₁ = seq₁ (⇒→>-max  w₁,l→v₁ u₁ ¬v₁≡u₁ (proj₁ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ {proj₁ (flat {l} v₁)} {proj₁ (flat {r} v₂)} {proj₁ (flat {l} u₁)} {proj₁ (flat {r} u₂)} |pair-v₁v₂|≡|pair-u₁u₂| len|v₁|≡len|u₁|)))
+    ...                                                | yes v₁≡u₁ = seq₂ v₁≡u₁ (⇒→>-max w₂,r→v₂ u₂  ¬v₂≡u₂ (proj₂ (w₁++w₂≡w₃++w₄len-w₁≡len-w₂→w₁≡w₂×w₂≡w₄ {proj₁ (flat {l} v₁)} {proj₁ (flat {r} v₂)} {proj₁ (flat {l} u₁)} {proj₁ (flat {r} u₂)} |pair-v₁v₂|≡|pair-u₁u₂| len|v₁|≡len|u₁|)) )
                                                              where
                                                                ¬v₂≡u₂ : ¬ v₂ ≡ u₂
                                                                ¬v₂≡u₂ v₂≡u₂ = ¬pair-v₁v₂≡pair-u₁u₂ (Eq.cong₂ (λ x y → (PairU {l} {r} {loc} x y)) v₁≡u₁ v₂≡u₂) 

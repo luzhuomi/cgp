@@ -2,10 +2,10 @@
 module cgp.Utils where
 
 import Data.List as List
-open List using (List ; _∷_ ; [] ; _++_ ; [_]; map; concatMap ; _∷ʳ_ ; length ; head )
+open List using (List ; _∷_ ; [] ; _++_ ; [_]; concatMap ; length ; head )
 
 import Data.List.Properties
-open Data.List.Properties using (∷-injective ; ++-identityʳ ; unfold-reverse ; ∷ʳ-++ ; ++-assoc )
+open Data.List.Properties using (∷-injective ; ++-identityʳ ; ++-assoc )
 
 import Data.Char as Char
 open Char using (Char)
@@ -14,13 +14,12 @@ import Data.Nat as Nat
 open Nat using (ℕ ; _>_ ; _≤_ ; _<_ ; _≟_ ; _≤?_ ; zero ; suc ; _+_ ; _∸_ ; z≤n ; s≤s )
 
 import Data.Nat.Properties as NatProperties
-open NatProperties using ( ≤-reflexive ;  <⇒≤ ; ≤-trans ; <-trans ; +-monoʳ-≤ ; ≤-refl ; <-irrefl ; suc-injective ;
-  ≤-antisym ; m∸n≡0⇒m≤n ; m≤n⇒m∸n≡0 ; m+[n∸m]≡n ; [m+n]∸[m+o]≡n∸o ; m+n∸n≡m ; ∸-monoʳ-≤ ; n≤1+n ; m≤n⇒m<n∨m≡n ; m<1+n⇒m<n∨m≡n )
+open NatProperties using ( ≤-reflexive ;  <⇒≤ ; ≤-trans ; ≤-refl ; <-irrefl ; suc-injective ; m≤n⇒m∸n≡0 ; m+[n∸m]≡n ; [m+n]∸[m+o]≡n∸o ; m+n∸n≡m ; ∸-monoʳ-≤ ; n≤1+n ; m≤n⇒m<n∨m≡n ; m<1+n⇒m<n∨m≡n )
 
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; trans; sym; cong; cong-app; subst ; cong₂ )
-open Eq.≡-Reasoning using (begin_; step-≡;  step-≡-∣;  step-≡-⟩; _∎)
+open Eq using (_≡_; refl; trans; sym; cong; subst ; cong₂ )
+open Eq.≡-Reasoning using (begin_;  step-≡-∣;  step-≡-⟩; _∎)
 
 
 import Data.Maybe as Maybe
@@ -29,7 +28,7 @@ open Maybe using (Maybe ; just ; nothing )
 
 
 import Data.Product as Product
-open Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_ )
+open Product using ( _,_; Σ-syntax; ∃-syntax; _×_ ; Σ)
 open Σ using (proj₁ ; proj₂)
 
 
@@ -38,16 +37,16 @@ open Sum using (_⊎_; inj₁; inj₂) renaming ([_,_] to case-⊎)
 
 
 import Data.List.Relation.Unary.All as All
-open All using (All ; _∷_ ; [] ; map ; tabulate )
+open All using (All ; _∷_ ; [] ; tabulate )
 
 
 open import Data.List.Relation.Unary.All.Properties using (map⁺)
 
-open import Data.List.Relation.Unary.Any using (Any; here; there ; map)
+open import Data.List.Relation.Unary.Any using (Any; here; there )
 import Data.List.Membership.Propositional
 open Data.List.Membership.Propositional using (_∈_)
 
-open import Function using (_∘_ ; flip ; case_of_ )
+open import Function using (_∘_ ; case_of_ )
 
 import Relation.Nullary as Nullary 
 open Nullary using (¬_ ; contraposition)
@@ -315,8 +314,7 @@ w₁++w₂≡w₃++w₄len-w₁<len-w₂→∃w₅≢[]w₁w₅≡w₃×w₂≡w
 
 -- this can be moved to Utils
 import Relation.Binary.Definitions
-open  Relation.Binary.Definitions using (
-  Tri ; tri< ; tri≈ ; tri> ) 
+open  Relation.Binary.Definitions using ( tri< ; tri≈ ; tri> ) 
 ¬m>n→n≡m⊎n>m : ∀ { n m : ℕ }
     → ¬ (m > n)
     → (n ≡ m) ⊎ (n > m)

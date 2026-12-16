@@ -66,12 +66,14 @@ open Descend
         ; len-single; rp-●ˡ; rp-●ʳ)
 
 import cgp.robust.greedyposix.MinGap as MinGap
-open MinGap using ( DGP; MGP; SR; Uniq; allPairs; allPairs∈; allTrees; allTrees∈; b2b★
+open MinGap using ( DGP; MGP; SR; Uniq; Xl; allPairs; allPairs∈; allTrees; allTrees∈; b2b★
         ; dgap-●-pad-self; dgap-●-pad²; dgapP; dgp-●ʳ; dgp-●ˡ-flat0; dgp-●ˡ-uniq
         ; dgp-●ˡ-uniq-no; dgpSR; dgpZ?; dnp-●ʳ-pad-self; dnp-●ˡ-pad; dnp-●ˡ-pad²
-        ; flatVal; flatVal?; found; gap-●-pad; gap-●ˡ-fit; gapP; inv-DNP-●; inv-NRP-●
+        ; flatVal; flatVal?; found; from-yes; gap-●-pad; gap-●ˡ-fit; gapP; inv-DNP-●
+        ; inv-NRP-●
         ; inv-NRP-●ˡ-flat; inv-NRP-●ˢ; is-no; is-yes; lb-DNP-●; lb-DNP-●-pairR; mgp-●ʳ
-        ; mgp-●ˡ-flat; mgpSR; mgpZ?; none; nrp-●ʳ-pad; nrp-●ˡ-fit; nrp-●ˡ-pad
+        ; mgp-●ˡ-flat; mgpSF?; mgpSR; mgpZ?; mgp★; none; nrp-●ʳ-pad; nrp-●ˡ-fit
+        ; nrp-●ˡ-pad
         ; resid-●?; residLP-fit?; residLP-●?; residLP-●?-ok; srch; uniq-$; uniq-ε
         ; uniq-●; uniq?; ¬dnp; ¬nrp; ∈l-map; ∈l-ʳ; ∈l-ˡ; ∸-ext; ★-der-diff
         ; ★-min-bound )
@@ -3970,4 +3972,54 @@ cat-zero-side? {r} {s} {nε} {loc} {loc₂} nopair lb rz? sd
 ... | inj₁ D
   = yes ( meet-cat-pair {r} {s} {nε} {loc} {loc₂} nopair
             (meet-pmp {r} {nε} {loc} lb (lenSL s) D) )
+```
+
+```agda
+-- ============================================================
+-- MinGap §3 WITHOUT `Maybe`: the two NO-Maybe readings of that
+--   machinery. `mgpSF?` DECIDES `MGP` at a star-free regex — `yes` is
+--   the record of the complete enumeration, `no` is that enumeration's
+--   evidence that NO ordered pair exists — and `mgp★` needs no verdict
+--   at all: `MGP` at a star root always exists. The `Xl` readings are
+--   the machine content of MinGap §5's demo: the winner of the COMPLETE
+--   enumeration is the gap-0 cross pair, which the sampled search
+--   misses.
+
+sf-b2b : StarFree b2b
+sf-b2b = sf-● sf-$ sf-$
+
+sf-Xl : StarFree Xl
+sf-Xl = sf-+ sf-b2b (sf-+ sf-b2b sf-$)
+
+-- b2b: two letters in series, UNIQUE, so no ordered pair exists and the
+--   exact verdict is NO (the enumeration, not a fallback).
+mgpSF-no-b2b : is-no (mgpSF? b2b sf-b2b) ≡ true
+mgpSF-no-b2b = refl
+
+-- Xl = b2b + mb2 (loc 97): the cross pair of two length-2 trees IS
+--   ordered (choice-lr), so the search publishes a record — and its
+--   gap is 0, the least a truncated subtraction can be.
+mgpSF-yes-Xl : is-yes (mgpSF? Xl sf-Xl) ≡ true
+mgpSF-yes-Xl = refl
+
+mgp-Xl : MGP Xl
+mgp-Xl = from-yes (mgpSF? Xl sf-Xl) mgpSF-yes-Xl
+
+mgp-Xl-gap : gapP Xl ( proj₁ (proj₁ mgp-Xl)
+           , proj₁ (proj₂ (proj₁ mgp-Xl)) ) ≡ zero
+mgp-Xl-gap = refl
+
+-- The two star bodies, read with NO decision involved: a PAIR-FREE body
+--   (b2b) gives the minLen pair ([minTree] , []), gap = minLen b2b = 2;
+--   a body WITH a derivation (mb2: its summand order pair) gives the
+--   swap forests, gap 0.
+mgp★-minlen : gapP b2b★ ( proj₁ (proj₁ (mgp★ b2b nε-b2b 145))
+             , proj₁ (proj₂ (proj₁ (mgp★ b2b nε-b2b 145))) )
+             ≡ suc (suc zero)
+mgp★-minlen = refl
+
+mgp★-swap0 : gapP star-★-mb2 ( proj₁ (proj₁ (mgp★ mb2 nε-mb2 96))
+                , proj₁ (proj₂ (proj₁ (mgp★ mb2 nε-mb2 96))) )
+              ≡ zero
+mgp★-swap0 = refl
 ```

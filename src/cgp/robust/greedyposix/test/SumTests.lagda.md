@@ -8,12 +8,23 @@ place. The section numbers keep the numbering of that one document.
 (127) The (119)-(125) VERDICT PROBES — the `g119-*` `¬ Iso`
 counterexamples, the bare-`+` residual surveys, the (124) `dec-Iso`
 checks and the (125) picture sweeps — moved with the decision layer
-to `cgp.robust.greedyposix.IsoCheckDecProbe` (the decision procedures
-themselves — `dec-Short?`/`dec-Long?`/`dec-Iso?`/`dec-Iso` — now
+to `cgp.robust.greedyposix.test.IsoDecProbe` (the decision procedures
+themselves — `dec-Iso`, the two legs `short?`/`long?`,
+`dec-MGP` — now
 live in `cgp.robust.greedyposix.IsoCheck`); that module imports THIS one
-for the shared inputs. The checks below that merely READ the
-decision stay here, interleaved with the oracle probes they are
-part of.
+for the shared inputs. UPDATE (146): that module is the DECISION probe —
+it keeps the `g119-*` witnesses and the (124)/(125) checks; the
+engine-layer families there (the
+`●-goM`/`●-min-★rn-go`/`KnownM?` publications and the (122)/(123)
+bridge-law probes) were removed. UPDATE (148): the
+(143)-(145) AGREEMENT READINGS there are gone (their comparator, the
+partial tests `dec-Short?`/`dec-Long?`, was deleted), and so are the
+checks below that READ those partial tests — §7 (1)-(4), parts of
+(5)-(11), (15)'s decision side, (30) in full, parts of (31), (66),
+and the `g91`/`g93`/`g94`/`g95` headline readings. What stays here is
+the ORACLE layer and the residual tests, which is what those items were
+ever about; the decision is TOTAL, so the only decision checks left are
+the `dec-Iso` verdicts in the probe module.
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -43,10 +54,12 @@ open Iso
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
-import cgp.robust.greedyposix.IsoCheck as IsoMod
-open IsoMod using ( dec-Short?; dec-Long?; dec-Iso?; dec-Iso
-        ; dec-Short?-known; dec-Long?-total; dec-Short?-sf
-        ; dec-Iso?-sf; dec-Iso?-known)
+-- (148): NO decision name is read here any more. The §7 checks that
+--   applied `dec-Short?`/`dec-Long?`/`dec-Iso?` and the bridge
+--   (`dec-Short?-known`, `dec-Long?-total`, `dec-Iso?-known`) are gone
+--   with those definitions; `Iso`/`ShortPair`/`LongPair` come from
+--   `cgp.robust.greedyposix.Iso` above, and the decision's own checks
+--   live in `test.IsoDecProbe`.
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
@@ -765,68 +778,28 @@ dec-no? : {A : Set} → Maybe ( Dec A ) → Bool
 dec-no? (just (no _)) = true
 dec-no? _             = false
 
--- (1) derivation-free indices are DECIDED and certified (only one
---   tree at ε and at a letter — no pair exists at all):
-dec-Iso-ε : is-just (dec-Iso? ε) ≡ true
-dec-Iso-ε = refl
-dec-Iso-$ : is-just (dec-Iso? ( $ 'q' ` 480 )) ≡ true
-dec-Iso-$ = refl
-
--- (2) `b + b` over two single letters: the LR cross pair is in BOTH
---   orders (the identical inner rule `choice-lr`), the RL pair in
---   neither (`no-ᵍ-+RL`) — a genuine YES certificate THROUGH the
---   glue: the `ᵖ→ᵍ` half runs `der-≟` at the cross pair:
-dec-Iso-++ : is-just (dec-Iso? ( ( $ 'b' ` 481 ) + ( $ 'b' ` 482 ) ` 483 ))
-           ≡ true
-dec-Iso-++ = refl
-
--- (3) the star over a PAIR-FREE body: star-cons-nil pairs are not
---   short (the winner is longer), the star-head/star-tail pairs are
---   blocked by the body — no counterexample pair at the star either,
---   certified (a shape `Descend.find-witness?` only searched):
-dec-Iso-b2b★ : is-just (dec-Iso? b2b★) ≡ true
-dec-Iso-b2b★ = refl
-
--- (4) witnesses BUILT by the recursion: short at B1 (the `choice-lr`
---   cross pair with |e| < |e●e|) and long at B1 (the reversed pair,
---   no derivation, |e| < |e●e|):
-dec-SP-B1 : is-just (dec-Short? B1) ≡ true
-dec-SP-B1 = refl
-dec-LP-B1 : is-just (dec-Long? B1) ≡ true
-dec-LP-B1 = refl
-
--- (5) the EXACT residual test at ● (the min-gap record of the left):
---   A1 publishes its status, and its minimum pair (gap 1) does NOT
---   balance against the range-1 right — the no-side of the exact
---   decision settles the node:
+-- (5) THE M-RECORD AT A `●` LEFT: A1 PUBLISHES its min-gap status.
+--   (148): this item also carried `dec-SP-490`, the short leg at
+--   `A1 ● rM ` 490`; it read the partial test `dec-Short?`, and the
+--   exact residual test it was evidence for (`sp-●-resid?`) is measured
+--   in MinGap §5 and consumed by the leg itself.
 KnownM-A1 : is-just (KnownM? A1) ≡ true
 KnownM-A1 = refl
-dec-SP-490 : is-just (dec-Short? ( A1 ● rM ` 490 )) ≡ true
-dec-SP-490 = refl
 
 -- (6) the EXACT dual test at ● (the min-diff record of the left):
 --   A1 publishes its DGP status (`inj₁`) and its minimal long-gap is
 --   never BELOW the span of either right side, so both residuals are
 --   REFUTED — the no-side of `residLP-●?`, which assumes nothing
---   about the record's lengths (MinGap `residLP-no`):
+--   about the record's lengths (MinGap `residLP-no`). (148): the node
+--   readings this item carried (`dec-Iso-492`/`dec-SP-492`/
+--   `dec-Iso-491`/`dec-LP-490`) read the partial tests; the residual
+--   verdicts below are the same facts at the test that decides them.
 KnownD-A1 : is-just (KnownD? A1) ≡ true
 KnownD-A1 = refl
 residLP-492 : dec-no? (lp-●-resid? {A1} {rM2}) ≡ true
 residLP-492 = refl
 residLP-490 : dec-no? (lp-●-resid? {A1} {rM}) ≡ true
 residLP-490 = refl
-
--- and the NODES follow: the long side that used to stall is settled,
---   so `dec-Iso?` certifies both (the short side was already decided
---   by the exact test above, and `dec-Long?` answers `no` at 490):
-dec-Iso-492 : dec-yes? (dec-Iso? ( A1 ● rM2 ` 492 )) ≡ true
-dec-Iso-492 = refl
-dec-SP-492 : is-just (dec-Short? ( A1 ● rM2 ` 492 )) ≡ true
-dec-SP-492 = refl
-dec-Iso-491 : is-just (dec-Iso? ( A1 ● rM ` 491 )) ≡ true
-dec-Iso-491 = refl
-dec-LP-490 : dec-no? (dec-Long? ( A1 ● rM ` 490 )) ≡ true
-dec-LP-490 = refl
 
 -- the min-gap record ALONE, i.e. `lp-●-go` with its second leg
 --   removed — the ablation that shows WHERE the fit record is needed.
@@ -864,18 +837,14 @@ residLP-st-span : dec-no? (lp-●-resid? {stL} {rM}) ≡ true
 residLP-st-span = refl
 residLP-st-zero : dec-no? (lp-●-resid? {stL} {rM2}) ≡ true
 residLP-st-zero = refl
-dec-Iso-st : is-just (dec-Iso? ( stL ● rM2 ` 505 )) ≡ true
-dec-Iso-st = refl
-dec-Iso-st2 : is-just (dec-Iso? ( stL ● rM ` 522 )) ≡ true
-dec-Iso-st2 = refl
-
-
 -- (6c) the YES side of the original test, and the witness it builds:
 --   A1's record has long-gap 1 (the `no` verdicts above cap it, the
 --   `yes` below exceeds it), so a right of span 2 REALISES the
 --   residual — and the node carries a real LongPair through
---   `lp-●-←top`. At an unbounded right the pump does the same, and
---   that witness refutes `Iso` (the `no` verdict of the headline):
+--   `lp-●-←top`. At an unbounded right the pump does the same.
+--   (148): the node readings (`dec-LP-506`/`dec-LP-507`/`dec-Iso-508`)
+--   read the partial tests and are gone; the residual witnesses below
+--   are what this item measures.
 rM3 : RE
 rM3 = ( ( $ 'c' ` 484 ) ● ( $ 'c' ` 485 ) ` 486 ) + ε ` 487
 
@@ -884,15 +853,6 @@ residLP-A1-span2 = refl
 
 residLP-A1-ub : dec-yes? (lp-●-resid? {A1} {b2b★}) ≡ true
 residLP-A1-ub = refl
-
-dec-LP-506 : dec-yes? (dec-Long? ( A1 ● rM3 ` 506 )) ≡ true
-dec-LP-506 = refl
-
-dec-LP-507 : dec-yes? (dec-Long? ( A1 ● b2b★ ` 507 )) ≡ true
-dec-LP-507 = refl
-
-dec-Iso-508 : dec-no? (dec-Iso? ( A1 ● b2b★ ` 508 )) ≡ true
-dec-Iso-508 = refl
 
 -- (6d) the YES side the fit record reaches and the min-gap record
 --   cannot. lF's trees are lengths 2 (first branch), 1 and 3 (the two
@@ -907,8 +867,8 @@ dec-Iso-508 = refl
 --   below a right of span 2 (rM3) the residual is REALISED, at span 1
 --   (rM) and at span 0 (rM2) it is REFUTED — the fit minimum is
 --   exactly the number the span test needs, where the record's 0 could
---   only ever say "below" without a witness. The witness then decides
---   the node: a real LongPair, and `Iso` refuted.
+--   only ever say "below" without a witness. (148): the node readings
+--   (`dec-LP-521`/`dec-Iso-521`) read the partial tests and are gone.
 lF : RE
 lF = ( ( $ 'c' ` 510 ) ● ( $ 'c' ` 511 ) ` 512 )
    + ( ( $ 'b' ` 513 ) + ( ( $ 'd' ` 514 ) ● ( ( $ 'd' ` 515 ) ● ( $ 'd' ` 516 ) ` 517 ) ` 518 ) ` 519 ) ` 520
@@ -921,51 +881,6 @@ residLP-lF-span1 : dec-no? (lp-●-resid? {lF} {rM}) ≡ true
 residLP-lF-span1 = refl
 residLP-lF-span0 : dec-no? (lp-●-resid? {lF} {rM2}) ≡ true
 residLP-lF-span0 = refl
-
-dec-LP-521 : dec-yes? (dec-Long? ( lF ● rM3 ` 521 )) ≡ true
-dec-LP-521 = refl
-dec-Iso-521 : dec-no? (dec-Iso? ( lF ● rM3 ` 521 )) ≡ true
-dec-Iso-521 = refl
-
--- (7) the star legs: the `+` shape of `KnownM-sum₄` — the one whose
---   STATUS used to be the don't-know before the star-free
---   fall-through — is DECIDED for ShortPair, and the star LIFTS the
---   body's decision without ever asking the body's status record:
-nε-bl2 : ε∉ ( ( $ 'b' ` 178 ) + b2b ` 179 )
-nε-bl2 = RE.ε∉_+_ RE.ε∉$ (RE.ε∉fst RE.ε∉$)
-dec-SP-bl2★ : is-just (dec-Short? ( ( ( $ 'b' ` 178 ) + b2b ` 179 )
-                                   * nε-bl2 ` 494 )) ≡ true
-dec-SP-bl2★ = refl
-
--- (8) the FUEL witness path at a star: the body has NO short pair
---   but an `NRP` pair (gap 1) — `sp-★-←nrp` converts the fuel into a
---   star witness:
-dec-SP-mb2★ : is-just (dec-Short? StarBound.star-★-mb2) ≡ true
-dec-SP-mb2★ = refl
-
--- (9) an Iso certificate through ●: two pair-free factors, both
---   residuals REFUTED through the projections `ts→nrp`/`tl→dnp` of
---   the computed `inj₂` statuses of the left:
-dec-Iso-● : is-just (dec-Iso? ( b2b ● ( ( $ 'c' ` 496 ) ● ( $ 'c' ` 497 )
-                                        ` 499 ) ` 498 )) ≡ true
-dec-Iso-● = refl
-
--- (10) THE ORACLE FALL-THROUGH AT THE NODE. `b + c` is two letters:
---   neither child has a LongPair, the cross witness needs |v| < |u| and
---   equal lengths do not give it, so `dec-Long? (b + c)` is an EXACT no —
---   and its DGP record (the RL pair, long-gap 0, equal lengths so it
---   carries the residual's shape) used to be the don't-know that
---   `lp-●-resid?` cannot work without. Below the span 2 of rM3 the
---   residual is REALISED, and that is the only route to the node: the
---   witness decides it and `Iso` is refuted. Locations 636-640 are fresh labels.
-dec-LP-+-resid : dec-yes? (dec-Long? ( ( ( $ 'b' ` 637 )
-                              + ( $ 'c' ` 638 ) ` 639 )
-                           ● rM3 ` 640 )) ≡ true
-dec-LP-+-resid = refl
-dec-Iso-+-resid : dec-no? (dec-Iso? ( ( ( $ 'b' ` 637 )
-                             + ( $ 'c' ` 638 ) ` 639 )
-                          ● rM3 ` 640 )) ≡ true
-dec-Iso-+-resid = refl
 
 -- (11) A GAP-0 MINIMUM OF THE RIGHT FACTOR OF A `●` (`zeroDMin?` +
 --   `dgp-●-0ʳ`, run by `●-goD-0ʳ`): a right factor whose DGP sits at
@@ -1006,23 +921,6 @@ KnownD-★-sum : is-just (KnownD? ( star-g0 ● g0-0 ` 722 )) ≡ true
 KnownD-★-sum = refl
 dgap-★-sum : dgapSC ( star-g0 ● g0-0 ` 722 ) ≡ just 0
 dgap-★-sum = refl
-
--- the same two nodes AT THE HEADLINE, composed with the span-2 right:
---   the residual is REALISED below its span, the witness decides the
---   node and `Iso` is refuted. First star-containing LEFTS decided
---   this way.
-dec-LP-★-c2 : dec-yes? (dec-Long? ( ( star-c2 ● g0-0 ` 720 )
-                                  ● rM3 ` 721 )) ≡ true
-dec-LP-★-c2 = refl
-dec-Iso-★-c2 : dec-no? (dec-Iso? ( ( star-c2 ● g0-0 ` 720 )
-                                 ● rM3 ` 721 )) ≡ true
-dec-Iso-★-c2 = refl
-dec-LP-★-sum : dec-yes? (dec-Long? ( ( star-g0 ● g0-0 ` 722 )
-                                   ● rM3 ` 723 )) ≡ true
-dec-LP-★-sum = refl
-dec-Iso-★-sum : dec-no? (dec-Iso? ( ( star-g0 ● g0-0 ` 722 )
-                                  ● rM3 ` 723 )) ≡ true
-dec-Iso-★-sum = refl
 
 -- (12) THE FIT RULE (`●-goD-fit` + MinGap `dnp-●ˡ-pad²`/`dgap-●-pad²`):
 --   a ● whose LEFT factor carries a DNP pair is decided at 0 once the
@@ -1213,12 +1111,16 @@ dgap-pair-l = refl
 --   single-valued dispatch covers it, and the tail closes the rest
 --   (§7 (16)).
 
--- (15) THE NEW RECORDS CARRY THE HEADLINE. `dec-Long?` at a `●` reads
---   the LEFT factor's DGP record (its residual leg `lp-●-resid?` runs on
+-- (15) THE NEW RECORDS CARRY THE HEADLINE. The leg at a `●` reads the
+--   LEFT factor's DGP record (its residual test `lp-●-resid?` runs on
 --   `KnownD? l`, §6.5), so a node the MIN/PAIR rules decide becomes a
 --   usable LEFT factor one level up. The three nodes below have left
 --   factors that were don't-knows two increments ago; each now reaches a
---   `Dec (LongPair …)`, a `Dec (ShortPair …)` and a `Dec (Iso …)`.
+--   record, which is what the readings below pin. (148): this item also
+--   carried the nine verdict readings `dec-SP-pair-*`/`dec-LP-pair-*`/
+--   `dec-Iso-pair-*` — `pair-1` answering NO on both sides and so
+--   carrying an `Iso` YES certificate, `pair-2`/`pair-3` REFUTING `Iso`.
+--   They read the partial tests and are gone with them.
 --   `pair-1` = `(((c●c)●(c●c))★ ● sPair) ● rM3`: BOTH witness questions
 --   come back NO, so the node carries an `Iso` **YES CERTIFICATE** — the
 --   first one built over a star-containing left through a DGP record
@@ -1234,27 +1136,6 @@ mgap-pair-1 : mgapSC ( star-c4 ● sPair ` 900 ) ≡ just 2
 mgap-pair-1 = refl
 dgap-pair-1 : dgapSC ( star-c4 ● sPair ` 900 ) ≡ just 2
 dgap-pair-1 = refl
-
-dec-SP-pair-1 : dec-no? (dec-Short? pair-1) ≡ true
-dec-SP-pair-1 = refl
-dec-LP-pair-1 : dec-no? (dec-Long? pair-1) ≡ true
-dec-LP-pair-1 = refl
-dec-Iso-pair-1 : dec-yes? (dec-Iso? pair-1) ≡ true
-dec-Iso-pair-1 = refl
-
-dec-SP-pair-2 : dec-yes? (dec-Short? pair-2) ≡ true
-dec-SP-pair-2 = refl
-dec-LP-pair-2 : dec-yes? (dec-Long? pair-2) ≡ true
-dec-LP-pair-2 = refl
-dec-Iso-pair-2 : dec-no? (dec-Iso? pair-2) ≡ true
-dec-Iso-pair-2 = refl
-
-dec-SP-pair-3 : dec-yes? (dec-Short? pair-3) ≡ true
-dec-SP-pair-3 = refl
-dec-LP-pair-3 : dec-yes? (dec-Long? pair-3) ≡ true
-dec-LP-pair-3 = refl
-dec-Iso-pair-3 : dec-no? (dec-Iso? pair-3) ≡ true
-dec-Iso-pair-3 = refl
 
 -- THE SAME AUDIT ON DEEPER SHAPES — the new records mixed with stars,
 --   sums and UNBOUNDED factors, to a nesting depth of three. Every one
@@ -2239,66 +2120,25 @@ sf29★-N = ( sf29-L ● sf29★-R2 ` 1516 )
 sf29★-notsf : is-yes? (sf? sf29★-N) ≡ false
 sf29★-notsf = refl
 
--- (30) THE HEADLINE, BRIDGED — ONE ROW. §6.5 carries `●-Row★` (the
---   related-left `●` clause of the M-oracle at a star-containing node)
---   as a NAMED type, and the bridge theorems `dec-Short?-known` and
---   `dec-Iso?-known`: the headline is total under exactly that one
---   hypothesis, no more. The LONG LEG NEEDS NOTHING: `dec-Long?-total`
---   refutes a don't-know at EVERY regex (see (31) for what that buys).
---   `dec-Iso?-sf` asks for even less at a star-free regex:
---   `KnownM?-sf` supplies the M-record, `KnownD-known` the D-record,
---   `resid-●?` is a total `Dec`, and the LP residual is closed by the
---   left factor's own verdict. Read back at the (29) node — the (28)
---   shape with its star replaced by letters and its union branches in
---   the other order (see (29)) — the two legs publish, the headline
---   publishes, and it publishes with a YES certificate, so `Iso` is
---   PROVED for that regex; `sf30-noDN` is a term of the theorem's
---   conclusion type at the node, with no row and no window. The node
---   costs the same as the rest of this battery; the §7 (28) node with
---   the star in it is the one that needs minutes and gigabytes
---   (`SumRow`) — the star is what makes it a row question rather than
---   a decidable one.
-
--- which SIDE the headline answers with; its certificate is a record, so
---   only the constructor is pinned.
-iso-side? : {A : Set} → Maybe (Dec A) → Bool
-iso-side? (just (yes _)) = true
-iso-side? _              = false
-
-sf30-L-SP : is-just (dec-Short? sf29-L) ≡ true
-sf30-L-SP = refl
-
-sf30-R2-LP : is-just (dec-Long? sf29-R2) ≡ true
-sf30-R2-LP = refl
-
-sf30-N-SP : is-just (dec-Short? sf29-N) ≡ true
-sf30-N-SP = refl
-
-sf30-N-LP : is-just (dec-Long? sf29-N) ≡ true
-sf30-N-LP = refl
-
-sf30-N-iso : iso-side? (dec-Iso? sf29-N) ≡ true
-sf30-N-iso = refl
-
---   THE THEOREMS AT THE NODE: each leg, and the headline, cannot
---     decline. No `●-row★`, no row of any kind.
-sf30-noDN-SP : ( e : dec-Short? sf29-N ≡ nothing ) → ⊥
-sf30-noDN-SP = dec-Short?-sf sf29-N sf29-sf
-
-sf30-noDN-LP : ( e : dec-Long? sf29-N ≡ nothing ) → ⊥
-sf30-noDN-LP = dec-Long?-total sf29-N
-
-sf30-noDN : ( e : dec-Iso? sf29-N ≡ nothing ) → ⊥
-sf30-noDN = dec-Iso?-sf sf29-N sf29-sf
-
---   WHERE THE BRIDGE STILL NEEDS A HYPOTHESIS: the starred (28) shape
---     above is not star-free (`sf29★-notsf`), so `dec-Iso?-sf` does not
---     reach it and `dec-Iso?-known` would ask for `●-Row★` there — the
---     short leg only; the long leg is answered by `dec-Long?-total`
---     with no hypothesis. What is known about that node is the ORACLE
---     half of the row: §7 (28) (`SumRow`) forces `KnownM?` at it by
---     evaluation and it publishes; neither leg of the headline has been
---     forced there.
+-- (30) REMOVED (148). This battery read the two LEGS and the HEADLINE at
+--   the (29) node — `sf30-L-SP`/`sf30-R2-LP`/`sf30-N-SP`/`sf30-N-LP`
+--   ("the legs publish"), `sf30-N-iso` ("the headline answers with a YES
+--   certificate, so `Iso` holds"), and the three `sf30-noDN-*`
+--   witnesses, which applied the BRIDGE (`dec-Short?-known`,
+--   `dec-Iso?-known`) and the long-leg totality (`dec-Long?-total`) to
+--   refute a don't-know at that node. Every one of them took a
+--   `Maybe`-valued partial test as its subject. Those tests are GONE
+--   from `IsoCheck`, and with them the don't-know they could produce:
+--   `short?`/`long?` answer at every regex by construction and
+--   `dec-Iso : ( r ) → Dec (Iso r)` is a decision, so "this node does
+--   not decline" is no longer a proposition to witness. The machine
+--   checks of the decision — verdicts and picture sweeps over the node
+--   families — live in `cgp.robust.greedyposix.test.IsoDecProbe`.
+--   What DOES stay at this shape is the ENGINE half: the (29) node and
+--   its `StarFree`/`sf?`/`KnownM?` witnesses, and the row note below.
+--   The node with the star in it is still the one that needs minutes and
+--   gigabytes (`SumRow`) — the star is what makes it a row question
+--   rather than a decidable one.
 
 -- (28) is NOT here: it is the probe of the related-left `●` row, and
 --   forcing those nodes costs minutes against the seconds every claim
@@ -2306,23 +2146,25 @@ sf30-noDN = dec-Iso?-sf sf29-N sf29-sf
 --   COVERED (the re-association/distribution bridge answers it), the
 --   row is not refuted.
 
--- ===== (31) THE `LP` ROW IS REFUTED, AND THE LONG LEG IS TOTAL ======
+-- ===== (31) THE `LP` ROW IS REFUTED ==================================
 
 -- An earlier §6.5 named a SECOND hypothesis, `LP-Row`: "at a
 --   star-containing left the LP residual test never declines". THIS
 --   BATTERY REFUTES IT. Six pairs below make `lp-●-resid?` answer the
 --   DON'T-KNOW — and that is exactly the case the row said cannot
---   happen. What the same battery then shows is why nothing is lost:
---   at every one of those lefts `dec-Long?` answers YES, i.e. the left
---   factor CARRIES a `LongPair`, and the driver reads the residual only
---   in the branch where the left has answered NO. MinGap
---   `residLP-●?-ok` is the statement of that mechanism: with
---   `¬ LongPair l` in hand the residual CANNOT decline, because a
+--   happen. What the same battery then shows is why nothing is lost: a
 --   decline means the record's min-diff pair is the LONGER side
---   (|v₁| < |u₁|) and a DNP pair of that shape is such a `LongPair`.
---   So `dec-Long?` is total for every regex (`dec-Long?-total`) while
---   `lp-●-resid?` on its own is NOT — and `residLP-fit?` remains what
---   the engine runs at a star-free left.
+--   (|v₁| < |u₁|), and MinGap `residLP-●?-ok` turns a DNP pair of that
+--   shape into a `LongPair` of the left factor — while the leg reads the
+--   residual ONLY in the branch where the left has answered NO. That is
+--   the whole of the mechanism, and it is a LAW, not a measurement.
+--   (148): the YES witnesses at those six lefts (`lp31-yes*`), the leg
+--   readings at the nodes (`lp31-leg*`), the don't-know refutations
+--   (`lp31-noDN*`) and the headline reading (`lp31-iso₄`) are GONE with
+--   the partial tests they read; what remains here is the residual test
+--   itself — six declines and six publishes — which is what refuted the
+--   row in the first place. `lp-●-resid?` on its own is still NOT total,
+--   and `residLP-fit?` remains what the engine runs at a star-free left.
 
 -- the letters (fresh ones: every other letter of this battery is bound
 --   to a location elsewhere)
@@ -2458,55 +2300,6 @@ lp31-ok₁★ = refl
 
 lp31-ok₂★ : is-just (lp-●-resid? { lp31-L₂ } { lp31-S★ }) ≡ true
 lp31-ok₂★ = refl
-
--- THE MECHANISM, PINNED: the three lefts that make the test decline
---   all carry a `LongPair` — `dec-Long?` answers YES for them, so the
---   `●` clause of the leg is never REACHED at them, and the shape the
---   decline needs (a LONGER min-diff DNP pair) is the pair they publish
-lp31-yes₃ : iso-side? (dec-Long? lp31-L₃) ≡ true
-lp31-yes₃ = refl
-
-lp31-yes₅ : iso-side? (dec-Long? lp31-L₅) ≡ true
-lp31-yes₅ = refl
-
-lp31-yes₆ : iso-side? (dec-Long? lp31-L₆) ≡ true
-lp31-yes₆ = refl
-
--- THE LONG LEG AT THE NODES WHERE THE CLAUSE DECLINES: the leg
---   publishes, and the theorem says it cannot decline — at a node whose
---   LEFT FACTOR CARRIES A STAR
-lp31-L₃S₂ : RE
-lp31-L₃S₂ = ( lp31-L₃ ● lp31-S₂ ` 1630 )
-
-lp31-L₅S★ : RE
-lp31-L₅S★ = ( lp31-L₅ ● lp31-S★ ` 1631 )
-
-lp31-L₆S₂ : RE
-lp31-L₆S₂ = ( lp31-L₆ ● lp31-S₂ ` 1632 )
-
-lp31-leg₃ : is-just (dec-Long? lp31-L₃S₂) ≡ true
-lp31-leg₃ = refl
-
-lp31-leg₅ : is-just (dec-Long? lp31-L₅S★) ≡ true
-lp31-leg₅ = refl
-
-lp31-leg₆ : is-just (dec-Long? lp31-L₆S₂) ≡ true
-lp31-leg₆ = refl
-
-lp31-noDN₃ : ( e : dec-Long? lp31-L₃S₂ ≡ nothing ) → ⊥
-lp31-noDN₃ = dec-Long?-total lp31-L₃S₂
-
-lp31-noDN₅ : ( e : dec-Long? lp31-L₅S★ ≡ nothing ) → ⊥
-lp31-noDN₅ = dec-Long?-total lp31-L₅S★
-
-lp31-noDN₆ : ( e : dec-Long? lp31-L₆S₂ ≡ nothing ) → ⊥
-lp31-noDN₆ = dec-Long?-total lp31-L₆S₂
-
--- A NODE OF THE REFUTED SHAPE THAT THE HEADLINE STILL DECIDES: the
---   left is star-containing, its residual test PUBLISHES, and the
---   headline publishes too (its certificate side is not examined here)
-lp31-iso₄ : is-just (dec-Iso? ( lp31-L₄ ● lp31-S₂ ` 1633 )) ≡ true
-lp31-iso₄ = refl
 
 
 -- ===== (32) THE `●` ROW AT A STAR-CONTAINING NODE: PROBED, AND =======
@@ -8510,11 +8303,12 @@ g65-zn-yes = refl
 -- ## (66) CALIBRATION: WHAT THE CRITERION RULE ACTUALLY EXTENDS.
 --   The headline `Dec (Iso r)` is RUN at the (65) node and the
 --   measurement LOCALIZES the (64) rule precisely. THE HEADLINE
---   headline DECIDES: `dec-Short?` answers YES (a DEFICIT pair
+--   headline DECIDED there: the short leg answered YES (a DEFICIT pair
 --   exists — the witness is not extracted; the right's two length
 --   families {3,4} and {3,9,15,…} make unequal padding unsurprising),
---   `dec-Long?` answers YES, and `dec-Iso?` publishes NO through
---   `short→noniso₁`. BUT — measured during development with the
+--   the long leg answered YES, and the headline published NO through
+--   `short→noniso₁` (`g66-sh-yes`/`g66-lg-yes`/`g66-hd-just`/
+--   `g66-hd-no`, removed with the partial tests in (148)). BUT — measured during development with the
 --   rule's body replaced by `nothing`, at a standalone copy of the
 --   same shape — the Iso verdict is UNCHANGED: the pair-form
 --   machinery reaches this node WITHOUT the M record (the D side is
@@ -8529,26 +8323,6 @@ g65-zn-yes = refl
 --   witnesses; `noniso₁` reads their ORDER, not the gap). What
 --   stays exactly as named: the completeness of the nine-rule list
 --   (the CONVERSE of (35)) and the headline `●-Row★`.
-g66-dec? : { A : Set } → Maybe ( Dec A ) → Bool
-g66-dec? ( just ( yes _ ) ) = true
-g66-dec? ( just ( no  _ ) ) = false
-g66-dec?   nothing          = false
-
--- the Short/Long halves of the headline, both POSITIVE at (65)'s
---   node:
-g66-sh-yes : g66-dec? (dec-Short? g65-nK) ≡ true
-g66-sh-yes = refl
-
-g66-lg-yes : g66-dec? (dec-Long? g65-nK) ≡ true
-g66-lg-yes = refl
-
--- the full verdict: NOT isomorphic, via the short witness:
-g66-hd-just : is-just (dec-Iso? g65-nK) ≡ true
-g66-hd-just = refl
-
-g66-hd-no : dec-no? (dec-Iso? g65-nK) ≡ true
-g66-hd-no = refl
-
 -- and the record the RULE alone publishes (agreement, no tension):
 g66-rec-just : is-just (KnownM? g65-nK) ≡ true
 g66-rec-just = refl
@@ -8574,7 +8348,8 @@ g66-rec-just = refl
 --   arm. One rule closes the residual on both routes at its whole
 --   class. Proving `Row★-core`,
 --   or finding a node where it fails, is now the single remaining
---   question for the headline `dec-Iso?`.
+--   question for the M-oracle's `●` clause. (The headline itself is a
+--   total decision now, `IsoCheck.dec-Iso`.)
 g67-kL : KGap g64-L★
 g67-kL = g64-kr g64-L★ refl
 
@@ -11725,21 +11500,18 @@ g90-¬rp-d2 q = RP-●¬ q (λ ( u , ( v , d ) ) → no-RP-$ u v d)
 
 -- (A) THE (89) NODE: the don't-know PREDICATE there is now REFUTED
 --   BY LAW, letter right and measured bridge decline where (89) left
---   them; and the HEADLINE verdict at that node, printed for the
---   first time.
+--   them. (148): the headline verdict that printed here first
+--   (`g91-dec-mb`) read the partial decision and is gone.
 g91-row-mb : ( e : KnownM? ( r32-mb★ ● r32-b ` 4613 ) ≡ nothing ) → ⊥
 g91-row-mb = KnownM?-★rel {s = r32-b} {4613}
                ( r32-b + r32-b2 ` 1711 )
                (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712 g90-rp-mb
 
-g91-dec-mb : is-just (dec-Iso? ( r32-mb★ ● r32-b ` 4613 )) ≡ true
-g91-dec-mb = refl
-
 -- (B) A NODE THE BATTERIES NEVER SAW: the same star left over the
 --   (89)-(B) related star-free regex ` c + (c●d) ` — a right whose
 --   every pair FAILS the length test, the shape that made (89)'s
 --   star-free left need the `sfM` arm. The law reads no right
---   hypothesis; the machine agrees; the headline answers.
+--   hypothesis; the machine agrees (`g91-machine-rx`).
 g91-row-rx : ( e : KnownM? ( r32-mb★ ● g89-rx ` 4624 ) ≡ nothing ) → ⊥
 g91-row-rx = KnownM?-★rel {s = g89-rx} {4624}
                ( r32-b + r32-b2 ` 1711 )
@@ -11747,9 +11519,6 @@ g91-row-rx = KnownM?-★rel {s = g89-rx} {4624}
 
 g91-machine-rx : is-just (KnownM? ( r32-mb★ ● g89-rx ` 4624 )) ≡ true
 g91-machine-rx = refl
-
-g91-dec-rx : is-just (dec-Iso? ( r32-mb★ ● g89-rx ` 4624 )) ≡ true
-g91-dec-rx = refl
 
 -- (C) THE LIMIT, AGAIN IN THE HYPOTHESIS: at the PAIR-FREE-body star
 --   ` d2★ ` the body pair does not exist (the (90) control
@@ -12142,10 +11911,6 @@ g93-nDres rp kl h = g93-nD✗ h
 g93-krD : is-just (KnownM? g93-ndD) ≡ true
 g93-krD = refl
 
--- and the FULL VERDICT prints at a node reached only by the
---   composition above:
-g93-decD : is-just (dec-Iso? g93-ndD) ≡ true
-g93-decD = refl
 ```
 
 ```agda
@@ -12239,12 +12004,10 @@ g94-n4c-pub with ●-min-★rn-go-¬rp {s = ( r32-mb★ ● r32-L1 ` 4646 )}
                         g94-p2 r32-mb★ 4645 g93-ksL1 g94-recL46 g94-h1L46
                         m₃ h2
 
--- machine agreement and the FULL VERDICT at the deep node:
+-- machine agreement at the deep node (its verdict reading `g94-dec4c`
+--   went with the partial decision, (148)):
 g94-kr4c : is-just (KnownM? g94-n4c) ≡ true
 g94-kr4c = refl
-
-g94-dec4c : is-just (dec-Iso? g94-n4c) ≡ true
-g94-dec4c = refl
 
 -- residual refuted at the deep node (`Row★-core-free`'s shape):
 g94-n4c✗ : ( e : ●-min-★rn-go {s = r32-L1} {4646}
@@ -12436,13 +12199,6 @@ g95-n5-kind = refl
 g95-n6-kind : g80-kind g95-n6 ≡ 3
 g95-n6-kind = refl
 
--- HEADLINES at the two sharpest nodes — the full verdict prints
---   for the first time at a pair-free-body star left:
-g95-dec1 : is-just (dec-Iso? g95-n1) ≡ true
-g95-dec1 = refl
-
-g95-dec3 : is-just (dec-Iso? g95-n3) ≡ true
-g95-dec3 = refl
 ```
 
 ```agda
@@ -14092,11 +13848,18 @@ g118-deep rp kl g h =
 -- THE (119)-(125) VERDICT PROBES — `g119-*`, the bare-`+` residual
 --   surveys, the (122)/(123) bridge and capstone readings, the (124)
 --   `dec-Iso` checks and the (125) picture sweeps — MOVED with the
---   decision layer to `cgp.robust.greedyposix.IsoCheckDecProbe` (127).
+--   decision layer to `cgp.robust.greedyposix.test.IsoDecProbe` (127).
+--   AS OF (146) that module keeps the DECISION layer only: the
+--   `g119-*` witnesses, the (124)/(125) checks and the (143)-(145)
+--   agreement readings; the residual-survey and bridge-law families
+--   there were removed.
 --   The inputs they share with this file (`A1`, `rM3`, the
 --   `r32/r33/r34` node families) stay here; the probe module imports
 --   them from this module. The early checks that READ the decision
---   (`dec-Short?`/`dec-Long?`/`dec-Iso?` at §7 (1)-(16), (30), (31))
---   stay: they probe the ORACLE layer, and the names now resolve
---   through `cgp.robust.greedyposix.IsoCheck`.
+--   (`dec-Short?`/`dec-Long?`/`dec-Iso?` and the bridge at §7 (1)-(4),
+--   (5)-(11), (15), (30), (31), (66), (91), (93), (94), (95)) are
+--   REMOVED (148) with the definitions they read. What is left here
+--   probes the ORACLE layer — the status records, the residual tests,
+--   the row machinery — and the decision is checked only as `dec-Iso`,
+--   in `test.IsoDecProbe`.
 ```

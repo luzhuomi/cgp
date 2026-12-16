@@ -129,9 +129,9 @@ open Descend
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; CrossShort; crossShort?; descend-●; descend-●-narrow
-        ; TopShort●; sp-●-←top; topShort→crossSS
+        ; ShortResid●; sp-●-←resid; shortResid→crossSS
         ; descendLP-●; descendLP-●-narrow
-        ; TopLong●; lp-●-←top; topLong→crossSS
+        ; LongResid●; lp-●-←resid; longResid→crossSS
         ; sp-●-←ˡ; sp-●-←ʳ; lp-●-←ˡ; lp-●-←ʳ
         ; sp-★-←ˡ; lp-★-←ˡ; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
         ; len-single)

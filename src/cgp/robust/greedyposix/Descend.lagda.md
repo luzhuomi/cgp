@@ -23,7 +23,7 @@ right one plus equal left trees) simple descent is NOT sound: §4
 formalizes the counterexample `((a + a) ● mb2)` — a `ShortPair` exists
 at the node while neither subterm has one — and develops BOTH sides:
 lifting lemmas, partial descents (`descend-●`, `descendLP-●`), sound
-re-constructions of the residuals (`sp-●-←top`, `lp-●-←top`), and
+re-constructions of the residuals (`sp-●-←resid`, `lp-●-←resid`), and
 NARROW lemmas: whenever `crossShort? {s} {s}` says no two trees of `s`
 have ordered lengths, every `●`-witness of either kind descends into a
 subterm. The equal-left-heads split on the `LongPair` side uses
@@ -345,18 +345,14 @@ also why a witness can exist at `●` while both subterms are clean (the
 §4 counterexample and the residual below).
 
 ```agda
--- Purpose: the residual shape at ●: a LEFT derivation whose head pair
---   is not itself short, plus right components supplying the length
---   slack. (The seq₁ right components are unconstrained by the rules.)
--- Used by: descend-● (its third disjunct).
 -- Purpose: the residual shape at ● for ShortPair: a related left head
 --   pair that is NOT short itself (the winner v₁ is at least as long),
 --   PAIRED with a strict length deficit between the right components
 --   carried as the exact mixed inequality (the seq₁ right components
 --   are unconstrained by the rules, so this is the precise remainder).
--- Used by: descend-● (third disjunct), sp-●-←top, topShort→crossSS.
-TopShort● : (l s : RE) → Set
-TopShort● l s = Σ[ u₁ ∈ U l ] Σ[ v₁ ∈ U l ]
+-- Used by: descend-● (third disjunct), sp-●-←resid, shortResid→crossSS.
+ShortResid● : (l s : RE) → Set
+ShortResid● l s = Σ[ u₁ ∈ U l ] Σ[ v₁ ∈ U l ]
   ( ( l ⊢ u₁ >ᵍ v₁ )
   × length (proj₁ (flat {l} v₁)) Nat.≤ length (proj₁ (flat {l} u₁))
   × ( Σ[ u₂ ∈ U s ] Σ[ v₂ ∈ U s ]
@@ -370,7 +366,7 @@ desc-●-resid : ∀ { l s : RE } { loc : ℕ } { u₁ v₁ : U l } { u₂ v₂ 
   → length (proj₁ (flat (PairU {l} {s} {loc} u₁ u₂)))
       Nat.< length (proj₁ (flat (PairU {l} {s} {loc} v₁ v₂)))
   → length (proj₁ (flat {l} v₁)) Nat.≤ length (proj₁ (flat {l} u₁))
-  → ShortPair l ⊎ ( ShortPair s ⊎ TopShort● l s )
+  → ShortPair l ⊎ ( ShortPair s ⊎ ShortResid● l s )
 desc-●-resid {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d₁ h′ le
   = inj₂ (inj₂ ( u₁ , ( v₁ , ( d₁ , ( le , ( u₂ , ( v₂ ,
         subst₂ _<_ (flat-PairU-len {l} {s} {loc} {u₁} {u₂})
@@ -380,7 +376,7 @@ desc-●-heads : ∀ { l s : RE } { loc : ℕ } { u₁ v₁ : U l } { u₂ v₂ 
   → ( l ⊢ u₁ >ᵍ v₁ )
   → length (proj₁ (flat (PairU {l} {s} {loc} u₁ u₂)))
       Nat.< length (proj₁ (flat (PairU {l} {s} {loc} v₁ v₂)))
-  → ShortPair l ⊎ ( ShortPair s ⊎ TopShort● l s )
+  → ShortPair l ⊎ ( ShortPair s ⊎ ShortResid● l s )
 desc-●-heads {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d₁ h′ with tri (length (proj₁ (flat {l} u₁))) (length (proj₁ (flat {l} v₁)))
 ... | inj₁ lt = inj₁ (u₁ , v₁ , d₁ , lt)
 ... | inj₂ (inj₁ eq)
@@ -417,27 +413,27 @@ desc-●-seq₂ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} e d₂ h′
 --   branch by trichotomy of the left head lengths.
 descend-● : ∀ { l s : RE } { loc : ℕ }
   → ShortPair ( l ● s ` loc )
-  → ShortPair l ⊎ ( ShortPair s ⊎ TopShort● l s )
+  → ShortPair l ⊎ ( ShortPair s ⊎ ShortResid● l s )
 descend-● {l} {s} {loc} (u , v , dᵍ , h) with u | v
 ... | PairU u₁ u₂ | PairU v₁ v₂ = desc-pair dᵍ h
   where
   desc-pair : ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} u₁ u₂ >ᵍ PairU {l} {s} {loc} v₁ v₂ )
     → length (proj₁ (flat (PairU {l} {s} {loc} u₁ u₂)))
         Nat.< length (proj₁ (flat (PairU {l} {s} {loc} v₁ v₂)))
-    → ShortPair l ⊎ ( ShortPair s ⊎ TopShort● l s )
+    → ShortPair l ⊎ ( ShortPair s ⊎ ShortResid● l s )
   desc-pair dᵍ h with inv-●-der {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} dᵍ
   ... | inj₁ d₁ = desc-●-heads {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d₁ h
   ... | inj₂ (e , d₂)
       = inj₂ (inj₁ (desc-●-seq₂ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} e d₂ h))
 
--- Purpose: the residual is SOUND: any TopShort● record rebuilds a real
+-- Purpose: the residual is SOUND: any ShortResid● record rebuilds a real
 --   ShortPair at (l ● s ` loc) — the mixed inequality is exactly what
 --   the witness needs (the two factors do NOT separate arithmetically,
 --   which is why the record carries it verbatim).
 -- Used by: the starful decision procedure (soundness of the ⊎).
-sp-●-←top : ∀ { l s : RE } { loc : ℕ }
-  → TopShort● l s → ShortPair ( l ● s ` loc )
-sp-●-←top {l} {s} {loc} ( u₁ , ( v₁ , ( d₁ , ( le , ( u₂ , ( v₂ , hraw ) ) ) ) ) )
+sp-●-←resid : ∀ { l s : RE } { loc : ℕ }
+  → ShortResid● l s → ShortPair ( l ● s ` loc )
+sp-●-←resid {l} {s} {loc} ( u₁ , ( v₁ , ( d₁ , ( le , ( u₂ , ( v₂ , hraw ) ) ) ) ) )
   = PairU u₁ u₂ , PairU v₁ v₂
     , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d₁)
       , subst₂ _<_ (sym (flat-PairU-len {l} {s} {loc} {u₁} {u₂}))
@@ -448,8 +444,8 @@ sp-●-←top {l} {s} {loc} ( u₁ , ( v₁ , ( d₁ , ( le , ( u₂ , ( v₂ , 
 --   cancels the left components): the right factor is therefore
 --   refutable by crossShort? {s} {s}.
 -- Used by: descend-●-narrow.
-topShort→crossSS : ∀ { l s : RE } → TopShort● l s → CrossShort s s
-topShort→crossSS {l} {s} ( u₁ , ( v₁ , ( d₁ , ( le , ( u₂ , ( v₂ , hraw ) ) ) ) ) )
+shortResid→crossSS : ∀ { l s : RE } → ShortResid● l s → CrossShort s s
+shortResid→crossSS {l} {s} ( u₁ , ( v₁ , ( d₁ , ( le , ( u₂ , ( v₂ , hraw ) ) ) ) ) )
   = u₂ , v₂ , +-cancelˡ-< (length (proj₁ (flat {l} v₁)))
       (length (proj₁ (flat {s} u₂))) (length (proj₁ (flat {s} v₂)))
       (≤-trans (s≤s (+-mono-≤ le ≤-refl)) hraw)
@@ -466,7 +462,7 @@ descend-●-narrow : ∀ { l s : RE } { loc : ℕ }
 descend-●-narrow {l} {s} {loc} ¬cs w with descend-● {l} {s} {loc} w
 ... | inj₁ spˡ = inj₁ spˡ
 ... | inj₂ (inj₁ spʳ) = inj₂ spʳ
-... | inj₂ (inj₂ ts) = ⊥-elim (¬cs (topShort→crossSS ts))
+... | inj₂ (inj₂ ts) = ⊥-elim (¬cs (shortResid→crossSS ts))
 ```
 
 ### The LongPair side at `●`
@@ -537,9 +533,9 @@ lp-●-←ʳ {l} {s} {loc} (u , v , ¬d , h)
 --   The tree non-equality is extra content the ShortPair residual does
 --   NOT carry: for a non-derivation, the ABSENCE of seq₂ matters, and
 --   that absence is a fact about TREES, not lengths.
--- Used by: descendLP-●, lp-●-←top, topLong→crossSS.
-TopLong● : (l s : RE) → Set
-TopLong● l s = Σ[ u₁ ∈ U l ] Σ[ v₁ ∈ U l ]
+-- Used by: descendLP-●, lp-●-←resid, longResid→crossSS.
+LongResid● : (l s : RE) → Set
+LongResid● l s = Σ[ u₁ ∈ U l ] Σ[ v₁ ∈ U l ]
   ( ¬ ( l ⊢ u₁ >ᵍ v₁ )
   × ¬ ( u₁ ≡ v₁ )
   × length (proj₁ (flat {l} u₁)) Nat.≤ length (proj₁ (flat {l} v₁))
@@ -560,9 +556,9 @@ lp-●-nonder {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} ¬d₁ ¬e d
 --   mixed inequality, not just its cancelled shadow — the coupling of
 --   the two factors is real).
 -- Used by: the starful decision procedure (soundness of the ⊎).
-lp-●-←top : ∀ { l s : RE } { loc : ℕ }
-  → TopLong● l s → LongPair ( l ● s ` loc )
-lp-●-←top {l} {s} {loc} ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , ( le , ( v₂ , ( u₂ , hraw ) ) ) ) ) ) )
+lp-●-←resid : ∀ { l s : RE } { loc : ℕ }
+  → LongResid● l s → LongPair ( l ● s ` loc )
+lp-●-←resid {l} {s} {loc} ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , ( le , ( v₂ , ( u₂ , hraw ) ) ) ) ) ) )
   = PairU u₁ u₂ , PairU v₁ v₂
     , ( lp-●-nonder {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} ¬d₁ ¬e
       , subst₂ _<_ (sym (flat-PairU-len {l} {s} {loc} {v₁} {v₂}))
@@ -596,7 +592,7 @@ descLP-●-resid : ∀ { l s : RE } { loc : ℕ } { u₁ v₁ : U l } { u₂ v�
       Nat.< length (proj₁ (flat (PairU {l} {s} {loc} u₁ u₂)))
   → ¬ ( u₁ ≡ v₁ )
   → length (proj₁ (flat {l} u₁)) Nat.≤ length (proj₁ (flat {l} v₁))
-  → LongPair l ⊎ ( LongPair s ⊎ TopLong● l s )
+  → LongPair l ⊎ ( LongPair s ⊎ LongResid● l s )
 descLP-●-resid {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} ¬d h ¬e le
   = inj₂ (inj₂ ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , ( le , ( v₂ , ( u₂ , hraw ) ) ) ) ) ) ) )
   where
@@ -612,7 +608,7 @@ descLP-●-neq : ∀ { l s : RE } { loc : ℕ } { u₁ v₁ : U l } { u₂ v₂ 
   → ¬ ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} u₁ u₂ >ᵍ PairU {l} {s} {loc} v₁ v₂ )
   → length (proj₁ (flat (PairU {l} {s} {loc} v₁ v₂)))
       Nat.< length (proj₁ (flat (PairU {l} {s} {loc} u₁ u₂)))
-  → LongPair l ⊎ ( LongPair s ⊎ TopLong● l s )
+  → LongPair l ⊎ ( LongPair s ⊎ LongResid● l s )
 descLP-●-neq {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} ¬e ¬d h with tri (length (proj₁ (flat {l} v₁))) (length (proj₁ (flat {l} u₁)))
 ... | inj₁ lt
     = inj₁ ( u₁ , v₁
@@ -628,18 +624,18 @@ descLP-●-neq {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} ¬e ¬d h with tri (len
 -- Purpose: the partial descent at ● for LongPair: equal left TREES
 --   (the seq₂ shape, recognized by tree-≟ — there is no derivation to
 --   invert) descend to s; different heads that are already ordered by
---   length descend to l; everything else is the residual TopLong●.
+--   length descend to l; everything else is the residual LongResid●.
 -- Used by: §5 checks, the starful decision procedure.
 descendLP-● : ∀ { l s : RE } { loc : ℕ }
   → LongPair ( l ● s ` loc )
-  → LongPair l ⊎ ( LongPair s ⊎ TopLong● l s )
+  → LongPair l ⊎ ( LongPair s ⊎ LongResid● l s )
 descendLP-● {l} {s} {loc} (u , v , ¬d , h) with u | v
 ... | PairU u₁ u₂ | PairU v₁ v₂ = descLP-pair ¬d h
   where
   descLP-pair : ¬ ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} u₁ u₂ >ᵍ PairU {l} {s} {loc} v₁ v₂ )
     → length (proj₁ (flat (PairU {l} {s} {loc} v₁ v₂)))
         Nat.< length (proj₁ (flat (PairU {l} {s} {loc} u₁ u₂)))
-    → LongPair l ⊎ ( LongPair s ⊎ TopLong● l s )
+    → LongPair l ⊎ ( LongPair s ⊎ LongResid● l s )
   descLP-pair ¬d h with tree-≟ {l} u₁ v₁
   ... | yes e = inj₂ (inj₁
               (descLP-●-eqheads {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} e ¬d h))
@@ -648,8 +644,8 @@ descendLP-● {l} {s} {loc} (u , v , ¬d , h) with u | v
 -- Purpose: the LongPair residual also always contains a plain
 --   CrossShort s s witness in its right factor.
 -- Used by: descendLP-●-narrow.
-topLong→crossSS : ∀ { l s : RE } → TopLong● l s → CrossShort s s
-topLong→crossSS {l} {s} ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , ( le , ( v₂ , ( u₂ , hraw ) ) ) ) ) ) )
+longResid→crossSS : ∀ { l s : RE } → LongResid● l s → CrossShort s s
+longResid→crossSS {l} {s} ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , ( le , ( v₂ , ( u₂ , hraw ) ) ) ) ) ) )
   = v₂ , u₂ , +-cancelˡ-< (length (proj₁ (flat {l} v₁)))
       (length (proj₁ (flat {s} v₂))) (length (proj₁ (flat {s} u₂)))
       (≤-trans hraw (+-mono-≤ le ≤-refl))
@@ -665,7 +661,7 @@ descendLP-●-narrow : ∀ { l s : RE } { loc : ℕ }
 descendLP-●-narrow {l} {s} {loc} ¬cs w with descendLP-● {l} {s} {loc} w
 ... | inj₁ lpˡ = inj₁ lpˡ
 ... | inj₂ (inj₁ lpʳ) = inj₂ lpʳ
-... | inj₂ (inj₂ tl) = ⊥-elim (¬cs (topLong→crossSS tl))
+... | inj₂ (inj₂ tl) = ⊥-elim (¬cs (longResid→crossSS tl))
 ```
 
 ## 5. Checks: the counterexample and the decider's answers
@@ -728,7 +724,7 @@ lb = $ 'b' ` 99
 
 The layers assembled so far decide the two bounded-witness predicates
 top-down EXCEPT at the two open residuals (the left factors of
-`TopShort●`/`TopLong●`). The search below is the honest shape of the
+`ShortResid●`/`LongResid●`). The search below is the honest shape of the
 current decision procedure: it CONSTRUCTS a `ShortPair` or `LongPair`
 witness whenever the decompositions plus the regex-computed data of
 StarBound (`bounds`, `minTree`, `bigTree`, the `NRP`/`DNP` builders of
@@ -1201,7 +1197,7 @@ arithmetic (achieved min/max/unbounded), so the `+` case of the search
 adds no new search. Also closed here at `●`: the full
 lending/descending/reconstructing diagram for BOTH halves
 (`sp-●-lift*`, `lp-●-lift*`, `descend-●`, `descendLP-●`,
-`sp-●-←top`, `lp-●-←top`), the narrow lemmas — when
+`sp-●-←resid`, `lp-●-←resid`), the narrow lemmas — when
 `crossShort? {s} {s}` says no two trees of `s` have ordered lengths,
 every `●`-witness of either kind descends into a subterm — and now the
 FORWARD construction of the residuals (`sp-●-right`, `lp-●-right`)

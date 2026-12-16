@@ -947,7 +947,7 @@ Consequences for the static criterion (updating §4):
   the `LongPair` side splits equal left heads with the parse-tree
   decision `tree-≟` (a non-derivation cannot be inverted, `seq₂` must
   be recognized from the trees). What remains open there is exactly
-  inhabiting the residuals (`TopShort●`/`TopLong●`): right factors are
+  inhabiting the residuals (`ShortResid●`/`LongResid●`): right factors are
   decidable, the left factors are the exact per-subterm
   difference-set computation (former §4 item 1).
 - The `a + a` calibration is unchanged and lands on the right side:

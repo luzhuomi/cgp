@@ -81,9 +81,9 @@ open Descend
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; CrossShort; crossShort?; descend-●; descend-●-narrow
-        ; TopShort●; sp-●-←top; topShort→crossSS
+        ; ShortResid●; sp-●-←resid; shortResid→crossSS
         ; descendLP-●; descendLP-●-narrow
-        ; TopLong●; lp-●-←top; topLong→crossSS
+        ; LongResid●; lp-●-←resid; longResid→crossSS
         ; sp-●-←ˡ; sp-●-←ʳ; lp-●-←ˡ; lp-●-←ʳ
         ; sp-★-←ˡ; lp-★-←ˡ; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
         ; RP-●¬
@@ -804,10 +804,10 @@ residLP-490 = refl
 -- the min-gap record ALONE, i.e. `lp-●-go` with its second leg
 --   removed — the ablation that shows WHERE the fit record is needed.
 -- Used by: residLP-abl-stL, residLP-abl-lF.
-lp-●-rec-only : ∀ { l s : RE } → Maybe ( Dec ( TopLong● l s ) )
+lp-●-rec-only : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
 lp-●-rec-only {l} {s} with KnownD? l
 ... | just (inj₁ dgp) = residLP-●? {l} {s} dgp (bounds s)
-... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (tl→dnp tl)))
+... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (longResid→dnp tl)))
 ... | nothing = nothing
 
 -- (6b) the former stall of the dual test, CLOSED by the FIT record.
@@ -841,7 +841,7 @@ residLP-st-zero = refl
 --   A1's record has long-gap 1 (the `no` verdicts above cap it, the
 --   `yes` below exceeds it), so a right of span 2 REALISES the
 --   residual — and the node carries a real LongPair through
---   `lp-●-←top`. At an unbounded right the pump does the same.
+--   `lp-●-←resid`. At an unbounded right the pump does the same.
 --   (148): the node readings (`dec-LP-506`/`dec-LP-507`/`dec-Iso-508`)
 --   read the partial tests and are gone; the residual witnesses below
 --   are what this item measures.

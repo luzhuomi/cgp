@@ -150,21 +150,38 @@ open Empty using (⊥; ⊥-elim)
 import Data.Unit as Unit
 ```
 
-## 6.5 The headline: a partial decision procedure (assembly)
+## 6.5 The headline: a decision procedure (assembly)
 
 `Descend.find-witness?` BUILDS a counterexample when its search finds
-one and never decides. This section assembles the same recursion into a
-decision procedure with an explicit don't-know:
+one and never decides. `cgp.robust.greedyposix.IsoCheck` assembles the
+same recursion into a decision — TOTAL since (148), with no don't-know:
 
-    dec-Short? : (r) → Maybe (Dec (ShortPair r))
-    dec-Long?  : (r) → Maybe (Dec (LongPair r))
-    dec-Iso?   : (r) → Maybe (Dec (Iso r))
+    dec-Short?2 : (r) → Dec (ShortPair r)
+    dec-Long?2  : (r) → Dec (LongPair r)
+    dec-Iso     : (r) → Dec (Iso r)
 
-STATUS, stated in §6.5's BRIDGE subsection: `dec-Long?` is TOTAL AT EVERY
-REGEX, with no hypothesis at all; the short leg's don't-knows are
-covered by exactly ONE named hypothesis, `●-Row★` (the M-oracle's
-related-left `●` clause at a star-containing node) — `dec-Iso?-known`
-is the bridge. Nothing else about them is open.
+STATUS: the two pair questions and the headline are DECISIONS, total at
+every regex with no hypothesis stated at the assembly. What makes them
+total is the ENGINE of this module: the M-driver `KnownM-known-sf` never
+declines because its one row hypothesis `●-Row★` is a theorem
+(`●-row★-reduce Row★-core-all`, (124)); the D-driver `KnownD-known`
+closes every regex outright (§3); and the two residual tests the legs
+read are read through the refutations `sp-●-resid?-known` and
+`lp-●-resid?-¬LP`, which say exactly why those tests cannot decline at
+the node where the leg consults them. Nothing about the decision is open.
+
+(148) UPDATE — THE PARTIAL LAYER IS GONE. `dec-Short?`/`dec-Long?`/
+`dec-Iso?` (the `Maybe`-valued versions), the per-clause decline lemmas
+they fed (`dec-Short?{+,●,★}-ok`, `dec-Long?{+-ok,●-total,★-ok}`,
+`minDnp?-rec`) and the BRIDGE that refuted their decline
+(`dec-Short?-known`, `dec-Long?-total`, `dec-Iso?-known`) are REMOVED.
+With a total pair of legs there is no `nothing` to refute: the bridge
+was a statement ABOUT the partial tests, and it has no subject once they
+are gone. The §7 readings that applied them — (1)-(4), parts of (5)-
+(11), (15)'s verdicts, (30) in full, the leg readings of (31), (66),
+and the `g91`/`g93`/`g94`/`g95` headline prints — go with them; the
+decision's machine checks are `dec-Iso` verdicts and picture sweeps in
+`test.IsoDecProbe`, which are unaffected.
 
 (147) UPDATE — THE STAR-FREE FORM OF THAT SENTENCE IS GONE. It used to
 read "TOTAL AT EVERY STAR-FREE REGEX with NO hypothesis", via
@@ -491,7 +508,7 @@ attribution mask is 510: EVERY rule declines EXCEPT `●-min-★meet-go`
 disablement probe shows the node is otherwise `KnownM? ≡ nothing`.
 A don't-know, decided by the criterion's construction — with its
 SCOPE pinned by the next increment (`SumTests §7 (66)`): the
-headline `dec-Iso?` at that very node publishes NO (a ShortPair
+headline at that very node published NO (a ShortPair
 deficit witness and a LongPair, both POSITIVE; `short→noniso₁`)
 and the SAME verdict stands with the rule disabled — the pair-form
 machinery reaches the node without the M record. What the rule
@@ -656,15 +673,21 @@ whenever `sf? l` says the left's pair list is enumerable (MinGap
 pair list cannot be enumerated, and the clause DOES decline there —
 §7 (31) forces six such lefts — but the decline is not a gap: a LONGER
 minimal pair IS a `LongPair` of the left (MinGap `residLP-●?-ok`), and
-`dec-Long?` reads the residual only in the branch where the left has
+`dec-Long?2` reads the residual only in the branch where the left has
 answered `no`, which is exactly the hypothesis that rules the shape
-out. So the LONG LEG HAS NO DON'T-KNOW: `dec-Long?-total` refutes
-`dec-Long? r ≡ nothing` for EVERY regex, with no row and no star-free
+out — `lp-●-resid?-¬LP` is that refutation and the leg reads the test
+through it. So the LONG LEG HAS NO DON'T-KNOW: `dec-Long?2` answers at
+EVERY regex, with no row and no star-free
 proof; at `★` the body's status or fuel is likewise never needed
-(`KnownD-known`, `minDnp?-rec`), and the refutation side of the test
-carries no proviso either way (MinGap `residLP-no`). The remaining
-don't-knows of the headline are all on the SHORT side, where the
-left's `MGP` status is what is missing (§8, TOTALITY-M).
+(`KnownD-known`), and the refutation side of the test
+carries no proviso either way (MinGap `residLP-no`). The
+last don't-know of the M-driver was on the SHORT side, where the
+left's `MGP` status is what is missing (§8, TOTALITY-M); the row
+machinery of this section closed it. (148) names this paragraph used to
+give for the long leg — `dec-Long?`, `dec-Long?-total`, `minDnp?-rec` —
+were the partial leg, its decline refutation and one of its clause
+lemmas; they are removed, and what §7 (31) measures, `lp-●-resid?`
+declining at six star-containing lefts, is unchanged.
 
 The `yes` side of `dec-Iso?` is the constructive half of the
 normal-form equivalence: `ᵍ→ᵖ` runs a greedy derivation through the
@@ -5939,7 +5962,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(147). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(148). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -6411,4 +6434,51 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   readings, and `dec-Iso?-known` by one of those — so after this unit
   the bridge is READ again, but it is kept as the gap STATED EXACTLY,
   not because the decision computes with it.
+  Verified: CHAIN-OK.
+
+(148) THE PARTIAL DECISION IS REMOVED — IT HAD NO SUBJECT LEFT.
+  `IsoCheck.dec-Short?`/`dec-Long?` (the `Maybe`-valued pair tests),
+  their composition `dec-Iso?`, the per-clause decline lemmas that exist
+  only to analyse them (`dec-Short?+-ok`/`dec-Short?●-ok`/
+  `dec-Short?★-ok`, `dec-Long?+-ok`/`dec-Long?●-total`/
+  `dec-Long?★-ok`, `minDnp?-rec`) and the BRIDGE that refuted their
+  don't-knows (`dec-Short?-known`, `dec-Long?-total`, `dec-Iso?-known`)
+  are DELETED — thirteen definitions, 258 lines of `IsoCheck`, which is
+  now TOTAL throughout. WHY: the module's own headline `dec-Iso` runs on
+  `dec-Short?2`/`dec-Long?2`, and those legs have NO `nothing` arm and
+  no `⊥-elim` — every decline they could produce is refuted where the
+  leg reads the test (`sp-●-resid?-known`, `lp-●-go-¬LP`,
+  `lp-●-resid?-¬LP`, `KnownM-known`, `KnownD-known`). A partial copy of
+  the same recursion, plus a proof that its `nothing` cannot happen,
+  restates what the total legs already CONSTRUCT; the bridge was a
+  theorem ABOUT the partial tests, and after (147) its only readers were
+  two §7 (30) witnesses. `dec-Iso` subsumes `dec-Iso?` at every input.
+  READERS REMOVED WITH THEM: `SumTests` §7 (1)-(4) in full, the node
+  readings of (5)-(11), the nine `*-pair-*` verdicts of (15), `iso-side?`
+  and the whole of (30), the leg readings of (31) (its six `lp-●-resid?`
+  declines and six publishes STAY — they read the engine test), `g66-*`
+  and its polarity helper, and the headline prints of (91)/(93)/(94)/
+  (95); `test.IsoDecProbe` loses the (143)-(145) AGREEMENT LAYER
+  (`sp-pol`/`sp-ans`, `sp2-agree*`, `lp2-agree*`, `lp2-answers*`,
+  199 lines) — a comparison against a comparator that no longer exists.
+  NET: `IsoCheck` 591 → 333 (−258), `test.IsoDecProbe` 513 → 319
+  (−194), `SumTests` 14126 → 13865 (−261); `SumDriver` +69, all of it
+  this record and the §6.5 status text. WHAT STAYS, and is load-bearing: `sp-●-resid?-known`
+  (read by `dec-Short?2`'s `●` clause), `lp-●-go-¬LP`/
+  `lp-●-resid?-¬LP` (read by `dec-Long?2`'s `●` clause), `KnownM-known`
+  /`knownM`/`knownD`/`from-just`, `dec-MGP`, `dec-Iso`. COVERAGE THAT
+  IS GONE, stated plainly: the verdict facts at the §7 nodes that only
+  the partial tests printed — `pair-1..3`, `g65-nK`, `g93-ndD`,
+  `g94-n4c`, `g95-n1/n3`, `b + b`, `b2b★` — are no longer checked
+  anywhere; `test.IsoDecProbe` (124)/(125) checks ε, a letter,
+  `A1 ● rM2`, `g119-rC` and the 52 nodes of the r32/r33/r34/r121
+  families. Re-aiming those §7 readings at `dec-Iso`/`dec-Short?2`/
+  `dec-Long?2` (with `Nullary.isYes`/`isNo` instead of `is-just`) is a
+  one-line-each change and is the way to get them back if wanted.
+  UNUSED NAMES pruned with the cut: `IsoCheck` drops `ε∉`, `nrp?`,
+  `●-Row★`, `minDnp?` from its import lists; `SumTests` drops its whole
+  `IsoMod` import (no decision name is read there any more);
+  `test.IsoDecProbe` drops `dec-Short?`/`dec-Long?`/`dec-Short?2`/
+  `dec-Long?2` and keeps `dec-Iso`/`dec-MGP`. The stdlib preludes are
+  left as they were.
   Verified: CHAIN-OK.

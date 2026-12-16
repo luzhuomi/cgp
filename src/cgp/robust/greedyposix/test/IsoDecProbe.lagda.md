@@ -4,17 +4,20 @@ The DECISION-LAYER probes, moved with `dec-Iso` from `SumTests` §7
 (127) and SCOPED DOWN by (146) to what the no-`Maybe` decision actually
 is: the `g119-*` hand-built `¬ Iso` witnesses (the counterexamples the
 COMPUTED verdict must agree with), the `dec-Iso` verdict checks and the
-picture sweeps, and the (143)-(145) agreement readings that measure
-`dec-Short?2`/`dec-Long?2`/`dec-MGP` against the partial tests they
-replace. The ENGINE-layer families that were here — the
+picture sweeps, and `dec-MGP` as a decision of its own. The
+(143)-(145) AGREEMENT READINGS are GONE (148): they compared
+`dec-Short?2`/`dec-Long?2` against the partial tests `dec-Short?`/
+`dec-Long?`, and those partial tests no longer exist — there is nothing
+left to compare a total decision against. The ENGINE-layer families that
+were here — the
 `●-goM`/`●-min-★rn-go`/`KnownM?` publications, the bare-`+` residual
 surveys and the bridge-law readings — are GONE: those are engine
 measurements, and engine measurements belong to the engine's own
 document and battery. Numbered `(n)` references in
 the prose below point at the same-numbered batteries of
 `cgp.robust.greedyposix.SumTests` (the §7 document); the inputs those
-probes share with it (`A1`, `rM3`, the `r32/r33/r34` node families,
-the `dec-yes?`/`dec-no?` helpers) are imported from it UNQUALIFIED.
+probes share with it (`A1`, `rM3`, the `r32/r33/r34` node families) are
+imported from it UNQUALIFIED.
 The decision procedures themselves live in
 `cgp.robust.greedyposix.IsoCheck`.
 
@@ -49,8 +52,7 @@ import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.IsoCheck as IsoMod
-open IsoMod using ( dec-Short?; dec-Long?; dec-Iso
-        ; dec-Short?2; dec-Long?2; dec-MGP)
+open IsoMod using ( dec-Iso; dec-MGP)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
@@ -204,7 +206,7 @@ g121-l10 = ( g121-la + ( g121-lcd * ( RE.ε∉fst RE.ε∉$ ) ` 4787 ) ` 4788 )
 --   `IsoCheck`): the shape dispatch makes `Row★-core` a theorem
 --   for EVERY tree, `●-row★-reduce` turns it into the oracle's
 --   one missing hypothesis, and `dec-Iso : ( r ) → Dec (Iso r)`
---   computes `dec-Iso?`'s answer at every input — since (145) via
+--   answers at EVERY input — via
 --   the NO-`Maybe` legs `dec-Short?2`/`dec-Long?2`, whose case trees
 --   have no `nothing` arm AT ALL (the declines are refuted by the
 --   instantiated status oracles, not absorbed).
@@ -307,207 +309,11 @@ g125-picN =
 g125-picN-is : g125-picN ≡ 0
 g125-picN-is = refl
 
--- (143)/(145) THE SHORT LEG WITH NO `Maybe`, AGREEMENT MEASURED.
---   `dec-Short?2` (IsoCheck) builds its verdict at the TOTAL status
---   oracle: `knownM` is `KnownM?` read through `KnownM-known` — the
---   driver `KnownM-known-sf` at the CLOSED row (`●-row★-reduce
---   Row★-core-all`, the (124) dispatch) — so its case tree has NO
---   `nothing` arm and no `⊥-elim`. The comparator since (145) is the
---   ENGINE'S OWN partial test `dec-Short?` (read with §7's `dec-yes?`):
---   the absorbed wrapper `dec-Short` is GONE, and this is the STRONGER
---   measurement — `sp-pol` is 1 only where the engine PUBLISHES a
---   verdict of the same polarity (a don't-know scores 0), and `sp-ans`
---   is 1 wherever the engine publishes at all. Over the 18 nodes of the
---   (32) battery — every one of them former don't-know territory — BOTH
---   sums are 18: the engine publishes at every node and the constructed
---   leg agrees at every node.
---   `dec-MGP` is the SAME oracle as `Dec (MGP r)` — the honest form of
---   the retired `mgpZ?2` stub: NO at a single-tree regex, YES at a star
---   root.
-
-sp-pol : {A : Set} → Maybe ( Dec A ) → Dec A → ℕ
-sp-pol (just (yes _)) (yes _) = suc zero
-sp-pol (just (no _)) (no _) = suc zero
-sp-pol _ _ = zero
-
-sp-ans : {A : Set} → Maybe ( Dec A ) → ℕ
-sp-ans (just _) = suc zero
-sp-ans nothing = zero
-
-sp2-agree-ε : Nullary.isYes (dec-Short?2 ε) ≡ dec-yes? (dec-Short? ε)
-sp2-agree-ε = refl
-sp2-agree-$ : Nullary.isYes (dec-Short?2 ( $ 'q' ` 480 ))
-          ≡ dec-yes? (dec-Short? ( $ 'q' ` 480 ))
-sp2-agree-$ = refl
-sp2-agree-492 : Nullary.isYes (dec-Short?2 ( A1 ● rM2 ` 492 ))
-            ≡ dec-yes? (dec-Short? ( A1 ● rM2 ` 492 ))
-sp2-agree-492 = refl
-sp2-agree-rC : Nullary.isYes (dec-Short?2 g119-rC)
-           ≡ dec-yes? (dec-Short? g119-rC)
-sp2-agree-rC = refl
-
-sp2-agree32 : ℕ
-sp2-agree32 =
-          sp-pol (dec-Short? r32-N01) (dec-Short?2 r32-N01)
-          + sp-pol (dec-Short? r32-N02) (dec-Short?2 r32-N02)
-          + sp-pol (dec-Short? r32-N03) (dec-Short?2 r32-N03)
-          + sp-pol (dec-Short? r32-N04) (dec-Short?2 r32-N04)
-          + sp-pol (dec-Short? r32-N05) (dec-Short?2 r32-N05)
-          + sp-pol (dec-Short? r32-N06) (dec-Short?2 r32-N06)
-          + sp-pol (dec-Short? r32-N07) (dec-Short?2 r32-N07)
-          + sp-pol (dec-Short? r32-N08) (dec-Short?2 r32-N08)
-          + sp-pol (dec-Short? r32-N09) (dec-Short?2 r32-N09)
-          + sp-pol (dec-Short? r32-N10) (dec-Short?2 r32-N10)
-          + sp-pol (dec-Short? r32-N11) (dec-Short?2 r32-N11)
-          + sp-pol (dec-Short? r32-N12) (dec-Short?2 r32-N12)
-          + sp-pol (dec-Short? r32-N13) (dec-Short?2 r32-N13)
-          + sp-pol (dec-Short? r32-N14) (dec-Short?2 r32-N14)
-          + sp-pol (dec-Short? r32-N15) (dec-Short?2 r32-N15)
-          + sp-pol (dec-Short? r32-N16) (dec-Short?2 r32-N16)
-          + sp-pol (dec-Short? r32-N17) (dec-Short?2 r32-N17)
-          + sp-pol (dec-Short? r32-N18) (dec-Short?2 r32-N18)
-
-sp2-agree32-is : sp2-agree32 ≡ 18
-sp2-agree32-is = refl
-
-sp2-answers32 : ℕ
-sp2-answers32 =
-          sp-ans (dec-Short? r32-N01)
-          + sp-ans (dec-Short? r32-N02)
-          + sp-ans (dec-Short? r32-N03)
-          + sp-ans (dec-Short? r32-N04)
-          + sp-ans (dec-Short? r32-N05)
-          + sp-ans (dec-Short? r32-N06)
-          + sp-ans (dec-Short? r32-N07)
-          + sp-ans (dec-Short? r32-N08)
-          + sp-ans (dec-Short? r32-N09)
-          + sp-ans (dec-Short? r32-N10)
-          + sp-ans (dec-Short? r32-N11)
-          + sp-ans (dec-Short? r32-N12)
-          + sp-ans (dec-Short? r32-N13)
-          + sp-ans (dec-Short? r32-N14)
-          + sp-ans (dec-Short? r32-N15)
-          + sp-ans (dec-Short? r32-N16)
-          + sp-ans (dec-Short? r32-N17)
-          + sp-ans (dec-Short? r32-N18)
-
-sp2-answers32-is : sp2-answers32 ≡ 18
-sp2-answers32-is = refl
-
+-- `MGP r` AS ITS OWN DECISION (`dec-MGP` of `IsoCheck`): the status
+--   record publishes (`inj₁` of `knownM`), and `¬ NRP` refutes the
+--   question outright — NO at a single-tree regex, YES at a star root.
 mgpD-b2b : Nullary.isNo (dec-MGP b2b) ≡ true
 mgpD-b2b = refl
 mgpD-star : Nullary.isYes (dec-MGP star-b2b) ≡ true
 mgpD-star = refl
-
--- (144)/(145) THE LONG LEG WITH NO `Maybe`, AGREEMENT MEASURED. Same
---   reading of the D-side oracle: `knownD` is `KnownD?` through
---   `KnownD-known` (NO row — the D chain closed outright, `SumDriver`
---   §3), and `dec-Long?2` builds its verdict under the left child's own
---   `no` witness, the hypothesis `lp-●-resid?-¬LP` asks for at the (31)
---   stall. The comparator since (145) is the ENGINE'S OWN partial test
---   `dec-Long?` (the absorbed wrapper `dec-Long` is GONE): the polarity
---   bits agree at EVERY node of both batteries — 18/18 on (32) and
---   14/14 on (33), the family that produced the (31) don't-knows —
---   AND the engine answers at every one of them (the `sp-ans` sums are
---   18 and 14), plus the (124) headline nodes one by one.
-
-lp2-agree-ε : Nullary.isYes (dec-Long?2 ε) ≡ dec-yes? (dec-Long? ε)
-lp2-agree-ε = refl
-lp2-agree-$ : Nullary.isYes (dec-Long?2 ( $ 'q' ` 480 ))
-          ≡ dec-yes? (dec-Long? ( $ 'q' ` 480 ))
-lp2-agree-$ = refl
-lp2-agree-492 : Nullary.isYes (dec-Long?2 ( A1 ● rM2 ` 492 ))
-            ≡ dec-yes? (dec-Long? ( A1 ● rM2 ` 492 ))
-lp2-agree-492 = refl
-lp2-agree-rC : Nullary.isYes (dec-Long?2 g119-rC)
-           ≡ dec-yes? (dec-Long? g119-rC)
-lp2-agree-rC = refl
-
-lp2-agree32 : ℕ
-lp2-agree32 =
-          sp-pol (dec-Long? r32-N01) (dec-Long?2 r32-N01)
-          + sp-pol (dec-Long? r32-N02) (dec-Long?2 r32-N02)
-          + sp-pol (dec-Long? r32-N03) (dec-Long?2 r32-N03)
-          + sp-pol (dec-Long? r32-N04) (dec-Long?2 r32-N04)
-          + sp-pol (dec-Long? r32-N05) (dec-Long?2 r32-N05)
-          + sp-pol (dec-Long? r32-N06) (dec-Long?2 r32-N06)
-          + sp-pol (dec-Long? r32-N07) (dec-Long?2 r32-N07)
-          + sp-pol (dec-Long? r32-N08) (dec-Long?2 r32-N08)
-          + sp-pol (dec-Long? r32-N09) (dec-Long?2 r32-N09)
-          + sp-pol (dec-Long? r32-N10) (dec-Long?2 r32-N10)
-          + sp-pol (dec-Long? r32-N11) (dec-Long?2 r32-N11)
-          + sp-pol (dec-Long? r32-N12) (dec-Long?2 r32-N12)
-          + sp-pol (dec-Long? r32-N13) (dec-Long?2 r32-N13)
-          + sp-pol (dec-Long? r32-N14) (dec-Long?2 r32-N14)
-          + sp-pol (dec-Long? r32-N15) (dec-Long?2 r32-N15)
-          + sp-pol (dec-Long? r32-N16) (dec-Long?2 r32-N16)
-          + sp-pol (dec-Long? r32-N17) (dec-Long?2 r32-N17)
-          + sp-pol (dec-Long? r32-N18) (dec-Long?2 r32-N18)
-
-lp2-agree32-is : lp2-agree32 ≡ 18
-lp2-agree32-is = refl
-
-lp2-answers32 : ℕ
-lp2-answers32 =
-          sp-ans (dec-Long? r32-N01)
-          + sp-ans (dec-Long? r32-N02)
-          + sp-ans (dec-Long? r32-N03)
-          + sp-ans (dec-Long? r32-N04)
-          + sp-ans (dec-Long? r32-N05)
-          + sp-ans (dec-Long? r32-N06)
-          + sp-ans (dec-Long? r32-N07)
-          + sp-ans (dec-Long? r32-N08)
-          + sp-ans (dec-Long? r32-N09)
-          + sp-ans (dec-Long? r32-N10)
-          + sp-ans (dec-Long? r32-N11)
-          + sp-ans (dec-Long? r32-N12)
-          + sp-ans (dec-Long? r32-N13)
-          + sp-ans (dec-Long? r32-N14)
-          + sp-ans (dec-Long? r32-N15)
-          + sp-ans (dec-Long? r32-N16)
-          + sp-ans (dec-Long? r32-N17)
-          + sp-ans (dec-Long? r32-N18)
-
-lp2-answers32-is : lp2-answers32 ≡ 18
-lp2-answers32-is = refl
-
-lp2-agree33 : ℕ
-lp2-agree33 =
-          sp-pol (dec-Long? r33-N01) (dec-Long?2 r33-N01)
-          + sp-pol (dec-Long? r33-N02) (dec-Long?2 r33-N02)
-          + sp-pol (dec-Long? r33-N03) (dec-Long?2 r33-N03)
-          + sp-pol (dec-Long? r33-N04) (dec-Long?2 r33-N04)
-          + sp-pol (dec-Long? r33-N05) (dec-Long?2 r33-N05)
-          + sp-pol (dec-Long? r33-N06) (dec-Long?2 r33-N06)
-          + sp-pol (dec-Long? r33-N07) (dec-Long?2 r33-N07)
-          + sp-pol (dec-Long? r33-N08) (dec-Long?2 r33-N08)
-          + sp-pol (dec-Long? r33-N09) (dec-Long?2 r33-N09)
-          + sp-pol (dec-Long? r33-N10) (dec-Long?2 r33-N10)
-          + sp-pol (dec-Long? r33-N11) (dec-Long?2 r33-N11)
-          + sp-pol (dec-Long? r33-N12) (dec-Long?2 r33-N12)
-          + sp-pol (dec-Long? r33-N13) (dec-Long?2 r33-N13)
-          + sp-pol (dec-Long? r33-N14) (dec-Long?2 r33-N14)
-
-lp2-agree33-is : lp2-agree33 ≡ 14
-lp2-agree33-is = refl
-
-lp2-answers33 : ℕ
-lp2-answers33 =
-          sp-ans (dec-Long? r33-N01)
-          + sp-ans (dec-Long? r33-N02)
-          + sp-ans (dec-Long? r33-N03)
-          + sp-ans (dec-Long? r33-N04)
-          + sp-ans (dec-Long? r33-N05)
-          + sp-ans (dec-Long? r33-N06)
-          + sp-ans (dec-Long? r33-N07)
-          + sp-ans (dec-Long? r33-N08)
-          + sp-ans (dec-Long? r33-N09)
-          + sp-ans (dec-Long? r33-N10)
-          + sp-ans (dec-Long? r33-N11)
-          + sp-ans (dec-Long? r33-N12)
-          + sp-ans (dec-Long? r33-N13)
-          + sp-ans (dec-Long? r33-N14)
-
-lp2-answers33-is : lp2-answers33 ≡ 14
-lp2-answers33-is = refl
 ```

@@ -1,6 +1,10 @@
 # `cgp/robust/greedyposix/` — module summary and import DAG
 
-State as of audit (150) — `SumDriver.minDnp?` is DELETED: after (148)
+State as of audit (151) — `SumDriver`'s re-export of the BASE gets its
+EXACT `using` list: 51 names, the ones this module or its four base-only
+consumers actually read (the scan is §8 (151)); the other ~100 base
+names were passing through for nothing. Before that: (150),
+`SumDriver.minDnp?` is DELETED: after (148)
 it had no consumer (its three readers were the partial long leg and its
 two `★` clause lemmas), and the total leg `long?` never read it — its
 `★` clause takes `proj₁` of the D-record from `knownD`. Before that:
@@ -55,7 +59,7 @@ files. Generated from the actual `import` / `open ... public` lines.
 | `WindowDecide` | 431 | **Two-sided windows.** `Pair₂`/`gapped`/`MinD`, `minDiff⊎?`, the `dec-×`/`srch-list` search combinators, the `+-ub` window at concatenation pairs. |
 | `Semilinear` | 5814 | **The arithmetic half.** `SL` semilinear expressions (`pt`/`∪`/`⊕`/`mon`), `Sem` and `Sem-dec`/`Mon-dec`, boundedness (`Closed`, `head-bdd`), distributions, sides (`Side`/`sdd`/`pmp`), pump certificates, the meet machinery. |
 | `SumCompose` | 7686 | **Row composition.** Composes the semilinear and star data into one descriptor at `_●_` nodes (`mgapSC` and the search-layer readings); the row algebra of concatenation. |
-| `SumDriver` | 6526 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public` (the base is visible through it). §8 keeps the module map + the decision-era log (124)–(149); the pre-(100) research record moved by (140) to `test/StatusArchive.md`, the pre-(124) campaign and the subject-gone entries cut by (146). |
+| `SumDriver` | 6568 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public using (…51 names)` — the base slice actually read here or by `SumRow`/the tests, which reach the base only through it (151). §8 keeps the module map + the decision-era log (124)–(149); the pre-(100) research record moved by (140) to `test/StatusArchive.md`, the pre-(124) campaign and the subject-gone entries cut by (146). |
 | `SumRow` | 207 | **The supplied row.** Block (28): the strongest probe of the related-left `●` row, kept separate because it forces long evaluations; supplies `Row★-core-all` for the decision (its driver instance, hence `dec-Iso`). |
 | `IsoCheck` | 333 | **THE DECISION, TOTAL.** The status oracles INSTANCED (`KnownM-known`/`knownM`, `knownD`) give the no-`Maybe` legs `short?`/`long?` (143/144; renamed in (149), they were `dec-Short?2`/`dec-Long?2`) and `dec-MGP`; `dec-Iso` combines the two legs into `Dec (Iso r)`; `dec-MGP` decides the status question itself. No `Maybe` anywhere: the partial tests `dec-Short?`/`dec-Long?`/`dec-Iso?`, their clause lemmas and the bridge are removed (148), the `Maybe`-fed wrappers retired (145), the star-free lemmas removed (147) — this module imports no `Maybe`-layer or star-free machinery. re-exports `Iso` publicly. |
 
@@ -113,7 +117,7 @@ L9  Robust
 L10 RobustCheck
 
   MEASUREMENT BRANCH (nothing above imports it):
-    test/SumBattery ← SumDriver(sees SumCompose via its public re-export), Semilinear,
+    test/SumBattery ← SumDriver(sees the 51-name base slice via its re-export), Semilinear,
                       MinGap, StarBound, Descend, LenSearch, WindowDecide, StarFreeDecide, Iso
     test/SumTests   ← SumBattery + SumDriver + engines   (no IsoCheck since (148))
     test/IsoDecProbe← SumTests + SumBattery + IsoCheck + engines
@@ -134,7 +138,7 @@ WindowDecide   → LenSearch, MinGap, StarBound
 Semilinear     → Descend, LenSearch, MinGap, StarBound, WindowDecide
 SumCompose     → Descend, Iso, LenSearch, MinGap, Semilinear, StarBound,
                  StarFreeDecide, WindowDecide
-SumDriver      → everything internal except IsoCheck (and re-exports SumCompose publicly)
+SumDriver      → everything internal except IsoCheck (and re-exports the 51 base names its chain reads, 151)
 IsoCheck       → SumDriver, SumCompose, Descend, MinGap, StarBound, Iso
                  (and re-exports Iso publicly)
 SumRow         → SumDriver, test.SumBattery

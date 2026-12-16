@@ -4,9 +4,12 @@
 `SumCompose` document, as their own module. The BASE - §1-§6.4, the
 compositions and the search machinery - is
 `cgp.robust.greedyposix.SumCompose`: it is imported here and
-RE-EXPORTED (`open SumCompose public`), so nothing below, and nothing
-in `cgp.robust.greedyposix.test.SumTests` (the §7 battery), changes name or
-meaning. The section numbers keep the numbering of that one document.
+RE-EXPORTED under a `using` list, so nothing below, and nothing in
+`cgp.robust.greedyposix.test.SumTests` (the §7 battery), changes name or
+meaning. The list is EXACTLY the base names that this module and its
+five consumers read (151, the scan is recorded in §8); the rest of the
+base surface never passed through this file in the first place. The
+section numbers keep the numbering of that one document.
 
 Why the split: the base is 7 600 lines, and checking the one file took
 minutes and gigabytes for ANY edit, an edit here included. Compiled
@@ -19,7 +22,23 @@ it.
 module cgp.robust.greedyposix.SumDriver where
 
 import cgp.robust.greedyposix.SumCompose as SumCompose
+-- THE BASE, RE-EXPORTED under the EXACT using list of (151): the base
+--   names read by THIS module (39) or by a module that gets them only
+--   through here — `SumRow`, `test.SumBattery`, `test.SumTests`,
+--   `test.IsoDecProbe` (44 in all; `IsoCheck` opens `SumCompose`
+--   itself). Do not trim this list without re-running that scan: it is
+--   the ONLY route from the base to those four files.
 open SumCompose public
+  using ( +-go; +-goM; +-lb; +-rb; +-ub; CT?; KGap; KLong
+        ; KnownD?; KnownM?; absorb-tree; fit-test?; gap-+ʳ; gap-+ˡ
+        ; gap-●-padˡ; keyD; keyN; mgp-inv-assoc; mgp-●-0ʳ; min-rp
+        ; mix-union?; nrp-+×; nrp-●-padˡ; rp-★-list; sfD-go; sfM
+        ; sfM-go; zeroMin?
+        ; ●-dist; ●-go; ●-goD-0ʳ; ●-goD-tail; ●-goM; ●-goM-d
+        ; ●-goM-flat; ●-goM-r; ●-goM-r0; ●-goM-★; ●-min-pair
+        ; ●-min-pair-go; ●-min-★; ●-min-★-go; ●-min-★meet-go
+        ; ●-min-★rn-go; ●-min-★seq-go; ●-min-★spine-go
+        ; ●-min-★tail-go; ●-mult; ●-or; ●-pad-sem; ●-try )
 
 import cgp.RE as RE
 open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉)
@@ -5952,7 +5971,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(150). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(151). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -6523,4 +6542,27 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   `yes`-leg (the `minDnp?` fuel)"; the leg reaches it through the LEFT
   CHILD'S OWN `yes` witness. No import becomes
   unused (`dnp?` and `DNP` have other readers).
+  Verified: CHAIN-OK.
+
+(151) THE BASE RE-EXPORT GETS ITS EXACT `using` LIST. `open SumCompose
+  public` exported the WHOLE §1–§6.4 surface (≈150 top-level names)
+  through `SumDriver`. WHAT IS ACTUALLY READ, measured by an exact-token
+  scan of the six files in that chain: THIS module reads 39 base names;
+  `test.SumBattery` 28, `test.SumTests` 26, `SumRow` 3,
+  `test.IsoDecProbe` 0 — and those four reach the base ONLY through
+  this re-export, so their names stay. `IsoCheck` reads 4 base names
+  (KGap, KLong, KnownD?, KnownM?) but opens `SumCompose` DIRECTLY, and
+  its `open SumDriver using (...)` list contains ONLY `SumDriver`'s own
+  definitions — so nothing in the chain needs the base through here for
+  `IsoCheck`'s sake. UNION: 51 names, now written out. THE OTHER ~100
+  WERE PASSING THROUGH FOR NOTHING: no consumer of `SumDriver` mentions
+  them (the scan covers all six; nothing else imports this module).
+  THREE NAMES are shared with another surface this file opens fully —
+  `gap-●-padˡ` (also `MinGap`), `nrp-+×` (also `Descend`), `keyN`
+  (also `Semilinear`) — they disambiguate BY TYPE at their use sites
+  today and the list keeps that situation exactly as it was. RECORD
+  FIELDS AND CONSTRUCTORS need no entry: a re-exported `record` name
+  carries its qualified fields (`SplitOf.A`), and no consumer mentions
+  `mi-pb`/`mi-bp`/`mn`. NO DEFINITION, TYPE OR TEST CHANGES; the §7
+  numbering and every listed name are `SumCompose`'s own.
   Verified: CHAIN-OK.

@@ -15,7 +15,7 @@ The layout:
   `●-Row★`/`Row★-core`/`Row★-core-all`;
 * THIS module — the decision layer that consumes them, and it is TOTAL
   throughout: the two LEGS
-  `dec-Short?2`/`dec-Long?2` — each pair question assembled with NO
+  `short?`/`long?` — each pair question assembled with NO
   `Maybe` at the instantiated status oracles (`knownM`, `knownD`) — and
   THE HEADLINE AS A TOTAL DECISION: `dec-Iso : ( r : RE ) → Dec (Iso r)`;
 * `cgp.robust.greedyposix.test.IsoDecProbe` — the machine checks: verdict
@@ -28,7 +28,7 @@ per-clause decline lemmas `dec-Short?{+,●,★}-ok`/`dec-Long?{+-ok,
 ●-total,★-ok}`, the fuel probe bound `minDnp?-rec`, and the BRIDGE
 `dec-Short?-known`/`dec-Long?-total`/`dec-Iso?-known` that stated the
 headline's gap as ONE hypothesis. Nothing here is partial any more, so
-there is no decline left to refute: `dec-Short?2`/`dec-Long?2` answer at
+there is no decline left to refute: `short?`/`long?` answer at
 every regex by construction, and `dec-Iso` is `Dec (Iso r)`. The two
 refutations that the LEGS themselves consume stay — `sp-●-resid?-known`
 (an unknown left status is the only way its residual test declines) and
@@ -154,21 +154,21 @@ from-just nothing ¬n = ⊥-elim (¬n refl)
 --   hypothesis is `●-Row★`, and the (124) shape dispatch PROVES it
 --   (`●-row★-reduce Row★-core-all`). So this is the un-star-restricted
 --   totality the TOTALITY-M note describes: `KnownM?` NEVER declines.
--- Used by: knownM, dec-Short?2 (this module).
+-- Used by: knownM, short? (this module).
 KnownM-known : ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
 KnownM-known = KnownM-known-sf (●-row★-reduce Row★-core-all)
 
 -- THE STATUS ORACLE AS A VALUE: the record the decision reads, with no
 --   `Maybe` around it. This is the fact the retired `mgpZ?2` stub was
 --   asking for, stated at the level where the composition theses live.
--- Used by: dec-MGP, dec-Short?2 (this module).
+-- Used by: dec-MGP, short? (this module).
 knownM : ( r : RE ) → KGap r
 knownM r = from-just (KnownM? r) (KnownM-known r)
 
 -- THE D-STATUS AS A VALUE — and here NO row is needed: `KnownD-known`
 --   closes every regex OUTRIGHT (the D chain is one shared numeric
 --   chain, `●-tail-pair`/`●-tail-noR`, `SumDriver` §3).
--- Used by: dec-Long?2 (this module).
+-- Used by: long? (this module).
 knownD : ( r : RE ) → KLong r
 knownD r = from-just (KnownD? r) (KnownD-known r)
 
@@ -207,22 +207,22 @@ sp-●-resid?-known {l} {s} km e with KnownM? l
 --   never read through a don't-know.
 -- Used by: `dec-Iso` (this module); `test.IsoDecProbe` measures the
 --   headline it builds.
-dec-Short?2 : ( r : RE ) → Dec ( ShortPair r )
-dec-Short?2 ε = no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ)
-dec-Short?2 ( $ c ` loc )
+short? : ( r : RE ) → Dec ( ShortPair r )
+short? ε = no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ)
+short? ( $ c ` loc )
   = no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-$ u v dᵍ)
-dec-Short?2 ( l + s ` loc ) with dec-Short?2 l | dec-Short?2 s | crossShort? {l} {s}
+short? ( l + s ` loc ) with short? l | short? s | crossShort? {l} {s}
 ... | yes w | _ | _ = yes (sp-+←ˡ {l} {s} {loc} w)
 ... | _ | yes w | _ = yes (sp-+←ʳ {l} {s} {loc} w)
 ... | _ | _ | yes cx = yes (sp-+←× {l} {s} {loc} cx)
 ... | no ¬l | no ¬s | no ¬cx = no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx)
-dec-Short?2 ( l ● s ` loc ) with dec-Short?2 l | dec-Short?2 s
+short? ( l ● s ` loc ) with short? l | short? s
       | from-just (sp-●-resid? {l} {s}) (sp-●-resid?-known {l} {s} (KnownM-known l))
 ... | yes w | _ | _ = yes (sp-●-←ˡ {l} {s} {loc} w)
 ... | _ | yes w | _ = yes (sp-●-←ʳ {l} {s} {loc} w)
 ... | _ | _ | yes ts = yes (sp-●-←top {l} {s} {loc} ts)
 ... | no ¬l | no ¬s | no ¬ts = no (sp-●-no ¬l ¬s ¬ts)
-dec-Short?2 ( m * nε ` loc ) with dec-Short?2 m | knownM m
+short? ( m * nε ` loc ) with short? m | knownM m
 ... | _ | inj₁ mgp = yes (sp-★-←nrp {m} {nε} {loc} (proj₁ mgp))
 ... | yes w | inj₂ ¬np = yes (sp-★-←ˡ {m} {nε} {loc} w)
 ... | no ¬m | inj₂ ¬np = no (sp-★-no {m} {nε} {loc} ¬m ¬np)
@@ -281,30 +281,30 @@ lp-●-resid?-¬LP {l} {s} ¬l e with KnownD? l in kdeq
 --   `from-just` under it. NO `nothing` arm, no `⊥-elim`; the partial
 --   NO `Maybe`-valued partial test is involved: this IS the leg.
 -- Used by: the `lp2-agree-*` readings of `test.IsoDecProbe`.
-dec-Long?2 : ( r : RE ) → Dec ( LongPair r )
-dec-Long?2 ε = no (λ ( u , ( v , ( ¬d , h ) ) ) → ¬LP-ε u v h)
+long? : ( r : RE ) → Dec ( LongPair r )
+long? ε = no (λ ( u , ( v , ( ¬d , h ) ) ) → ¬LP-ε u v h)
   where
   ¬LP-ε : ( u v : U ε ) → length (proj₁ (flat {ε} v)) Nat.< length (proj₁ (flat {ε} u)) → ⊥
   ¬LP-ε EmptyU EmptyU h = ⊥-elim (¬<-refl-ℕ h)
-dec-Long?2 ( $ c ` loc ) = no (λ ( u , ( v , ( ¬d , h ) ) ) → ¬LP-$ u v h)
+long? ( $ c ` loc ) = no (λ ( u , ( v , ( ¬d , h ) ) ) → ¬LP-$ u v h)
   where
   ¬LP-$ : ( u v : U ( $ c ` loc ) )
     → length (proj₁ (flat { $ c ` loc } v))
       Nat.< length (proj₁ (flat { $ c ` loc } u)) → ⊥
   ¬LP-$ (LetterU c) (LetterU .c) h = ⊥-elim (¬<-refl-ℕ h)
-dec-Long?2 ( l + s ` loc ) with dec-Long?2 l | dec-Long?2 s | crossShort? {l} {s}
+long? ( l + s ` loc ) with long? l | long? s | crossShort? {l} {s}
 ... | yes w | _ | _ = yes (lp-+←ˡ {l} {s} {loc} w)
 ... | _ | yes w | _ = yes (lp-+←ʳ {l} {s} {loc} w)
 ... | _ | _ | yes cx = yes (lp-+←× {l} {s} {loc} cx)
 ... | no ¬l | no ¬s | no ¬cx = no (lp-+-no {l} {s} {loc} ¬l ¬s ¬cx)
-dec-Long?2 ( l ● s ` loc ) with dec-Long?2 l
+long? ( l ● s ` loc ) with long? l
 ... | yes w = yes (lp-●-←ˡ {l} {s} {loc} w)
-... | no ¬l with dec-Long?2 s
+... | no ¬l with long? s
         | from-just (lp-●-resid? {l} {s}) (lp-●-resid?-¬LP {l} {s} ¬l)
 ...   | yes w | _ = yes (lp-●-←ʳ {l} {s} {loc} w)
 ...   | _ | yes tl = yes (lp-●-←top {l} {s} {loc} tl)
 ...   | no ¬s | no ¬tl = no (lp-●-no ¬l ¬s ¬tl)
-dec-Long?2 ( m * nε ` loc ) with knownD m | dec-Long?2 m
+long? ( m * nε ` loc ) with knownD m | long? m
 ... | inj₁ dgp | _ = yes (lp-★-←dnp {m} {nε} {loc} (proj₁ dgp))
 ... | inj₂ ¬dnp | yes w = yes (lp-★-←ˡ {m} {nε} {loc} w)
 ... | inj₂ ¬dnp | no ¬m = no (lp-★-no {m} {nε} {loc} ¬m ¬dnp)
@@ -315,7 +315,7 @@ dec-Long?2 ( m * nε ` loc ) with knownD m | dec-Long?2 m
 --   terminates on every tree; since (148) the legs it combines are
 --   themselves total, so no hypothesis is stated here at all.
 --   (145): the headline is
---   assembled from the two NO-`Maybe` LEGS `dec-Short?2`/`dec-Long?2`
+--   assembled from the two NO-`Maybe` LEGS `short?`/`long?`
 --   — NO `Maybe` and NO `nothing` branch anywhere in its assembly —
 --   clause for clause the shape of `greedylne.IsoCheck.dec-Iso`.
 --   COMPUTATION, NOT
@@ -323,7 +323,7 @@ dec-Long?2 ( m * nε ` loc ) with knownD m | dec-Long?2 m
 --   the two legs evaluate at the node, the
 --   induction never unfolds.
 dec-Iso : ( r : RE ) → Dec ( Iso r )
-dec-Iso r with dec-Short?2 r | dec-Long?2 r
+dec-Iso r with short? r | long? r
 ...   | no ¬sp | no ¬lp
       = yes (iso (λ u → λ v → ( ᵍ→ᵖ ¬sp , ᵖ→ᵍ ¬lp )))
 ...   | yes w | _ = no (noniso₁→¬iso (short→noniso₁ w))

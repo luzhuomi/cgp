@@ -207,7 +207,7 @@ g121-l10 = ( g121-la + ( g121-lcd * ( RE.ε∉fst RE.ε∉$ ) ` 4787 ) ` 4788 )
 --   for EVERY tree, `●-row★-reduce` turns it into the oracle's
 --   one missing hypothesis, and `dec-Iso : ( r ) → Dec (Iso r)`
 --   answers at EVERY input — via
---   the NO-`Maybe` legs `dec-Short?2`/`dec-Long?2`, whose case trees
+--   the NO-`Maybe` legs `short?`/`long?`, whose case trees
 --   have no `nothing` arm AT ALL (the declines are refuted by the
 --   instantiated status oracles, not absorbed).
 --   Battery: the decision computes at derived-free nodes,

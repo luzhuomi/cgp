@@ -9,7 +9,7 @@ place. The section numbers keep the numbering of that one document.
 counterexamples, the bare-`+` residual surveys, the (124) `dec-Iso`
 checks and the (125) picture sweeps — moved with the decision layer
 to `cgp.robust.greedyposix.test.IsoDecProbe` (the decision procedures
-themselves — `dec-Iso`, the two legs `dec-Short?2`/`dec-Long?2`,
+themselves — `dec-Iso`, the two legs `short?`/`long?`,
 `dec-MGP` — now
 live in `cgp.robust.greedyposix.IsoCheck`); that module imports THIS one
 for the shared inputs. UPDATE (146): that module is the DECISION probe —
@@ -2129,7 +2129,7 @@ sf29★-notsf = refl
 --   refute a don't-know at that node. Every one of them took a
 --   `Maybe`-valued partial test as its subject. Those tests are GONE
 --   from `IsoCheck`, and with them the don't-know they could produce:
---   `dec-Short?2`/`dec-Long?2` answer at every regex by construction and
+--   `short?`/`long?` answer at every regex by construction and
 --   `dec-Iso : ( r ) → Dec (Iso r)` is a decision, so "this node does
 --   not decline" is no longer a proposition to witness. The machine
 --   checks of the decision — verdicts and picture sweeps over the node

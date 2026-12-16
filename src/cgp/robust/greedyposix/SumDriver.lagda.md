@@ -156,8 +156,8 @@ import Data.Unit as Unit
 one and never decides. `cgp.robust.greedyposix.IsoCheck` assembles the
 same recursion into a decision — TOTAL since (148), with no don't-know:
 
-    dec-Short?2 : (r) → Dec (ShortPair r)
-    dec-Long?2  : (r) → Dec (LongPair r)
+    short? : (r) → Dec (ShortPair r)
+    long?  : (r) → Dec (LongPair r)
     dec-Iso     : (r) → Dec (Iso r)
 
 STATUS: the two pair questions and the headline are DECISIONS, total at
@@ -673,10 +673,10 @@ whenever `sf? l` says the left's pair list is enumerable (MinGap
 pair list cannot be enumerated, and the clause DOES decline there —
 §7 (31) forces six such lefts — but the decline is not a gap: a LONGER
 minimal pair IS a `LongPair` of the left (MinGap `residLP-●?-ok`), and
-`dec-Long?2` reads the residual only in the branch where the left has
+`long?` reads the residual only in the branch where the left has
 answered `no`, which is exactly the hypothesis that rules the shape
 out — `lp-●-resid?-¬LP` is that refutation and the leg reads the test
-through it. So the LONG LEG HAS NO DON'T-KNOW: `dec-Long?2` answers at
+through it. So the LONG LEG HAS NO DON'T-KNOW: `long?` answers at
 EVERY regex, with no row and no star-free
 proof; at `★` the body's status or fuel is likewise never needed
 (`KnownD-known`), and the refutation side of the test
@@ -748,7 +748,7 @@ tl→dnp ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , _ ) ) ) ) = u₁ , ( v₁ , ( ¬e 
 
 -- helper: irreflexivity of the strict order on ℕ (the record length
 --   fields are instantiated by the SAME tree in the equal-head case).
--- Used by: nl→dnp-t, dec-Long? at ε and at a letter.
+-- Used by: nl→dnp-t; the LONG LEG `long?` at ε and at a letter.
 ¬<-refl-ℕ : ∀ { n : ℕ } → ¬ ( n Nat.< n )
 ¬<-refl-ℕ {zero} ()
 ¬<-refl-ℕ {suc n} (s≤s h) = ¬<-refl-ℕ h
@@ -810,7 +810,8 @@ nl→dnp {m} {nε} {loc} ( w₁ , ( w₂ , ( t , ( ¬der , ( hlen , _ ) ) ) ) )
 
 -- Purpose: the no-sides of the exact decompositions (the IFF
 --   directions of Descend §2/§4 plus the star normal form).
--- Used by: dec-Short?, dec-Long?.
+-- Used by: the SHORT LEG `short?` and the LONG LEG `long?` (the
+--   partial pair tests that also read these were removed in (148)).
 sp-+-no : ∀ { l s : RE } { loc : ℕ }
   → ¬ ShortPair l → ¬ ShortPair s → ¬ CrossShort l s
   → ¬ ShortPair ( l + s ` loc )
@@ -875,9 +876,10 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   `dec-Long?` reaches that case through its `yes`-leg (the
 --   `minDnp?` fuel), not through the residual. The refutation side
 --   carries no proviso in either leg (MinGap `residLP-no`).
--- Used by: `dec-Short?`, `sp-●-resid?-known`, `dec-Short?●-ok`, and
---   read through `from-just` by the no-`Maybe` leg `dec-Short?2`
---   (`cgp.robust.greedyposix.IsoCheck`, 143).
+-- Used by: `sp-●-resid?-known`, and read through `from-just` by the
+--   SHORT LEG `short?` (`cgp.robust.greedyposix.IsoCheck`, 143). The
+--   partial leg `dec-Short?` and its `●` clause lemma read it too until
+--   (148) removed them.
 sp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( TopShort● l s ) )
 sp-●-resid? {l} {s} with KnownM? l
 ... | just (inj₁ mgp) = just (resid-●? {l} {s} mgp (bounds s))
@@ -905,9 +907,9 @@ lp-●-resid? {l} {s} with KnownD? l
 --   monotone in the long-gap). NOT exact at a `just (inj₁ …)` status
 --   — a `nothing` from the leg at a KNOWN status is only the failure
 --   of the minimal pair, not a refutation of the shape.
--- Used by: `dec-Long?`, `minDnp?-rec`, `dec-Long?★-ok`
---   (`cgp.robust.greedyposix.IsoCheck`). NOT read by the no-`Maybe`
---   leg `dec-Long?2` (144): its `★` clause takes `proj₁` of the
+-- Used by: NOTHING since (148) — its three readers were the partial leg
+--   `dec-Long?` and its `★` clause lemmas, all removed. NOT read by the
+--   LONG LEG `long?` (144): its `★` clause takes `proj₁` of the
 --   `inj₁` record from `knownD` directly.
 minDnp? : ( r : RE ) → Maybe ( DNP r )
 minDnp? r with KnownD? r
@@ -993,7 +995,8 @@ der-≟ ( m * nε ` loc ) (ListU {m} {nε} {loc} (x ∷ xs)) (ListU {m} {nε} {l
 --   posix→greedy half decides the greedy order at the `len->` branch,
 --   where the absence of a derivation IS the `LongPair` witness, and
 --   maps the inner derivation at the `len-≡` branch.
--- Used by: dec-Iso?, dec-Iso (`cgp.robust.greedyposix.IsoCheck`).
+-- Used by: `dec-Iso` (`cgp.robust.greedyposix.IsoCheck`); the
+--   partial headline `dec-Iso?` that also read these went in (148).
 -- Proof idea: mutual structural recursion on the derivation; the
 --   sub-regex refutations come from the factor transfers sp-no-*/
 --   lp-no-*.
@@ -1438,9 +1441,9 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 --   single-tree, `¬DNP→Uniq`). So `dgapSC r ≡ nothing` now means
 --   EXACTLY "the record is the EMPTY one" — the node has NO DNP
 --   pair — never a gap in the criterion.
--- Used by: `lp-●-resid?-¬LP`, `dec-Long?★-ok` (the decision module,
---   `cgp.robust.greedyposix.IsoCheck`) and THROUGH them the no-`Maybe`
---   leg `dec-Long?2` there (144, via its `knownD`),
+-- Used by: `lp-●-resid?-¬LP` (the decision module,
+--   `cgp.robust.greedyposix.IsoCheck`) and THROUGH it the
+--   LONG LEG `long?` there (144, via its `knownD`),
 --   the SumTests §7 (16) checks
 --   and the §7 (31) `lp31-D*` anchors.
 KnownD-known : ( r : RE ) → ( e : KnownD? r ≡ nothing ) → ⊥
@@ -4206,10 +4209,9 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   only where `sf? ( l ● s ` loc ) ≡ no ¬sf`. Read against the
 --   star-position analysis of §8: a don't-know is a `●` node with a
 --   RELATED left and A STAR SOMEWHERE IN IT, and nothing else.
--- Used by: `dec-Short?-known` (THE BRIDGE — moved with the decision
---   layer to `cgp.robust.greedyposix.IsoCheck`, the row's one live use
---   outside this file) and the INSTANTIATED driver `KnownM-known` of
---   that module (143, at `●-row★-reduce Row★-core-all`); §8 (the
+-- Used by: the INSTANTIATED driver `KnownM-known` of
+--   `cgp.robust.greedyposix.IsoCheck` (143, at `●-row★-reduce
+--   Row★-core-all`) — after (148) its ONLY reader; §8 (the
 --   reduced open item); §7 (29) of
 --   `SumTests` names the shape its row hypothesis has to cover.
 KnownM-known-sf :
@@ -4258,11 +4260,13 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   branch BEFORE the scan rules (`●-go` at an unrelated left, the
 --   unknown-child cases) is a theorem, so the headline's open item
 --   is EXACTLY `Row★-core` (CLOSED (124) by the shape dispatch
---   `Row★-core-all`, below the capstone). `dec-Short?-known`/`dec-Iso?-known`
---   consume the row, and the driver instance `KnownM-known`
---   (IsoCheck, 143) consumes the reduce; all consume the reduce.
--- Used by: `●-row★-reduce` (THIS module), `dec-Short?-known`,
---   `dec-Iso?-known`, `KnownM-known`/`knownM`/`dec-Short?2`
+--   `Row★-core-all`, below the capstone). The row has ONE consumer
+--   now: the driver instance `KnownM-known`
+--   (IsoCheck, 143) consumes the reduce; the bridge pair that also
+--   consumed the row directly (`dec-Short?-known`/`dec-Iso?-known`) was
+--   removed in (148).
+-- Used by: `●-row★-reduce` (THIS module) and, through it,
+--   `KnownM-known`/`knownM`/`short?`
 --   (`cgp.robust.greedyposix.IsoCheck`, 143).
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
@@ -5776,9 +5780,9 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 -- Used by: `RelPos-zeroGap`, `RelPos→RP`, `RowCover`, `shape-class`,
 --   `RowCover?` (THIS module) — it is IN the decision chain:
 --   `Row★-core-all` runs `RowCover?`, whose class feeds
---   `●-row★-reduce Row★-core-all`, the ONE hypothesis of the decision
+--   `●-row★-reduce Row★-core-all`, the ONE hypothesis of the driver
 --   chain — read by its instance `KnownM-known` and thence by
---   `dec-Short?2`/`dec-MGP`/`dec-Iso` (`cgp.robust.greedyposix.IsoCheck`).
+--   `short?`/`dec-MGP`/`dec-Iso` (`cgp.robust.greedyposix.IsoCheck`).
 --   NOT measurement surface — the test layer is a leaf
 --   (nothing above imports it), so this cannot live in test/.
 -- Cited by: §7 (118) of `SumTests` (the three (107) nodes closed by
@@ -5962,7 +5966,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(148). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(149). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -6481,4 +6485,31 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   `test.IsoDecProbe` drops `dec-Short?`/`dec-Long?`/`dec-Short?2`/
   `dec-Long?2` and keeps `dec-Iso`/`dec-MGP`. The stdlib preludes are
   left as they were.
+  Verified: CHAIN-OK.
+
+(149) THE TWO LEGS ARE RENAMED: `dec-Short?2` → `short?`,
+  `dec-Long?2` → `long?`. A RENAME, NOT A REFORMULATION: the types,
+  the case trees and every clause are untouched (`IsoCheck` code only —
+  33 sites, and no other module calls them). WHY: the `…2` suffix said
+  "the second version of `dec-Short?`", and (148) deleted the first
+  version; the name now pointed at a comparison with a definition that no
+  longer exists, which is the same defect (145) fixed for the `Maybe`-fed
+  wrappers. `dec-` would be redundant on the first read (`short? : ( r )
+  → Dec ( ShortPair r )`), and the engine's own decision bits are named
+  `sp?`/`lp?`/`rp?`/`sf?` in this same chain, so the `…?` form is the
+  house style. `short?`/`long?` were checked to be free: no identifier of
+  that name exists anywhere in `cgp`. `dec-Iso`/`dec-MGP` KEEP their
+  names — they are the headline and a status question, not a pair test.
+  RECORD POLICY, applied as before: `Used by:` notes on LIVE definitions
+  are updated (`¬<-refl-ℕ`, `sp-+-no`/`sp-●-no`/…, `sp-●-resid?`,
+  `minDnp?`, `ᵍ→ᵖ`/`ᵖ→ᵍ`, `residLP-fit?`, `KnownM-known-sf`, `●-Row★`,
+  `Row★-core`), and §8's older entries (§6.5's (145) UPDATE, the (127)
+  module map, the (143)/(144) entries, (148)) KEEP the names they were
+  written with. DEADNESS FOUND WHILE UPDATEING THOSE NOTES, NOT ACTED
+  ON: `minDnp?` (§6) has no consumer at all since (148) — its three
+  readers were `dec-Long?`, `minDnp?-rec` and `dec-Long?★-ok`. It stays:
+  it is the probe the (31) mechanism story and the `★`-fuel clause of the
+  ENGINE describe, and removing an engine function is a separate
+  decision. The legs do not read it (`long?`'s `★` clause takes `proj₁`
+  of the D-record from `knownD`), which is exactly what its note now says.
   Verified: CHAIN-OK.

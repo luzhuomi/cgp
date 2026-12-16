@@ -873,8 +873,9 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   CARRYING THE RESIDUAL'S SHAPE (|u₁| ≤ |v₁|) and decides the
 --   question with NO proviso. What stays open is a star-containing
 --   left, whose pair list cannot be enumerated (`sf? l` says no):
---   `dec-Long?` reaches that case through its `yes`-leg (the
---   `minDnp?` fuel), not through the residual. The refutation side
+--   the LONG LEG reaches that case through the left child's OWN
+--   `yes` witness, not through the residual (148 removed the partial leg
+--   `dec-Long?` and, with it, the `minDnp?` fuel probe it read at `★`,
 --   carries no proviso in either leg (MinGap `residLP-no`).
 -- Used by: `sp-●-resid?-known`, and read through `from-just` by the
 --   SHORT LEG `short?` (`cgp.robust.greedyposix.IsoCheck`, 143). The
@@ -901,21 +902,6 @@ lp-●-resid? {l} {s} with KnownD? l
 ... | just (inj₁ dgp) = lp-●-go dgp
 ... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (tl→dnp tl)))
 ... | nothing = nothing
-
--- Purpose: the DNP fuel of the ● LongPair residual leg, served
---   OPTIMAL first (the mirror of `minNrp?`: the leg's bounds test is
---   monotone in the long-gap). NOT exact at a `just (inj₁ …)` status
---   — a `nothing` from the leg at a KNOWN status is only the failure
---   of the minimal pair, not a refutation of the shape.
--- Used by: NOTHING since (148) — its three readers were the partial leg
---   `dec-Long?` and its `★` clause lemmas, all removed. NOT read by the
---   LONG LEG `long?` (144): its `★` clause takes `proj₁` of the
---   `inj₁` record from `knownD` directly.
-minDnp? : ( r : RE ) → Maybe ( DNP r )
-minDnp? r with KnownD? r
-... | just (inj₁ dgp) = just ( proj₁ dgp )
-... | just (inj₂ ¬dnp) = nothing
-... | nothing = dnp? r
 
 -- helper: the star case of the pair-wise order decision (inv-★-der
 --   lists the only two rules at a cons/cons pair) and the absurd
@@ -5966,7 +5952,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(149). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(150). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -6512,4 +6498,29 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   ENGINE describe, and removing an engine function is a separate
   decision. The legs do not read it (`long?`'s `★` clause takes `proj₁`
   of the D-record from `knownD`), which is exactly what its note now says.
+  Verified: CHAIN-OK.
+
+(150) `minDnp?` IS DELETED. The DNP-fuel probe of §6 —
+  `minDnp? r with KnownD? r`, the mirror of `minNrp?` — had no consumer
+  left after (148): its three readers were the partial leg `dec-Long?`,
+  `minDnp?-rec` and `dec-Long?★-ok`, and (149) recorded the fact. It is
+  15 lines and it is NOT the reason the long leg is total: `long?`'s `★`
+  clause takes `proj₁` of the D-record straight from `knownD`, and the
+  `●` clause closes the residual through `lp-●-resid?-¬LP`, which reads
+  `lp-●-go`/`residLP-●?` — never this probe. WHAT THE PROBE WAS FOR, so
+  the record keeps it: at a `★` the ENGINE's search asked for a DNP pair
+  OPTIMAL-FIRST (the leg's bounds test is monotone in the long-gap), and
+  it was never EXACT at a `just (inj₁ …)` status — a `nothing` from it at
+  a known status says only that the MINIMAL pair fails, not that the
+  shape is absent. That asymmetry is exactly why the total leg does not
+  use it: the record's `proj₁` IS a DNP pair, and `KnownD-known` makes
+  the record total, so there is nothing to search for. `minNrp?`, the
+  M-side probe this one mirrored, is UNAFFECTED: it has lived in
+  `test.SumBattery` since the batteries were split out, feeding
+  `sp-●-right-min` there — the engine never defined it. The §6 note on
+  the `●` residuals (`sp-●-resid?`/`lp-●-resid?`) is reworded: it used to
+  say the star-containing-left case is reached "through `dec-Long?`'s
+  `yes`-leg (the `minDnp?` fuel)"; the leg reaches it through the LEFT
+  CHILD'S OWN `yes` witness. No import becomes
+  unused (`dnp?` and `DNP` have other readers).
   Verified: CHAIN-OK.

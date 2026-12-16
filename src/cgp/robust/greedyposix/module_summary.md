@@ -1,6 +1,10 @@
 # `cgp/robust/greedyposix/` — module summary and import DAG
 
-State as of audit (149) — the two LEGS are RENAMED: `dec-Short?2` →
+State as of audit (150) — `SumDriver.minDnp?` is DELETED: after (148)
+it had no consumer (its three readers were the partial long leg and its
+two `★` clause lemmas), and the total leg `long?` never read it — its
+`★` clause takes `proj₁` of the D-record from `knownD`. Before that:
+(149), the two LEGS are RENAMED: `dec-Short?2` →
 `short?`, `dec-Long?2` → `long?` (the `…2` suffix was an artifact of the
 partial pair that (148) deleted; the two legs are the only pair
 decisions left). `SumDriver` §8's earlier entries keep the old names as
@@ -51,7 +55,7 @@ files. Generated from the actual `import` / `open ... public` lines.
 | `WindowDecide` | 431 | **Two-sided windows.** `Pair₂`/`gapped`/`MinD`, `minDiff⊎?`, the `dec-×`/`srch-list` search combinators, the `+-ub` window at concatenation pairs. |
 | `Semilinear` | 5814 | **The arithmetic half.** `SL` semilinear expressions (`pt`/`∪`/`⊕`/`mon`), `Sem` and `Sem-dec`/`Mon-dec`, boundedness (`Closed`, `head-bdd`), distributions, sides (`Side`/`sdd`/`pmp`), pump certificates, the meet machinery. |
 | `SumCompose` | 7686 | **Row composition.** Composes the semilinear and star data into one descriptor at `_●_` nodes (`mgapSC` and the search-layer readings); the row algebra of concatenation. |
-| `SumDriver` | 6515 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public` (the base is visible through it). §8 keeps the module map + the decision-era log (124)–(149); the pre-(100) research record moved by (140) to `test/StatusArchive.md`, the pre-(124) campaign and the subject-gone entries cut by (146). |
+| `SumDriver` | 6526 | **THE ENGINE.** Status records and their totality (`KnownM?`/`KnownD-known`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public` (the base is visible through it). §8 keeps the module map + the decision-era log (124)–(149); the pre-(100) research record moved by (140) to `test/StatusArchive.md`, the pre-(124) campaign and the subject-gone entries cut by (146). |
 | `SumRow` | 207 | **The supplied row.** Block (28): the strongest probe of the related-left `●` row, kept separate because it forces long evaluations; supplies `Row★-core-all` for the decision (its driver instance, hence `dec-Iso`). |
 | `IsoCheck` | 333 | **THE DECISION, TOTAL.** The status oracles INSTANCED (`KnownM-known`/`knownM`, `knownD`) give the no-`Maybe` legs `short?`/`long?` (143/144; renamed in (149), they were `dec-Short?2`/`dec-Long?2`) and `dec-MGP`; `dec-Iso` combines the two legs into `Dec (Iso r)`; `dec-MGP` decides the status question itself. No `Maybe` anywhere: the partial tests `dec-Short?`/`dec-Long?`/`dec-Iso?`, their clause lemmas and the bridge are removed (148), the `Maybe`-fed wrappers retired (145), the star-free lemmas removed (147) — this module imports no `Maybe`-layer or star-free machinery. re-exports `Iso` publicly. |
 

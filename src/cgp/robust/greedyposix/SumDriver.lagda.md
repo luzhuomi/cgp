@@ -5971,7 +5971,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(153). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(154). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -6612,4 +6612,27 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   older phrase single-valued kept beside it for grep-ability. All rule
   names, cross-references, numeric witnesses and the §7 probes are
   carried over unchanged.
+  Verified: CHAIN-OK.
+
+(154) DOCUMENTATION: THE `KnownM?` HEADER IS REWRITTEN LIKE `KnownD?`'s
+  (153). No code, no claim changed. The comment was 139 lines ordered by
+  discovery — its clause descriptions and the audit history of closed
+  don't-knows interleaved across fifty-line `; else` chains. It now
+  reads as the case tree: the sum `KGap r` stated first (`inj₁` = a
+  minimal-gap MGP record, `inj₂` = a PROVED ¬ NRP); the clauses in
+  DISPATCH order (star, derivation-free-left `●`, the related-left
+  `●-goM` pair ZERO-then-`●-dist`, the BRIDGE with exactly what it
+  preserves and reaches, the PAIR-SET scan with its completeness
+  bounds, the `+` row, the star-free fallback); and ONE end-note
+  holding the TOTALITY-M picture: the rows CLOSED outright (star,
+  derivation-free `●`, star-free fallback, the `+-row` theorem with the
+  no-side theorem), THE one open row = the exact hypothesis of
+  `KnownM-known-sf`/`●-Row★` with its membership conditions as a list,
+  the two shapes that LOOK open but are measured closed (§7 (28)/(44),
+  `SumRow`, `●-goM-flat`), and the closing fact that no STAR-FREE node
+  can be in the open case at all (`sfM-go`). The distinction the D-side
+  note states as impossible (`nothing`) is stated HERE as exactly-one-
+  row — same shape of note, honest about the asymmetry. Every rule
+  name, §7 reference, numeric witness and bound formula is carried
+  over.
   Verified: CHAIN-OK.

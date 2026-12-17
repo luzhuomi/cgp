@@ -7249,143 +7249,151 @@ mix-union? _ = nothing
 ...   | no ¬rl = ●-go {l} {s} {loc} ¬rl ks
 ...   | yes rl = ●-goM-r0 {l} {s} {loc} nothing ks rl
 
--- Purpose: the KNOWN MGP status of a regex, computed: star-free gets
---   the exact finite search (both verdicts); a star root always HAS
---   the star minimum (MinGap §6); ● over a derivation-free left
---   composes in BOTH right directions (●-go); at ● with a RELATED
---   left a ZERO minimum of EITHER factor settles the node (●-goM /
---   mgp-●-0 through seq₁, ●-goM-r / mgp-●-0ʳ through seq₂), else the
---   EXACT-DISTANCE rule (●-dist, §6.1) balances a related left pair —
---   including a DEFICIT pair no minimum carries — against a tree pair
---   of the right factor (witnesses: the pair-distance decision over
---   the right's length description (Semilinear §8), else the complete
---   tree test `at-dec` at the fixed anchors), and otherwise the exact
---   star-free search answers a star-free node; else at a bare-star
---   left with a pair-free body and a BOUNDED known right status the
---   POSITIVE-minimum record scan of §6.2 (`●-min-★`) computes the
---   node — the §6.2-quinquies BRIDGE (`●-min-★rn-go`) FIRST peels a
---   left-nested `●` spine one factor at a time (the tree maps
---   `rn3`/`ln3` are a length-preserving order ISOMORPHISM, a local
---   copy of PDInstance's `inv-assoc`), so the scan runs at the bare
---   star over the accumulated right factor and the verdict — record
---   or emptiness — comes back through `mgp-inv-assoc`/`rn3-NRP`
---   (§7 `mgap-rn-2p`, `mgap-rn-3p`: ANY number of padding factors)
---   and, at a `+` far left, the §6.2-sexies DIST bridge
---   (`rdist`/`ldist`) right-distributes the accumulated factor into
---   the branches, merges the branch statuses through `+-goM` and
---   carries the verdict back (`mgp-ldist`/`rdist-NRP`,
---   §7 `mgap-dist-1`, `mgap-dist-2`);
---   else at a STAR-FREE left — EVERY one of its ordered pairs,
---   LENGTH-ORDERED or DEFICIT — and an UNBOUNDED right with a PUMP
---   side, or a MIXED UNION — one pumped leaf beside bounded branches,
---   possibly nested in the `+` spine — the
---   PAIR-SET scan of §6.3 (`●-min-pair`) computes it (the left's
---   pairs against right trees up to `hb + per · suc (maxLen l)` at a
---   single pump, `(hb ⊔ ub) + per · suc (maxLen l)` at a mixed
---   union, `ub` the merged bound of all bounded branches — complete
---   by `dist-ub` and `dist-ge`);
---   + composes through the window decision when either
---   side is bounded, and takes gap 0 from a ZERO minimum whenever one
---   is in reach (mgp-+-0: the ε-cross pair of two ε-trees;
---   mgp-+ˡ0/mgp-+ʳ0: lifting a child's zero minimum). The
---   both-UNBOUNDED cross window at + is DECIDED too: `+-ub` runs the
---   window through the description engine (`WindowSide?`, scan bound
---   `pair₂-ub` — Semilinear's wiring for two unbounded sides).
---   nothing =
---   DON'T-KNOW: NO constructed shape reaches it now — the last one
---   pinned (§7 (25): a `+` of two UNBOUNDED children whose sides are
---   BOTH published — as concatenation sides — with both minima `1` so
---   no zero arm fires, the window at that pair of concatenation
---   sides) PUBLISHES now: `win-cc` decides that window from the two
---   sides' descent data (Semilinear §8) and the node answers `0`,
---   while the §7 (21) battery
---   runs every other constructor combination — `+` at pump×pump sides
---   with no zero
---   minimum either side, `+` with an EMPTY-verdict child, `●` over
---   bare-pump, mixed-union and two-pump-union rights, deep bridge
---   peels into UNBOUNDED accumulated rights, stars inside `+`
---   branches and over pair-carrying `+` bodies, RP-free `●` lefts
---   over star-containing rights — and every one of those publishes a
---   verdict, several at EXACT values. The totality picture (§6
---   TOTALITY-M): the star row, the derivation-free-left `●` row, the
---   star-free fallback and the `+` row (the blanket `+-row`, no
---   hypothesis; `+-rowM` is its weakening) are CLOSED outright. The ENGINE gap of the previous
---   increments is CLOSED: the "sides the descriptor does not compute"
---   gap of §7 (24) was closed by the `⊕` arm (composition +
---   componentwise windows), and the window decision at a PAIR of
---   concatenation sides, §7 (25), by the sides' descent data
---   (`desc-cls`/`win-cc`, Semilinear §8). NO constructed `+` node
---   declines at the oracle any more. The blanket `+` row is a THEOREM
---   now (`+-row`, §6 TOTALITY-M): the `+-ub` window leaf is total at
---   EVERY pair of published sides (`WindowS?-just` →
---   `minDiff-ub?-just`, Semilinear §8/§9), and a DECLINED-side child
---   never reaches that leaf — the no-side theorem (a declined side
---   forces a star below, the star's swap pair reads key 0, the zero
---   arms pre-empt the scan). What remains open is one PROOF gap, the
---   RELATED-left `●` row (the star-position
---   analysis, the §7 (21)-(22) audit promoted to a proof); a ● whose balance search (the fixed
---   minTree anchors, §6.1) found no pair of right trees at the needed
---   distance, whose pair-set spectrum scan (§6.1, `●-mult`) found
---   none either — the scan RUNS at every left that syntactically
---   reaches a star (the core search `CT?`) and answers unconditionally
---   at a PUMPED side, so a refutation there needs a BOUNDED right —,
---   whose node is not star-free, and to which neither
---   record scan applies (§6.2 needs a bare star over a pair-free body
---   with a BOUNDED right — the bridge reaches that shape through ANY
---   `●` spine, and the §6.2-sexies BRIDGE descends a `+` at the far
---   end: the right factor distributes into the branches
---   (`rdist`/`ldist`, a path-relabeling order ISOMORPHISM), `+-goM`
---   composes the branch statuses — the CROSS pairs between branches
---   enter there — and `mgp-ldist`/`rdist-NRP` carry either verdict
---   back (§7 `mgap-dist-1`, `mgap-dist-2`); what still stalls there
---   is a branch whose OWN status declines — and NO such branch is
---   constructible at a BOUNDED right: star-free branches are exact-
---   decided, a star over a pair-CARRYING body reads 0 (its swap pair)
---   and the zero lifts through every rule above, a star over a
---   pair-FREE body is §6.2 through the recursion (§7 (22));
---   §6.2-ter needs a PAIR-FREE spine beside a
---   bare star over a pair-free body, with a BOUNDED known right;
---   §6.2-quater is §6.2-ter with the spine's pair-freeness RELAXED
---   to having an ordered pair (PAIR-SET records with two independent
---   star forests, the same BOUNDED known right); §6.3 needs a star-free left and a right
---   whose side is a PUMP or a MIXED UNION whose branches hold exactly
---   ONE pumped leaf — a nested `+` spine is walked by `mix-union?`;
---   the MON side — a star at the head of the right's `●`-spine,
---   `m★ ● r` — is FLATTENED to a PUMP by `Sem-side` (`mon-side`),
---   so it is covered (§7 `KnownM-●-monright` reads the POSITIVE
---   minimum `1` at exactly that shape);
---   a side with TWO pumped leaves needs no scan (its MGP is 0 and
---   the zero rule settles the node, §7 `mgap-●-mix₅`); a side with
---   no computable description is not reached, and a CONCATENATION
---   side (`sdd-cat`, Semilinear `⊕`) is declined by `●-mult` — its
---   values are sums of one value per component, so the union split
---   the scan walks does not apply (and `●-min-pair`'s union dispatch
---   reads the right as a `+` REGEX, `mix-union? ( s₁ + s₂ ` loc )`, so
---   a mixed union UNDER a concatenation is not seen by it either — but
---   that shape is NOT an open instance: the §7 (28) node
---   ` ( (b●b) + b ) ● ( ((d●d)★ + eee) ● f ) `, whose children both
---   publish with POSITIVE minima, answers through the
---   re-association/distribution bridge instead, at four different
---   taggings — §7 (28), `cgp.robust.greedyposix.SumRow`; MEASURED at
---   six nodes of that right shape, §7 (44): `mix-union?` recognises the
---   union at TOP level and declines on the identical one `●` deep
---   (`g44-mu-is ≡ 4`), the scan follows suit (`g44-pair-is ≡ 4`, the
---   top-level control PUBLISHING where the `●`-deep right declines it),
---   and the gap leaves nothing open — `●-dist` is the first rule to
---   publish at all six (`g44-rule-is ≡ 0`), the bridge publishes at the
---   star-left ones as well (`g44-rn-is ≡ 7`), and the residual
---   conjunction is false everywhere (`g44-resid-is ≡ 0`)); an
---   unknown right
---   status at ● with no balance rule.  A ● over a right factor that is
---   SINGLE-VALUED (every tree has one flat length) and has NO related
---   pair never fails this way: the node's ordered pairs are exactly
---   the seq₁-lifts of the left's, so the left status transports
---   wholesale (`●-goM-flat`) — that is where the left status was
---   before, unknown or not. NONE of these is a star-free node: every
---   dispatch (`●-go`, `●-goM` through `●-goM-d`, and the `+`
---   clause) falls through to the exact star-free search `sfM-go`, so a star-free
---   regex ALWAYS gets a verdict — the empty-family one when no pair of
---   its (complete) tree list passes `nrp?` (§7 `KnownM-sum₄?`,
+-- What this decides, clause by clause (the case tree below): the M-side
+--   STATUS of a regex, `KGap r`, a two-verdict SUM:
+--     inj₁ mgp  = the regex HAS a related pair, and `mgp` names one of
+--                 MINIMAL gap (the record `MGP r`, MinGap §3/§6);
+--     inj₂ ¬nrp = the regex has NO related pair — a PROVED negative.
+--   `nothing` is a DON'T-KNOW. UNLIKE THE D SIDE it is NOT proved
+--   impossible: it can live at exactly ONE row, the RELATED-left `●`
+--   clause — every other case is CLOSED, see END OF NOTE.
+--
+--   ★   `mgpZ?`: a star root ALWAYS has the star minimum (MinGap §6);
+--       the clause never declines (`★-knownM`, TOTALITY-M).
+--   ●   no ordered pair on the LEFT (`rp? l` says no): `●-go` composes
+--       the two child statuses in BOTH right directions.
+--   ●   a RELATED left, `●-goM` in two steps:
+--         ZERO first: a zero minimum on EITHER factor settles the node,
+--           through seq₁ (`mgp-●-0`) or seq₂ (`●-goM-r`/`mgp-●-0ʳ`);
+--         then the EXACT-DISTANCE rule `●-dist` (§6.1): balance a
+--           related left pair — INCLUDING a DEFICIT pair, which no
+--           minimum carries — against a tree pair of the RIGHT factor
+--           at the needed distance (the pair-distance decision over
+--           the right's length description, Semilinear §8, else the
+--           complete tree test `at-dec` at the fixed anchors).
+--   ●   the BRIDGE, `●-min-★rn-go` (§6.2-quinquies/§6.2-sexies), which
+--       exists to reach the two RECORD SCANS' shapes: it FIRST peels a
+--       left-nested `●` spine one factor at a time — the tree maps
+--       `rn3`/`ln3` are a length-preserving order ISOMORPHISM, a local
+--       copy of PDInstance's `inv-assoc` — so the POSITIVE-minimum
+--       record scan `●-min-★` (§6.2: a BARE STAR left with a pair-FREE
+--       body and a BOUNDED known right) runs at the bare star over the
+--       ACCUMULATED right factor, and the verdict — record or
+--       emptiness — comes back through `mgp-inv-assoc`/`rn3-NRP` (§7
+--       `mgap-rn-2p`, `mgap-rn-3p`: ANY number of padding factors);
+--       at a `+` far left the DIST bridge `rdist`/`ldist` right-
+--       distributes the accumulated factor into the branches, merges
+--       the branch statuses through `+-goM` — the CROSS pairs between
+--       branches enter there — and carries either verdict back
+--       (`mgp-ldist`/`rdist-NRP`, §7 `mgap-dist-1`, `mgap-dist-2`).
+--   ●   the PAIR-SET scan `●-min-pair` (§6.3): a STAR-FREE left —
+--       EVERY one of its ordered pairs, LENGTH-ORDERED or DEFICIT —
+--       against an UNBOUNDED right whose side is a PUMP, or a MIXED
+--       UNION: one pumped leaf beside bounded branches, possibly nested
+--       in the `+` spine, walked by `mix-union?`. The scan is against
+--       right trees up to `hb + per · suc (maxLen l)` at a single
+--       pump, `(hb ⊔ ub) + per · suc (maxLen l)` at a mixed union (`ub`
+--       the merged bound of the bounded branches) — complete by
+--       `dist-ub` and `dist-ge`.
+--   +   `+-goM` composes the children's statuses: the window decision
+--       when EITHER side is bounded, and gap 0 from a ZERO minimum
+--       whenever one is in reach (`mgp-+-0`: the ε-cross pair of two
+--       ε-trees; `mgp-+ˡ0`/`mgp-+ʳ0`: lifting a child's zero). The
+--       both-UNBOUNDED cross window is DECIDED too: `+-ub` runs the
+--       window through the description engine (`WindowSide?`, scan
+--       bound `pair₂-ub` — Semilinear's wiring for two unbounded
+--       sides), and at a PAIR of CONCATENATION sides `win-cc` decides
+--       it from the sides' DESCENT DATA (`desc-cls`, Semilinear §8).
+--   else the exact star-free search: `sf? r` says yes and `sfM` answers
+--       with BOTH verdicts (MinGap §7).
+--
+-- END OF NOTE — WHERE a don't-know can still live. This is the
+--   TOTALITY-M picture of the §6.5 block of the `SumDriver` module, in
+--   one place:
+--   CLOSED OUTRIGHT, with NO hypothesis: the star row (`★-knownM`),
+--   the derivation-free-left `●` row, the star-free fallback, and the
+--   `+` row — the blanket theorem `+-row` (`+-rowM` is its weakening):
+--   the `+-ub` window leaf is total at EVERY pair of published sides
+--   (`WindowS?-just` → `minDiff-ub?-just`, Semilinear §8/§9), and a
+--   DECLINED-side child never reaches that leaf (the no-side theorem:
+--   a declined side forces a star below, the star's swap pair reads
+--   key 0, and the zero arms pre-empt the scan). The last pinned
+--   don't-knows of earlier increments — the `⊕` sides of §7 (24) and
+--   the concatenation-side window of §7 (25) — PUBLISH now. The §7
+--   (21) battery runs EVERY constructor combination — `+` at pump×pump
+--   sides with no zero minimum either side, `+` with an EMPTY-verdict
+--   child, `●` over bare-pump, mixed-union and two-pump-union rights,
+--   deep bridge peels into UNBOUNDED accumulated rights, stars inside
+--   `+` branches and over pair-carrying `+` bodies, RP-free `●` lefts
+--   over star-containing rights — and every one PUBLISHES a verdict,
+--   several at EXACT values. NO constructed `+` node declines.
+--   THE ONE OPEN CASE is the RELATED-left `●` row — exactly the
+--   hypothesis of `KnownM-known-sf`/`●-Row★` (the star-position
+--   analysis: the §7 (21)-(22) audit promoted to a PROOF). A node sits
+--   in that open case only when ALL of this holds:
+--     · its balance search (`●-dist`, fixed minTree anchors, §6.1)
+--       found NO pair of right trees at the needed distance, AND the
+--       pair-set spectrum scan (`●-mult`, §6.1) found none either —
+--       the scan RUNS at every left that syntactically reaches a star
+--       (the core search `CT?`) and answers UNCONDITIONALLY at a PUMPED
+--       side, so a refutation there needs a BOUNDED right;
+--     · the node is not star-free, or the right status is UNKNOWN at a
+--       `●` where no balance rule fires.
+--   And NEITHER record scan applies to it:
+--     · §6.2 needs a bare star over a pair-free body with a BOUNDED
+--       right — the bridge reaches that shape through ANY `●` spine,
+--       and the DIST bridge descends a `+` at the far end; what could
+--       stall THERE is a branch whose OWN status declines, and NO such
+--       branch is constructible at a BOUNDED right: star-free branches
+--       are exact-decided, a star over a pair-CARRYING body reads 0
+--       through its swap pair and the zero lifts through every rule
+--       above, and a star over a pair-FREE body is §6.2 through the
+--       recursion (§7 (22));
+--     · §6.2-ter needs a PAIR-FREE spine beside a bare star over a
+--       pair-free body, with a BOUNDED known right; §6.2-quater is
+--       §6.2-ter with the spine's pair-freeness RELAXED to "carries
+--       an ordered pair" (PAIR-SET records with two independent star
+--       forests);
+--     · §6.3 needs a star-free left and a right whose side is a PUMP
+--       or a MIXED UNION with EXACTLY ONE pumped leaf per branch —
+--       branches nested in a `+` spine are walked by `mix-union?`.
+--       A star at the HEAD of the right's `●`-spine (`m★ ● r`) is
+--       FLATTENED to a PUMP by `Sem-side` (`mon-side`), so it is
+--       COVERED (§7 `KnownM-●-monright` reads the POSITIVE minimum `1`
+--       at exactly that shape); a side with TWO pumped leaves needs no
+--       scan at all — its MGP is 0 and the zero rule settles the node
+--       (§7 `mgap-●-mix₅`).
+--   Two shapes LOOK open but are measured closed:
+--     · a side with no computable description is not reached, and a
+--       CONCATENATION side (`sdd-cat`, Semilinear's `⊕`) IS declined
+--       by `●-mult` — its values are sums of one value per component,
+--       so the union split the scan walks does not apply; and
+--       `●-min-pair`'s union dispatch reads the right as a `+` REGEX,
+--       so a mixed union UNDER a concatenation is not seen by it
+--       either. That shape is NOT an open instance: the §7 (28) node
+--       ` ( (b●b) + b ) ● ( ((d●d)★ + eee) ● f ) `, whose children
+--       both publish with POSITIVE minima, answers through the
+--       re-association/distribution bridge at FOUR taggings — the row
+--       is SUPPLIED by `cgp.robust.greedyposix.SumRow`. MEASURED at
+--       six nodes of that right shape, §7 (44): `mix-union?`
+--       recognises the union at TOP level and declines the identical
+--       one `●` deep (`g44-mu-is ≡ 4`), the scan follows suit
+--       (`g44-pair-is ≡ 4`, the top-level control publishing where the
+--       `●`-deep right declines it) — and the gap leaves NOTHING open:
+--       `●-dist` is the FIRST rule to publish at all six
+--       (`g44-rule-is ≡ 0`), the bridge publishes at the star-left
+--       ones as well (`g44-rn-is ≡ 7`), and the residual conjunction
+--       is false everywhere (`g44-resid-is ≡ 0`);
+--     · a `●` over a right factor that is SINGLE-VALUED (every tree
+--       has ONE FLAT LENGTH, `flatVal?`) and has NO related pair never
+--       fails this way: the node's ordered pairs are EXACTLY the
+--       seq₁-lifts of the left's, so the left status transports
+--       WHOLESALE (`●-goM-flat`) — unknown left status or not.
+--   And NONE of this can be a STAR-FREE node: every declining dispatch
+--   (`●-go`, `●-goM` through `●-goM-d`, the `+` clause) falls through
+--   to the exact star-free search `sfM-go`, so a star-free regex
+--   ALWAYS gets a verdict — the EMPTY-family one when no pair of its
+--   (complete) tree list passes `nrp?` (§7 `KnownM-sum₄?`,
 --   `KnownM-chain`).
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
 KnownM? : ( r : RE ) → Maybe ( KGap r )

@@ -5971,7 +5971,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(152). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(153). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -6594,4 +6594,22 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   the old names as dated wording. FOUND WITH THE USER'S FIX: a stale
   duplicate `Purpose:` header for the short record sat above the live
   one in `Descend` (the earlier short form of the same note) — deleted.
+  Verified: CHAIN-OK.
+
+(153) DOCUMENTATION: THE `KnownD?` HEADER IS REWRITTEN. No code, no
+  claim changed — the comment above `KnownD?` (`SumCompose` §6.5) was a
+  67-line prose block whose ORDER was the ORDER OF DISCOVERY. It now
+  reads as the case tree: what the sum `KLong r` IS (`inj₁` = a minimal
+  long-gap DGP record, `inj₂` = a PROVED ¬ DNP, read as data by the
+  rules that need it); then the clauses IN DISPATCH ORDER (star, `+`,
+  `●` over a derivation-free left, `●` over a related left, and the
+  TAIL's four probes — FLAT, FIT, MIN, PAIR — each with its test stated
+  as the arithmetic it computes); then the fallback rule for `sfD-go`;
+  then the TOTALITY argument as a separate END-OF-NOTE, with the
+  consequence for callers last. The ambiguity that motivated the ask:
+  `flatVal?` decides ONE FLAT LENGTH (every tree of the factor
+  flattens to the same n) — the header now says that at first use, the
+  older phrase single-valued kept beside it for grep-ability. All rule
+  names, cross-references, numeric witnesses and the §7 probes are
+  carried over unchanged.
   Verified: CHAIN-OK.

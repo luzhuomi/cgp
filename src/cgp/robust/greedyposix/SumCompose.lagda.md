@@ -7404,72 +7404,102 @@ KnownM? r with sf? r
 ... | yes sf = just ( sfM r sf )
 ... | no ¬sf = nothing
 
--- Purpose: the KNOWN DGP status: star-free exact (both verdicts,
---   MinGap §7), star roots always a DGP (MinGap §6), + unconditionally
---   a DGP once both statuses are known (dgp-+), ● over a
---   derivation-free LEFT factor through the seq₂-lift (dgp-●ʳ — both
---   of its hypotheses, ¬ RP l and Uniq l, are decided by rp?/uniq?),
---   and ● over a SINGLE-VALUED RIGHT factor (flatVal?, `●-goD-flat`):
---   a right DNP pair settles the node at 0 (dgp-●ˡ-flat0), a single-
---   tree right factor transports the left verdict (dgp-●ˡ-uniq /
---   dgp-●ˡ-uniq-no); ● whose RIGHT factor's minimum sits at LONG-GAP 0
---   — that pair is lifted past ANY left tree, the padding CANCELS and 0
---   bounds every long-gap, with NO related-pair test, no uniqueness and
---   no left status asked (`●-goD-0ʳ`/`dgp-●-0ʳ`, the test reads the
---   computed number `dgapP`); and the FIT rule (`●-goD-fit`/
---   `dgp-●-fit`): a ● whose LEFT factor carries a DNP pair publishes a
---   node DGP at 0 as soon as the right factor has two trees whose
---   length difference absorbs that pair's long-gap — the pair lifts at
---   ANY two right trees (MinGap `dnp-●ˡ-pad²`), so the left contributes
---   its PAIR only (not its minimality) and the right contributes only
---   its tree LENGTHS, taken by computation from `bounds`/`minTree`/
---   `bigTree`: the test is `pair difference + minLen ≤ maxLen` at a
---   bounded right and automatic at an UNBOUNDED one; and the MIN rule
---   (`●-goD-min`/`dgp-●-min`): a ● over a BOUNDED right whose OWN
---   minimum `R` satisfies `R ≤ L ∸ M` (`L` the left's published
---   minimum, `M` the right's max length from `bounds`) publishes `R` —
---   the right pair lifts past any left tree with its gap UNCHANGED, and
---   a left pair padded by two right trees loses at most `M` (MinGap
---   `lb-DNP-●`, a two-case inversion needing NO hypothesis on either
---   regex); and the PAIR rule (`●-goD-pairR`/`dgp-●-pairR`/
---   `dgp-●-pairRˡ`), which closes the window the MIN rule leaves: its
---   comparison reads the right factor's WHOLE LENGTH RANGE `M ∸ m` (`m`
---   its MIN length, from `minTree`) instead of `M` — a left pair is
---   padded by TWO right trees, so at most their DIFFERENCE cancels —
---   and publishes the SMALLER family: when `R ≤ L ∸ (M ∸ m)` the right
---   pair lifted past any left tree, else the left record's pair padded
---   at the right factor's two EXTREME trees, a gap EXACTLY `L ∸ (M ∸ m)`
---   (MinGap `lb-DNP-●-pairR`, `∸-ext`, `∸-spread`). These rules are the
---   first D rules at a ● with a STAR-CONTAINING left and a
---   MULTI-VALUED right, and together they make the ● D family TOTAL at a
---   BOUNDED right once BOTH child records CARRY A PAIR (an `inj₁`
---   verdict, not the EMPTY one): either FIT fires or PAIR fires.
---   The exact star-free search (`sfD-go`) is the fallback at the
---   declining dispatches — the RELATED left, a NON-unique
---   derivation-free left (`●-goD`), a right that is not single-valued
---   (`●-goD-flat`) — and `+` when the children do not compose, so a
---   STAR-FREE regex always gets a verdict, DGP record or the statement
---   that no DNP pair exists (§7 `dgap-chain-+`, `dgap-chain`);
---   `●-goD-fit` and `●-goD-min` run only where that search has already
---   been ruled out (a single-valued right whose `dnp?`/`uniq?` tests
---   declined carries an UNKNOWN left status, hence a star).
---   nothing = DON'T-KNOW: it NEVER happens. `KnownD-known` (the
+-- What this decides, clause by clause (the case tree below): the D-side
+--   STATUS of a regex, `KLong r`, a two-verdict SUM:
+--     inj₁ dgp  = the regex HAS a DNP pair, and `dgp` names one whose
+--                 long-gap |v| ∸ |u| is MINIMAL among its DNP pairs
+--                 (the record `DGP r`, MinGap §6);
+--     inj₂ ¬dnp = the regex has NO DNP pair — a PROVED negative, not a
+--                 shrug: rules below read that proof as data.
+--   `nothing` would mean "cannot answer". It NEVER happens — the
+--   TOTALITY argument is at the END OF THIS NOTE.
+--
+--   ★   a star root always has a DGP: the body's pair or the star's
+--       own (`dgpZ?`, MinGap §6).
+--   +   if both children's statuses are known, compose them
+--       UNCONDITIONALLY (`dgp-+`); otherwise the exact star-free search
+--       answers instead (`sfD-go`).
+--   ●   no ordered pair on the LEFT (`rp? l` says no): try the seq₂-
+--       lift `dgp-●ʳ` — its two hypotheses (¬ RP l and Uniq l) are
+--       exactly what `rp?` and `uniq?` decide (`●-goD`); if that
+--       declines, run the TAIL below.
+--   ●   an ordered pair on the LEFT: first try `●-goD-0ʳ` — if the
+--       RIGHT factor's own minimum sits at LONG-GAP 0, that pair
+--       lifts past ANY left tree: the padding CANCELS and 0 bounds
+--       every long-gap, so the node publishes 0 with NO related-pair
+--       test, NO uniqueness and NO left status asked, reading the
+--       computed number `dgapP` (`dgp-●-0ʳ`); if that declines, run
+--       the TAIL below.
+--   The TAIL (`●-goD-tail`) runs four probes on the RIGHT factor,
+--   computed from `bounds` / `minTree` / `bigTree`, first hit wins:
+--     FLAT   the right factor has ONE FLAT LENGTH (`flatVal?`: every
+--            tree flattens to the same n). Its DNP pair then settles
+--            the node AT 0 (`dgp-●ˡ-flat0`); if it has no pair and
+--            only ONE TREE, the left verdict TRANSPORTS as it stands
+--            (`●-goD-uniq`: `dgp-●ˡ-uniq`, and `dgp-●ˡ-uniq-no` reads
+--            a proved ¬ DNP left). A right that is NOT flat in length
+--            exits the tail to the star-free search.
+--     FIT    the LEFT carries a DNP pair whose long-gap is ABSORBED by
+--            two right trees' length difference (padding the pair's
+--            shorter tree with the longer right tree, and conversely,
+--            makes both differences cancel). The node then publishes a
+--            DGP AT 0: the pair lifts past ANY two right trees (MinGap
+--            `dnp-●ˡ-pad²` — seq₁ reads the left pair, seq₂ equates
+--            its own trees, NOTHING is asked of the padding), so the
+--            left contributes its PAIR only, not its minimality, and
+--            the right contributes only its LENGTHS: the test is
+--            `pair difference + minLen ≤ maxLen` at a BOUNDED right,
+--            automatic at an UNBOUNDED one (`●-goD-fit`/`dgp-●-fit`).
+--     MIN    at a BOUNDED right whose OWN minimum `R` satisfies
+--            `R ≤ L ∸ M` (`L` = the left's published minimum, `M` =
+--            the right's maximum length from `bounds`), publish `R`:
+--            the right pair lifts past any left tree with its gap
+--            UNCHANGED, and a left pair padded by two right trees
+--            loses at most `M` (MinGap `lb-DNP-●`, a two-case
+--            inversion needing NO hypothesis on either regex)
+--            (`●-goD-min`/`dgp-●-min`).
+--     PAIR   the window MIN leaves open is closed by reading the
+--            right's WHOLE LENGTH RANGE `M ∸ m` (`m` = its MINIMUM
+--            length, `minTree`) instead of `M` — a left pair padded by
+--            TWO right trees loses at most their DIFFERENCE — and
+--            publishing the SMALLER family: when `R ≤ L ∸ (M ∸ m)`
+--            the right pair past any left tree, else the left record's
+--            pair padded at the right's two EXTREME trees, a gap
+--            EXACTLY `L ∸ (M ∸ m)` (`●-goD-pairR`/`dgp-●-pairR`/
+--            `dgp-●-pairRˡ`, MinGap `lb-DNP-●-pairR`, `∸-ext`,
+--            `∸-spread`).
+--   FIT, MIN and PAIR are the FIRST D rules that work at a `●` with a
+--   STAR-CONTAINING left and a MULTI-VALUED right; together they make
+--   the `●` family TOTAL at a BOUNDED right once BOTH child records
+--   CARRY A PAIR (`inj₁`, not the empty one): either FIT fires or PAIR
+--   fires. (The window PAIR finally closed was NUMERICALLY probed at
+--   §7 `dgap-pair-a1`/`dgap-pair-a2`, at the reached value
+--   `L ∸ (M ∸ m) = 1`; `dgap-pair-r`/`dgap-pair-l` bracket the new
+--   comparison at 2 and 1.)
+--
+--   The EXACT star-free search (`sfD`/`sfD-go`, MinGap §7, BOTH
+--   verdicts) is the fallback for EVERY declining dispatch — related
+--   left, non-unique derivation-free left (`●-goD`), non-flat right
+--   (`●-goD-flat`), a `+` whose children do not compose — so a
+--   STAR-FREE regex always gets a verdict: a DGP record or the proved
+--   "no DNP pair" (§7 `dgap-chain-+`, `dgap-chain`). FIT and MIN run
+--   only where that search has ALREADY been ruled out: a single-valued
+--   right whose `dnp?`/`uniq?` tests declined carries an UNKNOWN left
+--   status — hence a star.
+--
+-- END OF NOTE — why `nothing` never happens: `KnownD-known` (the
 --   TOTALITY block of §6) proves `KnownD? r ≡ nothing → ⊥` for EVERY
---   regex: every clause of the dispatch publishes at every constructor
---   given that its CHILDREN publish, and every answer of every test
---   the clauses run is covered — an EMPTY (`inj₂`) record is a record
---   like any other: the rules that read a left without a pair read a
---   PROVED ¬ DNP (`dgp-●ʳ`/`inv-DNP-●` at a derivation-free left,
---   `dgp-●ˡ-uniq-no` at a single-valued right), and an `inj₂` left
---   with a related pair cannot exist (`RP→DNP`); a right without a
---   pair at a NON-single-valued factor cannot exist (`not-flat→dnp`).
---   So `dgapSC r ≡ nothing` now means exactly: the record is the
---   EMPTY one — the node has NO DNP pair — never a missing record.
---   The window the PAIR rule left at ● is not a numeric one:
---   the former case `M < L ∧ L ∸ M < R` is CLOSED (§7 `dgap-pair-a1`,
---   `dgap-pair-a2` read the two nodes that used to stall at the
---   REACHED left value `L ∸ (M ∸ m) = 1`, and `dgap-pair-r`,
---   `dgap-pair-l` bracket the new comparison at 2 and 1).
+--   regex. Every clause publishes given that its CHILDREN publish, and
+--   every answer of every test is covered: an EMPTY (`inj₂`) record is
+--   a record like any other — the rules that read a left without a
+--   pair read a PROVED ¬ DNP (`dgp-●ʳ`/`inv-DNP-●` at a derivation-
+--   free left, `dgp-●ˡ-uniq-no` at a single-valued right) — and the
+--   answers that would leave a gap CANNOT occur: an `inj₂` left WITH a
+--   related pair (`RP→DNP`), a right without a pair at a NON-flat
+--   factor (`not-flat→dnp`).
+--   WHAT CALLERS MAY THEREFORE READ: `dgapSC r ≡ nothing` means
+--   EXACTLY "the EMPTY record was published — this node has NO DNP
+--   pair", never "the record is missing".
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
 KnownD? : ( r : RE ) → Maybe ( KLong r )
 KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )

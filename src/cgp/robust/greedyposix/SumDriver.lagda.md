@@ -3952,7 +3952,9 @@ ZeroGap-●ʳ {l} {s} {loc} ( q , eq )
 -- the other direction, at a RECORD: its minimality field (`minp`)
 --   bounds its own minimum by the zero pair, so the engine's own `≤?`
 --   answers YES. (The `no` arm is that bound refuted, the same shape as
---   `noSide-zeroMin`.)
+--   `noSide-zeroMin` — and since (166) it is not only a shape: the same
+--   discharge is the `no` SIDE of `zeroMin?` (`SumCompose` §4), which
+--   decides the test the wrapper `zeroMin-go` only reports.)
 -- Used by: `●-row★-core-0ˡ-cls`, `Dich-pf` (THIS module);
 --   `●-rn-go-0-closure`, `zm?-class`, `zeroMin-go-no`, `ZeroGap→Dich`,
 --   `Dich-β-pf` (test.SumBattery).
@@ -6004,6 +6006,51 @@ keep their numbers and remain the citable index of the measurements. The
 headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
+
+   (166) The zero tests are SPLIT, not retyped: the total decisions
+   `zeroMin? : ( k : KGap r ) → Dec ( Σ[ q ∈ NRP r ] , keyN q ≡ zero )`
+   and `zeroDMin? : ( k : KLong r ) → Dec ( Σ[ q ∈ DNP r ] , dgapP q ≡
+   zero )`, with `zeroMin-go`/`zeroDMin-go` reduced to one-line wrappers
+   over them. This delivers what (160) deferred ("the honest form is a
+   `Dec`. Recorded for the retyping unit") — but split rather than in
+   place, for two reasons the code made concrete.
+     FIRST, the in-place retyping of `zeroMin-go` is 193 code sites
+   (SumDriver 49, `test.SumBattery` 73, `test.SumTests` 47, SumCompose 6),
+   and most of them are not calls: hypotheses of the shape
+   `zeroMin-go ks ≡ nothing` and `is-just (zeroMin-go ks) ≡ true` are what
+   the `with … in` refinement proofs pin, and the (67)/(83) notes in this
+   module explain why the DIRECT subterm is needed for the goal to refine.
+     SECOND, and decisive: `zeroDMin-go` CANNOT be retyped at all. Its
+   input is `Maybe ( KLong r )` — the observation shape the D-side dispatch
+   threads — so one of its three clauses inherits uncertainty instead of
+   refuting, and no `Dec` is sound for it. The (160) taxonomy was WRONG to
+   class it as VERDICT; the class is renamed here and the two causes of its
+   `nothing` are named in its header. In the engine the missing-status case
+   never happens (`KnownD-known`), but the function does not know that.
+     The shape chosen is the one this module already uses for exactly this
+   situation (`sfM`/`sfM-go`, `sfD`/`sfD-go`): the DECISION is total and
+   separate, the `-go` name keeps the shape the chain reads. The no-sides
+   are proved, not assumed: at `inj₁ ( p , minp )` a hypothetical zero pair
+   `q` is refuted because the record's OWN minimality field gives
+   `keyN p ≤ keyN q ≡ 0` against the `no` of the computed test — the same
+   discharge `zeroMin-go-yes` performs by hand in its `no` arm, and now it
+   is a branch of a decision rather than only a lemma; at `inj₂` the
+   status's own `¬ NRP`/`¬ DNP` refutes the candidate pair directly.
+     CONSEQUENCES. The `Bool` polarity machinery in the test layer
+   (`zeroMin-go-yes`, `zeroMin-go-no`, `zeroMin-go-no-2`,
+   `zeroMin-go-witness`) is now the READ-OUT of a decision, which is what
+   its own headers always claimed it was measuring; no reading is
+   re-pointed, because the wrapper is definitionally the decision, so
+   `g111-z` (`zeroMin-go g93-ksD ≡ nothing`) and the `g7x-*-no` family pin
+   the `no` side of `zeroMin?` as they stood. The pre-(160) spellings
+   `zeroMin?`/`zeroDMin?` return, now attached to the total decisions; the
+   wrappers keep `-go` because `Maybe` is the shape the engine observes.
+     THE LESSON for the last two candidates (`mult-go`, `coins-go`,
+   `Semilinear` §8): check the ARGUMENTS before the result. A decision is
+   total only if what it is handed is; a `Maybe`-threaded chain argument
+   means SPLIT, not retype.
+     VERIFIED: `SumCompose` (7814), `SumDriver`, the three test modules and
+   the full chain type-check.
 
    (165) RETYPING, second unit: the pair-level length test.
    `LP-fit-go : ( l ) ( u v : U l ) → Maybe ( |u₁| ≤ |v₁| )` becomes

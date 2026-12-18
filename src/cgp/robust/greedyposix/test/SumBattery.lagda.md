@@ -89,9 +89,9 @@ open LenSearch using ( _∈l_; at-dec; lenU; upto; ∈-upto; ∈l-upto≤ )
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear using ( +ʳ; +ˡ; >; AllP; AllP-repl; Cat-Meet; Closed; Ctx; Dist?; SL
         ; Sem; Sem-dec; Sem-side; Side; Side-bdd; Side-pmp; Tot; Tot-repl; Tot-unique
-        ; Tot-wlen; WindowSide?; _∪_; _⊕_; addP≡*; cat-zero-pmp?; cons; dist-ge
+        ; Tot-wlen; WindowSide-go; _∪_; _⊕_; addP≡*; cat-zero-pmp?; cons; dist-ge
         ; dist-iter; dist-ub; d≤p*d; exact-∀; fail; handle?; head-bdd; idy; lb-minVal
-        ; lenSL; len∈; lift; meet-cat-pair; meet-pmp; minDiff-ub?; minDiff-ub?-just
+        ; lenSL; len∈; lift; meet-cat-pair; meet-pmp; minDiff-ub-go; minDiff-ub-go-just
         ; minVal; mix-zero; mix-zero-key; mon; nil; ok; pair₂-ub; posVal
         ; posVal-lenSL-known; pt; pump-pair; realize; realize-Tot; repl; sdd-bdd
         ; sdd-cat; sdd-pmp; sdd-sum; side-form?; suc-*-≡; zero-MGP; ¬1≤0; ∪-liftʳ

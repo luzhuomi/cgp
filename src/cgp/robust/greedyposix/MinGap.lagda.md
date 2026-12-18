@@ -2521,7 +2521,7 @@ Closed here:
   `●` over an `rp? = no` left, recursively) — its `nothing` is a
   don't-know, NOT the exact no-verdict of `mgpSF?`. The flagged case
   `m2 = b2b ● b2b★` is settled here: the gap and long-gap are both
-  `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-go`/`lp-●-go` run
+  `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-resid-go`/`lp-●-go` run
   the ● residuals COMPLETELY on that data (realised at the unbounded
   right `b2b★`, rejected at `mb2` — §6 checks at loc 161–164).
 * the two HYPOTHESIS-FREE pad lifts on the long side: `dnp-●ˡ-pad` /
@@ -2591,7 +2591,7 @@ Open:
    factor against the `minTree` of the left (`rl-cand`, value `0` at
    an unbounded right). The `●` composition over an `rp? = no` left is
    exactly the `seq₂`-only case and is settled (previous bullet; the
-   residuals `sp-●-go`/`lp-●-go` are EXACT there, and the right
+   residuals `sp-●-resid-go`/`lp-●-go` are EXACT there, and the right
    `¬ NRP` verdict composes through `inv-NRP-●`).
    Still open: (a) windows with BOTH sides unbounded — the growth/period
    pump is BUILT (`StarBound` §8: `pump` gives an EXACT progression
@@ -2614,8 +2614,8 @@ Open:
    membership engine `Sem-dec` (Semilinear §6), and the WINDOW
    decisions (Semilinear §8: `Side`/`Sem-side` compute for each side a
    bound, or a period with a head bound, or a union decomposition;
-   `WindowS?` scans completely under the bound `shrink` justifies;
-   `WindowSide?`/`minDiff-ub?` are the regex-level form, and
+   `WindowS-go` scans completely under the bound `shrink` justifies;
+   `WindowSide-go`/`minDiff-ub-go` are the regex-level form, and
    `SumCompose`'s `+-ub` runs it). The minimum DISTANCE between two
    descriptions is therefore decided — `mgapSC ((b●b)●(b●b)★ +
    (b●b)●(b●b)★) = 0` (SumCompose §7), the shape with no ε-tree and no

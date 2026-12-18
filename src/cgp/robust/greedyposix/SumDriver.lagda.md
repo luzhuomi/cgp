@@ -112,8 +112,8 @@ open LenSearch using ( at-dec; lenU)
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
-  using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
-        ; minDiff-ub?-just; posVal; posVal-lenSL-known
+  using ( lenSL; Sem; Sem-side; WindowSide-go; pair₂-ub; minDiff-ub-go
+        ; minDiff-ub-go-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
         ; Dist?; realize; realize-Tot; Sem-dec; minVal
         ; repl; AllP-repl; Tot-repl
@@ -185,8 +185,8 @@ total is the ENGINE of this module: the M-driver `KnownM-known-sf` never
 declines because its one row hypothesis `●-Row★` is a theorem
 (`●-row★-reduce Row★-core-all`, (124)); the D-driver `KnownD-known`
 closes every regex outright (§3); and the two residual tests the legs
-read are read through the refutations `sp-●-go-known` and
-`lp-●-resid?-¬LP`, which say exactly why those tests cannot decline at
+read are read through the refutations `sp-●-resid-go-known` and
+`lp-●-resid-go-¬LP`, which say exactly why those tests cannot decline at
 the node where the leg consults them. Nothing about the decision is open.
 
 (148) UPDATE — THE PARTIAL LAYER IS GONE. `dec-Short?`/`dec-Long?`/
@@ -694,7 +694,7 @@ pair list cannot be enumerated, and the clause DOES decline there —
 minimal pair IS a `LongPair` of the left (MinGap `residLP-●-go-ok`), and
 `long?` reads the residual only in the branch where the left has
 answered `no`, which is exactly the hypothesis that rules the shape
-out — `lp-●-resid?-¬LP` is that refutation and the leg reads the test
+out — `lp-●-resid-go-¬LP` is that refutation and the leg reads the test
 through it. So the LONG LEG HAS NO DON'T-KNOW: `long?` answers at
 EVERY regex, with no row and no star-free
 proof; at `★` the body's status or fuel is likewise never needed
@@ -705,7 +705,7 @@ left's `MGP` status is what is missing (§8, TOTALITY-M); the row
 machinery of this section closed it. (148) names this paragraph used to
 give for the long leg — `dec-Long?`, `dec-Long?-total`, `minDnp?-rec` —
 were the partial leg, its decline refutation and one of its clause
-lemmas; they are removed, and what §7 (31) measures, `lp-●-resid?`
+lemmas; they are removed, and what §7 (31) measures, `lp-●-resid-go`
 declining at six star-containing lefts, is unchanged.
 
 The `yes` side of `dec-Iso?` is the constructive half of the
@@ -759,7 +759,7 @@ lp-no-★ {m} {nε} {loc} ¬w w = ¬w (lp-★-←ˡ {m} {nε} {loc} w)
 --   `ShortResid●` head pair IS an `NRP` of the left factor (its first
 --   three fields), a `LongResid●` head pair IS a `DNP` of it — so a
 --   refutation of the fuel refutes the residual.
--- Used by: sp-●-go, lp-●-resid?.
+-- Used by: sp-●-resid-go, lp-●-resid-go.
 shortResid→nrp : ∀ { l s : RE } → ShortResid● l s → NRP l
 shortResid→nrp ( u₁ , ( v₁ , ( d₁ , ( le , _ ) ) ) ) = u₁ , ( v₁ , ( d₁ , le ) )
 longResid→dnp : ∀ { l s : RE } → LongResid● l s → DNP l
@@ -900,14 +900,14 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   result IS a `Dec` — `resid-●?` decides the residual whenever the
 --   left's status is in hand — but this function asks for that status
 --   first, and `nothing` reports WHERE the question could not be formed:
---   the left's `KnownM-go` declined. `sp-●-go-known` proves that never
+--   the left's `KnownM-go` declined. `sp-●-resid-go-known` proves that never
 --   happens, which is exactly why the caller reads it through `from-just`.
--- Used by: `sp-●-go-known`, and read through `from-just` by the
+-- Used by: `sp-●-resid-go-known`, and read through `from-just` by the
 --   SHORT LEG `short?` (`cgp.robust.greedyposix.IsoCheck`, 143). The
 --   partial leg `dec-Short?` and its `●` clause lemma read it too until
 --   (148) removed them.
-sp-●-go : ∀ { l s : RE } → Maybe ( Dec ( ShortResid● l s ) )
-sp-●-go {l} {s} with KnownM-go l
+sp-●-resid-go : ∀ { l s : RE } → Maybe ( Dec ( ShortResid● l s ) )
+sp-●-resid-go {l} {s} with KnownM-go l
 ... | just (inj₁ mgp) = just (resid-●? {l} {s} mgp (bounds s))
 ... | just (inj₂ ¬nrp) = just (no (λ ts → ¬nrp (shortResid→nrp ts)))
 ... | nothing = nothing
@@ -922,8 +922,14 @@ lp-●-go {l} {s} dgp with residLP-●-go {l} {s} dgp (bounds s)
 ...     | yes sf = just (residLP-fit? {l} {s} sf (bounds s))
 ...     | no ¬sf = nothing
 
-lp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
-lp-●-resid? {l} {s} with KnownD-go l
+-- the D-side TWIN of `sp-●-resid-go`: ask for the left's status, then
+--   decide the residual from the record (`lp-●-go`, which tries the exact
+--   test `residLP-●-go` and, where that stalls, the FIT one) or refute it
+--   from the `inj₂` proof. Same `-go` shape, same reason: `nothing` says
+--   `KnownD-go` declined, a position `KnownD-known` rules out.
+-- Used by: `lp-●-resid-go-¬LP` and the LONG LEG `long?` (IsoCheck).
+lp-●-resid-go : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
+lp-●-resid-go {l} {s} with KnownD-go l
 ... | just (inj₁ dgp) = lp-●-go dgp
 ... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (longResid→dnp tl)))
 ... | nothing = nothing
@@ -1452,7 +1458,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 --   single-tree, `¬DNP→Uniq`). So `dgapSC r ≡ nothing` now means
 --   EXACTLY "the record is the EMPTY one" — the node has NO DNP
 --   pair — never a gap in the criterion.
--- Used by: `lp-●-resid?-¬LP` (the decision module,
+-- Used by: `lp-●-resid-go-¬LP` (the decision module,
 --   `cgp.robust.greedyposix.IsoCheck`) and THROUGH it the
 --   LONG LEG `long?` there (144, via its `knownD?`),
 --   the SumTests §7 (16) checks
@@ -1541,9 +1547,9 @@ a theorem. The book-keeping:
   itself is total on sides in hand: `spine-of?-known`,
   `mon-side-known`.)
 * the WINDOW-LEAF TOTALITY: PROVED (Semilinear §8/§9):
-  `WindowS?-just` — every pair of sides in hand gets an answer —
-  lifting through `WindowSide?-just` to
-  `below?-just`/`minDiff-ub?-just`: `minDiff-ub?` never answers
+  `WindowS-go-just` — every pair of sides in hand gets an answer —
+  lifting through `WindowSide-go-just` to
+  `below-go-just`/`minDiff-ub-go-just`: `minDiff-ub-go` never answers
   `nothing` when both sides are published. The leaf that leaves
   the both-unbounded case NOT covered by that theorem — a child
   whose SIDE is DECLINED (`Sem-side` `nothing` — the
@@ -3191,7 +3197,7 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 -- ===== THE NO-SIDE THEOREM: THE DECLINED SIDE STILL FORCES ZERO =====
 
 -- The `+-ub` window leaf is TOTAL on published sides
---   (`minDiff-ub?-just`, Semilinear §8/§9); the ONE configuration it
+--   (`minDiff-ub-go-just`, Semilinear §8/§9); the ONE configuration it
 --   does not cover is a child whose SIDE `Sem-side` declines.
 --   Semilinear §8 pins that shape (a star over a body whose side is
 --   a concatenation — `mon-side` declines `sdd-cat`; §7
@@ -3345,8 +3351,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   `nub` dropped; its chain binds the zero-minimum tests with `in`
 --   (`zeroMin? kl in gₗ | zeroMin? ks in gₛ`), and the four `nub`
 --   leaves become the scan leaf read TOTAL: at two PUBLISHED sides
---   `minDiff-ub?` answers (`minDiff-ub?-just` — the window oracle
---   `WindowSide?` is total on sides, Semilinear §8/§9), and a
+--   `minDiff-ub-go` answers (`minDiff-ub-go-just` — the window oracle
+--   `WindowSide-go` is total on sides, Semilinear §8/§9), and a
 --   DECLINED side contradicts the child's own KNOWN status through
 --   the no-side theorem (`noSide-zeroMin`: the declined side FORCES
 --   a zero minimum — its `is-just (zeroMin? kl) ≡ true` transports
@@ -3457,8 +3463,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
-           | minDiff-ub?-just hlu hsu sl ss
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hlu hsu (WindowSide-go l s sl ss)
+           | minDiff-ub-go-just hlu hsu sl ss
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
@@ -3558,8 +3564,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
-           | minDiff-ub?-just hlu hsu sl ss
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hlu hsu (WindowSide-go l s sl ss)
+           | minDiff-ub-go-just hlu hsu sl ss
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
@@ -3659,8 +3665,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
-           | minDiff-ub?-just hlu hsu sl ss
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hlu hsu (WindowSide-go l s sl ss)
+           | minDiff-ub-go-just hlu hsu sl ss
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
@@ -3760,8 +3766,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
-           | minDiff-ub?-just hlu hsu sl ss
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hlu hsu (WindowSide-go l s sl ss)
+           | minDiff-ub-go-just hlu hsu sl ss
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
@@ -4497,7 +4503,7 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   the fold's `+-goM-pubˡ`/`+-goM-pubʳ`/`+-goM-pub⊎`: a leg record
 --   that is `inj₁` anchors the scan at `keyN` of its own minimum and
 --   the fold publishes; the `+-ub` leaves close by the `+-row`
---   closures (`noSide-zeroMin`, `minDiff-ub?-just`) read back as a
+--   closures (`noSide-zeroMin`, `minDiff-ub-go-just`) read back as a
 --   theorem, using the two `zeroMin? ≡ nothing` equations the fold's
 --   own fourth arm states. So `hfold` is derived data whenever a leg
 --   carries a minimum, and `●-min-★rn-sum-pub` is the `+` law with
@@ -4560,7 +4566,7 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   ZERO arms to have declined — both `zeroMin?`s `nothing`, which is
 --   exactly what the fold's fourth arm says — after which its no-side
 --   leaf contradicts `noSide-zeroMin` and its window leaf
---   `minDiff-ub?-just` (the `+-row` closures, read back as a theorem).
+--   `minDiff-ub-go-just` (the `+-row` closures, read back as a theorem).
 --   MECHANISM, correcting the (74) note: a with-PATTERN supplies no
 --   equation for a term written INSIDE the clause body — only the
 --   context hypotheses are refined (the `km refl` idiom works because
@@ -4571,13 +4577,13 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   after a nested block is read as a missing case.
 -- Used by: `+-ub-pub` (THIS module).
 
-minDiff-ub?-⊥ : ∀ { l s : RE } → ( hl : Unbounded l ) → ( hs : Unbounded s )
+minDiff-ub-go-⊥ : ∀ { l s : RE } → ( hl : Unbounded l ) → ( hs : Unbounded s )
   → ( sl : Side ( lenSL l ) ) → ( ss : Side ( lenSL s ) )
-  → ( minDiff-ub? { r₁ = l } { r₂ = s } hl hs (WindowSide? l s sl ss)
+  → ( minDiff-ub-go { r₁ = l } { r₂ = s } hl hs (WindowSide-go l s sl ss)
         ≡ nothing )
   → ⊥
-minDiff-ub?-⊥ {l} {s} hl hs sl ss e
-  = ¬f≡t (trans (sym (cong is-just e)) (minDiff-ub?-just hl hs sl ss))
+minDiff-ub-go-⊥ {l} {s} hl hs sl ss e
+  = ¬f≡t (trans (sym (cong is-just e)) (minDiff-ub-go-just hl hs sl ss))
 
 noSide-⊥ : ∀ { r : RE } → ( kr : KGap r )
   → ( zeroMin? { r } kr ≡ nothing ) → ( Sem-side ( lenSL r ) ≡ nothing )
@@ -4593,8 +4599,8 @@ noSide-⊥ {r} kr hn ns
 +-ub-pub {l} {s} {loc} kl ks hl hs hn hz with Sem-side (lenSL l) in e₁ | Sem-side (lenSL s) in e₂
 ... | nothing | _ = ⊥-elim (noSide-⊥ kl hn e₁)
 ... | just sl | nothing = ⊥-elim (noSide-⊥ ks hz e₂)
-+-ub-pub {l} {s} {loc} kl ks hl hs hn hz | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hl hs (WindowSide? l s sl ss) in em
-... | nothing = ⊥-elim (minDiff-ub?-⊥ hl hs sl ss em)
++-ub-pub {l} {s} {loc} kl ks hl hs hn hz | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hl hs (WindowSide-go l s sl ss) in em
+... | nothing = ⊥-elim (minDiff-ub-go-⊥ hl hs sl ss em)
 ... | just (inj₁ md) = refl
 ... | just (inj₂ P) = ⊥-elim (P (pair₂-ub l s hl hs) ≤-refl)
 
@@ -5997,6 +6003,45 @@ keep their numbers and remain the citable index of the measurements. The
 headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
+
+   (158) The window family takes `-go`; and one DEAD pointer is found
+   (stage 3 of (156)). Renamed in `Semilinear` §8: `WindowS?` →
+   `WindowS-go`, `WindowSide?` → `WindowSide-go`, `below?` → `below-go`,
+   `minDiff-ub?` → `minDiff-ub-go`, with their totality companions
+   (`WindowS-go-just`, `WindowSide-go-just`, `below-go-just`,
+   `minDiff-ub-go-just`) and the `Maybe`-valued BINDER `w?` → `w-go`
+   they pass around. Kept at `?`, because their result is a VERDICT SUM:
+   `WindowDecide` `minDiff⊎?`, `minDiff⊎-lb?`, `minDiff⊎-rb?`
+   (`MinD … ⊎ ¬…`) — and the `Dec`-valued binder `minDiff⊎?` takes keeps
+   its `?` for the same reason. THE RULE IS APPLIED TO THE RESULT TYPE:
+   a `Maybe` in an ARGUMENT says nothing about the caller, and a
+   `Maybe`-typed binder is `-go`-named like a function. `below-go`'s
+   header now says what its `nothing` is: an answer missing at some
+   queried `k`, a property of the oracle it is handed, not of `Window`.
+     AMENDMENT TO (157): the D-side twin of `sp-●-go` is `lp-●-resid?`,
+   not `lp-●-go` (the latter is the helper that takes the record as an
+   argument and was named that way in (143)). The pair is now
+   `sp-●-resid-go`/`lp-●-resid-go`, and the twin's header distinguishes
+   it from `lp-●-go`, which is what tries `residLP-●-go` and then
+   `residLP-fit?`.
+     DEAD POINTER, found by the user reading `Semilinear`: six places
+   claimed `Used by: Window-dec`. That function existed (0a62487) as
+   `Window-dec : ( r₁ r₂ : RE ) → ( k : ℕ ) → Maybe ( Dec (Window r₁ r₂ k) )`
+   and was REMOVED by (133) (5ee84bb), which pushed the side computation
+   out to the caller: `WindowSide-go` takes the two sides as ARGUMENTS.
+   All six mentions repointed (the §0 map, the §8 summary, `Sem-side`,
+   `WindowS-go`, `win→`), and `Sem-side`'s `Used by:` now names the code
+   that actually reads it (`●-min-pair`, `●-min-★spine`, `●-goM-★`,
+   `●-pad-sem`, `nest∪ʳ` in `SumCompose`; `sfSide-bdd`, the `noSide-*`
+   family, `Dich-pf` in `SumDriver`; `lb-minVal` here). NOTE: (139)
+   machine-checked the `Used by:` pointers of THIS module only, and the
+   same audit over the other modules finds nine more names that resolve
+   nowhere (`check-Iso?`, `md-lb?`, `minDiff-lb?`, `minDiff?`,
+   `mgpAny?`, `mix-∪`, `dist-ub-∪ⁿ`, `iso-bb`, `amb-cat3`) — a
+   documentation defect of the same kind, listed here so it can be
+   checked and repointed as its own unit.
+     VERIFIED: `Semilinear` (5839), `SumCompose`, `SumDriver` (6742),
+   `SumRow`, `IsoCheck` and the three test modules all type-check.
 
    (157) The residual probes follow the same rule (stage 2 of (156)).
    `sp-●-resid?` → `sp-●-go`, named after its D-side twin `lp-●-go`,

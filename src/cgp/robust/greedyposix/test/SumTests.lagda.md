@@ -113,8 +113,8 @@ import cgp.robust.greedyposix.LenSearch as LenSearch
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
-  using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
-        ; minDiff-ub?-just; posVal; posVal-lenSL-known
+  using ( lenSL; Sem; Sem-side; WindowSide-go; pair₂-ub; minDiff-ub-go
+        ; minDiff-ub-go-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
         ; Dist?; realize; realize-Tot; Sem-dec; minVal; handle?
         ; amb-splits
@@ -781,7 +781,7 @@ dec-no? _             = false
 -- (5) THE M-RECORD AT A `●` LEFT: A1 PUBLISHES its min-gap status.
 --   (148): this item also carried `dec-SP-490`, the short leg at
 --   `A1 ● rM ` 490`; it read the partial test `dec-Short?`, and the
---   exact residual test it was evidence for (`sp-●-go`) is measured
+--   exact residual test it was evidence for (`sp-●-resid-go`) is measured
 --   in MinGap §5 and consumed by the leg itself.
 KnownM-A1 : is-just (KnownM-go A1) ≡ true
 KnownM-A1 = refl
@@ -796,9 +796,9 @@ KnownM-A1 = refl
 --   verdicts below are the same facts at the test that decides them.
 KnownD-A1 : is-just (KnownD-go A1) ≡ true
 KnownD-A1 = refl
-residLP-492 : dec-no? (lp-●-resid? {A1} {rM2}) ≡ true
+residLP-492 : dec-no? (lp-●-resid-go {A1} {rM2}) ≡ true
 residLP-492 = refl
-residLP-490 : dec-no? (lp-●-resid? {A1} {rM}) ≡ true
+residLP-490 : dec-no? (lp-●-resid-go {A1} {rM}) ≡ true
 residLP-490 = refl
 
 -- the min-gap record ALONE, i.e. `lp-●-go` with its second leg
@@ -833,9 +833,9 @@ KnownD-stL : is-just (KnownD-go stL) ≡ true
 KnownD-stL = refl
 residLP-abl-stL : is-just (lp-●-rec-only {stL} {rM}) ≡ false
 residLP-abl-stL = refl
-residLP-st-span : dec-no? (lp-●-resid? {stL} {rM}) ≡ true
+residLP-st-span : dec-no? (lp-●-resid-go {stL} {rM}) ≡ true
 residLP-st-span = refl
-residLP-st-zero : dec-no? (lp-●-resid? {stL} {rM2}) ≡ true
+residLP-st-zero : dec-no? (lp-●-resid-go {stL} {rM2}) ≡ true
 residLP-st-zero = refl
 -- (6c) the YES side of the original test, and the witness it builds:
 --   A1's record has long-gap 1 (the `no` verdicts above cap it, the
@@ -848,10 +848,10 @@ residLP-st-zero = refl
 rM3 : RE
 rM3 = ( ( $ 'c' ` 484 ) ● ( $ 'c' ` 485 ) ` 486 ) + ε ` 487
 
-residLP-A1-span2 : dec-yes? (lp-●-resid? {A1} {rM3}) ≡ true
+residLP-A1-span2 : dec-yes? (lp-●-resid-go {A1} {rM3}) ≡ true
 residLP-A1-span2 = refl
 
-residLP-A1-ub : dec-yes? (lp-●-resid? {A1} {b2b★}) ≡ true
+residLP-A1-ub : dec-yes? (lp-●-resid-go {A1} {b2b★}) ≡ true
 residLP-A1-ub = refl
 
 -- (6d) the YES side the fit record reaches and the min-gap record
@@ -875,11 +875,11 @@ lF = ( ( $ 'c' ` 510 ) ● ( $ 'c' ` 511 ) ` 512 )
 
 residLP-abl-lF : is-just (lp-●-rec-only {lF} {rM3}) ≡ false
 residLP-abl-lF = refl
-residLP-lF-span2 : dec-yes? (lp-●-resid? {lF} {rM3}) ≡ true
+residLP-lF-span2 : dec-yes? (lp-●-resid-go {lF} {rM3}) ≡ true
 residLP-lF-span2 = refl
-residLP-lF-span1 : dec-no? (lp-●-resid? {lF} {rM}) ≡ true
+residLP-lF-span1 : dec-no? (lp-●-resid-go {lF} {rM}) ≡ true
 residLP-lF-span1 = refl
-residLP-lF-span0 : dec-no? (lp-●-resid? {lF} {rM2}) ≡ true
+residLP-lF-span0 : dec-no? (lp-●-resid-go {lF} {rM2}) ≡ true
 residLP-lF-span0 = refl
 
 -- (11) A GAP-0 MINIMUM OF THE RIGHT FACTOR OF A `●` (`zeroDMin?` +
@@ -1112,7 +1112,7 @@ dgap-pair-l = refl
 --   (§7 (16)).
 
 -- (15) THE NEW RECORDS CARRY THE HEADLINE. The leg at a `●` reads the
---   LEFT factor's DGP record (its residual test `lp-●-resid?` runs on
+--   LEFT factor's DGP record (its residual test `lp-●-resid-go` runs on
 --   `KnownD-go l`, §6.5), so a node the MIN/PAIR rules decide becomes a
 --   usable LEFT factor one level up. The three nodes below have left
 --   factors that were don't-knows two increments ago; each now reaches a
@@ -2150,7 +2150,7 @@ sf29★-notsf = refl
 
 -- An earlier §6.5 named a SECOND hypothesis, `LP-Row`: "at a
 --   star-containing left the LP residual test never declines". THIS
---   BATTERY REFUTES IT. Six pairs below make `lp-●-resid?` answer the
+--   BATTERY REFUTES IT. Six pairs below make `lp-●-resid-go` answer the
 --   DON'T-KNOW — and that is exactly the case the row said cannot
 --   happen. What the same battery then shows is why nothing is lost: a
 --   decline means the record's min-diff pair is the LONGER side
@@ -2163,7 +2163,7 @@ sf29★-notsf = refl
 --   (`lp31-noDN*`) and the headline reading (`lp31-iso₄`) are GONE with
 --   the partial tests they read; what remains here is the residual test
 --   itself — six declines and six publishes — which is what refuted the
---   row in the first place. `lp-●-resid?` on its own is still NOT total,
+--   row in the first place. `lp-●-resid-go` on its own is still NOT total,
 --   and `residLP-fit?` remains what the engine runs at a star-free left.
 
 -- the letters (fresh ones: every other letter of this battery is bound
@@ -2263,42 +2263,42 @@ lp31-D₅ = KnownD-known lp31-L₅
 lp31-D₆ : ( e : KnownD-go lp31-L₆ ≡ nothing ) → ⊥
 lp31-D₆ = KnownD-known lp31-L₆
 
--- THE SIX DECLINES: `lp-●-resid?` answers the DON'T-KNOW. The row
+-- THE SIX DECLINES: `lp-●-resid-go` answers the DON'T-KNOW. The row
 --   `LP-Row` claimed no such instance exists at a star-containing left.
-lp31-dn₃₂ : lp-●-resid? { lp31-L₃ } { lp31-S₂ } ≡ nothing
+lp31-dn₃₂ : lp-●-resid-go { lp31-L₃ } { lp31-S₂ } ≡ nothing
 lp31-dn₃₂ = refl
 
-lp31-dn₃★ : lp-●-resid? { lp31-L₃ } { lp31-S★ } ≡ nothing
+lp31-dn₃★ : lp-●-resid-go { lp31-L₃ } { lp31-S★ } ≡ nothing
 lp31-dn₃★ = refl
 
-lp31-dn₅₂ : lp-●-resid? { lp31-L₅ } { lp31-S₂ } ≡ nothing
+lp31-dn₅₂ : lp-●-resid-go { lp31-L₅ } { lp31-S₂ } ≡ nothing
 lp31-dn₅₂ = refl
 
-lp31-dn₅★ : lp-●-resid? { lp31-L₅ } { lp31-S★ } ≡ nothing
+lp31-dn₅★ : lp-●-resid-go { lp31-L₅ } { lp31-S★ } ≡ nothing
 lp31-dn₅★ = refl
 
-lp31-dn₆₂ : lp-●-resid? { lp31-L₆ } { lp31-S₂ } ≡ nothing
+lp31-dn₆₂ : lp-●-resid-go { lp31-L₆ } { lp31-S₂ } ≡ nothing
 lp31-dn₆₂ = refl
 
-lp31-dn₆★ : lp-●-resid? { lp31-L₆ } { lp31-S★ } ≡ nothing
+lp31-dn₆★ : lp-●-resid-go { lp31-L₆ } { lp31-S★ } ≡ nothing
 lp31-dn₆★ = refl
 
 -- the two instances at L₄ (a star under `●`, no `+`) PUBLISH, and so do
 --   the ones at the bare-star lefts L₁, L₂: the row is refuted only by
 --   the `+`-of-a-star and `●`-of-two-star shapes above
-lp31-ok₄₂ : is-just (lp-●-resid? { lp31-L₄ } { lp31-S₂ }) ≡ true
+lp31-ok₄₂ : is-just (lp-●-resid-go { lp31-L₄ } { lp31-S₂ }) ≡ true
 lp31-ok₄₂ = refl
 
-lp31-ok₄★ : is-just (lp-●-resid? { lp31-L₄ } { lp31-S★ }) ≡ true
+lp31-ok₄★ : is-just (lp-●-resid-go { lp31-L₄ } { lp31-S★ }) ≡ true
 lp31-ok₄★ = refl
 
-lp31-ok₁₀ : is-just (lp-●-resid? { lp31-L₁ } { lp31-S₀ }) ≡ true
+lp31-ok₁₀ : is-just (lp-●-resid-go { lp31-L₁ } { lp31-S₀ }) ≡ true
 lp31-ok₁₀ = refl
 
-lp31-ok₁★ : is-just (lp-●-resid? { lp31-L₁ } { lp31-S★ }) ≡ true
+lp31-ok₁★ : is-just (lp-●-resid-go { lp31-L₁ } { lp31-S★ }) ≡ true
 lp31-ok₁★ = refl
 
-lp31-ok₂★ : is-just (lp-●-resid? { lp31-L₂ } { lp31-S★ }) ≡ true
+lp31-ok₂★ : is-just (lp-●-resid-go { lp31-L₂ } { lp31-S★ }) ≡ true
 lp31-ok₂★ = refl
 
 

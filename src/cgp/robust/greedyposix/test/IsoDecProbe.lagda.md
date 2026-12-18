@@ -78,7 +78,7 @@ open WindowDecide
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
-  using ( Sem; WindowSide?; minDiff-ub?; minDiff-ub?-just; exact-∀; Dist?
+  using ( Sem; WindowSide-go; minDiff-ub-go; minDiff-ub-go-just; exact-∀; Dist?
         ; handle?; len∈; _∪_; _⊕_; d≤p*d; ★-pair-at; ∪-pairˡ
         ; two∪-zero-pair; two∪-min-zero; ★-pair-len; two∪-MGP; ●ˡ; ●ʳ; +ˡ
         ; +ʳ; noPair-$; flatLen-$; ★-mix-zero; ★-neq-len; ★-nozero

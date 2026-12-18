@@ -161,8 +161,8 @@ open LenSearch using (lenU; at-dec; ≤-sep)
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
-  using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
-        ; minDiff-ub?-just; posVal; posVal-lenSL-known
+  using ( lenSL; Sem; Sem-side; WindowSide-go; pair₂-ub; minDiff-ub-go
+        ; minDiff-ub-go-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
         ; Dist?; realize; realize-Tot; Sem-dec; minVal
         ; repl; AllP-repl; Tot-repl
@@ -1009,15 +1009,15 @@ dgp-+ {l} {s} {loc} kl ks =
 
 -- the two-UNBOUNDED-sides scan: there is no `MaxLen` to anchor a
 --   WindowDecide scan, so the window decision comes from the LENGTH
---   DESCRIPTIONS (Semilinear §8: `Sem-side` and `WindowSide?`) and
+--   DESCRIPTIONS (Semilinear §8: `Sem-side` and `WindowSide-go`) and
 --   the scan bound from the pair `pair₂-ub` constructs — its gap
---   bounds the minimum, so the scan of `minDiff-ub?` covers it. The
+--   bounds the minimum, so the scan of `minDiff-ub-go` covers it. The
 --   no-side is unreachable (the constructed pair IS a pair at that
 --   bound). A `nothing` is the honest gap: a side that is not
 --   computable ONLY — the WINDOW question is never declined on sides
---   in hand (`minDiff-ub?-just`: `WindowS?` answers on EVERY pair of
---   sides, `WindowS?-just`, and the scan is complete by
---   `below?-just`, Semilinear §8/§9). After the
+--   in hand (`minDiff-ub-go-just`: `WindowS-go` answers on EVERY pair of
+--   sides, `WindowS-go-just`, and the scan is complete by
+--   `below-go-just`, Semilinear §8/§9). After the
 --   Semilinear §8 closures (bounded bodies by the Apéry head bound,
 --   pumped bodies by the two-moduli bound, union spines of any depth —
 --   mixed included — by the spine view at the largest leaf cap, and
@@ -1030,9 +1030,9 @@ dgp-+ {l} {s} {loc} kl ks =
 --   side carries a descent datum (`desc-cls`) and `win-cc` decides
 --   the window round at the PRODUCT of the two periods (Semilinear
 --   §8); and the whole window leaf is now a THEOREM, not an audit:
---   `WindowS?` answers on every pair of sides (`WindowS?-just`) and
---   `minDiff-ub?` never declines at published sides
---   (`WindowSide?-just`, `below?-just`, `minDiff-ub?-just`,
+--   `WindowS-go` answers on every pair of sides (`WindowS-go-just`) and
+--   `minDiff-ub-go` never declines at published sides
+--   (`WindowSide-go-just`, `below-go-just`, `minDiff-ub-go-just`,
 --   Semilinear §9). No constructed shape reaches a `nothing` at this node: §7
 --   (24) publishes (window answered componentwise) and so does the
 --   pair of those shapes, §7 (25) — both sides published as
@@ -1047,7 +1047,7 @@ dgp-+ {l} {s} {loc} kl ks =
 ...   | nothing | _ = nothing
 ...   | just sl | nothing = nothing
 ...   | just sl | just ss
-    with minDiff-ub? {r₁ = l} {r₂ = s} hl hs (WindowSide? l s sl ss)
+    with minDiff-ub-go {r₁ = l} {r₂ = s} hl hs (WindowSide-go l s sl ss)
 ...     | nothing           = nothing
 ...     | just (inj₁ md)    = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
 ...     | just (inj₂ P)     = ⊥-elim (P (pair₂-ub l s hl hs) ≤-refl)
@@ -7311,7 +7311,7 @@ mix-union? _ = nothing
 --       whenever one is in reach (`mgp-+-0`: the ε-cross pair of two
 --       ε-trees; `mgp-+ˡ0`/`mgp-+ʳ0`: lifting a child's zero). The
 --       both-UNBOUNDED cross window is DECIDED too: `+-ub` runs the
---       window through the description engine (`WindowSide?`, scan
+--       window through the description engine (`WindowSide-go`, scan
 --       bound `pair₂-ub` — Semilinear's wiring for two unbounded
 --       sides), and at a PAIR of CONCATENATION sides `win-cc` decides
 --       it from the sides' DESCENT DATA (`desc-cls`, Semilinear §8).
@@ -7325,7 +7325,7 @@ mix-union? _ = nothing
 --   the derivation-free-left `●` row, the star-free fallback, and the
 --   `+` row — the blanket theorem `+-row` (`+-rowM` is its weakening):
 --   the `+-ub` window leaf is total at EVERY pair of published sides
---   (`WindowS?-just` → `minDiff-ub?-just`, Semilinear §8/§9), and a
+--   (`WindowS-go-just` → `minDiff-ub-go-just`, Semilinear §8/§9), and a
 --   DECLINED-side child never reaches that leaf (the no-side theorem:
 --   a declined side forces a star below, the star's swap pair reads
 --   key 0, and the zero arms pre-empt the scan). The last pinned

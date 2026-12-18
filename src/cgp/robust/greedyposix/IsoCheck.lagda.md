@@ -170,7 +170,7 @@ KnownM-known = KnownM-known-sf (●-row★-reduce Row★-core-all)
 
 -- THE M-STATUS ORACLE, DECIDED AT EVERY REGEX (`?` = decidable result,
 --   see NAMING above): the record the decision reads, with no `Maybe`
---   around it. This is the fact the retired `mgpZ?2` stub (the (144)
+--   around it. This is the fact the retired `mgpZ-go2` stub (the (144)
 --   name, retired by (149)) was asking for, stated at the level where the
 --   composition theses live.
 -- Used by: dec-MGP, short? (this module).

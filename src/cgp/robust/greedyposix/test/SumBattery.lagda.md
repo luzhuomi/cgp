@@ -68,11 +68,11 @@ open Descend
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using ( DGP; MGP; SR; Uniq; Xl; allPairs; allPairs∈; allTrees; allTrees∈; b2b★
         ; dgap-●-pad-self; dgap-●-pad²; dgapP; dgp-●ʳ; dgp-●ˡ-flat0; dgp-●ˡ-uniq
-        ; dgp-●ˡ-uniq-no; dgpSR; dgpZ?; dnp-●ʳ-pad-self; dnp-●ˡ-pad; dnp-●ˡ-pad²
-        ; flatVal; flatVal?; found; from-yes; gap-●-pad; gap-●ˡ-fit; gapP; inv-DNP-●
+        ; dgp-●ˡ-uniq-no; dgpSR; dgpZ-go; dnp-●ʳ-pad-self; dnp-●ˡ-pad; dnp-●ˡ-pad²
+        ; flatVal; flatVal-go; found; from-yes; gap-●-pad; gap-●ˡ-fit; gapP; inv-DNP-●
         ; inv-NRP-●
         ; inv-NRP-●ˡ-flat; inv-NRP-●ˢ; is-no; is-yes; lb-DNP-●; lb-DNP-●-pairR; mgp-●ʳ
-        ; mgp-●ˡ-flat; mgpSF?; mgpSR; mgpZ?; mgp★; none; nrp-●ʳ-pad; nrp-●ˡ-fit
+        ; mgp-●ˡ-flat; mgpSF?; mgpSR; mgpZ-go; mgp★; none; nrp-●ʳ-pad; nrp-●ˡ-fit
         ; nrp-●ˡ-pad
         ; resid-●?; residLP-fit?; residLP-●-go; residLP-●-go-ok; srch; uniq-$; uniq-ε
         ; uniq-●; uniq?; ¬dnp; ¬nrp; ∈l-map; ∈l-ʳ; ∈l-ˡ; ∸-ext; ★-der-diff
@@ -144,7 +144,7 @@ import Data.Unit as Unit
 --   the `●` dispatch inspects.
 -- Used by: ●-row★-0ˡ, ●-row★-0ʳ.
 zm? : {r : RE} → Maybe ( KGap r ) → Bool
-zm? (just k) = is-just (zeroMin? k)
+zm? (just k) = is-just (zeroMin-go k)
 zm? nothing  = false
 
 
@@ -164,7 +164,7 @@ zm? nothing  = false
 ●-row★-0ˡ {l} {s} {loc} hl hs z e | no ¬rl | _ | just (inj₂ _) = just≢nothing e
 ●-row★-0ˡ {l} {s} {loc} hl hs z e | yes rp | nothing | _ = hl refl
 ●-row★-0ˡ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | _
-      with zeroMin? (inj₁ qL)
+      with zeroMin-go (inj₁ qL)
 ●-row★-0ˡ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | _
       | just q  = just≢nothing e
 ●-row★-0ˡ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | _
@@ -184,37 +184,37 @@ zm? nothing  = false
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | nothing | _ = hl refl
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | _ | just (inj₂ ¬nR) = ¬f≡t z
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
-      with zeroMin? (inj₁ qL)
+      with zeroMin-go (inj₁ qL)
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
       | just qL₀ = just≢nothing e
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
-      | nothing with rp? s | flatVal? s
+      | nothing with rp? s | flatVal-go s
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
       | nothing | no ¬rs | just ( n , fv ) = just≢nothing e
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
-      | nothing | no ¬rs | nothing with zeroMin? (inj₁ qR)
+      | nothing | no ¬rs | nothing with zeroMin-go (inj₁ qR)
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
       | nothing | no ¬rs | nothing | just q  = just≢nothing e
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
       | nothing | no ¬rs | nothing | nothing = ¬f≡t z
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
-      | nothing | yes rpW | _ with zeroMin? (inj₁ qR)
+      | nothing | yes rpW | _ with zeroMin-go (inj₁ qR)
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
       | nothing | yes rpW | _ | just q  = just≢nothing e
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₁ qL) | just (inj₁ qR)
       | nothing | yes rpW | _ | nothing = ¬f≡t z
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
-      with rp? s | flatVal? s
+      with rp? s | flatVal-go s
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
       | no ¬rs | just ( n , fv ) = just≢nothing e
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
-      | no ¬rs | nothing with zeroMin? (inj₁ qR)
+      | no ¬rs | nothing with zeroMin-go (inj₁ qR)
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
       | no ¬rs | nothing | just q  = just≢nothing e
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
       | no ¬rs | nothing | nothing = ¬f≡t z
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
-      | yes rpW | _ with zeroMin? (inj₁ qR)
+      | yes rpW | _ with zeroMin-go (inj₁ qR)
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
       | yes rpW | _ | just q  = just≢nothing e
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | yes rp | just (inj₂ ¬nL) | just (inj₁ qR)
@@ -224,7 +224,7 @@ zm? nothing  = false
 ●-row★-flat : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
-  → ( fv : is-just (flatVal? s) ≡ true )
+  → ( fv : is-just (flatVal-go s) ≡ true )
   → ( ¬rs : is-yes? (rp? s) ≡ false )
   → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e
@@ -236,11 +236,11 @@ zm? nothing  = false
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | nothing = hs refl
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | nothing = hs refl
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
-      with zeroMin? (inj₁ qL)
+      with zeroMin-go (inj₁ qL)
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
       | just q  = just≢nothing e
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
-      | nothing with rp? s | flatVal? s
+      | nothing with rp? s | flatVal-go s
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
       | nothing | yes rpW | _              = ¬t≡f ¬rs
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
@@ -248,7 +248,7 @@ zm? nothing  = false
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₁ qL) | just ks
       | nothing | no ¬rsW | just ( n , fv₁ ) = just≢nothing e
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
-      with rp? s | flatVal? s
+      with rp? s | flatVal-go s
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
       | yes rpW | _                = ¬t≡f ¬rs
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
@@ -303,8 +303,8 @@ zm? nothing  = false
 --   measured by `r32-bothZ?` is a THEOREM, not a measurement.
 --
 --   WHY THE HYPOTHESIS IS A BOOLEAN EQUATION: pinning the polarity of
---   `zeroMin? (KnownM-go l)` is the only form that closes the excluded
---   arm. A `with (zeroMin? kl)` over a VARIABLE `kl` is STUCK — Agda
+--   `zeroMin-go (KnownM-go l)` is the only form that closes the excluded
+--   arm. A `with (zeroMin-go kl)` over a VARIABLE `kl` is STUCK — Agda
 --   abstracts the scrutinee rather than reducing it — so the test cannot
 --   be run inside the proof; it has to be pinned at the call site, as in
 --   `●-row★-0ˡ`/`●-row★-0ʳ`. Note also that NO hypothesis about the
@@ -321,7 +321,7 @@ zm? nothing  = false
 ●-goM-0ˡ {l} {s} {loc} hl z rp e | yes rp′ | nothing = hl refl
 ●-goM-0ˡ {l} {s} {loc} hl z rp e | yes rp′ | just (inj₂ ¬nL) = ¬f≡t z
 ●-goM-0ˡ {l} {s} {loc} hl z rp e | yes rp′ | just (inj₁ qL)
-      with zeroMin? (inj₁ qL)
+      with zeroMin-go (inj₁ qL)
 ●-goM-0ˡ {l} {s} {loc} hl z rp e | yes rp′ | just (inj₁ qL) | just qL₀
       = just≢nothing e
 ●-goM-0ˡ {l} {s} {loc} hl z rp e | yes rp′ | just (inj₁ qL) | nothing
@@ -330,14 +330,14 @@ zm? nothing  = false
 
 
 -- helper: the zero arm of `●-goM-r0`, isolated. The hypothesis is an
---   equation about `zeroMin? ks` itself — see the note above for why
+--   equation about `zeroMin-go ks` itself — see the note above for why
 --   that shape, and no other, is what makes the arm reduce.
 -- Used by: ●-goM-0ʳ.
 goM-r0-0ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( ks : KGap s ) → ( p : RP l )
   → ( e : ●-goM-r0 {l} {s} {loc} kl (just ks) p ≡ nothing )
-  → ( z : is-just (zeroMin? ks) ≡ true ) → ⊥
-goM-r0-0ʳ {l} {s} {loc} kl ks p e z with zeroMin? ks
+  → ( z : is-just (zeroMin-go ks) ≡ true ) → ⊥
+goM-r0-0ʳ {l} {s} {loc} kl ks p e z with zeroMin-go ks
 goM-r0-0ʳ {l} {s} {loc} kl ks p e z | just q₀ = just≢nothing e
 goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 
@@ -348,10 +348,10 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 --   `●-row★-0ʳ` (which concludes about the oracle).
 --
 --   The shape that makes it go through — and the whole difficulty — is
---   WHERE the hypothesis is pinned: an equation about `zeroMin?` applied
+--   WHERE the hypothesis is pinned: an equation about `zeroMin-go` applied
 --   DIRECTLY to the record (`goM-r0-0ʳ`) lets the `with` refine both the
 --   hypothesis and the goal, because the goal's normal form is stuck
---   exactly at the `with (zeroMin? ks)` of `●-goM-r0`, so that subterm
+--   exactly at the `with (zeroMin-go ks)` of `●-goM-r0`, so that subterm
 --   is present to be abstracted. Pinning it through `zm?` at the `Maybe`
 --   level does NOT: there the scrutinee is hidden inside another
 --   definition and the abstraction never fires.
@@ -368,11 +368,11 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | nothing | _ = hl refl
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | nothing = hs refl
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′
-      with zeroMin? kl
+      with zeroMin-go kl
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | just qL₀
       = just≢nothing e
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
-      with rp? s | flatVal? s
+      with rp? s | flatVal-go s
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
       | no ¬rs | just ( n , fv ) with kl
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′ | nothing
@@ -407,11 +407,11 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 ●-goM-dist {l} {s} {loc} hl hs rp e d | nothing | _ = hl refl
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | nothing = hs refl
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′
-      with zeroMin? kl
+      with zeroMin-go kl
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | just qL₀
       = just≢nothing e
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
-      with rp? s | flatVal? s
+      with rp? s | flatVal-go s
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
       | no ¬rs | just ( n , fv ) with kl
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
@@ -419,7 +419,7 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
       | no ¬rs | just ( n , fv ) | inj₂ ¬ns = just≢nothing e
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
-      | no ¬rs | nothing with zeroMin? ks′
+      | no ¬rs | nothing with zeroMin-go ks′
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
       | no ¬rs | nothing | just qR₀ = just≢nothing e
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
@@ -430,7 +430,7 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
       | no ¬rs | nothing | nothing | nothing = ¬f≡t d
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
-      | yes rpS | _ with zeroMin? ks′
+      | yes rpS | _ with zeroMin-go ks′
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
       | yes rpS | _ | just qR₀ = just≢nothing e
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′ | nothing
@@ -465,11 +465,11 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 ●-goM-block {l} {s} {loc} hl hs rp e j | nothing | _ = hl refl
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | nothing = hs refl
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′
-      with zeroMin? kl
+      with zeroMin-go kl
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | just qL₀
       = just≢nothing e
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
-      with rp? s | flatVal? s
+      with rp? s | flatVal-go s
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
       | no ¬rs | just ( n , fv ) with kl
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
@@ -477,7 +477,7 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
       | no ¬rs | just ( n , fv ) | inj₂ ¬ns = just≢nothing e
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
-      | no ¬rs | nothing with zeroMin? ks′
+      | no ¬rs | nothing with zeroMin-go ks′
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
       | no ¬rs | nothing | just qR₀ = just≢nothing e
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
@@ -488,7 +488,7 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
       | no ¬rs | nothing | nothing | nothing = ¬f≡t j
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
-      | yes rpS | _ with zeroMin? ks′
+      | yes rpS | _ with zeroMin-go ks′
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
       | yes rpS | _ | just qR₀ = just≢nothing e
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
@@ -512,7 +512,7 @@ goM-r0-list : ∀ { l s : RE } { loc : ℕ }
   → ( e : ●-goM-r0 {l} {s} {loc} kl (just ks) p ≡ nothing )
   → ( j : is-just (●-goM-r0 {l} {s} {loc} kl (just ks) p) ≡ true ) → ⊥
 goM-r0-list {l} {s} {loc} kl ks p e j
-    with zeroMin? ks
+    with zeroMin-go ks
 goM-r0-list {l} {s} {loc} kl ks p e j | just q₀ = just≢nothing e
 goM-r0-list {l} {s} {loc} kl ks p e j | nothing
       with ●-goM-d {l} {s} {loc} kl p
@@ -593,11 +593,11 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | nothing | _ = hl refl
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | nothing = hs refl
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′
-      with zeroMin? kl
+      with zeroMin-go kl
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | just qL₀
       = just≢nothing e
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
-      with rp? s | flatVal? s
+      with rp? s | flatVal-go s
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
       | no ¬rs | just ( n , fv ) with kl
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′ | nothing
@@ -613,9 +613,9 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
       | yes rpS | _ = goM-r0-list (just kl) ks′ rp e j
 
 
-zeroMin?-witness : ∀ { s : RE } ( ks : KGap s )
-  → ( z : is-just (zeroMin? { s } ks) ≡ true ) → ZeroGap s
-zeroMin?-witness {s} ks z with zeroMin? { s } ks
+zeroMin-go-witness : ∀ { s : RE } ( ks : KGap s )
+  → ( z : is-just (zeroMin-go { s } ks) ≡ true ) → ZeroGap s
+zeroMin-go-witness {s} ks z with zeroMin-go { s } ks
 ... | just w  = w
 ... | nothing = ⊥-elim (¬f≡t z)
 
@@ -631,23 +631,23 @@ zeroMin?-witness {s} ks z with zeroMin? { s } ks
 --   `inj₁` record passes the test and its `inj₂` verdict is absurd.
 Closure-0 : Set
 Closure-0 = ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
-  ( z : is-just (zeroMin? { s } ks) ≡ true )
+  ( z : is-just (zeroMin-go { s } ks) ≡ true )
   → ( l : RE ) → ( r : KGap ( l ● s ` loc ) )
   → ( e : ●-min-★rn-go {s} {loc} l (just ks) ≡ just r )
-  → is-just (zeroMin? { ( l ● s ` loc ) } r) ≡ true
+  → is-just (zeroMin-go { ( l ● s ` loc ) } r) ≡ true
 
 ●-rn-go-0-closure : Closure-0
 ●-rn-go-0-closure {s} {loc} ks z l (inj₁ p) e
-    = zeroMin?-yes p (ZeroGap-●ʳ (zeroMin?-witness ks z))
+    = zeroMin-go-yes p (ZeroGap-●ʳ (zeroMin-go-witness ks z))
 ●-rn-go-0-closure {s} {loc} ks z l (inj₂ ¬nrp) e
-    = ⊥-elim (¬nrp (proj₁ (ZeroGap-●ʳ (zeroMin?-witness ks z))))
+    = ⊥-elim (¬nrp (proj₁ (ZeroGap-●ʳ (zeroMin-go-witness ks z))))
 
 -- THE CLASS THEOREM: at a gap-zero right record the bridge does not
 --   decline, at ANY left. Case by case on the left's shape, in the
 --   order `●-min-★rn-go` itself dispatches (the unreachable `rp?` arms
 --   of a STAR and a `+` are closed by the very pair `rp?` builds).
 ●-rn-go-0 : ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
-  ( z : is-just (zeroMin? { s } ks) ≡ true )
+  ( z : is-just (zeroMin-go { s } ks) ≡ true )
   → ( l : RE ) → ( h : ●-min-★rn-go {s} {loc} l (just ks) ≡ nothing ) → ⊥
 ●-rn-go-0 {s} {loc} ks z ε h
     = ●-go-≢nothing {l = ε} (λ ( u , ( v , d ) ) → no-RP-ε u v d) ks h
@@ -730,7 +730,7 @@ Closure-0 = ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
 ...   | yes rp  | _  | _ = ⊥-elim (¬rl rp)
 
 
--- THE TEST'S WITNESS. `flatVal?` is a recursion over the SYNTAX: no
+-- THE TEST'S WITNESS. `flatVal-go` is a recursion over the SYNTAX: no
 --   clause for `*`, and the `+`/`●` clauses require BOTH parts to pass.
 --   So a positive answer is a star-free regex — this is the FLAT CASE OF
 --   THE STAR-FREE TOTALITY, and it needs no rule of the oracle. The
@@ -739,21 +739,21 @@ Closure-0 = ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
 --   only in types that already mention it, NOT in a goal created later by
 --   elaborating a recursive call.
 -- Used by: flat?-known.
-flat?-sf : ∀ { s : RE } ( z : is-just (flatVal? s) ≡ true ) → StarFree s
+flat?-sf : ∀ { s : RE } ( z : is-just (flatVal-go s) ≡ true ) → StarFree s
 flat?-sf {ε} z = sf-ε
 flat?-sf { $ c ` loc } z = sf-$
-flat?-sf { m * nε ` loc } z with flatVal? ( m * nε ` loc )
+flat?-sf { m * nε ` loc } z with flatVal-go ( m * nε ` loc )
 ...   | nothing = ⊥-elim (¬f≡t z)
 ...   | just _  = ⊥-elim (¬f≡t z)
-flat?-sf { l + s ` loc } z with flatVal? l in e₁
+flat?-sf { l + s ` loc } z with flatVal-go l in e₁
 ...   | nothing = ⊥-elim (¬f≡t z)
-...   | just ( n₁ , fl ) with flatVal? s in e₂
+...   | just ( n₁ , fl ) with flatVal-go s in e₂
 ...     | nothing = ⊥-elim (¬f≡t z)
 ...     | just ( n₂ , fs )
         = sf-+ (flat?-sf (cong is-just e₁)) (flat?-sf (cong is-just e₂))
-flat?-sf { l ● s ` loc } z with flatVal? l in e₁
+flat?-sf { l ● s ` loc } z with flatVal-go l in e₁
 ...   | nothing = ⊥-elim (¬f≡t z)
-...   | just ( n₁ , fl ) with flatVal? s in e₂
+...   | just ( n₁ , fl ) with flatVal-go s in e₂
 ...     | nothing = ⊥-elim (¬f≡t z)
 ...     | just ( n₂ , fs )
         = sf-● (flat?-sf (cong is-just e₁)) (flat?-sf (cong is-just e₂))
@@ -761,7 +761,7 @@ flat?-sf { l ● s ` loc } z with flatVal? l in e₁
 -- The corollary: a single-valued right ALWAYS gets a verdict. This is
 --   what makes `hs` in `●-row★-flat` redundant.
 -- Used by: ●-row★-flat-0.
-flat?-known : ∀ { s : RE } ( z : is-just (flatVal? s) ≡ true )
+flat?-known : ∀ { s : RE } ( z : is-just (flatVal-go s) ≡ true )
   → ( e : KnownM-go s ≡ nothing ) → ⊥
 flat?-known {s} z e = KnownM-go-sf s (flat?-sf z) e
 
@@ -772,7 +772,7 @@ flat?-known {s} z e = KnownM-go-sf s (flat?-sf z) e
 -- Used by: §7 (80) of `SumTests`.
 ●-row★-flat-0 : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
-  → ( fv : is-just (flatVal? s) ≡ true )
+  → ( fv : is-just (flatVal-go s) ≡ true )
   → ( ¬rs : is-yes? (rp? s) ≡ false )
   → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e
@@ -789,11 +789,11 @@ flat?-known {s} z e = KnownM-go-sf s (flat?-sf z) e
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₂ ¬nL) | nothing
       = ⊥-elim (flat?-known fv e₃)
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
-      with zeroMin? (inj₁ qL)
+      with zeroMin-go (inj₁ qL)
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
       | just q  = just≢nothing e
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
-      | nothing with rp? s | flatVal? s
+      | nothing with rp? s | flatVal-go s
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
       | nothing | yes rpW | _              = ¬t≡f ¬rs
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
@@ -801,7 +801,7 @@ flat?-known {s} z e = KnownM-go-sf s (flat?-sf z) e
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₁ qL) | just ks
       | nothing | no ¬rsW | just ( n , fv₁ ) = just≢nothing e
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
-      with rp? s | flatVal? s
+      with rp? s | flatVal-go s
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
       | yes rpW | _                = ¬t≡f ¬rs
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
@@ -814,7 +814,7 @@ flat?-known {s} z e = KnownM-go-sf s (flat?-sf z) e
 --   (79) — cannot start. An `inj₁` verdict would itself carry a related
 --   pair, which is what `¬rs` refutes.
 -- Used by: §7 (80) of `SumTests`.
-flat?-¬zm : ∀ { s : RE } ( fv : is-just (flatVal? s) ≡ true )
+flat?-¬zm : ∀ { s : RE } ( fv : is-just (flatVal-go s) ≡ true )
   → ( ¬rs : is-yes? (rp? s) ≡ false ) → zm? (KnownM-go s) ≡ false
 flat?-¬zm {s} fv ¬rs with rp? s | KnownM-go s
 ... | yes rp | _              = ⊥-elim (¬t≡f ¬rs)
@@ -898,7 +898,7 @@ ZeroGap-★per {m} {s} {loc₂} {loc} nε ¬rp D
 -- Used by: §7 (81) of `SumTests`.
 zm?-class : ∀ { r : RE } { p : MGP r } → ZeroGap r
   → ( e : KnownM-go r ≡ just (inj₁ p) ) → zm? (KnownM-go r) ≡ true
-zm?-class {r} {p} z e rewrite e = zeroMin?-yes p z
+zm?-class {r} {p} z e rewrite e = zeroMin-go-yes p z
 
 
 
@@ -1006,7 +1006,7 @@ ZeroGap-●-inv {l} {s} {loc} ¬rl ( q , eq ) = q₂ , ≤-antisym g≤₀ z≤n
 --   and whose right has no ordered pair at all: the NODE is in the class
 --   (`g85-zm-n`, kind (ii)) while NEITHER factor is (`g85-¬zg-l` from a
 --   pair at gap 1, `g85-¬zg-s` from an empty verdict, both by
---   `zeroMin?-no` at the engine's own verdict). So "the class at a `●`
+--   `zeroMin-go-no` at the engine's own verdict). So "the class at a `●`
 --   node is a property of its factors" is FALSE, and the reading has to
 --   be replaced by a CONSTRUCTION. It is the MGP twin of the DGP rule
 --   `dgp-●-fit` (SumCompose §6): a pair of the LEFT at gap g together
@@ -1030,30 +1030,30 @@ ZeroGap-●-fit {l} {s} {loc} p u₂ v₂ eq
     , gap-●ˡ-fit {l} {s} {loc} {u₂} {v₂} p eq
 
 -- THE TEST, NEGATIVE: at a verdict the zero test is false exactly when
---   no zero pair exists (`zeroMin?-witness` and `zeroMin?-yes` are the
+--   no zero pair exists (`zeroMin-go-witness` and `zeroMin-go-yes` are the
 --   two directions; the `inj₂` verdict has no pair at all). So the
 --   engine's bit and the class agree in BOTH polarities — (80)'s
 --   `flat?-¬zm` and (79)'s `zm?-class` were only half of it.
 -- Used by: §7 (83) of `SumTests`.
-zeroMin?-no : ∀ { r : RE } ( ks : KGap r )
-  → ( z : is-just (zeroMin? { r } ks) ≡ false ) → ¬ ZeroGap r
-zeroMin?-no {r} (inj₁ p) z ( q , eq )
-  = ¬f≡t (trans (sym z) (zeroMin?-yes p ( q , eq )))
-zeroMin?-no {r} (inj₂ ¬nrp) z ( q , eq ) = ¬nrp q
+zeroMin-go-no : ∀ { r : RE } ( ks : KGap r )
+  → ( z : is-just (zeroMin-go { r } ks) ≡ false ) → ¬ ZeroGap r
+zeroMin-go-no {r} (inj₁ p) z ( q , eq )
+  = ¬f≡t (trans (sym z) (zeroMin-go-yes p ( q , eq )))
+zeroMin-go-no {r} (inj₂ ¬nrp) z ( q , eq ) = ¬nrp q
 
-zeroMin?-no-2 : ∀ { r : RE } ( ks : KGap r ) → ¬ ZeroGap r
-  → is-just (zeroMin? { r } ks) ≡ false
-zeroMin?-no-2 {r} (inj₁ p) ¬zg with keyN { r } (proj₁ p) ≤? zero
+zeroMin-go-no-2 : ∀ { r : RE } ( ks : KGap r ) → ¬ ZeroGap r
+  → is-just (zeroMin-go { r } ks) ≡ false
+zeroMin-go-no-2 {r} (inj₁ p) ¬zg with keyN { r } (proj₁ p) ≤? zero
 ... | yes p₀ = ⊥-elim (¬zg ( proj₁ p , ≤-antisym p₀ z≤n ))
 ... | no ¬p₀ = refl
-zeroMin?-no-2 {r} (inj₂ ¬nrp) ¬zg = refl
+zeroMin-go-no-2 {r} (inj₂ ¬nrp) ¬zg = refl
 
 -- and at the record as the engine hands it out (`Maybe` level), which
 --   is the form the row's corollaries consume.
 zm?-no : ∀ { r : RE } ( kr : Maybe ( KGap r ) ) → ¬ ZeroGap r
   → zm? kr ≡ false
 zm?-no nothing  ¬zg = refl
-zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
+zm?-no (just k) ¬zg = zeroMin-go-no-2 k ¬zg
 
 
 
@@ -1061,10 +1061,10 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 -- THE RESIDUAL LOCALIZED: WHERE THE LEFT'S RECORD CAN MATTER (this
 --   increment). Reading the chain the residual talks about, the left's
 --   record `kl` reaches the computation through EXACTLY THREE PLACES:
---   * `●-goM`'s FIRST arm, `zeroMin? kl` → `mgp-●-0` (a zero minimum of
+--   * `●-goM`'s FIRST arm, `zeroMin-go kl` → `mgp-●-0` (a zero minimum of
 --     the left settles the node through `seq₁`);
 --   * `●-goM-r`'s exact lift `●-goM-flat`, reached when the right is
---     PAIR-FREE and SINGLE-VALUED (`rp? s ≡ no`, `flatVal? s ≡ just`):
+--     PAIR-FREE and SINGLE-VALUED (`rp? s ≡ no`, `flatVal-go s ≡ just`):
 --     at a PUBLISHED `kl` this arm publishes in BOTH polarities, so it
 --     never declines at a record-carrying left;
 --   * `●-dist`'s PAIR POOL: `min-rp kl` puts the record's MINIMAL pair
@@ -1085,7 +1085,7 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 -- THE RESIDUAL RUNS WITHOUT THE LEFT'S RECORD (this increment). Reading
 --   the chain arm by arm, the left's record `kl` reaches the
 --   computation through exactly THREE places, and nothing else:
---   * `●-goM`'s FIRST arm, `zeroMin? kl` → `mgp-●-0` (a zero minimum of
+--   * `●-goM`'s FIRST arm, `zeroMin-go kl` → `mgp-●-0` (a zero minimum of
 --     the left settles the node through `seq₁`) — the shape
 --     `●-row★-0ˡ` already proves as a theorem;
 --   * `●-goM-r`'s exact lift `●-goM-flat`, reached when the right is
@@ -1106,13 +1106,13 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   the don't-know the engine can still reach is witnessed by ONE
 --   decline — the bridge's — and the residual sharpens to that:
 --   (78)+(79) LOCALIZE THE RIGHT SIDE. The class of right RECORDS
---   whose minimum sits at LONG-GAP ZERO (`zeroMin? ks`, a test) is
+--   whose minimum sits at LONG-GAP ZERO (`zeroMin-go ks`, a test) is
 --   settled there, bridge and all, AT EVERY LEFT (`●-rn-go-0`,
 --   `●-row★-rn-0`): the class is invariant under the bridge's `+`
 --   descent (both calls read the same `s`) and under its `●` step,
 --   where the right factor is a record the engine PRODUCES — that step
 --   goes through the semantic form (`ZeroGap`, `ZeroGap-●ʳ`,
---   `zeroMin?-yes`, `●-rn-go-0-closure`). So what `Row★-core-free`
+--   `zeroMin-go-yes`, `●-rn-go-0-closure`). So what `Row★-core-free`
 --   still asks about is ONE KIND: a decline at a right whose minimum
 --   is POSITIVE. The limit is real — a bare star is outside the class
 --   (`g78-z-bare`) — and it is not a counterexample: no LEFT shape is
@@ -1123,7 +1123,7 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   verdict is one of THREE kinds — (i) `inj₂`, no related pair; (ii)
 --   `inj₁` with a gap-ZERO minimum; (iii) `inj₁` with a POSITIVE
 --   minimum. (ii) is (79). (i) is settled by `●-row★-flat-0`, whose
---   right-side content is the TEST alone (`flatVal? s ≡ just`, `rp? s ≡
+--   right-side content is the TEST alone (`flatVal-go s ≡ just`, `rp? s ≡
 --   no`): the test builds star-freeness (`flat?-sf`), the star-free
 --   totality publishes the record (`flat?-known`), and the two classes
 --   are provably DISJOINT (`flat?-¬zm`) — which is also why (i) keeps
@@ -1161,7 +1161,7 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   padding that is an EQUIVALENCE: at a pair-free left the node is in
 --   the class exactly when the right is. And a kind-(iii) right has no
 --   zero pair AT ALL — its test is false and the test is false exactly
---   when no zero pair exists (`zeroMin?-no`). So at a pair-free left
+--   when no zero pair exists (`zeroMin-go-no`). So at a pair-free left
 --   such a node is PROVABLY outside the class, the engine test there is
 --   provably false, and §7 (83)'s table computes it: at one letter left
 --   the node's test reproduces the right's own class bit (0 for the
@@ -1220,7 +1220,7 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   — left RELATED (kind (iii), its own minimum at gap 1), right
 --   PAIR-FREE (kind (i), no ordered pair at all), node IN the class
 --   (kind (ii), its zero test true), both factors provably outside
---   (`zeroMin?-no` at each), all three regexes star-free, so no star
+--   (`zeroMin-go-no` at each), all three regexes star-free, so no star
 --   rule of (79)/(81)/(82) is involved and the search at the node is
 --   the complete finite one. What produces that zero pair is a RULE,
 --   `ZeroGap-●-fit`: a pair of the LEFT at gap g together with TWO
@@ -1296,7 +1296,7 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   pair-freeness: the star leg's record is (87)'s zero record, the
 --   letter leg's is what (86) builds (`g88-rn-c`). And a star left
 --   over a BOUNDED right whose minimum is POSITIVE: the §6.2 scan
---   answers - `zeroMin?` says `nothing` at the right and at what the
+--   answers - `zeroMin-go` says `nothing` at the right and at what the
 --   chain publishes at the node, and the full machine agrees at kind
 --   (iii) (`g88-mb-pos`, `g88-mbN-pos`, `g88-kind-mb`) - the first
 --   kind-(iii) node of this line with a STAR left. One shape stays
@@ -1336,8 +1336,8 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   erence between the two machines that (89) measured: the minimality
 --   field of ANY record `kl` puts its gap AT MOST the gap of every
 --   pair of the regex, the swapped body pair `star-zeroPair-RP` is a
---   pair and sits at gap 0 (the `lift-swap` pair `mgpZ?` publishes),
---   so the record's OWN zero test is YES (`zeroMin?-min`) and the
+--   pair and sits at gap 0 (the `lift-swap` pair `mgpZ-go` publishes),
+--   so the record's OWN zero test is YES (`zeroMin-go-min`) and the
 --   list's first arm publishes through `mgp-●-0`. `●-row★-core-★`
 --   lifts this to the residual: at that whole family the two hypoth-
 --   eses CANNOT hold, the bridge side never read — the (89) node is
@@ -1362,7 +1362,7 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   pattern, and its documented mechanism: unfolding a clause EXPOSES
 --   the next scrutinee — past the published left record the goal
 --   shows `●-goM`'s own zero test, whose `nothing` polarity is
---   refuted standalone by `zeroMin?≢no-★rel` and whose `just`
+--   refuted standalone by `zeroMin-go≢no-★rel` and whose `just`
 --   polarity publishes the clause). The clause's BRIDGE arm — the
 --   (89) decline — is never REACHED; the star-with-related-body
 --   family is OFF the row's open list entirely. §7 (91) refutes the
@@ -1510,7 +1510,7 @@ Row★-rn-never = ∀ { l : RE } { s : RE } { loc : ℕ }
 Row★-rn-arms : Set
 Row★-rn-arms = ∀ { l s : RE } { loc : ℕ }
   → ( ly : is-yes? (rp? l) ≡ true ) → ( ks : KGap s )
-  → ( g₀ : zeroMin? {s} ks ≡ nothing )
+  → ( g₀ : zeroMin-go {s} ks ≡ nothing )
   → ( g₁ : ●-goM-d {l} {s} {loc} nothing (rp?✓ l ly) ≡ nothing )
   → ( g₂ : ●-min-★-go {s} {loc} l ks ≡ nothing )
   → ( g₃ : ●-min-★seq-go {s} {loc} l ks ≡ nothing )
@@ -1579,7 +1579,7 @@ goM-r0-armed→free : ∀ { l s : RE } { loc : ℕ }
   → ( e : ●-goM-r0 {l} {s} {loc} (just kl) (just ks) p ≡ nothing )
   → ●-goM-r0 {l} {s} {loc} nothing (just ks) p ≡ nothing
 goM-r0-armed→free {l} {s} {loc} kl ks p e
-    with zeroMin? {s} ks in z₀
+    with zeroMin-go {s} ks in z₀
 ... | just ( q , eq ) = ⊥-elim (just≢nothing e)
 ... | nothing with ●-dist {l} {s} {loc} (just kl) p in d₁
 ...   | just x = ⊥-elim (just≢nothing e)
@@ -1624,10 +1624,10 @@ Row★-rn-base-w = ∀ { l s : RE } { loc : ℕ }
 --   `mgp-●-0ʳ`) — at any bare-star left, whatever the body is.
 ●-min-★rn★-zero : ∀ { s : RE } ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ )
   ( ks : KGap s ) ( q : NRP s ) ( eq : keyN {s} q ≡ zero )
-  → zeroMin? {s} ks ≡ just ( q , eq )
+  → zeroMin-go {s} ks ≡ just ( q , eq )
   → is-just (●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks))
     ≡ true
-●-min-★rn★-zero {s} m nε loc₂ loc ks q eq h with zeroMin? {s} ks
+●-min-★rn★-zero {s} m nε loc₂ loc ks q eq h with zeroMin-go {s} ks
 ...   | just ( q′ , eq′ ) = refl
 ...   | nothing = ⊥-elim (just≢nothing (sym h))
 
@@ -1643,7 +1643,7 @@ Row★-rn-base-w = ∀ { l s : RE } { loc : ℕ }
             ≡ just k )
   → is-just (●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks))
     ≡ true
-●-min-★rn★-block {s} m nε loc₂ loc ks k h with zeroMin? {s} ks
+●-min-★rn★-block {s} m nε loc₂ loc ks k h with zeroMin-go {s} ks
 ...   | just ( q , eq ) = refl
 ...   | nothing
     with ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc} nothing
@@ -1768,10 +1768,10 @@ rn?-+-yes a b loc₂ = refl
 
 +-goM-zˡ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) ( ks : KGap s )
   ( q : NRP l ) ( eq : keyN { l } q ≡ zero )
-  → ( h : zeroMin? { l } kl ≡ just ( q , eq ) )
+  → ( h : zeroMin-go { l } kl ≡ just ( q , eq ) )
   → is-just (+-goM { l } { s } { loc } (just kl) (just ks)) ≡ true
 +-goM-zˡ {l} {s} {loc} kl ks q eq h
-    with at-dec l zero | at-dec s zero | zeroMin? { l } kl
+    with at-dec l zero | at-dec s zero | zeroMin-go { l } kl
 ...   | yes u₀ | yes v₀ | just ( q′ , eq′ ) = refl
 ...   | yes u₀ | no ¬v  | just ( q′ , eq′ ) = refl
 ...   | no ¬u  | yes v₀ | just ( q′ , eq′ ) = refl
@@ -1957,19 +1957,19 @@ rn?-+-yes a b loc₂ = refl
 --   with an ORDER pair — the (90) refutation named standalone: any
 --   record bounds the swapped zero pair, so its test is YES.
 -- Used by: KnownM-go-★rel.
-zeroMin?≢no-★rel : ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+zeroMin-go≢no-★rel : ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( rp : RP m ) → ( kl : KGap ( m * nε ` loc₂ ) )
-  → ( z : zeroMin? { r = ( m * nε ` loc₂ ) } kl ≡ nothing ) → ⊥
-zeroMin?≢no-★rel m nε loc₂ rp (inj₂ ¬nl) z
+  → ( z : zeroMin-go { r = ( m * nε ` loc₂ ) } kl ≡ nothing ) → ⊥
+zeroMin-go≢no-★rel m nε loc₂ rp (inj₂ ¬nl) z
     = ⊥-elim (¬nl ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
             , ( ListU {m} {nε} {loc₂} [] , ( GreedyOrder.sub
                 (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {anyTree m} {[]})
                 , z≤n ) ) ))
-zeroMin?≢no-★rel m nε loc₂ rp (inj₁ q) z
+zeroMin-go≢no-★rel m nε loc₂ rp (inj₁ q) z
     with star-zeroPair-RP {m} {nε} {loc₂} rp
 ... | ( qz , z0 )
       = ⊥-elim (¬f≡t (subst (λ w → is-just w ≡ true) z
-                 (zeroMin?-min q qz z0)))
+                 (zeroMin-go-min q qz z0)))
 
 -- THE ORACLE IS TOTAL AT THE STAR FAMILY (§7 (91)): at a node whose
 --   left is a star over a body carrying an ORDER pair, `KnownM-go`
@@ -1979,8 +1979,8 @@ zeroMin?≢no-★rel m nε loc₂ rp (inj₁ q) z
 --   of `rp?` at the star is absurd against the structural pair; a
 --   declining LEFT record is absurd against `★-knownM`; and past the
 --   published left record the goal EXPOSES `●-goM`'s own first
---   scrutinee (`zeroMin? kL`), whose `nothing` polarity is refuted
---   by `zeroMin?≢no-★rel` and whose `just` polarity publishes the
+--   scrutinee (`zeroMin-go kL`), whose `nothing` polarity is refuted
+--   by `zeroMin-go≢no-★rel` and whose `just` polarity publishes the
 --   clause outright. The clause's BRIDGE arm — the (89) decline — is
 --   never REACHED: the star-with-related-body family is OFF the
 --   row's open list entirely.
@@ -1998,12 +1998,12 @@ KnownM-go-★rel {s} {loc} m nε loc₂ rp e
   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
 KnownM-go-★rel {s} {loc} m nε loc₂ rp e
   | yes r★ | just kL | ks
-    with zeroMin? { r = ( m * nε ` loc₂ ) } kL in z
+    with zeroMin-go { r = ( m * nε ` loc₂ ) } kL in z
 KnownM-go-★rel {s} {loc} m nε loc₂ rp e
   | yes r★ | just kL | ks | just ( q₀ , eq ) = just≢nothing e
 KnownM-go-★rel {s} {loc} m nε loc₂ rp e
   | yes r★ | just kL | ks | nothing
-    = ⊥-elim (zeroMin?≢no-★rel m nε loc₂ rp kL z)
+    = ⊥-elim (zeroMin-go≢no-★rel m nε loc₂ rp kL z)
 
 
 -- (98) THE ORACLE SIDE OF THE FAMILY: the SAME three laws stated
@@ -2044,10 +2044,10 @@ KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
                   {anyTree m} {[]}) ) ))
 ...   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
 ...   | yes r★ | just kL | nothing = ⊥-elim (hs refl)
-...   | yes r★ | just kL | just ks₁ with ( zeroMin? kL )
+...   | yes r★ | just kL | just ks₁ with ( zeroMin-go kL )
 ...     | just ( q₀ , eq ) = just≢nothing e
-...     | nothing with rp? s | flatVal? s
-...       | yes rs | _ with ( zeroMin? ks₁ )
+...     | nothing with rp? s | flatVal-go s
+...       | yes rs | _ with ( zeroMin-go ks₁ )
 ...         | just ( q₁ , eq₁ ) = just≢nothing e
 ...         | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
                                 (just kL)
@@ -2068,7 +2068,7 @@ KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
 ...                 | just m₂ = just≢nothing e
 KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
-  with ( zeroMin? ks₁ )
+  with ( zeroMin-go ks₁ )
 ...   | just ( q₁ , eq₁ ) = just≢nothing e
 ...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
                           (just kL)
@@ -2092,7 +2092,7 @@ KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
   with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
            (just kL) ¬rs fv )
 ...   | just k = just≢nothing e
-...   | nothing with ( zeroMin? ks₁ )
+...   | nothing with ( zeroMin-go ks₁ )
 ...     | just ( q₁ , eq₁ ) = just≢nothing e
 ...     | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
                             (just kL)
@@ -2126,10 +2126,10 @@ KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
                   {anyTree m} {[]}) ) ))
 ...   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
 ...   | yes r★ | just kL | nothing = ⊥-elim (hs refl)
-...   | yes r★ | just kL | just ks₁ with ( zeroMin? kL )
+...   | yes r★ | just kL | just ks₁ with ( zeroMin-go kL )
 ...     | just ( q₀ , eq ) = just≢nothing e
-...     | nothing with rp? s | flatVal? s
-...       | yes rs | _ with ( zeroMin? ks₁ )
+...     | nothing with rp? s | flatVal-go s
+...       | yes rs | _ with ( zeroMin-go ks₁ )
 ...         | just ( q₁ , eq₁ ) = just≢nothing e
 ...         | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
                                 (just kL)
@@ -2156,7 +2156,7 @@ KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
 ...   | just m₃ = just≢nothing e
 KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
-  with ( zeroMin? ks₁ )
+  with ( zeroMin-go ks₁ )
 ...   | just ( q₁ , eq₁ ) = just≢nothing e
 ...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
                           (just kL)
@@ -2186,7 +2186,7 @@ KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
   with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
            (just kL) ¬rs fv )
 ...   | just k = just≢nothing e
-...   | nothing with ( zeroMin? ks₁ )
+...   | nothing with ( zeroMin-go ks₁ )
 ...     | just ( q₁ , eq₁ ) = just≢nothing e
 ...     | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
                             (just kL)
@@ -2215,7 +2215,7 @@ KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
 -- (98c) ZERO-MIN right: the value-level bit (the `●-row★-0ʳ`
 --   form — the split's record is not nameable in a signature);
 --   the case refinement rewrites `KnownM-go s` inside `z` and the
---   chain's own `zeroMin?` split refutes it at `nothing`.
+--   chain's own `zeroMin-go` split refutes it at `nothing`.
 KnownM-go-★0ʳ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( z : zm? (KnownM-go s) ≡ true )
@@ -2229,15 +2229,15 @@ KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
                   {anyTree m} {[]}) ) ))
 ...   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
 ...   | yes r★ | just kL | nothing = ⊥-elim (hs refl)
-...   | yes r★ | just kL | just ks₁ with ( zeroMin? kL )
+...   | yes r★ | just kL | just ks₁ with ( zeroMin-go kL )
 ...     | just ( q₀ , eq ) = just≢nothing e
-...     | nothing with rp? s | flatVal? s
-...       | yes rs | _ with ( zeroMin? ks₁ )
+...     | nothing with rp? s | flatVal-go s
+...       | yes rs | _ with ( zeroMin-go ks₁ )
 ...         | just ( q₁ , eq₁ ) = just≢nothing e
 ...         | nothing = ¬f≡t z
 KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
-  with ( zeroMin? ks₁ )
+  with ( zeroMin-go ks₁ )
 ...   | just ( q₁ , eq₁ ) = just≢nothing e
 ...   | nothing = ¬f≡t z
 KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
@@ -2245,7 +2245,7 @@ KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
   with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
            (just kL) ¬rs fv )
 ...   | just k = just≢nothing e
-...   | nothing with ( zeroMin? ks₁ )
+...   | nothing with ( zeroMin-go ks₁ )
 ...     | just ( q₁ , eq₁ ) = just≢nothing e
 ...     | nothing = ¬f≡t z
 
@@ -2260,7 +2260,7 @@ ZeroGap→Dich : ∀ { m : RE } ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE 
   → ( ks : KGap s ) → ( zq : Σ[ q ∈ NRP s ] ( keyN { s } q ≡ zero ) )
   → Dich m nε loc₂ loc s ks
 ZeroGap→Dich {m} nε loc₂ loc s (inj₁ p) zq hl eq z₀
-    = Maybe-polarity (zeroMin?-yes {r = s} p zq) z₀
+    = Maybe-polarity (zeroMin-go-yes {r = s} p zq) z₀
 ZeroGap→Dich {m} nε loc₂ loc s (inj₂ ¬nrp) ( q , eq ) hl eq₂ z₀
     = ⊥-elim (¬nrp q)
 
@@ -2277,7 +2277,7 @@ Dich-β : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s ) → Set
 Dich-β m nε loc₂ loc s ks = ( ¬b : ( b : Side-bdd (lenSL s) ) → ⊥ )
   → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
-  → zeroMin? {r = s} ks ≡ nothing → ⊥
+  → zeroMin-go {r = s} ks ≡ nothing → ⊥
 
 -- the connection read one way: `Unbounded` proves witness-absence
 --   (`sd-bdd-¬ub`), so the weakened claim IMPLIES the named one
@@ -2299,7 +2299,7 @@ Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p
 Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | yes rp | _
     = ⊥-elim (¬rm rp)
 Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | no ¬rm′ | nothing
-    = Maybe-polarity (zeroMin?-yes p (noSide-ZeroGap s sa)) z₀
+    = Maybe-polarity (zeroMin-go-yes p (noSide-ZeroGap s sa)) z₀
 Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | no ¬rm′ | just sd
     with side-form? sd
 Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₁ p | no ¬rm′ | just sd
@@ -2338,7 +2338,7 @@ Dich-rp⊎ : ∀ ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s )
   → Unbounded s
   → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
-  → RP m ⊎ ( zeroMin? {r = s} ks ≡ nothing → ⊥ )
+  → RP m ⊎ ( zeroMin-go {r = s} ks ≡ nothing → ⊥ )
 Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
 ...   | yes rp = inj₁ rp
 ...   | no ¬rm = inj₂ (λ z₀ → Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀)
@@ -2354,11 +2354,11 @@ Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
   ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( ¬rm : ¬ RP m ) → ( ks : KGap s )
   → ( dich : Dich m nε loc₂ loc s ks )
-  → ( is-just ( zeroMin? {r = s} ks ) ≡ true )
+  → ( is-just ( zeroMin-go {r = s} ks ) ≡ true )
     Sum.⊎ ( ( Unbounded s → ⊥ )
           Sum.⊎ ( is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true ) )
 ★-cls-Dich {s} {loc} m nε loc₂ ¬rm ks dich
-    with bounds s | zeroMin? {r = s} ks
+    with bounds s | zeroMin-go {r = s} ks
 ...   | _ | just w  = inj₁ refl
 ...   | inj₂ ( _ , ( _ , ( mk , _ ) ) ) | nothing
       = inj₂ (inj₁ (¬ub-of-ml mk))
@@ -2436,7 +2436,7 @@ Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
   → ( m₁ : MaxLen l jl ) → ( p : Pair₂ l s )
   → is-just (+-goM { l } { s } { loc } (just kl) (just ks)) ≡ true
 +-goM-pub× {l} {s} {loc} {jl} kl ks m₁ p
-    with at-dec l zero | at-dec s zero | zeroMin? { l } kl | zeroMin? { s } ks
+    with at-dec l zero | at-dec s zero | zeroMin-go { l } kl | zeroMin-go { s } ks
 ... | yes u₀ | yes v₀ | _ | _ = refl
 ... | yes u₀ | no ¬v | just ( q , eq ) | _ = refl
 ... | no ¬u | yes v₀ | just ( q , eq ) | _ = refl

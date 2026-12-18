@@ -140,7 +140,7 @@ gapP r ( u , v ) = length (proj₁ (flat {r} u)) ∸ length (proj₁ (flat {r} v
 -- Purpose: an ordered pair (NRP, StarBound §9) of MINIMAL gap: the one
 --   number the ● residual needs from the left factor. Minimality is
 --   stated over tree pairs, so it never mentions derivations.
--- Used by: lift-swap, lift-min, mgp★, mgpZ?, srch→MGP/mgpSF? (§3);
+-- Used by: lift-swap, lift-min, mgp★, mgpZ-go, srch→MGP/mgpSF? (§3);
 --   resid-●? (§4); mgp-●ʳ, mgp-●ˡ-flat (§6).
 MGP : RE → Set
 MGP r = Σ[ p ∈ NRP r ]
@@ -480,7 +480,7 @@ tail-step {m} {i} {x} {xs} {ys} h
 -- Purpose: MGP of a star whose body has NO derivation: the minimum is
 --   minLen, realised by ( [minTree] , [] ) through star-cons-nil, and
 --   minimal by the inversion above.
--- Used by: mgpZ? (the no-branch of rp?).
+-- Used by: mgpZ-go (the no-branch of rp?).
 lift-min : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → ( ¬rp : ¬ RP m )
   → MGP ( m * nε ` loc )
@@ -517,9 +517,9 @@ lift-min m nε loc ¬rp with minTree m
 -- Purpose: the MGP of a STAR ROOT, TOTAL and WITHOUT `Maybe`: the body
 --   either carries a derivation (the gap-0 swap pair) or has none (the
 --   minLen pair through star-cons-nil). This is the exact content of the
---   star arm of `mgpZ?`, as a direct construction: at a star root
+--   star arm of `mgpZ-go`, as a direct construction: at a star root
 --   `MGP` NEVER fails, so no `Maybe` and no verdict is needed.
--- Used by: `mgp★-minlen`, `mgp★-swap0` of `test.SumBattery`. (`mgpZ?`
+-- Used by: `mgp★-minlen`, `mgp★-swap0` of `test.SumBattery`. (`mgpZ-go`
 --   keeps its own case split: its value is scrutinised by `KnownM-go`'s
 --   star clause and mirrored, one with-level at a time, by the
 --   `KnownM-go-★rel` family in `test.SumBattery` — routing it through
@@ -529,18 +529,36 @@ mgp★ m nε loc with rp? m
 ... | no ¬rp = lift-min m nε loc ¬rp
 ... | yes ( u , ( v , d ) ) = lift-swap m nε loc u v d
 
+-- NAMING of the searches in this section (`mgpZ-go`, `dgpZ-go`,
+--   `dgp-go`, `flatVal-go`, `LP-fit-go`): `-go`, never `?` — they return
+--   `Maybe` of a RECORD or of a PROOF. What `nothing` REPORTS differs per
+--   function, and the header of each says which; the taxonomy:
+--     DOMAIN  `mgp-go`-shaped node tests: `mgpZ-go`/`dgpZ-go` answer at
+--       STAR ROOTS, so at ε, $, +, ● their `nothing` means "not my node"
+--       and nothing else.
+--     CONSERVATIVE  `flatVal-go` answers `nothing` when two factors
+--       DISAGREE *or* when either factor is unknown — it does NOT refute
+--       the non-existence of a single flat length.
+--     VERDICT  `dgp-go` at a SUPPLIED star-free evidence searches a
+--       COMPLETE list, and `LP-fit-go` runs `tri`: neither can fail to
+--       answer, their `nothing` IS the negative case. A `?` is still
+--       wrong for their shape (`Maybe (DGP r)` is not a `Dec`), so the
+--       honest move is a RETYPING to `Dec` — recorded for its own unit
+--       rather than folded into this rename.
+--   The decidable twins keep `?`: `mgpSF?` (BOTH verdicts at star-free
+--   regexes, (142)), `uniq?`, `resid-●?`, `residLP-fit?`.
 -- Purpose: MGP of a STAR whose body carries ANY derivation (rp? m,
 --   decided COMPLETELY in Descend §7): the swap-tail pair is gap-0 and
 --   gap 0 is trivially minimal. When the body has NO derivation (bodies
 --   ε, $, and ● over such) the minimum is minLen via star-cons-nil
 --   (lift-min). So the star MGP is COMPUTED for every body.
 -- Used by: sp-●-full (starful left), the §6 checks.
-mgpZ? : ( l : RE ) → Maybe ( MGP l )
-mgpZ? ε = nothing
-mgpZ? ( $ c ` loc ) = nothing
-mgpZ? ( l + s ` loc ) = nothing
-mgpZ? ( l ● s ` loc ) = nothing
-mgpZ? ( m * nε ` loc ) with rp? m
+mgpZ-go : ( l : RE ) → Maybe ( MGP l )
+mgpZ-go ε = nothing
+mgpZ-go ( $ c ` loc ) = nothing
+mgpZ-go ( l + s ` loc ) = nothing
+mgpZ-go ( l ● s ` loc ) = nothing
+mgpZ-go ( m * nε ` loc ) with rp? m
 ... | no ¬rp = just ( lift-min m nε loc ¬rp )
 ... | yes ( u , ( v , d ) ) = just ( lift-swap m nε loc u v d )
 
@@ -579,7 +597,7 @@ mgpSF? r sf with mgpSR r sf
 --   MinGap proves — the assembly there is `IsoCheck`'s `dec-MGP` (143).
 --   The total no-`Maybe` facts available HERE are
 --   exactly the two above: `mgp★` at every star root, `mgpSF?` at
---   every star-free regex. (The `nothing` of `mgpZ?`/`dgpZ?` at `+`/●
+--   every star-free regex. (The `nothing` of `mgpZ-go`/`dgpZ-go` at `+`/●
 --   is a don't-know, never a no-verdict — §7 status.)
 ```
 
@@ -743,13 +761,13 @@ from-yes (no ¬p) ()
 
 -- Purpose: the DNP proposition at a tree pair (the two data fields of
 --   DNP as a predicate on the pair).
--- Used by: dnpD, dgp?.
+-- Used by: dnpD, dgp-go.
 DNPP : (r : RE) → (sf : StarFree r) → (U r × U r) → Set
 DNPP r sf ( u , v ) = ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v )
 
 -- Purpose: decide DNPP: tree-equality decision (U≟) + derivation
 --   decision (dec-ᵍ); each positive answer refutes half of the goal.
--- Used by: dgp?.
+-- Used by: dgp-go.
 dnpD : (r : RE) → (sf : StarFree r) → (u v : U r) → Dec ( DNPP r sf ( u , v ) )
 dnpD r sf u v with U≟ r sf u v | dec-ᵍ r sf u v
 ... | yes eq | _ = no ( λ ( ¬e , _ ) → ¬e eq )
@@ -757,22 +775,22 @@ dnpD r sf u v with U≟ r sf u v | dec-ᵍ r sf u v
 ... | no ¬e | no ¬d = yes ( ¬e , ¬d )
 
 -- Purpose: the gap of a DNP pair in the LONG orientation: |v| ∸ |u|.
--- Used by: DGP, dgp?, lp-●-full.
+-- Used by: DGP, dgp-go, lp-●-full.
 dgapP : (r : RE) → (U r × U r) → ℕ
 dgapP r ( u , v ) = length (proj₁ (flat {r} v)) ∸ length (proj₁ (flat {r} u))
 
 -- Purpose: the DNP pair of MINIMAL long-gap: the one number the ●
 --   LongPair residual needs from a star-free left factor.
--- Used by: dgp?, lp-●-full.
+-- Used by: dgp-go, lp-●-full.
 DGP : RE → Set
 DGP r = Σ[ p ∈ DNP r ]
   ( (q : DNP r) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
                   Nat.≤ dgapP r ( proj₁ q , proj₁ (proj₂ q) ) )
 
--- Purpose: the search of dgp? as its SR value, so that the none-evidence
+-- Purpose: the search of dgp-go as its SR value, so that the none-evidence
 --   stays USABLE: it says no pair of the listed trees passes DNPP, i.e.
 --   ¬ DNP for a star-free regex (allTrees∈ lists every tree).
--- Used by: dgp?, ¬dnp, dgpZ?.
+-- Used by: dgp-go, ¬dnp, dgpZ-go.
 dgpSR : ( r : RE ) → ( sf : StarFree r )
   → SR ( dgapP r ) ( DNPP r sf ) ( allPairs (allTrees r sf) )
 dgpSR r sf = srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
@@ -781,8 +799,8 @@ dgpSR r sf = srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
 -- Purpose: compute the min-diff DGP of a star-free regex with the §3
 --   search (P := DNPP, key := dgapP); none IS the no-verdict.
 -- Used by: lp-●-full, the §6 checks.
-dgp? : ( r : RE ) → ( sf : StarFree r ) → Maybe ( DGP r )
-dgp? r sf with dgpSR r sf
+dgp-go : ( r : RE ) → ( sf : StarFree r ) → Maybe ( DGP r )
+dgp-go r sf with dgpSR r sf
 ... | none noq = nothing
 ... | found ( u , v ) m∈ ( ¬e , ¬d ) best
     = just ( ( u , ( v , ( ¬e , ¬d ) ) )
@@ -798,7 +816,7 @@ dgp? r sf with dgpSR r sf
 --   |v| ∸ |u| is 0 — the least possible — and it is NOT derivable,
 --   because inv-★-der offers only star-head (needs w₁ >ᵍ w₂, refuted)
 --   and star-tail (needs w₁ ≡ w₂, refuted).
--- Used by: dgpZ? (the yes-branch of dnp-go), the §6 checks.
+-- Used by: dgpZ-go (the yes-branch of dnp-go), the §6 checks.
 lift-d0 : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → ( w₁ w₂ : U m ) → ¬ ( w₁ ≡ w₂ ) → ¬ ( m ⊢ w₁ >ᵍ w₂ )
   → DGP ( m * nε ` loc )
@@ -881,7 +899,7 @@ lift-d0 m nε loc w₁ w₂ ¬e ¬d
 --   hypothesis, with a DECIDED body tree equality — U≟ at the star-free
 --   body of §7's case): the minimum long-gap is minLen, realised by
 --   ( [] , [minTree] ) — no star rule derives an empty LEFT forest.
--- Used by: dgpZ? (the none-branch of the body search).
+-- Used by: dgpZ-go (the none-branch of the body search).
 -- Proof idea: ★-dnp-bound, induction on the forests: at a non-derivable
 --   pair the heads are never ordered (star-head would derive it), so
 --   with ¬ DNP m they cannot be UNEQUAL either; they are equal, the pair
@@ -952,29 +970,29 @@ dgpZ-★ m nε loc (yes sf) with dgpSR m sf
 --   STAR-FREE body without one it is minLen (lift-dmin, the ¬ DNP
 --   evidence read off the same search).
 -- Used by: lp-●-full (star root left), the §6 checks.
-dgpZ? : ( l : RE ) → Maybe ( DGP l )
-dgpZ? ε = nothing
-dgpZ? ( $ c ` loc ) = nothing
-dgpZ? ( l + s ` loc ) = nothing
-dgpZ? ( l ● s ` loc ) = nothing
-dgpZ? ( m * nε ` loc ) = dgpZ-★ m nε loc (sf? m)
+dgpZ-go : ( l : RE ) → Maybe ( DGP l )
+dgpZ-go ε = nothing
+dgpZ-go ( $ c ` loc ) = nothing
+dgpZ-go ( l + s ` loc ) = nothing
+dgpZ-go ( l ● s ` loc ) = nothing
+dgpZ-go ( m * nε ` loc ) = dgpZ-★ m nε loc (sf? m)
 
 -- Purpose: the ● LongPair fallback, COMPLETE when the left factor is
 --   star-free or a STAR root (any body): the MINIMAL-gapᴸ pair realises
 --   the residual exactly when any pair does. At a left factor that is a
---   +/● node containing a star, dgpZ? computes nothing and the sampled
+--   +/● node containing a star, dgpZ-go computes nothing and the sampled
 --   path is used — exactness there is §7 item 1.
 -- Used by: the headline Dec (open); replaces lp-●-right of Descend §7
 --   at those left factors.
 -- the decision value of sf? is consumed by PLAIN clauses (as in §6).
 lp-●-go : ∀ { l s : RE } { loc : ℕ }
   → Dec ( StarFree l ) → Maybe ( LongPair ( l ● s ` loc ) )
-lp-●-go {l} {s} {loc} (yes sf) with dgp? l sf
+lp-●-go {l} {s} {loc} (yes sf) with dgp-go l sf
 ... | nothing = nothing
 ... | just ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
 ...   | nothing = nothing
 ...   | just w = just w
-lp-●-go {l} {s} {loc} (no ¬sf) with dgpZ? l
+lp-●-go {l} {s} {loc} (no ¬sf) with dgpZ-go l
 ... | nothing = lp-●-right {l} {s} {loc} (dnp-go l)
 ... | just ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
 ...   | nothing = nothing
@@ -1214,15 +1232,15 @@ mgp-●ʳ {l} {s} {loc} ¬rl ( p , best )
 --   the gap, and (with ¬ RP s, decided by the complete `rp?`) the
 --   inversion inv-●-der makes the node's ordered pairs exactly the
 --   seq₁-lifts of the left's — so the left MGP transports.
--- Used by: flatVal?, mgp-●ˡ-flat, ●-goM-r (SumCompose).
+-- Used by: flatVal-go, mgp-●ˡ-flat, ●-goM-r (SumCompose).
 flatVal : RE → ℕ → Set
 flatVal r n = ( u : U r ) → length (proj₁ (flat {r} u)) ≡ n
 
--- helper: the flat length of the ε-tree is 0.  Used by: flatVal?.
+-- helper: the flat length of the ε-tree is 0.  Used by: flatVal-go.
 fv-ε : flatVal RE.ε zero
 fv-ε EmptyU = refl
 
--- helper: the flat length of a letter tree is 1.  Used by: flatVal?.
+-- helper: the flat length of a letter tree is 1.  Used by: flatVal-go.
 fv-$ : ∀ { c loc } → flatVal ( $ c ` loc ) (suc zero)
 fv-$ (LetterU c) = refl
 
@@ -1233,24 +1251,24 @@ fv-$ (LetterU c) = refl
 --   has length ≥ 1) — reported as `nothing`. A sum whose factors
 --   disagree or are unknown is conservatively `nothing`.
 -- Used by: ●-goM-r (SumCompose).
-flatVal? : ( r : RE ) → Maybe ( Σ[ n ∈ ℕ ] ( flatVal r n ) )
-flatVal? RE.ε          = just ( zero , fv-ε )
-flatVal? ( $ c ` loc ) = just ( suc zero , fv-$ )
-flatVal? ( l + s ` loc ) with flatVal? l | flatVal? s
+flatVal-go : ( r : RE ) → Maybe ( Σ[ n ∈ ℕ ] ( flatVal r n ) )
+flatVal-go RE.ε          = just ( zero , fv-ε )
+flatVal-go ( $ c ` loc ) = just ( suc zero , fv-$ )
+flatVal-go ( l + s ` loc ) with flatVal-go l | flatVal-go s
 ... | just ( n₁ , fl ) | just ( n₂ , fs ) with n₁ ≟ n₂
 ...   | yes refl = just ( n₁ , λ { (LeftU u)  → trans (flat-LeftU-len {l} {s} {loc} {u})
                                           (fl u)
                                 ; (RightU v) → trans (flat-RightU-len {l} {s} {loc} {v})
                                           (fs v) } )
 ...   | no  _    = nothing
-flatVal? ( l + s ` loc ) | _ | _ = nothing
-flatVal? ( l ● s ` loc ) with flatVal? l | flatVal? s
+flatVal-go ( l + s ` loc ) | _ | _ = nothing
+flatVal-go ( l ● s ` loc ) with flatVal-go l | flatVal-go s
 ... | just ( n₁ , fl ) | just ( n₂ , fs )
     = just ( n₁ + n₂
            , λ { (PairU u v) → trans (flat-PairU-len {l} {s} {loc} {u} {v})
                                       (cong₂ _+_ (fl u) (fs v)) } )
 ... | _ | _ = nothing
-flatVal? ( m * nε ` loc ) = nothing
+flatVal-go ( m * nε ` loc ) = nothing
 
 -- helper: seq₁-lift of an NRP pair through ● at a FIXED right tree.
 -- Used by: mgp-●ˡ-flat.
@@ -2127,10 +2145,10 @@ residLP-no {l} {s} {j} {i} u₁ v₁ best mj mi hge
 --   LongPair of l ITSELF, the residual's own FIRST disjunct, and a
 --   minimal-gap record says nothing about the OTHER pairs of l.
 -- Used by: residLP-●-go (both clauses).
-LP-fit? : ( l : RE ) ( u v : U l )
+LP-fit-go : ( l : RE ) ( u v : U l )
   → Maybe ( length (proj₁ (flat {l} u)) Nat.≤
             length (proj₁ (flat {l} v)) )
-LP-fit? l u v with tri (length (proj₁ (flat {l} u)))
+LP-fit-go l u v with tri (length (proj₁ (flat {l} u)))
                        (length (proj₁ (flat {l} v)))
 ... | inj₁ lt       = just (<⇒≤ lt)
 ... | inj₂ (inj₁ eq)
@@ -2139,7 +2157,7 @@ LP-fit? l u v with tri (length (proj₁ (flat {l} u)))
 
 -- helper: the YES side of the bounded decision. Below the span of s
 --   the record's own pair IS the residual head pair — provided it
---   carries the residual's length shape (LP-fit?); without that shape
+--   carries the residual's length shape (LP-fit-go); without that shape
 --   this record builds no witness and says nothing.
 -- Used by: residLP-●-go.
 residLP-yes : ∀ { l s : RE } { j i : ℕ }
@@ -2161,7 +2179,7 @@ residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl nothing
 --   the DNP pair of MINIMAL long-gap at l and the bounds of s:
 --   LongResid● l s is realized exactly when the minimal pair's long-gap
 --   is below the right side's maximum difference AND the minimal pair
---   itself has the residual's length shape (|u₁| ≤ |v₁|, LP-fit?),
+--   itself has the residual's length shape (|u₁| ≤ |v₁|, LP-fit-go),
 --   which is exactly the shape a residual head pair must have; at or
 --   above the span it is REFUTED, with no proviso on the record's
 --   lengths (resid-no's mirror). At an unbounded right: realized, as
@@ -2189,7 +2207,7 @@ residLP-●-go : ∀ { l s : RE }
                ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
   → Maybe ( Dec ( LongResid● l s ) )
 residLP-●-go {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) (inj₁ uS)
-  with LP-fit? l u₁ v₁
+  with LP-fit-go l u₁ v₁
 ... | just fit = just (yes (unbounded-witnessLP {l} {s} u₁ v₁ ¬e ¬d fit uS))
 ... | nothing  = nothing
 residLP-●-go {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
@@ -2199,7 +2217,7 @@ residLP-●-go {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
     with tri (dgapP l ( u₁ , v₁ )) (j Nat.∸ i)
 ...   | inj₁ dl
       = residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl
-                    (LP-fit? l u₁ v₁)
+                    (LP-fit-go l u₁ v₁)
 ...   | inj₂ (inj₁ eq)
       = just (no (λ p → ⊥-elim (residLP-no {l} {s} {j} {i} u₁ v₁
               (λ u v ¬e₂ ¬d₂ _ → best ( u , ( v , ( ¬e₂ , ¬d₂ ) ) ))
@@ -2217,7 +2235,7 @@ just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
 just≢nothing ()
 
 -- THE DECLINE, READ. Every `nothing` out of the exact dual test runs
---   through `LP-fit? l u₁ v₁`, which answers `nothing` exactly when the
+--   through `LP-fit-go l u₁ v₁`, which answers `nothing` exactly when the
 --   record's pair is LONGER (|v₁| < |u₁|). The record already carries
 --   the pair's two negative facts, so a DNP pair of THAT shape is a
 --   `LongPair` of the left factor — the proof below literally builds
@@ -2435,7 +2453,7 @@ Closed here:
   demonstrations `XS` and `star-★-mb2` show the sampled `sp-●-right`
   missing real witnesses at both);
 * the DUAL: `DGP r` (min-diff DNP pair) is COMPUTED for star-free `r`
-  by the SAME search (`dgp?`: `srch` with `P := DNPP` decided by
+  by the SAME search (`dgp-go`: `srch` with `P := DNPP` decided by
   `U≟`/`dec-ᵍ`, key flipped), and `lp-●-full` decides the ● LongPair
   residual completely for star-free left factors — the §6 demo shows
   the sampled `lp-●-right` missing a real LongPair that `lp-●-full`
@@ -2448,7 +2466,7 @@ Closed here:
   no-side is exact for EVERY minimal record (unlike the short case,
   whose no-branches need the record to fit). BELOW the span the
   record's own pair IS the head pair, so the YES side needs the
-  residual's length shape `|u₁| ≤ |v₁|` (`LP-fit?`); at an unbounded
+  residual's length shape `|u₁| ≤ |v₁|` (`LP-fit-go`); at an unbounded
   `s` the pump supplies the winner and the shape is the only proviso.
   The one documented stall: below the span with a minimal pair that is
   LONGER (`|v₁| < |u₁|` — then it is a `LongPair` of `l` itself, the
@@ -2517,7 +2535,7 @@ Closed here:
   forest, `ListU-≢`); for star-free `r` one has `¬ RP r → Uniq r`, so
   the NO cases are exactly the star-containing lefts. `uniq-b2b`
   remains the direct proof at `b2b`. `mgpAny?` computes the
-  MGP for every regex of the COMPOSED shape (star roots via `mgpZ?`;
+  MGP for every regex of the COMPOSED shape (star roots via `mgpZ-go`;
   `●` over an `rp? = no` left, recursively) — its `nothing` is a
   don't-know, NOT the exact no-verdict of `mgpSF?`. The flagged case
   `m2 = b2b ● b2b★` is settled here: the gap and long-gap are both
@@ -2660,7 +2678,7 @@ Open:
    its pair being the swapped forests `u∷v∷[]`/`v∷u∷[]` of
    `lift-swap`); a star-free node is answered by the exact
    enumeration (the `sfM-go` fallback, `mgapSC (mb2 ● b3) = 1`); a
-   right factor that is SINGLE-VALUED (`flatVal?` — every tree of it
+   right factor that is SINGLE-VALUED (`flatVal-go` — every tree of it
    has ONE flat length: ε, letters, same-value sums, products; never a
    star, since the empty forest and a one-tree forest differ) and has
    NO related pair transports the LEFT status WHOLE: `inv-●-der`
@@ -2747,7 +2765,7 @@ Open:
    same scan covers a right whose side is a MIXED UNION — one pumped
    branch beside a bounded one, or ONE pumped LEAF anywhere in a NESTED
    `+` spine with every other branch bounded — SumCompose §6.3's union
-   clause (`mix-union?` walks the spine, `●-min-pair-∪` scans at the
+   clause (`mix-union-go` walks the spine, `●-min-pair-∪` scans at the
    LARGER bound `(hb ⊔ ub) + per · suc (maxLen l)` with `ub` the
    merged bound of the bounded branches, and a pair split
    across the branches is covered by the bounded side's own bound or,
@@ -2786,7 +2804,7 @@ Open:
    and `uniq?` for the uniqueness), read back in SumCompose §7 as
    `dgapSC (b2b ● b2b★) = 2` and as a published EMPTY verdict at
    `b2b ● c`; and symmetrically at a SINGLE-VALUED right factor
-   (`flatVal?`), where a right DNP pair settles the node at long-gap
+   (`flatVal-go`), where a right DNP pair settles the node at long-gap
    `0` (`dgp-●ˡ-flat0`, `dnp-●ʳ-pad0`) or a single-tree right factor
    transports the left verdict (`inv-DNP-●ˡ-uniq`, `dgp-●ˡ-uniq`,
    `dgp-●ˡ-uniq-no`) — read back as `dgapSC ((b●b)★ ● b) = 2` and

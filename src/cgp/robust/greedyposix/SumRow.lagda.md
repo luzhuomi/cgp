@@ -20,8 +20,8 @@ zero arm of the chain can fire.
 
 What the measurement says:
 
-* the §6.3 union arm is NOT reached at this right: `mix-union?` reads
-  the right as a `+` REGEX (`mix-union? ( s₁ + s₂ ` loc )`) and here
+* the §6.3 union arm is NOT reached at this right: `mix-union-go` reads
+  the right as a `+` REGEX (`mix-union-go ( s₁ + s₂ ` loc )`) and here
   the mixed union sits under a `●`. Read from the SIDE the descriptor
   already computes, that arm would cover it;
 * the node is answered anyway, through the re-association /
@@ -163,10 +163,10 @@ rB-R2-just = refl
 
 -- THE ARM THAT IS NOT REACHED: the §6.3 union dispatch reads the right
 --   as a `+` regex, and this right is a `●`.
-rA-mix : mix-union? rA-R2 ≡ nothing
+rA-mix : mix-union-go rA-R2 ≡ nothing
 rA-mix = refl
 
-rB-mix : mix-union? rB-R2 ≡ nothing
+rB-mix : mix-union-go rB-R2 ≡ nothing
 rB-mix = refl
 
 -- THE ARM THAT ANSWERS INSTEAD: the re-association/distribution bridge

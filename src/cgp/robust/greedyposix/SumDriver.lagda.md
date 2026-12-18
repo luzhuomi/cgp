@@ -73,8 +73,8 @@ open StarFreeDecide using ( StarFree; sf? ; is-yes?
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
-        ; dnp-+; dnp-●?; dnp-★?
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp-go; nrp-go
+        ; dnp-+; dnp-●-go; dnp-★-go
         ; sp-●-right
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
@@ -171,7 +171,7 @@ import Data.Unit as Unit
 
 ## 6.5 The headline: a decision procedure (assembly)
 
-`Descend.find-witness?` BUILDS a counterexample when its search finds
+`Descend.find-witness-go` BUILDS a counterexample when its search finds
 one and never decides. `cgp.robust.greedyposix.IsoCheck` assembles the
 same recursion into a decision — TOTAL since (148), with no don't-know:
 
@@ -1106,8 +1106,8 @@ APART:
 * a related pair of the left is always a DNP pair of a `●`-left
   (`RP→DNP`), so an EMPTY left verdict means a single-tree left
   (`¬DNP→Uniq`) — exactly the shape `●-goD`/`dgp-●ʳ` transports;
-* `dnp?` answers NOTHING only at a single-tree STAR-FREE regex
-  (`dnp?-chain`) — which is exactly what `●-goD-flat`'s `uniq?` test
+* `dnp-go` answers NOTHING only at a single-tree STAR-FREE regex
+  (`dnp-go-chain`) — which is exactly what `●-goD-flat`'s `uniq?` test
   then decides;
 * a factor with NO single flat length carries a DNP pair
   (`not-flat→dnp`) — so the tail's FIT/MIN/PAIR chain never faces a
@@ -1158,7 +1158,7 @@ RP→DNP {r} ( u , ( v , u>v ) )
 --   (`tree-≟`); distinct trees with NO derivation are a DNP pair
 --   directly, and two derivations between the same pair contradict
 --   `>-asym`. The child verdicts are hypotheses, so this is plain
---   recursion — no equation about a stuck `dnp?` call is ever asked.
+--   recursion — no equation about a stuck `dnp-go` call is ever asked.
 -- Used by: ●-known (the `inj₂` left record at a derivation-free left).
 ¬DNP→Uniq : ( r : RE ) → ¬ DNP r → Uniq r
 ¬DNP→Uniq r ¬q u v with tree-≟ {r} u v
@@ -1170,43 +1170,43 @@ RP→DNP {r} ( u , ( v , u>v ) )
 ...     | yes d′ = ⊥-elim (GreedyOrder.>→¬≡ (GreedyOrder.>-trans d d′)
                                             refl)
 
--- Purpose: `dnp?` says NOTHING only at a single-tree STAR-FREE regex:
+-- Purpose: `dnp-go` says NOTHING only at a single-tree STAR-FREE regex:
 --   the `+` and `★` steps never answer nothing, at `●` a CHILD pair
---   lifts (`dnp-●?`), and two nothing verdicts compose (`uniq-●`,
+--   lifts (`dnp-●-go`), and two nothing verdicts compose (`uniq-●`,
 --   `sf-●`). The pair is what the `●` D tail needs at the right, so
 --   this closes the tail's `uniq?`-declined case (`huq`).
--- Used by: dnp?-chain-● (THIS module).
-dnp-●?-neverˡ : ∀ { l s : RE } { loc : ℕ } ( p : DNP l ) ( vs : Maybe (DNP s) )
-  → ¬ ( dnp-●? {l} {s} {loc} (just p) vs ≡ nothing )
-dnp-●?-neverˡ ( u , ( v , ( ¬e , ¬d ) ) ) vs ()
+-- Used by: dnp-go-chain-● (THIS module).
+dnp-●-go-neverˡ : ∀ { l s : RE } { loc : ℕ } ( p : DNP l ) ( vs : Maybe (DNP s) )
+  → ¬ ( dnp-●-go {l} {s} {loc} (just p) vs ≡ nothing )
+dnp-●-go-neverˡ ( u , ( v , ( ¬e , ¬d ) ) ) vs ()
 
-dnp-●?-neverʳ : ∀ { l s : RE } { loc : ℕ } ( q : DNP s )
-  → ¬ ( dnp-●? {l} {s} {loc} nothing (just q) ≡ nothing )
-dnp-●?-neverʳ ( u , ( v , ( ¬e , ¬d ) ) ) ()
+dnp-●-go-neverʳ : ∀ { l s : RE } { loc : ℕ } ( q : DNP s )
+  → ¬ ( dnp-●-go {l} {s} {loc} nothing (just q) ≡ nothing )
+dnp-●-go-neverʳ ( u , ( v , ( ¬e , ¬d ) ) ) ()
 
-dnp-★?-never : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : Maybe (DNP m) )
-  → ¬ ( dnp-★? {m} {nε} {loc} v ≡ nothing )
-dnp-★?-never (just p) ()
-dnp-★?-never nothing ()
+dnp-★-go-never : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : Maybe (DNP m) )
+  → ¬ ( dnp-★-go {m} {nε} {loc} v ≡ nothing )
+dnp-★-go-never (just p) ()
+dnp-★-go-never nothing ()
 
-dnp?-chain-● : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( dnp? l ≡ nothing ) → Uniq l × StarFree l )
-  → ( hs : ( dnp? s ≡ nothing ) → Uniq s × StarFree s )
-  → ( en : dnp? ( l ● s ` loc ) ≡ nothing )
+dnp-go-chain-● : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( dnp-go l ≡ nothing ) → Uniq l × StarFree l )
+  → ( hs : ( dnp-go s ≡ nothing ) → Uniq s × StarFree s )
+  → ( en : dnp-go ( l ● s ` loc ) ≡ nothing )
   → Uniq ( l ● s ` loc ) × StarFree ( l ● s ` loc )
-dnp?-chain-● {l} {s} {loc} hl hs en with dnp? l | dnp? s
-... | just p | _ = ⊥-elim (dnp-●?-neverˡ p (dnp? s) en)
-... | nothing | just q = ⊥-elim (dnp-●?-neverʳ q en)
+dnp-go-chain-● {l} {s} {loc} hl hs en with dnp-go l | dnp-go s
+... | just p | _ = ⊥-elim (dnp-●-go-neverˡ p (dnp-go s) en)
+... | nothing | just q = ⊥-elim (dnp-●-go-neverʳ q en)
 ... | nothing | nothing
     = ( uniq-● (proj₁ (hl refl)) (proj₁ (hs refl))
       , sf-● (proj₂ (hl refl)) (proj₂ (hs refl)) )
 
-dnp?-chain : ( r : RE ) → ( en : dnp? r ≡ nothing ) → Uniq r × StarFree r
-dnp?-chain ε _ = ( uniq-ε , sf-ε )
-dnp?-chain ( $ c ` loc ) _ = ( uniq-$ , sf-$ )
-dnp?-chain ( l + s ` loc ) en = ⊥-elim (just≢nothing en)
-dnp?-chain ( l ● s ` loc ) en = dnp?-chain-● (dnp?-chain l) (dnp?-chain s) en
-dnp?-chain ( m * nε ` loc ) en = ⊥-elim (dnp-★?-never (dnp? m) en)
+dnp-go-chain : ( r : RE ) → ( en : dnp-go r ≡ nothing ) → Uniq r × StarFree r
+dnp-go-chain ε _ = ( uniq-ε , sf-ε )
+dnp-go-chain ( $ c ` loc ) _ = ( uniq-$ , sf-$ )
+dnp-go-chain ( l + s ` loc ) en = ⊥-elim (just≢nothing en)
+dnp-go-chain ( l ● s ` loc ) en = dnp-go-chain-● (dnp-go-chain l) (dnp-go-chain s) en
+dnp-go-chain ( m * nε ` loc ) en = ⊥-elim (dnp-★-go-never (dnp-go m) en)
 
 -- Purpose: a factor WITHOUT one flat length carries a DNP pair: at `+`
 --   unconditionally (`dnp-+`), at `●` by padding either factor's pair
@@ -1245,9 +1245,9 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 -- Purpose: the D tail PUBLISHES whenever the LEFT record carries a
 --   PAIR and the right record is an `inj₁`: every test the tail reads
 --   answers and every answer is covered — the single-valued rule takes
---   the pair of `dnp? s` or the YES of `uniq? s` (a single-valued
+--   the pair of `dnp-go s` or the YES of `uniq? s` (a single-valued
 --   right whose search found nothing is SINGLE-TREE, and `huq` says
---   its NO contradicts `dnp?-chain`); the star-free search takes the
+--   its NO contradicts `dnp-go-chain`); the star-free search takes the
 --   YES of `sf? (l ● s)`; the FIT rule takes the UNBOUNDED range (the
 --   `absorb-tree` exists) and the YES of `fit-test?`; the MIN rule
 --   takes the YES of `R ≤? L ∸ M`; and the PAIR rule publishes at
@@ -1257,7 +1257,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ●-tail-pair : ∀ { l s : RE } { loc : ℕ }
   → { pL : DNP l } → ( bL : MinRec l pL )
   → { pS : DNP s } → ( bS : MinRec s pS )
-  → ( huq : ( dnp? s ≡ nothing ) → Uniq s )
+  → ( huq : ( dnp-go s ≡ nothing ) → Uniq s )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
   → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
              ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
@@ -1267,7 +1267,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
                        (just (inj₁ ( pS , bS ))) fvs bs ms ≡ nothing )
   → ⊥
 ●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq (just ( n , fv )) bs ms e
-  with dnp? s
+  with dnp-go s
 ... | just _ = just≢nothing e
 ... | nothing with uniq? s
 ...   | yes _ = just≢nothing e
@@ -1317,7 +1317,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
   → ( ¬ns : ¬ DNP s )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
   → ( hnf : ( fvs ≡ nothing ) → DNP s )
-  → ( huq : ( dnp? s ≡ nothing ) → Uniq s )
+  → ( huq : ( dnp-go s ≡ nothing ) → Uniq s )
   → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
              ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
   → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
@@ -1326,7 +1326,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
                        (just (inj₂ ¬ns)) fvs bs ms ≡ nothing )
   → ⊥
 ●-tail-noR {l} {s} {loc} {pL} bL ¬ns (just ( n , fv )) hnf huq bs ms e
-  with dnp? s
+  with dnp-go s
 ... | just _ = just≢nothing e
 ... | nothing with uniq? s
 ...   | yes _ = just≢nothing e
@@ -1363,10 +1363,10 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ... | just _ | just _ = just≢nothing e
 
 ★-known : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
-  → ( eh : ( dnp? m ≡ nothing ) → StarFree m )
+  → ( eh : ( dnp-go m ≡ nothing ) → StarFree m )
   → ( e : KnownD-go ( m * nε ` loc ) ≡ nothing ) → ⊥
 ★-known m nε loc eh e with sf? m
-★-known m nε loc eh e | no ¬sf with dnp? m
+★-known m nε loc eh e | no ¬sf with dnp-go m
 ★-known m nε loc eh e | no ¬sf | nothing = ¬sf (eh refl)
 ★-known m nε loc eh e | no ¬sf | just _  = just≢nothing e
 ★-known m nε loc eh e | yes sf with dgpSR m sf
@@ -1381,7 +1381,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ●-known : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownD-go l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownD-go s ≡ nothing ) → ⊥ )
-  → ( huq : ( dnp? s ≡ nothing ) → Uniq s )
+  → ( huq : ( dnp-go s ≡ nothing ) → Uniq s )
   → ( e : KnownD-go ( l ● s ` loc ) ≡ nothing ) → ⊥
 ●-known {l} {s} {loc} hl hs huq e with KnownD-go l
 ●-known {l} {s} {loc} hl hs huq e | nothing = hl refl
@@ -1468,9 +1468,9 @@ KnownD-known ε ()
 KnownD-known ( $ c ` loc ) ()
 KnownD-known ( l + s ` loc ) e = +-known (KnownD-known l) (KnownD-known s) e
 KnownD-known ( l ● s ` loc ) e = ●-known (KnownD-known l) (KnownD-known s)
-    ( λ en → proj₁ (dnp?-chain s en) ) e
+    ( λ en → proj₁ (dnp-go-chain s en) ) e
 KnownD-known ( m * nε ` loc ) e
-  = ★-known m nε loc ( λ en → proj₂ (dnp?-chain m en) ) e
+  = ★-known m nε loc ( λ en → proj₂ (dnp-go-chain m en) ) e
 ```
 
 ### TOTALITY-M: the driver, the rows, and the row THEOREM (the capstone `Row★-core-all` closes the last row)
@@ -2752,7 +2752,7 @@ a theorem. The book-keeping:
     node; the search says `just 0` for the right AND the cat —
     agreement four times over). NOT YET OPENED: unbounded rights for
     the DECISION, and the right-half `rz?` as COMPUTATION rather than
-    hypothesis (that is the engine's `nrp?`, not this line's).
+    hypothesis (that is the engine's `nrp-go`, not this line's).
     COST: five new definitions, three thin wrappers, fourteen battery
     terms, two new searches (probed first, both `just 0`):
     `SumTests` ~26 s incremental, `Semilinear` ~28 s.
@@ -3164,7 +3164,7 @@ sfM-go-nothing r e with sf? r
 --   PAIR (NRP). At a STAR the pair is the canonical one — the star
 --   derivation `star-cons-nil` relates a singleton forest to the
 --   EMPTY forest (the ε-tree of the star), and the length side is
---   `z≤n` (the same witness `rp?`/`nrp?` hardcode). It travels up
+--   `z≤n` (the same witness `rp?`/`nrp-go` hardcode). It travels up
 --   the spine through the transports the core search `CT?` runs: at
 --   a `+` an injection (`nrp-+ˡ`/`nrp-+ʳ`), at a `●` a padding with
 --   one tree of the sibling (`nrp-●-padˡ`/`nrp-●ʳ-pad`, no property
@@ -6003,6 +6003,36 @@ keep their numbers and remain the citable index of the measurements. The
 headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
+
+   (159) The witness searchers take `-go` (stage 4 of (156)). In
+   `Descend`: `nrp-●?` → `nrp-●-go`, `nrp?` → `nrp-go`, `dnp-●?` →
+   `dnp-●-go`, `dnp-★?` → `dnp-★-go`, `dnp?` → `dnp-go`, `sp?` →
+   `sp-go`, `lp?` → `lp-go`, `find-witness?` → `find-witness-go`;
+   renamed through `StarBound` (7), `MinGap` (11), `SumCompose` (12),
+   `IsoCheck`, `test/` (15) and this module (56 sites in the live text).
+   The family note at the head of `Descend` §6 says why the suffix is
+   `-go` and NOT `?`: these return `Maybe` of a RECORD, so `nothing`
+   means "this search cannot EXHIBIT a witness here", which is a
+   different statement from the one a `Dec` refutation makes: `nrp-go r ≡
+   nothing` is NOT a proof that `NRP r` fails, and whether the record can
+   hold at a shape the search leaves unexhibited is the OPEN question
+   recorded at `Descend` §6 (the `a2 ● mb2` residuals, `IsoCheck` §5
+   item 3). Naming it `?` would claim a decision the module does not have.
+   KEPT AT `?` in the same file:
+   `rp?`, `crossShort?`, and in `Descend` §7 the Dec-shaped bits — they
+   answer the question, they do not search for a witness.
+     WHY THIS IS NOT A RETYPING: a total `Dec (NRP r)` exists (`StarBound`
+   §5 totality for `+`/`★`/ε, `Descend` `rp?` for the related-pair test),
+   but the record these searches carry is the WITNESS the engines consume
+   (`sp-★-←nrp`, the `●` residual legs), and at `●` the witness search is
+   partial for a REASON the header records — no related left pair and a
+   bounded right. Making it total would either throw the witness away or
+   re-derive it by search at every call. The decision layer already has
+   its total route: the refutations close the `nothing` branch before a
+   value is read (`KnownD-known`, `sp-●-resid-go-known`).
+     VERIFIED: `Descend` (1244), `StarBound`, `MinGap`, `SumCompose`,
+   `SumDriver` (6781), `SumRow`, `IsoCheck` and the three test modules
+   all type-check.
 
    (158) The window family takes `-go`; and one DEAD pointer is found
    (stage 3 of (156)). Renamed in `Semilinear` §8: `WindowS?` →

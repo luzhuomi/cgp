@@ -72,8 +72,8 @@ open StarFreeDecide
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( ShortResid●; sp-●-←resid; dec-Iso★; sp-●-right; nrp?
-        ; lp-●-right; dnp?; rp?; RP; inv-●-der; LongResid●; no-ᵍ-self)
+  using ( ShortResid●; sp-●-←resid; dec-Iso★; sp-●-right; nrp-go
+        ; lp-●-right; dnp-go; rp?; RP; inv-●-der; LongResid●; no-ᵍ-self)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -798,7 +798,7 @@ dgp? r sf with dgpSR r sf
 --   |v| ∸ |u| is 0 — the least possible — and it is NOT derivable,
 --   because inv-★-der offers only star-head (needs w₁ >ᵍ w₂, refuted)
 --   and star-tail (needs w₁ ≡ w₂, refuted).
--- Used by: dgpZ? (the yes-branch of dnp?), the §6 checks.
+-- Used by: dgpZ? (the yes-branch of dnp-go), the §6 checks.
 lift-d0 : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → ( w₁ w₂ : U m ) → ¬ ( w₁ ≡ w₂ ) → ¬ ( m ⊢ w₁ >ᵍ w₂ )
   → DGP ( m * nε ` loc )
@@ -933,10 +933,10 @@ lift-dmin m nε loc ¬dnp eq? with minTree m
 
 -- the decision value of sf? is consumed by PLAIN clauses (§6 style):
 -- star-free bodies go through the finite search (both verdicts usable),
--- starful bodies take the DNP pair that dnp? always finds there.
+-- starful bodies take the DNP pair that dnp-go always finds there.
 dgpZ-★ : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → Dec ( StarFree m ) → Maybe ( DGP ( m * nε ` loc ) )
-dgpZ-★ m nε loc (no ¬sf) with dnp? m
+dgpZ-★ m nε loc (no ¬sf) with dnp-go m
 ... | nothing = nothing
 ... | just ( w₁ , ( w₂ , ( ¬e , ¬d ) ) )
     = just ( lift-d0 m nε loc w₁ w₂ ¬e ¬d )
@@ -948,7 +948,7 @@ dgpZ-★ m nε loc (yes sf) with dgpSR m sf
 
 -- Purpose: DGP of a star, for EVERY body. With a body DNP pair the
 --   minimum long-gap is 0 (lift-d0) — and a starful body always HAS one
---   (dnp? is complete at stars: dnp-★ of StarBound §9). Over a
+--   (dnp-go is complete at stars: dnp-★ of StarBound §9). Over a
 --   STAR-FREE body without one it is minLen (lift-dmin, the ¬ DNP
 --   evidence read off the same search).
 -- Used by: lp-●-full (star root left), the §6 checks.
@@ -975,14 +975,14 @@ lp-●-go {l} {s} {loc} (yes sf) with dgp? l sf
 ...   | nothing = nothing
 ...   | just w = just w
 lp-●-go {l} {s} {loc} (no ¬sf) with dgpZ? l
-... | nothing = lp-●-right {l} {s} {loc} (dnp? l)
+... | nothing = lp-●-right {l} {s} {loc} (dnp-go l)
 ... | just ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
 ...   | nothing = nothing
 ...   | just w = just w
 
 
 
--- s1: minLen 2, maxLen 3 — spread 1. The SAMPLED dnp? at Xl picks the
+-- s1: minLen 2, maxLen 3 — spread 1. The SAMPLED dnp-go at Xl picks the
 -- shortest-tree pair (diff 1): 1 is not below the spread, so the
 -- sampled fallback says nothing; the length-2/length-2 pair (diff 0)
 -- realises the LongPair — the complete search computes it.
@@ -996,7 +996,7 @@ s1 = ( ( $ 'p' ` 130 ) ● ( $ 'q' ` 131 ) ` 132 )
 
 -- ===== the star DGP: star-★-mb2 has a body (mb2, a choice) with a DNP
 --   pair, so its minimum long-gap is 0 (the swap forests). The sampled
---   dnp? at the star lifts the BODY pair ([u] , [v]) whose diff is 1 —
+--   dnp-go at the star lifts the BODY pair ([u] , [v]) whose diff is 1 —
 --   not below the spread 1 of s1 — while the exact value realises the
 --   LongPair. =====
 
@@ -1043,7 +1043,7 @@ b2b★ = b2b * nε-b2b ` 145
 
 
 -- ===== a star over a STARFUL body: m2 = b2b ● b2b★ (ε-free, not
---   star-free), so dnp? m2 finds the padded repetition pair and the
+--   star-free), so dnp-go m2 finds the padded repetition pair and the
 --   star minimum long-gap is 0. =====
 
 
@@ -2488,7 +2488,7 @@ Closed here:
   `dgap-m2★` read the two values back (`2 = minLen b2b` for the
   DNP-free body `b2b`, `0` for the starful body `b2b ● b2b★`). For a
   STARFUL body a DNP pair always exists — `dnp-★` of StarBound §9 (a
-  forest and its own head repeated), which also COMPLETES `dnp?` at
+  forest and its own head repeated), which also COMPLETES `dnp-go` at
   stars in Descend §7.
 * the STAR `MGP` at the root, for EVERY body: the star min NRP gap is
   `0` when the body has a derivation and `minLen` when it has none.

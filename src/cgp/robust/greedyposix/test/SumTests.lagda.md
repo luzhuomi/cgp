@@ -75,8 +75,8 @@ open StarFreeDecide using ( StarFree; sf? ; is-yes? ; sf-$; sf-+; sf-● )
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
-        ; dnp-+; dnp-●?; dnp-★?
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp-go; nrp-go
+        ; dnp-+; dnp-●-go; dnp-★-go
         ; sp-●-right
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
@@ -743,7 +743,7 @@ mgap-lM = refl
 -- the fuel pair the structural search reaches FIRST (the A1 pair,
 --   gap 1) FAILS the bounds test at rM (range 1): the unfueled leg
 --   answers nothing.
-resid-lM-old : is-just (sp-●-right {lM} {rM} {418} (nrp? lM)) ≡ false
+resid-lM-old : is-just (sp-●-right {lM} {rM} {418} (nrp-go lM)) ≡ false
 resid-lM-old = refl
 
 -- the MINIMUM pair (gap 0) passes the same test: the fueled leg

@@ -738,7 +738,7 @@ answered, and the ● dead branches) `true` is a sound verdict.
 -- Purpose: a related PAIR at r (any lengths). Its non-existence kills
 --   the seq₁/seq₂ branches of the ● analysis outright, and unlike the
 --   length-constrained variants it is FULLY decidable.
--- Used by: nrp-●? (the dead branch).
+-- Used by: nrp-●-go (the dead branch).
 RP : RE → Set
 RP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ] ( r ⊢ u >ᵍ v )
 
@@ -783,7 +783,7 @@ rp-●? (no ¬rl) (no ¬rs) = no (λ p → RP-●¬ p ¬rl ¬rs)
 --   concatenation exactly when a side has one; a star always
 --   (star-cons-nil relates a singleton forest to the empty forest);
 --   ε and letters never (no inner rule at those indices).
--- Used by: nrp-●?.
+-- Used by: nrp-●-go.
 rp? : (r : RE) → Dec (RP r)
 rp? ε = no (λ ( u , ( v , d ) ) → no-RP-ε u v d)
 rp? ( $ c ` loc ) = no (λ ( u , ( v , d ) ) → no-RP-$ u v d)
@@ -832,7 +832,7 @@ nrp-×-ub {l} {s} {loc} {v} {u} {i} v≥ eu
 --   an unbounded l — bigTree outranks any fixed minimum) against the
 --   achieved minimum of s. nothing only when max l < min s, where no
 --   cross pair can carry the slack (len-MinLen/len-MaxLen chain).
--- Used by: nrp? at +.
+-- Used by: nrp-go at +.
 nrp-+× : ∀ { l s : RE } { loc : ℕ } → Maybe (NRP ( l + s ` loc ))
 nrp-+× {l} {s} {loc} with bounds l | minTree s
 ... | inj₁ ul | i , ( u , ( mi , eu ) )
@@ -858,32 +858,42 @@ nrp-+× {l} {s} {loc} with bounds l | minTree s
                   (trans (sym eu) (sym (flat-LeftU-len {l} {s} {loc} {u})))
                   (<⇒≤ lt) ) ) ) 
 
+-- NAMING of this whole family (`nrp-●-go`, `nrp-go`, `dnp-●-go`,
+--   `dnp-★-go`, `dnp-go`, `sp-go`, `lp-go`, `find-witness-go`): `-go`,
+--   never `?`. These are WITNESS SEARCHERS: the result is `Maybe` of a
+--   RECORD, so `nothing` means "this search cannot EXHIBIT a witness at
+--   this shape", not "the record does not hold". The Dec-shaped
+--   questions in this file keep `?` (`rp?`, `crossShort?`), and the pair
+--   questions are decided upstream in `IsoCheck`, which reads the
+--   witnesses these searches DO exhibit. A `nothing` here is never read
+--   as a refutation — `nrp-go r ≡ nothing` says nothing about `NRP r`,
+--   and §6 records the open case where the two could differ.
 -- helper: the ● case of the NRP search: a slack-carrying pair on the
 --   left extends by seq₁ with equal padding; on the right by seq₂. If
 --   neither: a merely RELATED left pair still extends through seq₁ as
 --   soon as the right side is UNBOUNDED (bigTree outranks any fixed
 --   pair of lengths). With no related left pair at all the seq₁ branch
 --   is dead and the seq₂ branch needs an NRP at s (unknown ⇒ nothing).
--- Used by: nrp? at ●.
-nrp-●? : ∀ { l s : RE } { loc : ℕ }
+-- Used by: nrp-go at ●.
+nrp-●-go : ∀ { l s : RE } { loc : ℕ }
   → Maybe (NRP l) → Maybe (NRP s) → Dec (RP l)
   → Maybe (NRP ( l ● s ` loc ))
-nrp-●? {l} {s} {loc} (just ( u , ( v , ( d , le ) ) ) ) _ _
+nrp-●-go {l} {s} {loc} (just ( u , ( v , ( d , le ) ) ) ) _ _
   = just ( PairU {l} {s} {loc} u (anyTree s) , ( PairU {l} {s} {loc} v (anyTree s)
       , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u} {v}
                              {anyTree s} {anyTree s} d)
         , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {v} {anyTree s}))
                      (sym (flat-PairU-len {l} {s} {loc} {u} {anyTree s}))
                      (+-mono-≤ le ≤-refl) ) ) )
-nrp-●? {l} {s} {loc} nothing (just ( u , ( v , ( d , le ) ) ) ) _
+nrp-●-go {l} {s} {loc} nothing (just ( u , ( v , ( d , le ) ) ) ) _
   = just ( PairU {l} {s} {loc} (anyTree l) u , ( PairU {l} {s} {loc} (anyTree l) v
       , ( GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc}
               {anyTree l} {anyTree l} {u} {v} refl d)
         , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {anyTree l} {v}))
                      (sym (flat-PairU-len {l} {s} {loc} {anyTree l} {u}))
                      (+-mono-≤ ≤-refl le) ) ) )
-nrp-●? {l} {s} {loc} nothing nothing (no ¬rl) = nothing
-nrp-●? {l} {s} {loc} nothing nothing (yes ( u , ( v , d ) )) with bounds s
+nrp-●-go {l} {s} {loc} nothing nothing (no ¬rl) = nothing
+nrp-●-go {l} {s} {loc} nothing nothing (yes ( u , ( v , d ) )) with bounds s
 ... | inj₁ us
     = let w = anyTree s
           sum = length (proj₁ (flat {l} v)) Nat.+ length (proj₁ (flat {s} w))
@@ -904,18 +914,18 @@ nrp-●? {l} {s} {loc} nothing nothing (yes ( u , ( v , d ) )) with bounds s
 --   (NRP: the fuel of sp-★-←nrp and of the ● ShortPair residual).
 --   COMPLETE at ε, $, + and ★ (stars always succeed: star-cons-nil
 --   relates a singleton forest to the empty forest, which carries any
---   slack); partial at ● exactly as in nrp-●?.
--- Used by: sp?, the ● residual legs.
-nrp? : (r : RE) → Maybe (NRP r)
-nrp? ε = nothing
-nrp? ( $ c ` loc ) = nothing
-nrp? ( l + s ` loc ) with nrp? l
+--   slack); partial at ● exactly as in nrp-●-go.
+-- Used by: sp-go, the ● residual legs.
+nrp-go : (r : RE) → Maybe (NRP r)
+nrp-go ε = nothing
+nrp-go ( $ c ` loc ) = nothing
+nrp-go ( l + s ` loc ) with nrp-go l
 ... | just w = just (nrp-+ˡ {l} {s} {loc} w)
-... | nothing with nrp? s
+... | nothing with nrp-go s
 ...   | just w = just (nrp-+ʳ {l} {s} {loc} w)
 ...   | nothing = nrp-+× {l} {s} {loc}
-nrp? ( l ● s ` loc ) = nrp-●? {l} {s} {loc} (nrp? l) (nrp? s) (rp? l)
-nrp? ( m * nε ` loc )
+nrp-go ( l ● s ` loc ) = nrp-●-go {l} {s} {loc} (nrp-go l) (nrp-go s) (rp? l)
+nrp-go ( m * nε ` loc )
   = just ( ListU {m} {nε} {loc} (anyTree m ∷ []) , ( ListU {m} {nε} {loc} []
       , ( GreedyOrder.sub
             (GreedyOrder.star-cons-nil {m} {loc} {nε} {anyTree m} {[]})
@@ -930,27 +940,27 @@ dnp-+ {l} {s} {loc}
         RightU≢LeftU {l} {s} {loc} {anyTree s} {anyTree l} e )
       , no-ᵍ-rl {l} {s} {loc} {anyTree l} {anyTree s} ) )
 
-dnp-●? : ∀ { l s : RE } { loc : ℕ }
+dnp-●-go : ∀ { l s : RE } { loc : ℕ }
   → Maybe (DNP l) → Maybe (DNP s) → Maybe (DNP ( l ● s ` loc ))
-dnp-●? {l} {s} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) ) _
+dnp-●-go {l} {s} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) ) _
   = let w = anyTree s
     in just ( PairU {l} {s} {loc} u w , ( PairU {l} {s} {loc} v w
       , ( ( λ eq → ¬e (proj₁ (ParseTree.inv-pairU {l} {s} {loc} u w v w eq)) )
       , lp-●-padL¬ {l} {s} {loc} {u} {v} {w} ¬d (no-ᵍ-self w) ) ) )
-dnp-●? {l} {s} {loc} nothing (just ( u , ( v , ( ¬e , ¬d ) ) ) )
+dnp-●-go {l} {s} {loc} nothing (just ( u , ( v , ( ¬e , ¬d ) ) ) )
   = let w = anyTree l
     in just ( PairU {l} {s} {loc} w u , ( PairU {l} {s} {loc} w v
       , ( ( λ eq → ¬e (proj₂ (ParseTree.inv-pairU {l} {s} {loc} w u w v eq)) )
       , lp-●-padR¬ {l} {s} {loc} {w} {u} {v} ¬d (no-ᵍ-self w) ) ) )
-dnp-●? nothing nothing = nothing
+dnp-●-go nothing nothing = nothing
 
-dnp-★? : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
+dnp-★-go : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → Maybe (DNP m) → Maybe (DNP ( m * nε ` loc ))
-dnp-★? {m} {nε} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
+dnp-★-go {m} {nε} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
   = just ( ListU {m} {nε} {loc} (u ∷ []) , ( ListU {m} {nε} {loc} (v ∷ [])
       , ( ( λ eq → ¬e (proj₁ (ParseTree.inv-listU {m} {nε} {loc} u [] v [] eq)) )
       , ¬der-★ {m} {nε} {loc} {u} {v} {[]} ¬d ¬e ) ) )
-dnp-★? {m} {nε} {loc} nothing = just (dnp-★ {m} {nε} {loc})
+dnp-★-go {m} {nε} {loc} nothing = just (dnp-★ {m} {nε} {loc})
 
 -- Purpose: the search for two DISTINCT UNRELATED trees (DNP: the fuel
 --   of lp-★-←dnp and of the ● LongPair residual). COMPLETE at ε, $, +
@@ -960,13 +970,13 @@ dnp-★? {m} {nε} {loc} nothing = just (dnp-★ {m} {nε} {loc})
 --   pad lemmas, and ParseTree injectivity inverts any counterexample);
 --   at ★ ALWAYS: the body pair when one exists, else the repetition
 --   pair dnp-★ of StarBound §9 (a forest and its own head repeated).
--- Used by: lp?.
-dnp? : (r : RE) → Maybe (DNP r)
-dnp? ε = nothing
-dnp? ( $ c ` loc ) = nothing
-dnp? ( l + s ` loc ) = just (dnp-+ {l} {s} {loc})
-dnp? ( l ● s ` loc ) = dnp-●? {l} {s} {loc} (dnp? l) (dnp? s)
-dnp? ( m * nε ` loc ) = dnp-★? {m} {nε} {loc} (dnp? m)
+-- Used by: lp-go.
+dnp-go : (r : RE) → Maybe (DNP r)
+dnp-go ε = nothing
+dnp-go ( $ c ` loc ) = nothing
+dnp-go ( l + s ` loc ) = just (dnp-+ {l} {s} {loc})
+dnp-go ( l ● s ` loc ) = dnp-●-go {l} {s} {loc} (dnp-go l) (dnp-go s)
+dnp-go ( m * nε ` loc ) = dnp-★-go {m} {nε} {loc} (dnp-go m)
 ```
 
 ```agda
@@ -1022,7 +1032,7 @@ lp-★-←ˡ {m} {nε} {loc} ( u , ( v , ( ¬d , h ) ) )
 --   tests the achieved extremes (min on the winner side, max on the
 --   loser side) and answers nothing when even those fail to witness
 --   it (the open difference-set question).
--- Used by: sp? at ●.
+-- Used by: sp-go at ●.
 sp-●-right : ∀ { l s : RE } { loc : ℕ }
   → Maybe (NRP l) → Maybe (ShortPair ( l ● s ` loc ))
 sp-●-right nothing = nothing
@@ -1058,28 +1068,28 @@ sp-●-right {l} {s} {loc} (just ( u , ( v , ( d , le ) ) ) ) with bounds s
 -- Purpose: the ShortPair search. COMPLETE at ε, $ (no related pairs),
 --   + (exact decomposition §2 + crossShort? §3); at ● complete given
 --   the sub-searches UNLESS the residual fallback says nothing; at ★
---   complete given (sp? m, nrp? m) both refuted (short-★-normalize:
+--   complete given (sp-go m, nrp-go m) both refuted (short-★-normalize:
 --   body branch or NormShort — and NormShort needs exactly NRP
 --   fuel, realized by sp-★-←nrp in StarBound §9).
--- Used by: find-witness?.
-sp? : (r : RE) → Maybe (ShortPair r)
-sp? ε = nothing
-sp? ( $ c ` loc ) = nothing
-sp? ( l + s ` loc ) with sp? l
+-- Used by: find-witness-go.
+sp-go : (r : RE) → Maybe (ShortPair r)
+sp-go ε = nothing
+sp-go ( $ c ` loc ) = nothing
+sp-go ( l + s ` loc ) with sp-go l
 ... | just w = just (sp-+←ˡ {l} {s} {loc} w)
-... | nothing with sp? s
+... | nothing with sp-go s
 ...   | just w = just (sp-+←ʳ {l} {s} {loc} w)
 ...   | nothing with crossShort? {l} {s}
 ...     | yes cx = just (sp-+←× {l} {s} {loc} cx)
 ...     | no ¬cx = nothing
-sp? ( l ● s ` loc ) with sp? l
+sp-go ( l ● s ` loc ) with sp-go l
 ... | just w = just (sp-●-←ˡ {l} {s} {loc} w)
-... | nothing with sp? s
+... | nothing with sp-go s
 ...   | just w = just (sp-●-←ʳ {l} {s} {loc} w)
-...   | nothing = sp-●-right {l} {s} {loc} (nrp? l)
-sp? ( m * nε ` loc ) with sp? m
+...   | nothing = sp-●-right {l} {s} {loc} (nrp-go l)
+sp-go ( m * nε ` loc ) with sp-go m
 ... | just w = just (sp-★-←ˡ {m} {nε} {loc} w)
-... | nothing with nrp? m
+... | nothing with nrp-go m
 ...   | just n = just (sp-★-←nrp {m} {nε} {loc} n)
 ...   | nothing = nothing
 ```
@@ -1091,7 +1101,7 @@ sp? ( m * nε ` loc ) with sp? m
 --   the strict extremes test, else nothing). Non-derivability at once
 --   kills seq₁ (left non-derivation) AND seq₂ (tree non-equality):
 --   lp-●-nonder.
--- Used by: lp? at ●.
+-- Used by: lp-go at ●.
 lp-●-right : ∀ { l s : RE } { loc : ℕ }
   → Maybe (DNP l) → Maybe (LongPair ( l ● s ` loc ))
 lp-●-right nothing = nothing
@@ -1125,29 +1135,29 @@ lp-●-right {l} {s} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
 
 -- Purpose: the LongPair search. COMPLETE at ε, $, + (exact §2 +
 --   crossShort?); at ● complete given the sub-searches unless the
---   residual fallback says nothing; at ★ complete given (lp? m, dnp? m)
+--   residual fallback says nothing; at ★ complete given (lp-go m, dnp-go m)
 --   both refuted (long-★-normalize StarBound §7: body branch —
 --   lp-★-←ˡ goes back; NormLong branch — needs exactly DNP fuel,
 --   realized by lp-★-←dnp there).
--- Used by: find-witness?.
-lp? : (r : RE) → Maybe (LongPair r)
-lp? ε = nothing
-lp? ( $ c ` loc ) = nothing
-lp? ( l + s ` loc ) with lp? l
+-- Used by: find-witness-go.
+lp-go : (r : RE) → Maybe (LongPair r)
+lp-go ε = nothing
+lp-go ( $ c ` loc ) = nothing
+lp-go ( l + s ` loc ) with lp-go l
 ... | just w = just (lp-+←ˡ {l} {s} {loc} w)
-... | nothing with lp? s
+... | nothing with lp-go s
 ...   | just w = just (lp-+←ʳ {l} {s} {loc} w)
 ...   | nothing with crossShort? {l} {s}
 ...     | yes cx = just (lp-+←× {l} {s} {loc} cx)
 ...     | no ¬cx = nothing
-lp? ( l ● s ` loc ) with lp? l
+lp-go ( l ● s ` loc ) with lp-go l
 ... | just w = just (lp-●-←ˡ {l} {s} {loc} w)
-... | nothing with lp? s
+... | nothing with lp-go s
 ...   | just w = just (lp-●-←ʳ {l} {s} {loc} w)
-...   | nothing = lp-●-right {l} {s} {loc} (dnp? l)
-lp? ( m * nε ` loc ) with lp? m
+...   | nothing = lp-●-right {l} {s} {loc} (dnp-go l)
+lp-go ( m * nε ` loc ) with lp-go m
 ... | just w = just (lp-★-←ˡ {m} {nε} {loc} w)
-... | nothing with dnp? m
+... | nothing with dnp-go m
 ...   | just dn = just (lp-★-←dnp {m} {nε} {loc} dn)
 ...   | nothing = nothing
 ```
@@ -1156,10 +1166,10 @@ lp? ( m * nε ` loc ) with lp? m
 -- Purpose: the assembled search: a witness of either kind, or nothing
 --   (only at the open residual questions).
 -- Used by: dec-Iso★, the §7 checks.
-find-witness? : (r : RE) → Maybe (ShortPair r ⊎ LongPair r)
-find-witness? r with sp? r
+find-witness-go : (r : RE) → Maybe (ShortPair r ⊎ LongPair r)
+find-witness-go r with sp-go r
 ... | just w = just (inj₁ w)
-... | nothing with lp? r
+... | nothing with lp-go r
 ...   | just w = just (inj₂ w)
 ...   | nothing = nothing
 
@@ -1169,7 +1179,7 @@ find-witness? r with sp? r
 --   prose); a bare star over a clean body is such a regex.
 -- Used by: the §7 checks.
 dec-Iso★ : (r : RE) → Bool
-dec-Iso★ r with find-witness? r
+dec-Iso★ r with find-witness-go r
 ... | just _ = false
 ... | nothing = true
 ```
@@ -1210,7 +1220,7 @@ COMPLETE given the body questions — `short-★-normalize` /
 `long-★-normalize` (StarBound §4, §7) put every star witness into the
 descend-or-normal-form alternative, and the normal forms are exactly
 realized by StarBound §9 (`sp-★-←nrp` from `NRP`, `lp-★-←dnp` from
-`DNP`; `nrp?` never fails at a star because `star-cons-nil` is
+`DNP`; `nrp-go` never fails at a star because `star-cons-nil` is
 unguarded). The §7 checks confirm the constructions on data:
 `dec-Iso★ (mb2 ● a★) ≡ false` and `dec-Iso★ (a2 ● a★) ≡ false`
 compute by `refl`, and the clean `dec-Iso★ a★ ≡ true` sits entirely
@@ -1221,7 +1231,7 @@ residuals at `●` WITHOUT the bounds witnesses. Given no subterm
 witness, an `NRP`/`DNP` head pair at `l`, and a BOUNDED `s` whose
 extreme test fails, does some pair `(u₂ , v₂)` at `s` still satisfy
 the mixed inequality? That is the per-subterm difference-set problem
-of IsoCheck §5 (item 3); `sp?`, `lp?`, `nrp?` answer `nothing` there,
+of IsoCheck §5 (item 3); `sp-go`, `lp-go`, `nrp-go` answer `nothing` there,
 so a `true` from `dec-Iso★` is a sound robustness verdict only when
 no such `●` node was reached. The `a2 ● mb2` witnesses on both sides
 (`sp-●-a2mb2`, `lp-●-a2mb2`) show the residual is genuinely
@@ -1231,5 +1241,5 @@ leg `sp-●-right` re-run with the min-gap status of the left as fuel
 (`minNrp?`/`sp-●-right-min`) — its bounds test is monotone in the
 fuel's gap, so at a KNOWN left status the published minimum pair is
 the best possible fuel and the leg misses no witness through a
-first-found pair of a larger gap. `nrp?`, `sp?` and `lp?` themselves
+first-found pair of a larger gap. `nrp-go`, `sp-go` and `lp-go` themselves
 still answer with their structural searches.

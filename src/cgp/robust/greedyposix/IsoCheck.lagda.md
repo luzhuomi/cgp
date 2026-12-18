@@ -83,7 +83,7 @@ open StarBound using ( bounds; sp-★-←nrp; lp-★-←dnp )
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( dnp?
+  using ( dnp-go
         ; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; crossShort?

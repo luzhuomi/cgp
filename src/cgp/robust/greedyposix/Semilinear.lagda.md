@@ -5625,7 +5625,7 @@ Open (what is honestly NOT decided):
   THE ZERO ITSELF, DECIDED AT BOUNDED RIGHTS (same increment):
   `cat-zero-bdd?` takes the bound certificate AND a decision `rz?` of
   the right's OWN zero-pair question (NRP-existence is the engine's
-  `nrp?` problem, not this line's) and decides the CAT's zero: the
+  `nrp-go` problem, not this line's) and decides the CAT's zero: the
   right-zero YES builds the cat pair under an identical left tree
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: pump-cat-zero.)
   (`rz-cat-yes`, `seq₂ refl` — the left contributes nothing), the

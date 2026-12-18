@@ -52,8 +52,8 @@ open StarFreeDecide using ( StarFree; sf? ; is-yes?
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
-        ; dnp-+; dnp-●?; dnp-★?
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp-go; nrp-go
+        ; dnp-+; dnp-●-go; dnp-★-go
         ; sp-●-right
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
@@ -2527,7 +2527,7 @@ minNrp? : ( r : RE ) → Maybe ( NRP r )
 minNrp? r with KnownM-go r
 ... | just (inj₁ mgp) = just ( proj₁ mgp )
 ... | just (inj₂ ¬nrp) = nothing
-... | nothing = nrp? r
+... | nothing = nrp-go r
 -- Purpose: the ● residual leg of the witness search (Descend
 --   `sp-●-right`) fed by `minNrp?`. At a left with a KNOWN min-gap
 --   status the leg is EXACT for its shape: `nothing` means no
@@ -3808,7 +3808,7 @@ meet-MGP {r} {s} {nε} {loc} {loc₂} nopair m
 --   `Dec`: the ⟹ direction of the star half (a star PAIR's gap IS a
 --   realized length — `★-pair-sem`), and the right-zero half, which
 --   arrives as a decision HYPOTHESIS `rz?` (deciding NRP-existence is
---   the engine's `nrp?` question, not this line's). With `rz-cat-yes`
+--   the engine's `nrp-go` question, not this line's). With `rz-cat-yes`
 --   assembling the right-zero YES arm (the right's pair under an
 --   IDENTICAL left tree, `seq₂ refl` — the left contributing nothing),
 --   `cat-zero-bdd?` decides the criterion's zero predicate at every

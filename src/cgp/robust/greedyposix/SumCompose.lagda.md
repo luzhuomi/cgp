@@ -123,8 +123,8 @@ open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
-        ; dnp-+; dnp-●?; dnp-★?
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp-go; nrp-go
+        ; dnp-+; dnp-●-go; dnp-★-go
         ; sp-●-right
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
@@ -1503,7 +1503,7 @@ sfD-go r with sf? r
 -- Purpose: the DGP-side companion of `●-goM-flat`: `●` over a
 --   SINGLE-VALUED right factor (`flatVal? s` — every tree of `s` has
 --   one flat length). Two disjoint cases, both exact:
---   * the right factor HAS a DNP pair (`dnp? s`): the node's DGP is
+--   * the right factor HAS a DNP pair (`dnp-go s`): the node's DGP is
 --     `zero` — that pair, padded by the same left tree, is a DNP pair
 --     of the node and its long-gap is n ∸ n = 0, the least possible
 --     (`dgp-●ˡ-flat0`); no min-gap scan, no window;
@@ -1515,7 +1515,7 @@ sfD-go r with sf? r
 --   star-free search (the last clause). A single-valued one whose two
 --   tests decline goes through `●-goD-uniq`, and that is enough for a
 --   STAR-FREE node: a star-free `s` with more than one tree HAS a DNP
---   pair (`dnp?` is complete there), with at most one tree `uniq? s`
+--   pair (`dnp-go` is complete there), with at most one tree `uniq? s`
 --   answers, and a star-free left always carries a status.
 -- the second case of ●-goD-flat (the right factor is single-tree); the
 --   first case is in ●-goD-flat. Used by: ●-goD-flat.
@@ -1533,7 +1533,7 @@ sfD-go r with sf? r
   → ( kl : Maybe ( KLong l ) )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
   → Maybe ( KLong ( l ● s ` loc ) )
-●-goD-flat {l} {s} {loc} kl (just ( n , fv )) with dnp? s
+●-goD-flat {l} {s} {loc} kl (just ( n , fv )) with dnp-go s
 ... | just p = just ( inj₁ ( dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p ) )
 ... | nothing = ●-goD-uniq {l} {s} {loc} kl
 ●-goD-flat {l} {s} {loc} kl nothing = sfD-go ( l ● s ` loc )
@@ -7404,7 +7404,7 @@ mix-union? _ = nothing
 --   (`●-go`, `●-goM` through `●-goM-d`, the `+` clause) falls through
 --   to the exact star-free search `sfM-go`, so a star-free regex
 --   ALWAYS gets a verdict — the EMPTY-family one when no pair of its
---   (complete) tree list passes `nrp?` (§7 `KnownM-sum₄?`,
+--   (complete) tree list passes `nrp-go` (§7 `KnownM-sum₄?`,
 --   `KnownM-chain`).
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
 KnownM-go : ( r : RE ) → Maybe ( KGap r )
@@ -7513,7 +7513,7 @@ KnownM-go r with sf? r
 --   STAR-FREE regex always gets a verdict: a DGP record or the proved
 --   "no DNP pair" (§7 `dgap-chain-+`, `dgap-chain`). FIT and MIN run
 --   only where that search has ALREADY been ruled out: a single-valued
---   right whose `dnp?`/`uniq?` tests declined carries an UNKNOWN left
+--   right whose `dnp-go`/`uniq?` tests declined carries an UNKNOWN left
 --   status — hence a star.
 --
 -- END OF NOTE — why `nothing` never happens: `KnownD-known` (the
@@ -7719,7 +7719,7 @@ The `●` residual of the witness search (Descend §7, `sp-●-right`)
 consumes an `NRP` pair of the LEFT factor as fuel and asks whether the
 right factor's length range absorbs the head pair's gap: the bounded
 test is `len u + minLen s < len v + maxLen s`. That test is MONOTONE
-in the fuel's gap, but `Descend.nrp?` returns the FIRST pair its
+in the fuel's gap, but `Descend.nrp-go` returns the FIRST pair its
 structural rules reach — a sum's inner pair before any outer cross
 pair — so a large-gap pair can FAIL the test while another pair of
 the same left factor would witness the node. The min-gap status
@@ -7731,7 +7731,7 @@ serves the search that fuel, falling back to the structural search
 only where the status is unknown; `sp-●-right-min` is the residual
 leg using it. Scope: the leg, not the whole search — Descend cannot
 import this module (the min-gap machinery imports Descend), so
-re-wiring `sp?`/`find-witness?` behind this fuel stays open. The §7
+re-wiring `sp-go`/`find-witness-go` behind this fuel stays open. The §7
 checks exhibit the gap: at `lM = (d³ + d²) ● (e + e²)` the published
 minimum is `0` (a `●-dist` balance, `mgap-lM`), the structural pair
 has gap `1` and FAILS the bounds test at `rM = c + ε` (range `1`),

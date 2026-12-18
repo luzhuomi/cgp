@@ -63,7 +63,7 @@ open StarFreeDecide using ( StarFree; sf?; is-yes?; sf-$)
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( rp?; RP; dnp?; nrp?; dnp-●?; dnp-★?; sp-+←×; lp-+←×; crossShort?
+  using ( rp?; RP; dnp-go; nrp-go; dnp-●-go; dnp-★-go; sp-+←×; lp-+←×; crossShort?
         ; no-RP-$; RP-●¬)
 
 import cgp.robust.greedyposix.MinGap as MinGap

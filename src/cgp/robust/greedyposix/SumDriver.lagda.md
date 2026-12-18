@@ -1461,19 +1461,29 @@ KnownD-known ( m * nε ` loc ) e
   = ★-known m nε loc ( λ en → proj₂ (dnp?-chain m en) ) e
 ```
 
-### TOTALITY-M: the driver and the rows — the `+` row CLOSED outright (blanket `+-row`)
+### TOTALITY-M: the driver, the rows, and the row THEOREM (the capstone `Row★-core-all` closes the last row)
 
-The twin of `KnownD-known` is NOT yet proved outright — and this
-section says EXACTLY what stands between the two. The D tail was one
-shared numeric chain (`●-tail-pair`/`●-tail-noR`); the M `●` chain is
-longer (zero rules, the exact-distance search, the spectrum scan, five
-record scans, the pair-set scan), and its completeness is the open
-research step. What is closed here: the structural induction ITSELF,
-as a driver `KnownM-known` that takes two row lemmas as hypotheses —
-the `+` clause and the RELATED-left `●` clause never declining at
-KNOWN children — and closes everything else. THIS INCREMENT closes
-the first hypothesis outright (`+-row`, no hypothesis): instantiating
-the driver reduces to the `●-row` ALONE.
+The twin of `KnownD-known` IS proved outright: `KnownM-known` of
+`cgp.robust.greedyposix.IsoCheck` (143) is the driver `KnownM-known-sf`
+INSTANCED at `●-row★-reduce Row★-core-all`, and `Row★-core-all` — the
+capstone of this section, the (124) shape dispatch through the
+decidable `RowCover?` — is a THEOREM, not a hypothesis. So the M-status
+never declines at ANY regex, with no hypothesis stated, exactly as the
+module header's STATUS paragraph records. WHAT THIS SECTION PRESERVES
+is the construction, which is what stood between the two proofs: the D
+tail was one shared numeric chain (`●-tail-pair`/`●-tail-noR`), while
+the M `●` chain is longer (zero rules, the exact-distance search, the
+spectrum scan, five record scans, the pair-set scan) and its
+completeness was reached by an audit that ended in the capstone. The
+bullets below are the DATED steps of that build, in order: the
+structural induction set up as a driver with two row hypotheses; the
+rows closed outright (star, derivation-free left, star-free fallback);
+the first hypothesis closed (blanket `+-row`, no hypothesis) — the
+headline of THAT increment; the last row narrowed, measured, and closed
+by the shape-class dispatch below the capstone. READ THOSE BULLETS AS
+LOGS: their "NOT yet"/"sole open target" phrasings are dated to their
+increments; the current state is this paragraph, the STATUS note at the
+header, and the capstone.
 
 * ε and $ answer the star-free fallback (absurd patterns: the
   dispatch reduces to `just` there);
@@ -5971,7 +5981,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(154). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(155). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -6635,4 +6645,21 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   row — same shape of note, honest about the asymmetry. Every rule
   name, §7 reference, numeric witness and bound formula is carried
   over.
+  Verified: CHAIN-OK.
+
+(155) DOC CORRECTION (user-found): THE TOTALITY-M LEAD NO LONGER
+  CLAIMS THE TWIN IS OPEN. §6.5's TOTALITY-M lead said "The twin of
+  `KnownD-known` is NOT yet proved outright" and called the row's
+  completeness "the open research step" — a sentence that was true at
+  its increment and was NEVER rewritten when (143) defined
+  `KnownM-known` (in `IsoCheck`) as `KnownM-known-sf` instanced at
+  `●-row★-reduce Row★-core-all`, the row lemma PROVED outright by the
+  capstone dispatch `Row★-core-all`/`RowCover?`. The lead now states
+  the CURRENT fact (the twin is a theorem, no hypothesis — matching the
+  module header's STATUS paragraph), names what the section preserves
+  (the dated construction steps of the audit), and tells the reader to
+  read the bullets below AS LOGS: their "NOT yet" phrasings belong to
+  their increments. The section header was retitled to match. No
+  definition or proof changed; the dated bullets were left exactly as
+  written, per the record policy.
   Verified: CHAIN-OK.

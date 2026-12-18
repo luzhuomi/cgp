@@ -10,7 +10,7 @@ picture sweeps, and `dec-MGP` as a decision of its own. The
 `dec-Long?`, and those partial tests no longer exist — there is nothing
 left to compare a total decision against. The ENGINE-layer families that
 were here — the
-`●-goM`/`●-min-★rn-go`/`KnownM?` publications, the bare-`+` residual
+`●-goM`/`●-min-★rn-go`/`KnownM-go` publications, the bare-`+` residual
 surveys and the bridge-law readings — are GONE: those are engine
 measurements, and engine measurements belong to the engine's own
 document and battery. Numbered `(n)` references in
@@ -138,7 +138,7 @@ open Empty using (⊥; ⊥-elim)
 --   where the SAME verdict is COMPUTED by `dec-Iso` on the no-`Maybe`
 --   legs, and the hand-built term is the CHECK that the computation
 --   agrees with. (146): this section's ENGINE readings — the
---   `●-goM`/`●-min-★rn-go`/`KnownM?` publications and the `dec-Iso?`
+--   `●-goM`/`●-min-★rn-go`/`KnownM-go` publications and the `dec-Iso?`
 --   don't-know checks — were removed. This file is the DECISION probe;
 --   at this node the publication is a THEOREM (`Row★-core-all`, the
 --   shape dispatch), not a measurement.
@@ -184,7 +184,7 @@ g119-¬isoL = noniso₁→¬iso (short→noniso₁ g119-shortL)
 -- (121) THE BARE-`+` LEFTS, KEPT AS INPUTS. ` l8 = ($a + ($c ● $d)) `
 --   is the (75) merge shape used as a ROW left, and ` l10 ` puts a
 --   `★` in its right `+` leg. Their engine-layer readings — the
---   `●-goM` scan, the `●-min-★rn-go` free chain, the `KnownM?`
+--   `●-goM` scan, the `●-min-★rn-go` free chain, the `KnownM-go`
 --   publication and the `dec-Iso?` verdicts — were removed by (146):
 --   the free chain at a `+` left whose legs are pair-free over a
 --   record right is a THEOREM now (`●-rn-never-sum-nsf`), not a
@@ -310,7 +310,7 @@ g125-picN-is : g125-picN ≡ 0
 g125-picN-is = refl
 
 -- `MGP r` AS ITS OWN DECISION (`dec-MGP` of `IsoCheck`): the status
---   record publishes (`inj₁` of `knownM`), and `¬ NRP` refutes the
+--   record publishes (`inj₁` of `knownM?`), and `¬ NRP` refutes the
 --   question outright — NO at a single-tree regex, YES at a star root.
 mgpD-b2b : Nullary.isNo (dec-MGP b2b) ≡ true
 mgpD-b2b = refl

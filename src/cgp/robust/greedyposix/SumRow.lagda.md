@@ -158,7 +158,7 @@ rB-L-min = refl
 rB-R2-min : mgapSC rB-R2 ≡ just 1
 rB-R2-min = refl
 
-rB-R2-just : is-just (KnownM? rB-R2) ≡ true
+rB-R2-just : is-just (KnownM-go rB-R2) ≡ true
 rB-R2-just = refl
 
 -- THE ARM THAT IS NOT REACHED: the §6.3 union dispatch reads the right
@@ -171,7 +171,7 @@ rB-mix = refl
 
 -- THE ARM THAT ANSWERS INSTEAD: the re-association/distribution bridge
 --   at the node (its record then comes back through `mgp-ldist`).
-rB-rn : is-just (●-min-★rn-go {rB-R2} {9920} rB-L (KnownM? rB-R2))
+rB-rn : is-just (●-min-★rn-go {rB-R2} {9920} rB-L (KnownM-go rB-R2))
           ≡ true
 rB-rn = refl
 
@@ -193,15 +193,15 @@ rD-N-min = refl
 
 -- and the verdicts are not tag-dependent: the same value at the two
 --   mixed taggings is the point of the two claims above.
-rA-N-just : is-just (KnownM? rA-N) ≡ true
+rA-N-just : is-just (KnownM-go rA-N) ≡ true
 rA-N-just = refl
 
-rB-N-just : is-just (KnownM? rB-N) ≡ true
+rB-N-just : is-just (KnownM-go rB-N) ≡ true
 rB-N-just = refl
 
-rC-N-just : is-just (KnownM? rC-N) ≡ true
+rC-N-just : is-just (KnownM-go rC-N) ≡ true
 rC-N-just = refl
 
-rD-N-just : is-just (KnownM? rD-N) ≡ true
+rD-N-just : is-just (KnownM-go rD-N) ≡ true
 rD-N-just = refl
 ```

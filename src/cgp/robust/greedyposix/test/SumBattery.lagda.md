@@ -5,7 +5,7 @@ the verdict probes (`cgp.robust.greedyposix.test.IsoDecProbe`) and the
 `●`-row probe (`cgp.robust.greedyposix.SumRow`) reach in `SumDriver`
 that the DECISION layer (`cgp.robust.greedyposix.IsoCheck`) does NOT:
 instance witnesses (the `0ˡ/0ʳ/flat` rows, the `●-goM-*` publishing
-witnesses), battery readings (`KnownM?-★*`, the `ZeroGap-*`/`Dich*`
+witnesses), battery readings (`KnownM-go-★*`, the `ZeroGap-*`/`Dich*`
 classes, `per?`/`Periodic`), the free-arm chain (`Row★-core-free`,
 `●-min-★rn-*`) and the support lemmas only they consume. Moved
 verbatim from `SumDriver` by (132); the audit log there records the
@@ -154,11 +154,11 @@ zm? nothing  = false
 
 -- THE ROW AT A LEFT PUBLISHING A ZERO MINIMUM.
 ●-row★-0ˡ : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-  → ( z : zm? (KnownM? l) ≡ true )
-  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
-●-row★-0ˡ {l} {s} {loc} hl hs z e with rp? l | KnownM? l | KnownM? s
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
+  → ( z : zm? (KnownM-go l) ≡ true )
+  → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-0ˡ {l} {s} {loc} hl hs z e with rp? l | KnownM-go l | KnownM-go s
 ●-row★-0ˡ {l} {s} {loc} hl hs z e | no ¬rl | _ | nothing = hs refl
 ●-row★-0ˡ {l} {s} {loc} hl hs z e | no ¬rl | _ | just (inj₁ _) = just≢nothing e
 ●-row★-0ˡ {l} {s} {loc} hl hs z e | no ¬rl | _ | just (inj₂ _) = just≢nothing e
@@ -173,11 +173,11 @@ zm? nothing  = false
 
 -- THE ROW AT A RIGHT PUBLISHING A ZERO MINIMUM.
 ●-row★-0ʳ : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-  → ( z : zm? (KnownM? s) ≡ true )
-  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
-●-row★-0ʳ {l} {s} {loc} hl hs z e with rp? l | KnownM? l | KnownM? s
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
+  → ( z : zm? (KnownM-go s) ≡ true )
+  → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-0ʳ {l} {s} {loc} hl hs z e with rp? l | KnownM-go l | KnownM-go s
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | no ¬rl | _ | nothing = hs refl
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | no ¬rl | _ | just (inj₁ _) = just≢nothing e
 ●-row★-0ʳ {l} {s} {loc} hl hs z e | no ¬rl | _ | just (inj₂ _) = just≢nothing e
@@ -222,13 +222,13 @@ zm? nothing  = false
 
 -- THE ROW AT A SINGLE-VALUED, PAIR-FREE RIGHT.
 ●-row★-flat : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( fv : is-just (flatVal? s) ≡ true )
   → ( ¬rs : is-yes? (rp? s) ≡ false )
-  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+  → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e
-    with rp? l | KnownM? l | KnownM? s
+    with rp? l | KnownM-go l | KnownM-go s
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | no ¬rl | _ | nothing = hs refl
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | no ¬rl | _ | just (inj₁ _) = just≢nothing e
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | no ¬rl | _ | just (inj₂ _) = just≢nothing e
@@ -255,7 +255,7 @@ zm? nothing  = false
       | no ¬rsW | nothing          = ¬f≡t fv
 ●-row★-flat {l} {s} {loc} hl hs fv ¬rs e | yes rp | just (inj₂ ¬nL) | just ks
       | no ¬rsW | just ( n , fv₁ ) = just≢nothing e
--- THE ROW WHERE THE RE-ASSOCIATION BRIDGE PUBLISHES. `KnownM?`'s `●`
+-- THE ROW WHERE THE RE-ASSOCIATION BRIDGE PUBLISHES. `KnownM-go`'s `●`
 --   clause runs `●-min-★rn-go` after `●-goM` declines, so a publication
 --   of the BRIDGE settles the node whatever the record-level rules did —
 --   and the bridge is the rule that reaches the shapes the scans cannot
@@ -278,11 +278,11 @@ zm? nothing  = false
 -- Used by: SumTests §7 (33)/(34) (`r33-Trn`, `r34-Trn`).
 -- Cited by: the SumDriver §8 audit (the shape the open row still has).
 ●-row★-rn : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-  → ( rn : is-just (●-min-★rn-go {s} {loc} l (KnownM? s)) ≡ true )
-  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
-●-row★-rn {l} {s} {loc} hl hs rn e with rp? l | KnownM? l | KnownM? s
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
+  → ( rn : is-just (●-min-★rn-go {s} {loc} l (KnownM-go s)) ≡ true )
+  → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-rn {l} {s} {loc} hl hs rn e with rp? l | KnownM-go l | KnownM-go s
 ●-row★-rn {l} {s} {loc} hl hs rn e | no ¬rl | _ | nothing = hs refl
 ●-row★-rn {l} {s} {loc} hl hs rn e | no ¬rl | _ | just (inj₁ _) = just≢nothing e
 ●-row★-rn {l} {s} {loc} hl hs rn e | no ¬rl | _ | just (inj₂ _) = just≢nothing e
@@ -303,7 +303,7 @@ zm? nothing  = false
 --   measured by `r32-bothZ?` is a THEOREM, not a measurement.
 --
 --   WHY THE HYPOTHESIS IS A BOOLEAN EQUATION: pinning the polarity of
---   `zeroMin? (KnownM? l)` is the only form that closes the excluded
+--   `zeroMin? (KnownM-go l)` is the only form that closes the excluded
 --   arm. A `with (zeroMin? kl)` over a VARIABLE `kl` is STUCK — Agda
 --   abstracts the scrutinee rather than reducing it — so the test cannot
 --   be run inside the proof; it has to be pinned at the call site, as in
@@ -312,11 +312,11 @@ zm? nothing  = false
 -- Used by: §7 (35) of `SumTests` (`r35-T0ˡ`, `r35-T0ˡ-nd`).
 -- Cited by: the SumDriver §8 audit (the chain, a theorem at its first link).
 ●-goM-0ˡ : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( z : zm? (KnownM? l) ≡ true )
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( z : zm? (KnownM-go l) ≡ true )
   → ( rp : RP l )
-  → ( e : ●-goM {l} {s} {loc} (KnownM? l) (KnownM? s) rp ≡ nothing ) → ⊥
-●-goM-0ˡ {l} {s} {loc} hl z rp e with rp? l | KnownM? l
+  → ( e : ●-goM {l} {s} {loc} (KnownM-go l) (KnownM-go s) rp ≡ nothing ) → ⊥
+●-goM-0ˡ {l} {s} {loc} hl z rp e with rp? l | KnownM-go l
 ●-goM-0ˡ {l} {s} {loc} hl z rp e | no ¬rp′ | _ = ¬rp′ rp
 ●-goM-0ˡ {l} {s} {loc} hl z rp e | yes rp′ | nothing = hl refl
 ●-goM-0ˡ {l} {s} {loc} hl z rp e | yes rp′ | just (inj₂ ¬nL) = ¬f≡t z
@@ -358,13 +358,13 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 -- Used by: §7 (35) of `SumTests`.
 -- Cited by: the SumDriver §8 audit (the chain, its second link).
 ●-goM-0ʳ : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( rp : RP l )
-  → ( e : ●-goM {l} {s} {loc} (KnownM? l) (KnownM? s) rp ≡ nothing )
-  → ( z : zm? (KnownM? s) ≡ true ) → ⊥
+  → ( e : ●-goM {l} {s} {loc} (KnownM-go l) (KnownM-go s) rp ≡ nothing )
+  → ( z : zm? (KnownM-go s) ≡ true ) → ⊥
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z
-    with KnownM? l | KnownM? s
+    with KnownM-go l | KnownM-go s
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | nothing | _ = hl refl
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | nothing = hs refl
 ●-goM-0ʳ {l} {s} {loc} hl hs rp e z | just kl | just ks′
@@ -397,13 +397,13 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 -- Used by: §7 (35) of `SumTests`.
 -- Cited by: the SumDriver §8 audit (the chain, its third link).
 ●-goM-dist : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( rp : RP l )
-  → ( e : ●-goM {l} {s} {loc} (KnownM? l) (KnownM? s) rp ≡ nothing )
-  → ( d : is-just (●-dist {l} {s} {loc} (KnownM? l) rp) ≡ true ) → ⊥
+  → ( e : ●-goM {l} {s} {loc} (KnownM-go l) (KnownM-go s) rp ≡ nothing )
+  → ( d : is-just (●-dist {l} {s} {loc} (KnownM-go l) rp) ≡ true ) → ⊥
 ●-goM-dist {l} {s} {loc} hl hs rp e d
-    with KnownM? l | KnownM? s
+    with KnownM-go l | KnownM-go s
 ●-goM-dist {l} {s} {loc} hl hs rp e d | nothing | _ = hl refl
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | nothing = hs refl
 ●-goM-dist {l} {s} {loc} hl hs rp e d | just kl | just ks′
@@ -455,13 +455,13 @@ goM-r0-0ʳ {l} {s} {loc} kl ks p e z | nothing = ¬f≡t z
 -- Used by: §7 (35) of `SumTests`.
 -- Cited by: the SumDriver §8 audit (the chain, its third link, whole).
 ●-goM-block : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( rp : RP l )
-  → ( e : ●-goM {l} {s} {loc} (KnownM? l) (KnownM? s) rp ≡ nothing )
-  → ( j : is-just (●-goM-d {l} {s} {loc} (KnownM? l) rp) ≡ true ) → ⊥
+  → ( e : ●-goM {l} {s} {loc} (KnownM-go l) (KnownM-go s) rp ≡ nothing )
+  → ( j : is-just (●-goM-d {l} {s} {loc} (KnownM-go l) rp) ≡ true ) → ⊥
 ●-goM-block {l} {s} {loc} hl hs rp e j
-    with KnownM? l | KnownM? s
+    with KnownM-go l | KnownM-go s
 ●-goM-block {l} {s} {loc} hl hs rp e j | nothing | _ = hl refl
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | nothing = hs refl
 ●-goM-block {l} {s} {loc} hl hs rp e j | just kl | just ks′
@@ -582,14 +582,14 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
 -- Cited by: the SumDriver §8 audit (the chain, soundness complete,
 --   converse open — its one counterexample closed by the arm).
 ●-goM-r0-publish : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( rp : RP l )
-  → ( e : ●-goM {l} {s} {loc} (KnownM? l) (KnownM? s) rp ≡ nothing )
-  → ( j : is-just (●-goM-r0 {l} {s} {loc} (KnownM? l) (KnownM? s) rp)
+  → ( e : ●-goM {l} {s} {loc} (KnownM-go l) (KnownM-go s) rp ≡ nothing )
+  → ( j : is-just (●-goM-r0 {l} {s} {loc} (KnownM-go l) (KnownM-go s) rp)
           ≡ true ) → ⊥
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j
-    with KnownM? l | KnownM? s
+    with KnownM-go l | KnownM-go s
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | nothing | _ = hl refl
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | nothing = hs refl
 ●-goM-r0-publish {l} {s} {loc} hl hs rp e j | just kl | just ks′
@@ -686,12 +686,12 @@ Closure-0 = ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
 --   once: `●-row★-rn` (whose hypothesis is the bridge's PUBLICATION,
 --   read off the engine) and `●-row★-0ʳ` (which asks both children's
 --   records to exist). Here the only hypothesis is the TEST on the
---   right factor's own record; `KnownM? l` is never asked about, and
+--   right factor's own record; `KnownM-go l` is never asked about, and
 --   the left's shape is not either.
 ●-row★-rn-0 : ∀ { l s : RE } { loc : ℕ }
-  → ( z : zm? (KnownM? s) ≡ true )
-  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
-●-row★-rn-0 {l} {s} {loc} z e with rp? l | KnownM? l | KnownM? s
+  → ( z : zm? (KnownM-go s) ≡ true )
+  → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-row★-rn-0 {l} {s} {loc} z e with rp? l | KnownM-go l | KnownM-go s
 ... | no ¬rl  | _  | nothing = ¬f≡t z
 ... | no ¬rl  | _  | just ks = ●-go-≢nothing ¬rl ks e
 ... | yes rp  | kl | nothing = ¬f≡t z
@@ -705,8 +705,8 @@ Closure-0 = ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
 --   language with no gap-zero pair cannot be reached by a zero-pair
 --   rule, so at those nodes only a rule that PRODUCES a record can
 --   settle the row — and the engine already has one, the `●` branch's
---   FIRST arm: when `rp? l` answers `no`, `KnownM?` (SumCompose §6)
---   evaluates the node as `●-go ¬rl (KnownM? s)`, and
+--   FIRST arm: when `rp? l` answers `no`, `KnownM-go` (SumCompose §6)
+--   evaluates the node as `●-go ¬rl (KnownM-go s)`, and
 --   that publishes at EITHER polarity of the right's verdict — an
 --   `inj₁` record is lifted past the left by MinGap's `mgp-●ʳ`, an
 --   `inj₂` verdict is composed by `inv-NRP-●`. So the right's MINIMUM
@@ -721,10 +721,10 @@ Closure-0 = ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
 -- Used by: §7 (84) of `SumTests` (the (83) limit nodes, discharged).
 ●-row★-¬rp : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ RP l )
-  → ( p : is-just (KnownM? s) ≡ true )
-  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+  → ( p : is-just (KnownM-go s) ≡ true )
+  → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
 ●-row★-¬rp {l} {s} {loc} ¬rl p e
-    with rp? l | KnownM? l | KnownM? s
+    with rp? l | KnownM-go l | KnownM-go s
 ...   | no ¬rl₂ | _  | just k = ●-go-≢nothing ¬rl₂ k e
 ...   | no ¬rl₂ | _  | nothing = ⊥-elim (¬f≡t p)
 ...   | yes rp  | _  | _ = ⊥-elim (¬rl rp)
@@ -762,8 +762,8 @@ flat?-sf { l ● s ` loc } z with flatVal? l in e₁
 --   what makes `hs` in `●-row★-flat` redundant.
 -- Used by: ●-row★-flat-0.
 flat?-known : ∀ { s : RE } ( z : is-just (flatVal? s) ≡ true )
-  → ( e : KnownM? s ≡ nothing ) → ⊥
-flat?-known {s} z e = KnownM?-sf s (flat?-sf z) e
+  → ( e : KnownM-go s ≡ nothing ) → ⊥
+flat?-known {s} z e = KnownM-go-sf s (flat?-sf z) e
 
 -- THE ROW AT THIS CLASS, RIGHT-SIDE HYPOTHESIS FREE. The case tree is
 --   `●-row★-flat`'s, unchanged: the arms that used `hs` now use
@@ -771,12 +771,12 @@ flat?-known {s} z e = KnownM?-sf s (flat?-sf z) e
 --   note above for why the bridge cannot take it here.
 -- Used by: §7 (80) of `SumTests`.
 ●-row★-flat-0 : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
   → ( fv : is-just (flatVal? s) ≡ true )
   → ( ¬rs : is-yes? (rp? s) ≡ false )
-  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+  → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e
-    with rp? l | KnownM? l | KnownM? s in e₃
+    with rp? l | KnownM-go l | KnownM-go s in e₃
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | no ¬rl | _ | nothing
       = ⊥-elim (flat?-known fv e₃)
 ●-row★-flat-0 {l} {s} {loc} hl fv ¬rs e | no ¬rl | _ | just (inj₁ _)
@@ -815,8 +815,8 @@ flat?-known {s} z e = KnownM?-sf s (flat?-sf z) e
 --   pair, which is what `¬rs` refutes.
 -- Used by: §7 (80) of `SumTests`.
 flat?-¬zm : ∀ { s : RE } ( fv : is-just (flatVal? s) ≡ true )
-  → ( ¬rs : is-yes? (rp? s) ≡ false ) → zm? (KnownM? s) ≡ false
-flat?-¬zm {s} fv ¬rs with rp? s | KnownM? s
+  → ( ¬rs : is-yes? (rp? s) ≡ false ) → zm? (KnownM-go s) ≡ false
+flat?-¬zm {s} fv ¬rs with rp? s | KnownM-go s
 ... | yes rp | _              = ⊥-elim (¬t≡f ¬rs)
 ... | no ¬rp | nothing        = refl
 ... | no ¬rp | just (inj₂ _) = refl
@@ -897,7 +897,7 @@ ZeroGap-★per {m} {s} {loc₂} {loc} nε ¬rp D
 --   the verdict and no hypothesis about that node's left.
 -- Used by: §7 (81) of `SumTests`.
 zm?-class : ∀ { r : RE } { p : MGP r } → ZeroGap r
-  → ( e : KnownM? r ≡ just (inj₁ p) ) → zm? (KnownM? r) ≡ true
+  → ( e : KnownM-go r ≡ just (inj₁ p) ) → zm? (KnownM-go r) ≡ true
 zm?-class {r} {p} z e rewrite e = zeroMin?-yes p z
 
 
@@ -1192,7 +1192,7 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   LEFT's shape is still a hypothesis.
 --   (84) ANSWERS THE PUBLICATION QUESTION AT A PAIR-FREE LEFT, AND THE
 --   ANSWER IS THE `●` CLAUSE'S FIRST ARM. At a left the `rp?` test
---   declines, `KnownM?` (§6) evaluates the node as `●-go ¬rl (KnownM? s)`,
+--   declines, `KnownM-go` (§6) evaluates the node as `●-go ¬rl (KnownM-go s)`,
 --   and that publishes at EITHER polarity of the right's verdict:
 --   MinGap's `mgp-●ʳ` lifts an `inj₁` record past the left,
 --   `inv-NRP-●` composes an `inj₂` verdict. The right's MINIMUM is never
@@ -1355,8 +1355,8 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   or `+` with a related factor), which an induction must reach
 --   through the (88) bit-law at the legs.
 --   (91) LIFTS THE FAMILY CLOSEDNESS TO THE ORACLE ITSELF. At the
---   whole family ` (m ★) ● s ` with a body ORDER pair, `KnownM?`
---   NEVER declines (`KnownM?-★rel`) — no hypothesis on the right,
+--   whole family ` (m ★) ● s ` with a body ORDER pair, `KnownM-go`
+--   NEVER declines (`KnownM-go-★rel`) — no hypothesis on the right,
 --   not its record, not its decidability. The proof mirrors the
 --   oracle's `●` clause one with-level at a time (the reduce
 --   pattern, and its documented mechanism: unfolding a clause EXPOSES
@@ -1456,7 +1456,7 @@ zm?-no (just k) ¬zg = zeroMin?-no-2 k ¬zg
 --   pair-carrying star every OTHER right publishes ((92),(93)) —
 --   the (89) decline is neither a star effect nor a right effect
 --   but a BODY×RIGHT interaction, pinned between two measured
---   shapes. NO LAW COVERS these lefts — `KnownM?-★rel` and
+--   shapes. NO LAW COVERS these lefts — `KnownM-go-★rel` and
 --   `●-row★-core-★` ask exactly the body pair that is ABSENT
 --   here. After (95) the MACHINE is silent NOWHERE on the case
 --   map: every remaining open item is a PROOF.
@@ -1956,7 +1956,7 @@ rn?-+-yes a b loc₂ = refl
 -- helper (§7 (91)): the zero test NEVER FAILS at a star over a body
 --   with an ORDER pair — the (90) refutation named standalone: any
 --   record bounds the swapped zero pair, so its test is YES.
--- Used by: KnownM?-★rel.
+-- Used by: KnownM-go-★rel.
 zeroMin?≢no-★rel : ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( rp : RP m ) → ( kl : KGap ( m * nε ` loc₂ ) )
   → ( z : zeroMin? { r = ( m * nε ` loc₂ ) } kl ≡ nothing ) → ⊥
@@ -1972,9 +1972,9 @@ zeroMin?≢no-★rel m nε loc₂ rp (inj₁ q) z
                  (zeroMin?-min q qz z0)))
 
 -- THE ORACLE IS TOTAL AT THE STAR FAMILY (§7 (91)): at a node whose
---   left is a star over a body carrying an ORDER pair, `KnownM?`
+--   left is a star over a body carrying an ORDER pair, `KnownM-go`
 --   NEVER declines — NO hypothesis on the right, not its record, not
---   its decidability. The proof mirrors `KnownM?`'s `●` clause one
+--   its decidability. The proof mirrors `KnownM-go`'s `●` clause one
 --   with-level at a time (the `●-row★-reduce` pattern): the `no` arm
 --   of `rp?` at the star is absurd against the structural pair; a
 --   declining LEFT record is absurd against `★-knownM`; and past the
@@ -1984,30 +1984,30 @@ zeroMin?≢no-★rel m nε loc₂ rp (inj₁ q) z
 --   clause outright. The clause's BRIDGE arm — the (89) decline — is
 --   never REACHED: the star-with-related-body family is OFF the
 --   row's open list entirely.
-KnownM?-★rel : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+KnownM-go-★rel : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( rp : RP m )
-  → ( e : KnownM? ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
-KnownM?-★rel {s} {loc} m nε loc₂ rp e
-    with rp? ( m * nε ` loc₂ ) | KnownM? ( m * nε ` loc₂ ) in q | KnownM? s
-KnownM?-★rel {s} {loc} m nε loc₂ rp e
+  → ( e : KnownM-go ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
+KnownM-go-★rel {s} {loc} m nε loc₂ rp e
+    with rp? ( m * nε ` loc₂ ) | KnownM-go ( m * nε ` loc₂ ) in q | KnownM-go s
+KnownM-go-★rel {s} {loc} m nε loc₂ rp e
   | no ¬r★ | _ | _
     = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
             , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
                 (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {anyTree m} {[]}) ) ))
-KnownM?-★rel {s} {loc} m nε loc₂ rp e
+KnownM-go-★rel {s} {loc} m nε loc₂ rp e
   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
-KnownM?-★rel {s} {loc} m nε loc₂ rp e
+KnownM-go-★rel {s} {loc} m nε loc₂ rp e
   | yes r★ | just kL | ks
     with zeroMin? { r = ( m * nε ` loc₂ ) } kL in z
-KnownM?-★rel {s} {loc} m nε loc₂ rp e
+KnownM-go-★rel {s} {loc} m nε loc₂ rp e
   | yes r★ | just kL | ks | just ( q₀ , eq ) = just≢nothing e
-KnownM?-★rel {s} {loc} m nε loc₂ rp e
+KnownM-go-★rel {s} {loc} m nε loc₂ rp e
   | yes r★ | just kL | ks | nothing
     = ⊥-elim (zeroMin?≢no-★rel m nε loc₂ rp kL z)
 
 
 -- (98) THE ORACLE SIDE OF THE FAMILY: the SAME three laws stated
---   for the ORACLE `KnownM?` at a pair-free-body star left. The
+--   for the ORACLE `KnownM-go` at a pair-free-body star left. The
 --   hypotheses are the ORACLE record bit `hs` (the right's record
 --   exists) plus the same s-level / value-level hypotheses as the
 --   bridge laws; the measured machine bits `g95-n*-mach` become
@@ -2030,13 +2030,13 @@ KnownM?-★rel {s} {loc} m nε loc₂ rp e
 --   explicit clause. The deepest `just` arms need not be
 --   completed — the (96)/(97) cores' shape. `●-goM-flat` has no
 --   internal with, so its plain call matches the chain directly.
-KnownM?-★¬rp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+KnownM-go-★¬rp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( ¬rm : ¬ RP m )
   → ( ¬Us : Unbounded s → ⊥ )
-  → ( e : KnownM? ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
-KnownM?-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
-    with rp? ( m * nε ` loc₂ ) | KnownM? ( m * nε ` loc₂ ) in q | KnownM? s
+  → ( e : KnownM-go ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
+KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
+    with rp? ( m * nε ` loc₂ ) | KnownM-go ( m * nε ` loc₂ ) in q | KnownM-go s
 ...   | no ¬r★ | _ | _
     = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
             , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
@@ -2066,7 +2066,7 @@ KnownM?-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
 ...               | inj₂ bb with ( ●-min-★-go {s} {loc}
                                      ( m * nε ` loc₂ ) ks₁ )
 ...                 | just m₂ = just≢nothing e
-KnownM?-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
+KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
   with ( zeroMin? ks₁ )
 ...   | just ( q₁ , eq₁ ) = just≢nothing e
@@ -2087,7 +2087,7 @@ KnownM?-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
 ...         | inj₂ bb with ( ●-min-★-go {s} {loc}
                                ( m * nε ` loc₂ ) ks₁ )
 ...           | just m₂ = just≢nothing e
-KnownM?-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
+KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
   with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
            (just kL) ¬rs fv )
@@ -2112,13 +2112,13 @@ KnownM?-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
                                   ( m * nε ` loc₂ ) ks₁ )
 ...             | just m₂ = just≢nothing e
 
-KnownM?-★pmp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
+KnownM-go-★pmp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( ¬rm : ¬ RP m )
   → ( p0 : is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true )
-  → ( e : KnownM? ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
-KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
-    with rp? ( m * nε ` loc₂ ) | KnownM? ( m * nε ` loc₂ ) in q | KnownM? s
+  → ( e : KnownM-go ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
+KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+    with rp? ( m * nε ` loc₂ ) | KnownM-go ( m * nε ` loc₂ ) in q | KnownM-go s
 ...   | no ¬r★ | _ | _
     = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
             , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
@@ -2149,12 +2149,12 @@ KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
 ...                 | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
                                                ( m * nε ` loc₂ ) ks₁ )
 ...                   | just m₂ = just≢nothing e
-KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
   | yes r★ | just kL | just ks₁ | nothing | yes rs | _ | nothing
     | nothing | no ¬rp | inj₂ bb
   with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks₁ )
 ...   | just m₃ = just≢nothing e
-KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
   with ( zeroMin? ks₁ )
 ...   | just ( q₁ , eq₁ ) = just≢nothing e
@@ -2176,12 +2176,12 @@ KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
 ...           | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
                                           ( m * nε ` loc₂ ) ks₁ )
 ...             | just m₂ = just≢nothing e
-KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing | nothing
     | nothing | no ¬rp | inj₂ bb
   with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks₁ )
 ...   | just m₃ = just≢nothing e
-KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
   with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
            (just kL) ¬rs fv )
@@ -2206,7 +2206,7 @@ KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
 ...             | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
                                             ( m * nε ` loc₂ ) ks₁ )
 ...               | just m₂ = just≢nothing e
-KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
+KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
     | nothing | nothing | nothing | no ¬rp | inj₂ bb
   with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks₁ )
@@ -2214,14 +2214,14 @@ KnownM?-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
 
 -- (98c) ZERO-MIN right: the value-level bit (the `●-row★-0ʳ`
 --   form — the split's record is not nameable in a signature);
---   the case refinement rewrites `KnownM? s` inside `z` and the
+--   the case refinement rewrites `KnownM-go s` inside `z` and the
 --   chain's own `zeroMin?` split refutes it at `nothing`.
-KnownM?-★0ʳ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-  → ( z : zm? (KnownM? s) ≡ true )
-  → ( e : KnownM? ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
-KnownM?-★0ʳ {s} {loc} m nε loc₂ hs z e
-    with rp? ( m * nε ` loc₂ ) | KnownM? ( m * nε ` loc₂ ) in q | KnownM? s
+KnownM-go-★0ʳ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
+  → ( z : zm? (KnownM-go s) ≡ true )
+  → ( e : KnownM-go ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
+KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
+    with rp? ( m * nε ` loc₂ ) | KnownM-go ( m * nε ` loc₂ ) in q | KnownM-go s
 ...   | no ¬r★ | _ | _
     = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
             , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
@@ -2235,12 +2235,12 @@ KnownM?-★0ʳ {s} {loc} m nε loc₂ hs z e
 ...       | yes rs | _ with ( zeroMin? ks₁ )
 ...         | just ( q₁ , eq₁ ) = just≢nothing e
 ...         | nothing = ¬f≡t z
-KnownM?-★0ʳ {s} {loc} m nε loc₂ hs z e
+KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
   with ( zeroMin? ks₁ )
 ...   | just ( q₁ , eq₁ ) = just≢nothing e
 ...   | nothing = ¬f≡t z
-KnownM?-★0ʳ {s} {loc} m nε loc₂ hs z e
+KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
   | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
   with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
            (just kL) ¬rs fv )
@@ -2382,7 +2382,7 @@ Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
 --   `+-goM-pub⊎` publishes the merge on an `inj₁` record of
 --   EITHER side. So `h` never holds at these nodes. This is the
 --   missing case of the row claim at bare-`+` lefts; star-free
---   rows are the `KnownM?-sf` territory (the exact search), so
+--   rows are the `KnownM-go-sf` territory (the exact search), so
 --   no `sfM` walk is needed here.
 -- Used by: the `IsoDecProbe` (122) probe (the N9/N10 non-star-free bare-
 --   `+` nodes, restated as one call each).
@@ -2506,12 +2506,12 @@ inv-NRP-+ {l} {s} {loc} ( u , ( v , ( d , le ) ) ) with u | v
 
 -- the computed numbers (mgapAny/dgap-of style).
 mgapSC : ( r : RE ) → Maybe ℕ
-mgapSC r with KnownM? r
+mgapSC r with KnownM-go r
 ... | nothing = nothing
 ... | just (inj₁ p) = just ( keyN {r} (proj₁ p) )
 ... | just (inj₂ ¬q) = nothing
 dgapSC : ( r : RE ) → Maybe ℕ
-dgapSC r with KnownD? r
+dgapSC r with KnownD-go r
 ... | nothing = nothing
 ... | just (inj₁ p) = just ( keyD {r} (proj₁ p) )
 ... | just (inj₂ ¬q) = nothing
@@ -2524,7 +2524,7 @@ dgapSC r with KnownD? r
 --   structural search stand in.
 -- Used by: sp-●-right-min, the §7 checks.
 minNrp? : ( r : RE ) → Maybe ( NRP r )
-minNrp? r with KnownM? r
+minNrp? r with KnownM-go r
 ... | just (inj₁ mgp) = just ( proj₁ mgp )
 ... | just (inj₂ ¬nrp) = nothing
 ... | nothing = nrp? r
@@ -2743,7 +2743,7 @@ two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃} =
 --   statement §9 lists as open — the record being a zero for EVERY pair of
 --   pumpable components — proved at the shape where pumpability is a
 --   constructor: a star over an ε-free body. It says nothing about what the
---   SEARCH publishes: `KnownM?` returning `nothing` at such a cat is not
+--   SEARCH publishes: `KnownM-go` returning `nothing` at such a cat is not
 --   ruled out here; §7 (42)–(46) are the measurements that say it does not
 --   happen on the sampled shapes.
 cat-min-zero : ∀ { l r : RE } { loc : ℕ }

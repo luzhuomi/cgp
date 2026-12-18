@@ -4095,7 +4095,7 @@ Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing | _ | _ = nothing
 --   so this is a genuine split ambiguity, not the diagonal; that fact is
 --   argued, not part of the statement, because `NRP` does not ask for it.
 --   What is still NOT said: that the search's RECORD reads this zero — a
---   property of `KnownM?`, not of the pair (measured YES at those shapes,
+--   property of `KnownM-go`, not of the pair (measured YES at those shapes,
 --   open as a general statement).
 -- Used by: SumTests §7 (41)'s reading; §9.
 -- helper: the GAP of a related pair, mirrored from SumCompose §2 (that
@@ -4275,7 +4275,7 @@ lift {h = h} (+ʳ {o = inner} {loc = loc} l c) q with lift c q
 --   at `0` is therefore minimal by `z≤n` alone. With it, the pair constructions
 --   above supply `MGP` itself — the minimum of those regexes EXISTS and IS `0`,
 --   with no search and no hypothesis. What that does NOT buy is the search's
---   verdict: `KnownM? r ≡ nothing` is a failure to FIND, not a statement about
+--   verdict: `KnownM-go r ≡ nothing` is a failure to FIND, not a statement about
 --   the record, and at these shapes it is now refuted in its `inj₂` form (the
 --   no-pair verdict), since `MGP r → NRP r`.
 zero-MGP : ∀ { r : RE } → ( q : NRP r )
@@ -5299,7 +5299,7 @@ Open (what is honestly NOT decided):
   common-multiple pair is not a proof that two pumpable components ALWAYS
   force a zero RECORD — `cross-NRP` proves the zero-gap PAIR exists at a
   top-`+` left over a bare star, and `⊕-amb` gives the duplicate length in
-  general, but neither says what the search's `KnownM?` publishes.
+  general, but neither says what the search's `KnownM-go` publishes.
   `SumTests §7 (42)` and `(43)` put four two-pump cats beside that question,
   with the components chosen to be ZERO-FREE and the target gap chosen so
   that NEITHER component can supply it alone (`g42-dc1-is`, `g42-dc2-is` =
@@ -5340,7 +5340,7 @@ Open (what is honestly NOT decided):
   `0` is minimal by `z≤n`. `two★-MGP`/`two∪-MGP` therefore supply `MGP` at
   those shapes, `MGP-uniq` fixes its number, and the minimum of such a regex
   IS `0` — a statement about the regex, no search inside. What no theorem here
-  supplies is the SEARCH publishing: `KnownM? r ≡ nothing` at such a node is a
+  supplies is the SEARCH publishing: `KnownM-go r ≡ nothing` at such a node is a
   failure to find, and the `inj₂` (no-pair) verdict is the one that is now
   outright refuted there, since `MGP r` gives `NRP r`.
   `SumTests §7 (46)` puts the shape where no battery in that file had been:
@@ -5624,7 +5624,7 @@ Open (what is honestly NOT decided):
   body (the head arms contribute their own spectra — the general
   collapse being FALSE, as measured); and no lemma here makes the
   SEARCH publish at a given node: `pump-cat-MGP` constructs `MGP`, it
-  does not say `KnownM?` finds it.
+  does not say `KnownM-go` finds it.
   THE DESCRIPTOR ITSELF NOW FEEDS THE DECISION (same increment):
   `Sem-side` CLASSIFIES every `SL` — and `cat-zero-side?` consumes
   that classification. `side-form?` reads any `Side` in one pass and
@@ -5691,7 +5691,7 @@ Open (what is honestly NOT decided):
   is UNREALIZABLE as a right distance — every earlier rule declines
   and the node publishes `just 0` through the criterion rule; with
   the rule disabled the node's MINIMUM RECORD is DON'T-KNOW
-  (`KnownM? ≡ nothing`) — the record domain, not the Iso verdict,
+  (`KnownM-go ≡ nothing`) — the record domain, not the Iso verdict,
   which the pair-form machinery reaches independently (`§7 (66)`
   measures the headline deciding NO at the same node with the rule
   off, the D side being total).

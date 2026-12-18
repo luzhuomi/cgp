@@ -15,7 +15,7 @@ live in `cgp.robust.greedyposix.IsoCheck`); that module imports THIS one
 for the shared inputs. UPDATE (146): that module is the DECISION probe —
 it keeps the `g119-*` witnesses and the (124)/(125) checks; the
 engine-layer families there (the
-`●-goM`/`●-min-★rn-go`/`KnownM?` publications and the (122)/(123)
+`●-goM`/`●-min-★rn-go`/`KnownM-go` publications and the (122)/(123)
 bridge-law probes) were removed. UPDATE (148): the
 (143)-(145) AGREEMENT READINGS there are gone (their comparator, the
 partial tests `dec-Short?`/`dec-Long?`, was deleted), and so are the
@@ -220,7 +220,7 @@ mgap-sum₃ = refl
 --   that verdict). A verdict's POLARITY is pinned by the PAIR of
 --   checks: `is-just` (a verdict, not a don't-know) with `mgapSC ≡
 --   nothing` (it is the empty-family one, no number comes out).
-KnownM-sum₄? : is-just (KnownM? ( ( $ 'b' ` 178 ) + b2b ` 179 )) ≡ true
+KnownM-sum₄? : is-just (KnownM-go ( ( $ 'b' ` 178 ) + b2b ` 179 )) ≡ true
 KnownM-sum₄? = refl
 KnownM-sum₄ : mgapSC ( ( $ 'b' ` 178 ) + b2b ` 179 ) ≡ nothing
 KnownM-sum₄ = refl
@@ -235,7 +235,7 @@ KnownM-sum₄ = refl
 --   the exact search — the node's own RL pair, long-gap 1 ∸ 2 = 0.
 --   Both ● nodes read `nothing` before the fall-through.
 --   Locations 630-635 are fresh labels.
-KnownM-chain? : is-just (KnownM? ( ( $ 'a' ` 630 )
+KnownM-chain? : is-just (KnownM-go ( ( $ 'a' ` 630 )
                  ● ( ( $ 'b' ` 178 ) + b2b ` 631 ) ` 632 )) ≡ true
 KnownM-chain? = refl
 KnownM-chain : mgapSC ( ( $ 'a' ` 630 )
@@ -268,7 +268,7 @@ dgap-●-m2 = refl
 --   letter): the node has no DNP pair either — a VERDICT is published
 --   (is-just distinguishes it from the don't-know), and it is the
 --   empty-family one, so no number comes out.
-dgap-●-none? : is-just (KnownD? ( b2b ● ( $ 'c' ` 191 ) ` 192 )) ≡ true
+dgap-●-none? : is-just (KnownD-go ( b2b ● ( $ 'c' ` 191 ) ` 192 )) ≡ true
 dgap-●-none? = refl
 dgap-●-none : dgapSC ( b2b ● ( $ 'c' ` 191 ) ` 192 ) ≡ nothing
 dgap-●-none = refl
@@ -536,7 +536,7 @@ mgap-●-pair₂ = refl
 -- the DEFICIT shape, the reason the length-order gate was dropped:
 --   `(b●b) + ((b●b)●b)` has exactly ONE ordered pair, the cross pair of
 --   trees of length 2 and 3 — the LONGER tree SECOND, so the left has NO
---   admissible pair at all (its `KnownM?` is the `¬ NRP` verdict, and
+--   admissible pair at all (its `KnownM-go` is the `¬ NRP` verdict, and
 --   the §6.1 exact-distance rule is decided NO here: the pump realizes
 --   no odd distance). The pair IS admissible once padded TOWARD the
 --   deficit: its gap is exactly the padding difference MINUS 1, and the
@@ -783,7 +783,7 @@ dec-no? _             = false
 --   `A1 ● rM ` 490`; it read the partial test `dec-Short?`, and the
 --   exact residual test it was evidence for (`sp-●-resid?`) is measured
 --   in MinGap §5 and consumed by the leg itself.
-KnownM-A1 : is-just (KnownM? A1) ≡ true
+KnownM-A1 : is-just (KnownM-go A1) ≡ true
 KnownM-A1 = refl
 
 -- (6) the EXACT dual test at ● (the min-diff record of the left):
@@ -794,7 +794,7 @@ KnownM-A1 = refl
 --   readings this item carried (`dec-Iso-492`/`dec-SP-492`/
 --   `dec-Iso-491`/`dec-LP-490`) read the partial tests; the residual
 --   verdicts below are the same facts at the test that decides them.
-KnownD-A1 : is-just (KnownD? A1) ≡ true
+KnownD-A1 : is-just (KnownD-go A1) ≡ true
 KnownD-A1 = refl
 residLP-492 : dec-no? (lp-●-resid? {A1} {rM2}) ≡ true
 residLP-492 = refl
@@ -805,7 +805,7 @@ residLP-490 = refl
 --   removed — the ablation that shows WHERE the fit record is needed.
 -- Used by: residLP-abl-stL, residLP-abl-lF.
 lp-●-rec-only : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
-lp-●-rec-only {l} {s} with KnownD? l
+lp-●-rec-only {l} {s} with KnownD-go l
 ... | just (inj₁ dgp) = residLP-●? {l} {s} dgp (bounds s)
 ... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (longResid→dnp tl)))
 ... | nothing = nothing
@@ -829,7 +829,7 @@ lp-●-rec-only {l} {s} with KnownD? l
 stL : RE
 stL = ( $ 'a' ` 500 ) + ( ( $ 'a' ` 501 ) ● ( $ 'a' ` 502 ) ` 503 ) ` 504
 
-KnownD-stL : is-just (KnownD? stL) ≡ true
+KnownD-stL : is-just (KnownD-go stL) ≡ true
 KnownD-stL = refl
 residLP-abl-stL : is-just (lp-●-rec-only {stL} {rM}) ≡ false
 residLP-abl-stL = refl
@@ -905,19 +905,19 @@ dgap-g0 : dgapSC g0-0 ≡ just 0
 dgap-g0 = refl
 
 -- the two shapes: a star over a PAIR-FREE body, and a star over a body
---   that HAS a related pair (the related-left branch of KnownD?).
+--   that HAS a related pair (the related-left branch of KnownD-go).
 star-c2 : RE
 star-c2 = ( ( $ 'c' ` 710 ) ● ( $ 'c' ` 711 ) ` 712 ) * nε-c2 ` 713
 
 star-g0 : RE
 star-g0 = g0-0 * nε-g0 ` 719
 
-KnownD-★-c2 : is-just (KnownD? ( star-c2 ● g0-0 ` 720 )) ≡ true
+KnownD-★-c2 : is-just (KnownD-go ( star-c2 ● g0-0 ` 720 )) ≡ true
 KnownD-★-c2 = refl
 dgap-★-c2 : dgapSC ( star-c2 ● g0-0 ` 720 ) ≡ just 0
 dgap-★-c2 = refl
 
-KnownD-★-sum : is-just (KnownD? ( star-g0 ● g0-0 ` 722 )) ≡ true
+KnownD-★-sum : is-just (KnownD-go ( star-g0 ● g0-0 ` 722 )) ≡ true
 KnownD-★-sum = refl
 dgap-★-sum : dgapSC ( star-g0 ● g0-0 ` 722 ) ≡ just 0
 dgap-★-sum = refl
@@ -935,7 +935,7 @@ dgap-★-sum = refl
 --   `2 + 0 ∸ 2 = 0`. Neither of the other routes reaches this node: the
 --   right's minimum is POSITIVE (`dgapSC rM3 ≡ just 2`) and
 --   `flatVal? rM3` declines (two lengths).
-KnownD-★-fit : is-just (KnownD? ( star-c2 ● rM3 ` 724 )) ≡ true
+KnownD-★-fit : is-just (KnownD-go ( star-c2 ● rM3 ` 724 )) ≡ true
 KnownD-★-fit = refl
 dgap-★-fit : dgapSC ( star-c2 ● rM3 ` 724 ) ≡ just 0
 dgap-★-fit = refl
@@ -959,12 +959,12 @@ dgap-pR = refl
 dgap-zL : dgapSC zL ≡ just 0
 dgap-zL = refl
 
-KnownD-0ˡ : is-just (KnownD? ( zL ● pR ` 737 )) ≡ true
+KnownD-0ˡ : is-just (KnownD-go ( zL ● pR ` 737 )) ≡ true
 KnownD-0ˡ = refl
 dgap-0ˡ : dgapSC ( zL ● pR ` 737 ) ≡ just 0
 dgap-0ˡ = refl
 
-KnownD-fit-ub : is-just (KnownD? ( pR ● pR ` 738 )) ≡ true
+KnownD-fit-ub : is-just (KnownD-go ( pR ● pR ` 738 )) ≡ true
 KnownD-fit-ub = refl
 dgap-fit-ub : dgapSC ( pR ● pR ` 738 ) ≡ just 0
 dgap-fit-ub = refl
@@ -994,7 +994,7 @@ dgap-★-c4 = refl
 --   two trees of `rM3` loses at most the MAX length 2, so its best is
 --   `4 ∸ 2 = 2 ≥ R`. The test `R ≤ L ∸ M` is exactly what makes the
 --   bound airtight, and the node's value is the right's own.
-KnownD-min-c4 : is-just (KnownD? ( star-c4 ● rM3 ` 748 )) ≡ true
+KnownD-min-c4 : is-just (KnownD-go ( star-c4 ● rM3 ` 748 )) ≡ true
 KnownD-min-c4 = refl
 dgap-min-c4 : dgapSC ( star-c4 ● rM3 ` 748 ) ≡ just 2
 dgap-min-c4 = refl
@@ -1018,7 +1018,7 @@ rM4 = ( ( ( $ 'c' ` 750 ) ● ( $ 'c' ` 751 ) ` 752 )
       ● ( $ 'c' ` 753 ) ` 754 )
       + ε ` 755
 
-KnownD-pair-a1 : is-just (KnownD? ( star-c4 ● rM4 ` 756 )) ≡ true
+KnownD-pair-a1 : is-just (KnownD-go ( star-c4 ● rM4 ` 756 )) ≡ true
 KnownD-pair-a1 = refl
 dgap-pair-a1 : dgapSC ( star-c4 ● rM4 ` 756 ) ≡ just 1
 dgap-pair-a1 = refl
@@ -1044,7 +1044,7 @@ star-c3 = ( ( $ 'c' ` 757 ) ● ( ( $ 'c' ` 758 ) ● ( $ 'c' ` 759 ) ` 760 ) ` 
 dgap-★-c3 : dgapSC star-c3 ≡ just 3
 dgap-★-c3 = refl
 
-KnownD-pair-a2 : is-just (KnownD? ( star-c3 ● rM3 ` 763 )) ≡ true
+KnownD-pair-a2 : is-just (KnownD-go ( star-c3 ● rM3 ` 763 )) ≡ true
 KnownD-pair-a2 = refl
 dgap-pair-a2 : dgapSC ( star-c3 ● rM3 ` 763 ) ≡ just 1
 dgap-pair-a2 = refl
@@ -1073,7 +1073,7 @@ sPair = ( ( ( $ 'c' ` 766 ) ● ( $ 'c' ` 767 ) ` 768 )
 dgap-sPair : dgapSC sPair ≡ just 2
 dgap-sPair = refl
 
-KnownD-pair-r : is-just (KnownD? ( star-c4 ● sPair ` 777 )) ≡ true
+KnownD-pair-r : is-just (KnownD-go ( star-c4 ● sPair ` 777 )) ≡ true
 KnownD-pair-r = refl
 dgap-pair-r : dgapSC ( star-c4 ● sPair ` 777 ) ≡ just 2
 dgap-pair-r = refl
@@ -1096,7 +1096,7 @@ sPairBig = ( ( ( ( $ 'c' ` 778 ) ● ( $ 'c' ` 779 ) ` 780 )
 dgap-sPairBig : dgapSC sPairBig ≡ just 3
 dgap-sPairBig = refl
 
-KnownD-pair-l : is-just (KnownD? ( star-c4 ● sPairBig ` 791 )) ≡ true
+KnownD-pair-l : is-just (KnownD-go ( star-c4 ● sPairBig ` 791 )) ≡ true
 KnownD-pair-l = refl
 dgap-pair-l : dgapSC ( star-c4 ● sPairBig ` 791 ) ≡ just 1
 dgap-pair-l = refl
@@ -1113,7 +1113,7 @@ dgap-pair-l = refl
 
 -- (15) THE NEW RECORDS CARRY THE HEADLINE. The leg at a `●` reads the
 --   LEFT factor's DGP record (its residual test `lp-●-resid?` runs on
---   `KnownD? l`, §6.5), so a node the MIN/PAIR rules decide becomes a
+--   `KnownD-go l`, §6.5), so a node the MIN/PAIR rules decide becomes a
 --   usable LEFT factor one level up. The three nodes below have left
 --   factors that were don't-knows two increments ago; each now reaches a
 --   record, which is what the readings below pin. (148): this item also
@@ -1152,46 +1152,46 @@ deep-3 = ( ( star-c4 ● sPair ` 910 ) ● ( star-c3 ● rM3 ` 911 ) ` 917 )
 deep-4 = ( rM4 ● rM4 ` 913 ) ● star-c4 ` 914
 deep-5 = star-c4 ● ( rM3 + sPair ` 915 ) ` 916
 
-KnownD-deep-1 : is-just (KnownD? deep-1) ≡ true
+KnownD-deep-1 : is-just (KnownD-go deep-1) ≡ true
 KnownD-deep-1 = refl
-KnownD-deep-2 : is-just (KnownD? deep-2) ≡ true
+KnownD-deep-2 : is-just (KnownD-go deep-2) ≡ true
 KnownD-deep-2 = refl
-KnownD-deep-3 : is-just (KnownD? deep-3) ≡ true
+KnownD-deep-3 : is-just (KnownD-go deep-3) ≡ true
 KnownD-deep-3 = refl
-KnownD-deep-4 : is-just (KnownD? deep-4) ≡ true
+KnownD-deep-4 : is-just (KnownD-go deep-4) ≡ true
 KnownD-deep-4 = refl
-KnownD-deep-5 : is-just (KnownD? deep-5) ≡ true
+KnownD-deep-5 : is-just (KnownD-go deep-5) ≡ true
 KnownD-deep-5 = refl
 dgap-pair-1n : dgapSC pair-1 ≡ just 0
 dgap-pair-1n = refl
 
 -- (16) THE AUDIT IS NOW A THEOREM. `KnownD-known` (§6 TOTALITY) proves
---   `KnownD? r ≡ nothing → ⊥` for EVERY regex — no instance below is a
+--   `KnownD-go r ≡ nothing → ⊥` for EVERY regex — no instance below is a
 --   new DECISION (all compute), they PIN the theorem at the shapes the
 --   audit worried about: a BARE star, the star-containing lefts, the
 --   deepest (15) nestings, a node with a STAR-CONTAINING RIGHT, and a
 --   node whose record is the EMPTY verdict (`dgp-●-none` publishes
 --   `inj₂` at `b2b ● c` — the theorem covers EMPTY records too: what
 --   it refutes is a MISSING one). Locations 792-799 are fresh labels.
-nd-c4 : KnownD? star-c4 ≡ nothing → ⊥
+nd-c4 : KnownD-go star-c4 ≡ nothing → ⊥
 nd-c4 = KnownD-known star-c4
 
-nd-c3 : KnownD? star-c3 ≡ nothing → ⊥
+nd-c3 : KnownD-go star-c3 ≡ nothing → ⊥
 nd-c3 = KnownD-known star-c3
 
-nd-pair-1 : KnownD? pair-1 ≡ nothing → ⊥
+nd-pair-1 : KnownD-go pair-1 ≡ nothing → ⊥
 nd-pair-1 = KnownD-known pair-1
 
-nd-deep-3 : KnownD? deep-3 ≡ nothing → ⊥
+nd-deep-3 : KnownD-go deep-3 ≡ nothing → ⊥
 nd-deep-3 = KnownD-known deep-3
 
-nd-star-● : KnownD? ( sPair ● star-c4 ` 792 ) ≡ nothing → ⊥
+nd-star-● : KnownD-go ( sPair ● star-c4 ` 792 ) ≡ nothing → ⊥
 nd-star-● = KnownD-known ( sPair ● star-c4 ` 792 )
 
-nd-empty : KnownD? ( b2b ● ( $ 'c' ` 793 ) ` 794 ) ≡ nothing → ⊥
+nd-empty : KnownD-go ( b2b ● ( $ 'c' ` 793 ) ` 794 ) ≡ nothing → ⊥
 nd-empty = KnownD-known ( b2b ● ( $ 'c' ` 793 ) ` 794 )
 
-nd-nest : KnownD? ( ( star-c3 ● ( rM4 ● rM3 ` 795 ) ` 796 )
+nd-nest : KnownD-go ( ( star-c3 ● ( rM4 ● rM3 ` 795 ) ` 796 )
                   ● ( star-c4 + sPairBig ` 797 ) ` 798 )
              ≡ nothing → ⊥
 nd-nest = KnownD-known ( ( star-c3 ● ( rM4 ● rM3 ` 795 ) ` 796 )
@@ -1241,7 +1241,7 @@ trailN : RE
 trailN = trail ● ( ( ( $ 'e' ` 810 ) ● ( $ 'e' ` 811 ) ` 812 )
                  * nε-e2 ` 813 ) ` 814
 
-mgap-trail-nd : is-just (KnownM? trailN) ≡ true
+mgap-trail-nd : is-just (KnownM-go trailN) ≡ true
 mgap-trail-nd = refl
 
 mgap-trail-0 : mgapSC trailN ≡ just 0
@@ -1464,13 +1464,13 @@ KnownM-●-pump : mgapSC ( ( tb-q2 * nε-tb-q2 ` 1143 )
 KnownM-●-pump = refl
 
 -- `●` at a MIXED-UNION right.
-KnownM-●-mixpump : is-just (KnownM? ( ( tb-q2 * nε-tb-q2 ` 1143 )
+KnownM-●-mixpump : is-just (KnownM-go ( ( tb-q2 * nε-tb-q2 ` 1143 )
                            ● ( tb-s1 + ( tb-b2 * nε-tb-b2 ` 1150 )
                              ` 1151 ) ` 1152 ) ) ≡ true
 KnownM-●-mixpump = refl
 
 -- the bridge peeling into an UNBOUNDED accumulated right.
-KnownM-bridge-ub : is-just (KnownM? ( ( ( tb-q2 * nε-tb-q2 ` 1143 )
+KnownM-bridge-ub : is-just (KnownM-go ( ( ( tb-q2 * nε-tb-q2 ` 1143 )
                               ● tb-c1 ` 1155 )
                             ● ( tb-b2 * nε-tb-b2 ` 1144 ) ` 1156 ) ) ≡ true
 KnownM-bridge-ub = refl
@@ -1481,7 +1481,7 @@ tb-rR = ( ( $ 'h' ` 1160 ) ● ( ( $ 'h' ` 1161 ) ● ( $ 'h' ` 1162 ) ` 1163 )
         ` 1164 )
     + ( ( $ 'h' ` 1165 ) ● ( $ 'h' ` 1166 ) ` 1167 ) ` 1168
 
-KnownM-dist-ub : is-just (KnownM? ( ( ( ( tb-b2 * nε-tb-b2 ` 1120 )
+KnownM-dist-ub : is-just (KnownM-go ( ( ( ( tb-b2 * nε-tb-b2 ` 1120 )
                              + tb-s1 ` 1170 ) ● tb-c1 ` 1171 )
                            ● tb-rR ` 1172 ) ) ≡ true
 KnownM-dist-ub = refl
@@ -1800,7 +1800,7 @@ nd-s-min = refl
 
 -- the NODE publishes: the window questions at the concatenation side
 --   are answered componentwise (Semilinear `shrink-cat`/`shrink-catᵐ`).
-KnownM-+-publ : is-just (KnownM? nd-node) ≡ true
+KnownM-+-publ : is-just (KnownM-go nd-node) ≡ true
 KnownM-+-publ = refl
 
 nd-node-min : mgapSC nd-node ≡ just 0
@@ -1867,7 +1867,7 @@ nd2-l₂-min = refl
 
 -- the NODE now PUBLISHES — the (cat,cat) window is decided (the
 --   descent datum of BOTH sides, Semilinear §8 `desc-cls`/`win-cc`):
-KnownM-+-catcat : is-just (KnownM? nd2-node) ≡ true
+KnownM-+-catcat : is-just (KnownM-go nd2-node) ≡ true
 KnownM-+-catcat = refl
 
 nd2-node-min : mgapSC nd2-node ≡ just 0
@@ -1911,7 +1911,7 @@ sd-cat-mon-is = refl
 nd3-node : RE
 nd3-node = ( nd2-l₁ * nε-nd2-l₁ ` 1451 ) + nd-l ` 1452
 
-KnownM-+-noSide : is-just (KnownM? nd3-node) ≡ true
+KnownM-+-noSide : is-just (KnownM-go nd3-node) ≡ true
 KnownM-+-noSide = refl
 
 nd3-node-min : mgapSC nd3-node ≡ just 0
@@ -1979,7 +1979,7 @@ noSide-lift = ( nrp-+ˡ {ns-star} {nd-l} {1454} (proj₁ noSide-star)
 
 -- the theorem term at the node: `noSide-zeroMin` read AT the
 --   published status.
-noSide-node-min : ( kr : KGap ns-node ) → ( KnownM? ns-node ≡ just kr )
+noSide-node-min : ( kr : KGap ns-node ) → ( KnownM-go ns-node ≡ just kr )
   → is-just (zeroMin? kr) ≡ true
 noSide-node-min kr eq = noSide-zeroMin kr refl
 
@@ -1997,8 +1997,8 @@ ns-union = ns-star + ns-node ` 1456
 noSide-union : Σ[ q ∈ NRP ns-union ] ( keyN {ns-union} q ≡ zero )
 noSide-union = noSide-zeroPair ns-union refl
 
--- (29) THE STAR-FREE HALF OF THE `●` ROW IS CLOSED — `KnownM?-sf` and
---   `KnownM-known-sf` (§6 TOTALITY-M): `KnownM?` publishes at EVERY
+-- (29) THE STAR-FREE HALF OF THE `●` ROW IS CLOSED — `KnownM-go-sf` and
+--   `KnownM-known-sf` (§6 TOTALITY-M): `KnownM-go` publishes at EVERY
 --   star-free regex, so the related-left `●` row hypothesis is asked
 --   ONLY at a node where `sf?` says NO. Below is the (28) ROW SHAPE
 --   with its STAR REPLACED BY LETTERS — same dispatch levels: a
@@ -2068,7 +2068,7 @@ sf29-R2-min = refl
 sf29-N-min : mgapSC sf29-N ≡ just 0
 sf29-N-min = refl
 
-sf29-N-just : is-just (KnownM? sf29-N) ≡ true
+sf29-N-just : is-just (KnownM-go sf29-N) ≡ true
 sf29-N-just = refl
 
 --   star-freeness, built by hand; the engine's own decision agrees,
@@ -2096,13 +2096,13 @@ sf29-sfM = refl
 
 --   THE THEOREM AT THE NODE: a don't-know here is absurd, with NO
 --     hypothesis about the `●` row.
-sf29-noDN : ( e : KnownM? sf29-N ≡ nothing ) → ⊥
-sf29-noDN = KnownM?-sf sf29-N sf29-sf
+sf29-noDN : ( e : KnownM-go sf29-N ≡ nothing ) → ⊥
+sf29-noDN = KnownM-go-sf sf29-N sf29-sf
 
 --   WHERE THE THEOREM STOPS: the same shape with a STAR PUT BACK in
 --     the right factor and its union branches put back in the (28)
 --     order — the §7 (28) node `rA-N` of `SumRow`, up to its location
---     tags. `sf?` answers NO there, so `KnownM?-sf` does not reach it;
+--     tags. `sf?` answers NO there, so `KnownM-go-sf` does not reach it;
 --     a node of exactly that kind is what `●-row★` in
 --     `KnownM-known-sf` is asked about.
 nε-sf29-d2 : ε∉ sf29-d2
@@ -2135,7 +2135,7 @@ sf29★-notsf = refl
 --   checks of the decision — verdicts and picture sweeps over the node
 --   families — live in `cgp.robust.greedyposix.test.IsoDecProbe`.
 --   What DOES stay at this shape is the ENGINE half: the (29) node and
---   its `StarFree`/`sf?`/`KnownM?` witnesses, and the row note below.
+--   its `StarFree`/`sf?`/`KnownM-go` witnesses, and the row note below.
 --   The node with the star in it is still the one that needs minutes and
 --   gigabytes (`SumRow`) — the star is what makes it a row question
 --   rather than a decidable one.
@@ -2251,16 +2251,16 @@ lp31-notsf₅ = refl
 lp31-notsf₆ : is-yes? (sf? lp31-L₆) ≡ false
 lp31-notsf₆ = refl
 
-lp31-D₁ : ( e : KnownD? lp31-L₁ ≡ nothing ) → ⊥
+lp31-D₁ : ( e : KnownD-go lp31-L₁ ≡ nothing ) → ⊥
 lp31-D₁ = KnownD-known lp31-L₁
 
-lp31-D₃ : ( e : KnownD? lp31-L₃ ≡ nothing ) → ⊥
+lp31-D₃ : ( e : KnownD-go lp31-L₃ ≡ nothing ) → ⊥
 lp31-D₃ = KnownD-known lp31-L₃
 
-lp31-D₅ : ( e : KnownD? lp31-L₅ ≡ nothing ) → ⊥
+lp31-D₅ : ( e : KnownD-go lp31-L₅ ≡ nothing ) → ⊥
 lp31-D₅ = KnownD-known lp31-L₅
 
-lp31-D₆ : ( e : KnownD? lp31-L₆ ≡ nothing ) → ⊥
+lp31-D₆ : ( e : KnownD-go lp31-L₆ ≡ nothing ) → ⊥
 lp31-D₆ = KnownD-known lp31-L₆
 
 -- THE SIX DECLINES: `lp-●-resid?` answers the DON'T-KNOW. The row
@@ -2310,14 +2310,14 @@ lp31-ok₂★ = refl
 --   STAR-CONTAINING, with a RELATED left and both child statuses
 --   published, the node publishes. Everything else about that clause is
 --   already a theorem: the pair-free left is `●-norowM`, the star-free
---   node is `KnownM?-sf`, the star root is `★-knownM`, the `+` row is
+--   node is `KnownM-go-sf`, the star root is `★-knownM`, the `+` row is
 --   `+-row`. What is left is a shape no rule of the engine was written
 --   for, so this battery asks the machine what it does there.
 --
 -- THE CONJECTURE ITSELF, AS A MASK (see `r32-row✗?` below, shared by
 --   (32), (33), (34)): a 1-bit is a node that IS a row instance —
 --   related left, star-containing node, both records published — AND at
---   which BOTH branches of `KnownM?`'s `●` clause decline. That is
+--   which BOTH branches of `KnownM-go`'s `●` clause decline. That is
 --   exactly a counterexample to `●-Row★`. Here `r32-inst-is ≡ 130623`
 --   (FOURTEEN of the eighteen nodes are instances — the same fourteen
 --   `r32-cover-is` attributes to the three record-level rules) and
@@ -2532,58 +2532,58 @@ r32-bit true = suc zero
 r32-bit false = zero
 
 r32-d01 : Bool
-r32-d01 = Bool.not (is-just (KnownM? r32-N01))
+r32-d01 = Bool.not (is-just (KnownM-go r32-N01))
 
 r32-d02 : Bool
-r32-d02 = Bool.not (is-just (KnownM? r32-N02))
+r32-d02 = Bool.not (is-just (KnownM-go r32-N02))
 
 r32-d03 : Bool
-r32-d03 = Bool.not (is-just (KnownM? r32-N03))
+r32-d03 = Bool.not (is-just (KnownM-go r32-N03))
 
 r32-d04 : Bool
-r32-d04 = Bool.not (is-just (KnownM? r32-N04))
+r32-d04 = Bool.not (is-just (KnownM-go r32-N04))
 
 r32-d05 : Bool
-r32-d05 = Bool.not (is-just (KnownM? r32-N05))
+r32-d05 = Bool.not (is-just (KnownM-go r32-N05))
 
 r32-d06 : Bool
-r32-d06 = Bool.not (is-just (KnownM? r32-N06))
+r32-d06 = Bool.not (is-just (KnownM-go r32-N06))
 
 r32-d07 : Bool
-r32-d07 = Bool.not (is-just (KnownM? r32-N07))
+r32-d07 = Bool.not (is-just (KnownM-go r32-N07))
 
 r32-d08 : Bool
-r32-d08 = Bool.not (is-just (KnownM? r32-N08))
+r32-d08 = Bool.not (is-just (KnownM-go r32-N08))
 
 r32-d09 : Bool
-r32-d09 = Bool.not (is-just (KnownM? r32-N09))
+r32-d09 = Bool.not (is-just (KnownM-go r32-N09))
 
 r32-d10 : Bool
-r32-d10 = Bool.not (is-just (KnownM? r32-N10))
+r32-d10 = Bool.not (is-just (KnownM-go r32-N10))
 
 r32-d11 : Bool
-r32-d11 = Bool.not (is-just (KnownM? r32-N11))
+r32-d11 = Bool.not (is-just (KnownM-go r32-N11))
 
 r32-d12 : Bool
-r32-d12 = Bool.not (is-just (KnownM? r32-N12))
+r32-d12 = Bool.not (is-just (KnownM-go r32-N12))
 
 r32-d13 : Bool
-r32-d13 = Bool.not (is-just (KnownM? r32-N13))
+r32-d13 = Bool.not (is-just (KnownM-go r32-N13))
 
 r32-d14 : Bool
-r32-d14 = Bool.not (is-just (KnownM? r32-N14))
+r32-d14 = Bool.not (is-just (KnownM-go r32-N14))
 
 r32-d15 : Bool
-r32-d15 = Bool.not (is-just (KnownM? r32-N15))
+r32-d15 = Bool.not (is-just (KnownM-go r32-N15))
 
 r32-d16 : Bool
-r32-d16 = Bool.not (is-just (KnownM? r32-N16))
+r32-d16 = Bool.not (is-just (KnownM-go r32-N16))
 
 r32-d17 : Bool
-r32-d17 = Bool.not (is-just (KnownM? r32-N17))
+r32-d17 = Bool.not (is-just (KnownM-go r32-N17))
 
 r32-d18 : Bool
-r32-d18 = Bool.not (is-just (KnownM? r32-N18))
+r32-d18 = Bool.not (is-just (KnownM-go r32-N18))
 
 -- the row's own verdict, node by node
 r32-mask : ℕ
@@ -2610,7 +2610,7 @@ r32-mask = r32-bit r32-d01 * 1
 --   at the node with the two records the oracle already has.
 r32-dist? : ( l s : RE ) ( loc : ℕ ) → Bool
 r32-dist? l s loc with rp? l
-... | yes rp = is-just (●-dist {l = l} {s = s} {loc = loc} (KnownM? l) rp)
+... | yes rp = is-just (●-dist {l = l} {s = s} {loc = loc} (KnownM-go l) rp)
 ... | no ¬rp = false
 
 -- `●-goM-★`: the star-record spectrum lift of §6.2-quinquies
@@ -2619,8 +2619,8 @@ r32-★? l s loc = is-just (●-goM-★ {s = s} {loc = loc} l)
 
 -- `●-min-pair-go`: the §6.3 pair-set scan
 r32-pair? : ( l s : RE ) ( loc : ℕ ) → Bool
-r32-pair? l s loc with KnownM? s
-... | just ks = is-just (●-min-pair-go {s = s} {loc = loc} l (KnownM? l) ks)
+r32-pair? l s loc with KnownM-go s
+... | just ks = is-just (●-min-pair-go {s = s} {loc = loc} l (KnownM-go l) ks)
 ... | nothing = false
 
 r32-dm : ℕ
@@ -2721,7 +2721,7 @@ r32-mask-is = refl
 -- THE CONJECTURE, AS A COMPUTABLE PREDICATE (shared by (32), (33),
 --   (34)). `●-Row★` says: at a `●` node whose LEFT IS RELATED and whose
 --   NODE IS STAR-CONTAINING, with both child records published, the node
---   publishes. `KnownM?`'s `●` clause has exactly two branches past that
+--   publishes. `KnownM-go`'s `●` clause has exactly two branches past that
 --   point — `●-goM` (the whole record-level rule list) and the
 --   re-association bridge `●-min-★rn-go` — so the row FAILS exactly at a
 --   node where BOTH decline. `r32-row✗?` computes the conjunction
@@ -2733,7 +2733,7 @@ r32-row✗? l s loc with rp? l
 r32-row✗? l s loc | no ¬rp = false
 r32-row✗? l s loc | yes rp with sf? ( l ● s ` loc )
 r32-row✗? l s loc | yes rp | yes ¬sf = false
-r32-row✗? l s loc | yes rp | no ¬sf with KnownM? l | KnownM? s
+r32-row✗? l s loc | yes rp | no ¬sf with KnownM-go l | KnownM-go s
 r32-row✗? l s loc | yes rp | no ¬sf | kl | ks
       with ●-goM {l = l} {s = s} {loc = loc} kl ks rp
 r32-row✗? l s loc | yes rp | no ¬sf | kl | ks | just m = false
@@ -2781,7 +2781,7 @@ r32-cex-is = refl
 r32-goM✗? : ( l s : RE ) ( loc : ℕ ) → Bool
 r32-goM✗? l s loc with rp? l
 r32-goM✗? l s loc | no ¬rp = false
-r32-goM✗? l s loc | yes rp with KnownM? l | KnownM? s
+r32-goM✗? l s loc | yes rp with KnownM-go l | KnownM-go s
 r32-goM✗? l s loc | yes rp | kl | ks with ●-goM {l = l} {s = s} {loc = loc} kl ks rp
 r32-goM✗? l s loc | yes rp | kl | ks | just m = false
 r32-goM✗? l s loc | yes rp | kl | ks | nothing = true
@@ -2819,7 +2819,7 @@ r32-goM✗-is = refl
 r32-bothZ? : ( l s : RE ) ( loc : ℕ ) → Bool
 r32-bothZ? l s loc with rp? l
 r32-bothZ? l s loc | no ¬rp = false
-r32-bothZ? l s loc | yes rp with KnownM? l | KnownM? s
+r32-bothZ? l s loc | yes rp with KnownM-go l | KnownM-go s
 r32-bothZ? l s loc | yes rp | nothing | _ = false
 r32-bothZ? l s loc | yes rp | just kl | nothing = false
 r32-bothZ? l s loc | yes rp | just kl | just ks with zeroMin? kl
@@ -2872,7 +2872,7 @@ r32-bothZ-is = refl
 --   0 outright — every node there has a ZERO minimum on one side or is
 --   answered by `●-goM-d`.
 r32-tail? : ( l s : RE ) ( loc : ℕ ) → Bool
-r32-tail? l s loc with KnownM? l | KnownM? s
+r32-tail? l s loc with KnownM-go l | KnownM-go s
 r32-tail? l s loc | nothing | _ = false
 r32-tail? l s loc | just kl | nothing = false
 r32-tail? l s loc | just kl | just ks with ●-min-★-go {s = s} {loc = loc} l ks
@@ -3056,16 +3056,16 @@ r32-A-rp = refl
 r32-A-sf : is-yes? (sf? r32-N01) ≡ false
 r32-A-sf = refl
 
-r32-A-kl : is-just (KnownM? r32-L1) ≡ true
+r32-A-kl : is-just (KnownM-go r32-L1) ≡ true
 r32-A-kl = refl
 
-r32-A-ks : is-just (KnownM? r32-S1) ≡ true
+r32-A-ks : is-just (KnownM-go r32-S1) ≡ true
 r32-A-ks = refl
 
-r32-A-zl : zm? (KnownM? r32-L1) ≡ false
+r32-A-zl : zm? (KnownM-go r32-L1) ≡ false
 r32-A-zl = refl
 
-r32-A-zs : zm? (KnownM? r32-S1) ≡ false
+r32-A-zs : zm? (KnownM-go r32-S1) ≡ false
 r32-A-zs = refl
 
 r32-A-flat : is-just (flatVal? r32-S1) ≡ false
@@ -3083,10 +3083,10 @@ r32-Z2 = ( r32-b2 + r32-c2 ` 1810 )
 r32-ND : RE
 r32-ND = ( r32-Z2 ● r32-S1 ` 1811 )
 
-r32-z-zl : zm? (KnownM? r32-Z2) ≡ true
+r32-z-zl : zm? (KnownM-go r32-Z2) ≡ true
 r32-z-zl = refl
 
-r32-T0ˡ : ( e : KnownM? r32-ND ≡ nothing ) → ⊥
+r32-T0ˡ : ( e : KnownM-go r32-ND ≡ nothing ) → ⊥
 r32-T0ˡ e = ●-row★-0ˡ just≢nothing just≢nothing r32-z-zl e
 
 -- (0ʳ) the RIGHT publishes a ZERO minimum: the star over a
@@ -3094,10 +3094,10 @@ r32-T0ˡ e = ●-row★-0ˡ just≢nothing just≢nothing r32-z-zl e
 r32-N0ʳ : RE
 r32-N0ʳ = ( r32-L1 ● r32-S5 ` 1832 )
 
-r32-z-zs : zm? (KnownM? r32-S5) ≡ true
+r32-z-zs : zm? (KnownM-go r32-S5) ≡ true
 r32-z-zs = refl
 
-r32-T0ʳ : ( e : KnownM? r32-N0ʳ ≡ nothing ) → ⊥
+r32-T0ʳ : ( e : KnownM-go r32-N0ʳ ≡ nothing ) → ⊥
 r32-T0ʳ e = ●-row★-0ʳ just≢nothing just≢nothing r32-z-zs e
 
 -- (flat) the RIGHT is SINGLE-VALUED and carries NO related pair, at a
@@ -3121,7 +3121,7 @@ r32-f-rp = refl
 r32-Nflat-sf : is-yes? (sf? r32-Nflat) ≡ false
 r32-Nflat-sf = refl
 
-r32-Tflat : ( e : KnownM? r32-Nflat ≡ nothing ) → ⊥
+r32-Tflat : ( e : KnownM-go r32-Nflat ≡ nothing ) → ⊥
 r32-Tflat e = ●-row★-flat just≢nothing just≢nothing r32-f-flat r32-f-rp e
 
 
@@ -3300,11 +3300,11 @@ r33-sf13 = refl
 r33-rule : ( l s : RE ) ( loc : ℕ ) → ℕ
 r33-rule l s loc with rp? l
 r33-rule l s loc | no ¬rp = 8
-r33-rule l s loc | yes rp with is-just (●-dist {l = l} {s = s} {loc = loc} (KnownM? l) rp)
+r33-rule l s loc | yes rp with is-just (●-dist {l = l} {s = s} {loc = loc} (KnownM-go l) rp)
 r33-rule l s loc | yes rp | true = 0
 r33-rule l s loc | yes rp | false with is-just (●-goM-★ {s = s} {loc = loc} l)
 r33-rule l s loc | yes rp | false | true = 1
-r33-rule l s loc | yes rp | false | false with KnownM? s
+r33-rule l s loc | yes rp | false | false with KnownM-go s
 r33-rule l s loc | yes rp | false | false | nothing = 7
 r33-rule l s loc | yes rp | false | false | just ks
       with is-just (●-min-★-go {s = s} {loc = loc} l ks)
@@ -3319,13 +3319,13 @@ r33-rule l s loc | yes rp | false | false | just ks | false | false | false
       with is-just (●-min-★spine-go {s = s} {loc = loc} l ks)
 r33-rule l s loc | yes rp | false | false | just ks | false | false | false | true = 5
 r33-rule l s loc | yes rp | false | false | just ks | false | false | false | false
-      with is-just (●-min-pair-go {s = s} {loc = loc} l (KnownM? l) ks)
+      with is-just (●-min-pair-go {s = s} {loc = loc} l (KnownM-go l) ks)
 r33-rule l s loc | yes rp | false | false | just ks | false | false | false | false | true = 6
 r33-rule l s loc | yes rp | false | false | just ks | false | false | false | false | false = 7
 
 -- the bridge, and the union of the seven
 r33-rn? : ( l s : RE ) ( loc : ℕ ) → Bool
-r33-rn? l s loc = is-just (●-min-★rn-go {s = s} {loc = loc} l (KnownM? s))
+r33-rn? l s loc = is-just (●-min-★rn-go {s = s} {loc = loc} l (KnownM-go s))
 
 r33-fired : ℕ → Bool
 r33-fired n with n ≟ 7
@@ -3343,7 +3343,7 @@ r33-bit false = zero
 
 -- 1 where the oracle DECLINES at the node
 r33-dec? : ( r : RE ) → Bool
-r33-dec? r = Bool.not (is-just (KnownM? r))
+r33-dec? r = Bool.not (is-just (KnownM-go r))
 
 r33-mask : ℕ
 r33-mask = r33-bit (r33-dec? r33-N01) * 1
@@ -3510,10 +3510,10 @@ r33-digits-is = refl
 -- THE BRIDGE AS A GATE, INSTANCED: `●-row★-rn` (SumDriver §6.5) needs
 --   only the two published child records and the bridge's own
 --   publication — no scan rule, and no `●-Row★`.
-r33-rn₁ : is-just (●-min-★rn-go {r33-S1} {1940} r33-L1 (KnownM? r33-S1)) ≡ true
+r33-rn₁ : is-just (●-min-★rn-go {r33-S1} {1940} r33-L1 (KnownM-go r33-S1)) ≡ true
 r33-rn₁ = refl
 
-r33-Trn : ( e : KnownM? r33-N01 ≡ nothing ) → ⊥
+r33-Trn : ( e : KnownM-go r33-N01 ≡ nothing ) → ⊥
 r33-Trn e = ●-row★-rn just≢nothing just≢nothing r33-rn₁ e
 -- ===== (34) THE ROW'S RESIDUAL, HUNTED IN A THIRD FAMILY: STARS ===
 --   ===== OVER `+` BODIES — AND THE ANSWER IS THAT IT IS EMPTY ====
@@ -3531,7 +3531,7 @@ r33-Trn e = ●-row★-rn just≢nothing just≢nothing r33-rn₁ e
 --
 -- THE POINT OF ASKING HERE: `●-goM` IS the whole record-level rule list
 --   — the exact-distance rule, the star-spectrum lift, the four star
---   scans and the pair-set scan are its clauses — and `KnownM?`'s `●`
+--   scans and the pair-set scan are its clauses — and `KnownM-go`'s `●`
 --   clause runs the re-association bridge `●-min-★rn-go` exactly when
 --   `●-goM` declines. So `●-Row★`'s residual shape is EXACTLY a node at
 --   which BOTH of those decline. `r34-resid?` computes precisely that
@@ -3714,16 +3714,16 @@ r34-bit true = suc zero
 r34-bit false = zero
 
 r34-dec? : ( r : RE ) → Bool
-r34-dec? r = Bool.not (is-just (KnownM? r))
+r34-dec? r = Bool.not (is-just (KnownM-go r))
 
 r34-rule : ( l s : RE ) ( loc : ℕ ) → ℕ
 r34-rule l s loc with rp? l
 r34-rule l s loc | no ¬rp = 8
-r34-rule l s loc | yes rp with is-just (●-dist {l = l} {s = s} {loc = loc} (KnownM? l) rp)
+r34-rule l s loc | yes rp with is-just (●-dist {l = l} {s = s} {loc = loc} (KnownM-go l) rp)
 r34-rule l s loc | yes rp | true = 0
 r34-rule l s loc | yes rp | false with is-just (●-goM-★ {s = s} {loc = loc} l)
 r34-rule l s loc | yes rp | false | true = 1
-r34-rule l s loc | yes rp | false | false with KnownM? s
+r34-rule l s loc | yes rp | false | false with KnownM-go s
 r34-rule l s loc | yes rp | false | false | nothing = 7
 r34-rule l s loc | yes rp | false | false | just ks
       with is-just (●-min-★-go {s = s} {loc = loc} l ks)
@@ -3738,19 +3738,19 @@ r34-rule l s loc | yes rp | false | false | just ks | false | false | false
       with is-just (●-min-★spine-go {s = s} {loc = loc} l ks)
 r34-rule l s loc | yes rp | false | false | just ks | false | false | false | true = 5
 r34-rule l s loc | yes rp | false | false | just ks | false | false | false | false
-      with is-just (●-min-pair-go {s = s} {loc = loc} l (KnownM? l) ks)
+      with is-just (●-min-pair-go {s = s} {loc = loc} l (KnownM-go l) ks)
 r34-rule l s loc | yes rp | false | false | just ks | false | false | false | false | true = 6
 r34-rule l s loc | yes rp | false | false | just ks | false | false | false | false | false = 7
 
 r34-rn? : ( l s : RE ) ( loc : ℕ ) → Bool
-r34-rn? l s loc = is-just (●-min-★rn-go {s = s} {loc = loc} l (KnownM? s))
+r34-rn? l s loc = is-just (●-min-★rn-go {s = s} {loc = loc} l (KnownM-go s))
 
 r34-resid? : ( l s : RE ) ( loc : ℕ ) → Bool
 r34-resid? l s loc with rp? l
 r34-resid? l s loc | no ¬rp = false
-r34-resid? l s loc | yes rp with KnownM? l
+r34-resid? l s loc | yes rp with KnownM-go l
 r34-resid? l s loc | yes rp | nothing = false
-r34-resid? l s loc | yes rp | kl with KnownM? s
+r34-resid? l s loc | yes rp | kl with KnownM-go s
 r34-resid? l s loc | yes rp | kl | ks with ●-goM {l = l} {s = s} {loc = loc} kl ks rp
 r34-resid? l s loc | yes rp | kl | ks | just m = false
 r34-resid? l s loc | yes rp | kl | ks | nothing = Bool.not (r34-rn? l s loc)
@@ -3974,10 +3974,10 @@ r34-digits-is = refl
 -- THE BRIDGE GATE, INSTANCED IN THE NEW FAMILY: `●-row★-rn` (SumDriver
 --   §6.5) needs only the two published child records and the bridge's
 --   own publication.
-r34-rn₁ : is-just (●-min-★rn-go {r34-S1} {2230} r34-L1 (KnownM? r34-S1)) ≡ true
+r34-rn₁ : is-just (●-min-★rn-go {r34-S1} {2230} r34-L1 (KnownM-go r34-S1)) ≡ true
 r34-rn₁ = refl
 
-r34-Trn : ( e : KnownM? r34-N01 ≡ nothing ) → ⊥
+r34-Trn : ( e : KnownM-go r34-N01 ≡ nothing ) → ⊥
 r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 
 
@@ -4003,7 +4003,7 @@ r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 --   shortest word — so a bare star does NOT supply one (`zm?` declines
 --   at ` r33-L1 = ( d2★ + b ) `, which the earlier prose predicted
 --   otherwise). A scratch probe (since removed) masked EVERY FACTOR of
---   the three batteries with `is-just (KnownM? r) ∧ zm? (KnownM? r)`:
+--   the three batteries with `is-just (KnownM-go r) ∧ zm? (KnownM-go r)`:
 --   LEFTS — (32) 0 of 7, (33) 3 of 6 (L3, L4, L5), (34) 6 of 6;
 --   RIGHTS — (32) 2 of 8 (S5, S7), (33) 1 of 4 (S2), (34) 4 of 4. The
 --   stars OVER a `+` do supply one (the two branches of that `+` give a
@@ -4025,7 +4025,7 @@ r34-Trn e = ●-row★-rn just≢nothing just≢nothing r34-rn₁ e
 r35-rp✓ : is-yes? (rp? r34-L1) ≡ true
 r35-rp✓ = refl
 
-r35-z₁ : zm? (KnownM? r34-L1) ≡ true
+r35-z₁ : zm? (KnownM-go r34-L1) ≡ true
 r35-z₁ = refl
 
 -- helper: read the RP witness out of a decision. The equation is pinned
@@ -4041,8 +4041,8 @@ rp-of r ( no ¬rp ) q = ⊥-elim (¬f≡t q)
 r35-rp₁ : RP r34-L1
 r35-rp₁ = rp-of r34-L1 (rp? r34-L1) r35-rp✓
 
-r35-T0ˡ : ( e : ●-goM {r34-L1} {r34-S1} {2230} (KnownM? r34-L1)
-                        (KnownM? r34-S1) r35-rp₁ ≡ nothing ) → ⊥
+r35-T0ˡ : ( e : ●-goM {r34-L1} {r34-S1} {2230} (KnownM-go r34-L1)
+                        (KnownM-go r34-S1) r35-rp₁ ≡ nothing ) → ⊥
 r35-T0ˡ e = ●-goM-0ˡ just≢nothing r35-z₁ r35-rp₁ e
 
 -- the (32) zero witness: `r32-Z2 = ( b ● b + c ● c ) ` is RELATED
@@ -4055,8 +4055,8 @@ r35-rp-zl = refl
 r35-rp₃ : RP r32-Z2
 r35-rp₃ = rp-of r32-Z2 (rp? r32-Z2) r35-rp-zl
 
-r35-T0ˡ-nd : ( e : ●-goM {r32-Z2} {r32-S1} {1811} (KnownM? r32-Z2)
-                        (KnownM? r32-S1) r35-rp₃ ≡ nothing ) → ⊥
+r35-T0ˡ-nd : ( e : ●-goM {r32-Z2} {r32-S1} {1811} (KnownM-go r32-Z2)
+                        (KnownM-go r32-S1) r35-rp₃ ≡ nothing ) → ⊥
 r35-T0ˡ-nd e = ●-goM-0ˡ just≢nothing r32-z-zl r35-rp₃ e
 
 -- the RIGHT link: `r32-S5 = ( f ● mb★ )` publishes a ZERO-minimum
@@ -4066,11 +4066,11 @@ r35-T0ˡ-nd e = ●-goM-0ˡ just≢nothing r32-z-zl r35-rp₃ e
 r35-rp₂ : RP r32-L1
 r35-rp₂ = rp-of r32-L1 (rp? r32-L1) r32-rp₁
 
-r35-zr₁ : zm? (KnownM? r32-S5) ≡ true
+r35-zr₁ : zm? (KnownM-go r32-S5) ≡ true
 r35-zr₁ = refl
 
-r35-T0ʳ : ( e : ●-goM {r32-L1} {r32-S5} {1763} (KnownM? r32-L1)
-                        (KnownM? r32-S5) r35-rp₂ ≡ nothing ) → ⊥
+r35-T0ʳ : ( e : ●-goM {r32-L1} {r32-S5} {1763} (KnownM-go r32-L1)
+                        (KnownM-go r32-S5) r35-rp₂ ≡ nothing ) → ⊥
 r35-T0ʳ e = ●-goM-0ʳ just≢nothing just≢nothing r35-rp₂ e r35-zr₁
 
 -- the THIRD link: the exact-distance rule. At `r34-N01` the rule
@@ -4081,11 +4081,11 @@ r35-T0ʳ e = ●-goM-0ʳ just≢nothing just≢nothing r35-rp₂ e r35-zr₁
 --   dominant rule of the three batteries, and it is now a theorem rather
 --   than a measurement.
 r35-d₁ : is-just
-  ( ●-dist {r34-L1} {r34-S1} {2230} (KnownM? r34-L1) r35-rp₁ ) ≡ true
+  ( ●-dist {r34-L1} {r34-S1} {2230} (KnownM-go r34-L1) r35-rp₁ ) ≡ true
 r35-d₁ = refl
 
-r35-T-dist : ( e : ●-goM {r34-L1} {r34-S1} {2230} (KnownM? r34-L1)
-                        (KnownM? r34-S1) r35-rp₁ ≡ nothing ) → ⊥
+r35-T-dist : ( e : ●-goM {r34-L1} {r34-S1} {2230} (KnownM-go r34-L1)
+                        (KnownM-go r34-S1) r35-rp₁ ≡ nothing ) → ⊥
 r35-T-dist e = ●-goM-dist just≢nothing just≢nothing r35-rp₁ e r35-d₁
 
 -- and the BLOCK, at a (33) node — `r33-N01 = ( r33-L1 ● r33-S1 ` 1940 )`,
@@ -4100,11 +4100,11 @@ r35-rp₄ : RP r33-L1
 r35-rp₄ = rp-of r33-L1 (rp? r33-L1) r33-rp1
 
 r35-b₃₃ : is-just
-  ( ●-goM-d {r33-L1} {r33-S1} {1940} (KnownM? r33-L1) r35-rp₄ ) ≡ true
+  ( ●-goM-d {r33-L1} {r33-S1} {1940} (KnownM-go r33-L1) r35-rp₄ ) ≡ true
 r35-b₃₃ = refl
 
-r35-T-block₃₃ : ( e : ●-goM {r33-L1} {r33-S1} {1940} (KnownM? r33-L1)
-                         (KnownM? r33-S1) r35-rp₄ ≡ nothing ) → ⊥
+r35-T-block₃₃ : ( e : ●-goM {r33-L1} {r33-S1} {1940} (KnownM-go r33-L1)
+                         (KnownM-go r33-S1) r35-rp₄ ≡ nothing ) → ⊥
 r35-T-block₃₃ e = ●-goM-block just≢nothing just≢nothing r35-rp₄ e r35-b₃₃
 
 -- and the WHOLE RULE LIST, at a node where the first block DECLINES:
@@ -4115,12 +4115,12 @@ r35-T-block₃₃ e = ●-goM-block just≢nothing just≢nothing r35-rp₄ e r3
 --   (bits {1..6, 12}) is a superset of those three: the tail fires at
 --   every node the first three rules miss.
 r35-r0₁ : is-just
-  ( ●-goM-r0 {r32-L1} {r32-S1} {1760} (KnownM? r32-L1) (KnownM? r32-S1)
+  ( ●-goM-r0 {r32-L1} {r32-S1} {1760} (KnownM-go r32-L1) (KnownM-go r32-S1)
               r35-rp₂ ) ≡ true
 r35-r0₁ = refl
 
-r35-T-r0 : ( e : ●-goM {r32-L1} {r32-S1} {1760} (KnownM? r32-L1)
-                        (KnownM? r32-S1) r35-rp₂ ≡ nothing ) → ⊥
+r35-T-r0 : ( e : ●-goM {r32-L1} {r32-S1} {1760} (KnownM-go r32-L1)
+                        (KnownM-go r32-S1) r35-rp₂ ≡ nothing ) → ⊥
 r35-T-r0 e = ●-goM-r0-publish just≢nothing just≢nothing r35-rp₂ e r35-r0₁
 
 -- ===== (36) SHAPES NO EARLIER BATTERY TOUCHED: A BARE STAR OVER A `●` =====
@@ -4253,20 +4253,20 @@ r36-cex = r32-bit (r32-row✗? r36-L1 r36-S1 2330) * 1
 
 -- 1 = the oracle STALLS at the node (the row fails outright)
 r36-stall : ℕ
-r36-stall = r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S1 ` 2330 )))) * 1
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S2 ` 2331 )))) * 2
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S3 ` 2332 )))) * 4
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S4 ` 2333 )))) * 8
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L1 ● r36-S5 ` 2334 )))) * 16
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S1 ` 2335 )))) * 32
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S2 ` 2336 )))) * 64
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S3 ` 2337 )))) * 128
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S4 ` 2338 )))) * 256
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L2 ● r36-S5 ` 2339 )))) * 512
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L3 ● r36-S6 ` 2340 )))) * 1024
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L3 ● r36-S7 ` 2341 )))) * 2048
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L4 ● r36-S6 ` 2342 )))) * 4096
-  + r32-bit (Bool.not (is-just (KnownM? ( r36-L4 ● r36-S7 ` 2343 )))) * 8192
+r36-stall = r32-bit (Bool.not (is-just (KnownM-go ( r36-L1 ● r36-S1 ` 2330 )))) * 1
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L1 ● r36-S2 ` 2331 )))) * 2
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L1 ● r36-S3 ` 2332 )))) * 4
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L1 ● r36-S4 ` 2333 )))) * 8
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L1 ● r36-S5 ` 2334 )))) * 16
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L2 ● r36-S1 ` 2335 )))) * 32
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L2 ● r36-S2 ` 2336 )))) * 64
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L2 ● r36-S3 ` 2337 )))) * 128
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L2 ● r36-S4 ` 2338 )))) * 256
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L2 ● r36-S5 ` 2339 )))) * 512
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L3 ● r36-S6 ` 2340 )))) * 1024
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L3 ● r36-S7 ` 2341 )))) * 2048
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L4 ● r36-S6 ` 2342 )))) * 4096
+  + r32-bit (Bool.not (is-just (KnownM-go ( r36-L4 ● r36-S7 ` 2343 )))) * 8192
 
 r36-inst-is : r36-inst ≡ 16383
 r36-inst-is = refl
@@ -4324,7 +4324,7 @@ r36-stall-is = refl
 
 -- 1 = the oracle STALLS at the node: the row fails outright
 g37-stall? : ( l s : RE ) ( loc : ℕ ) → Bool
-g37-stall? l s loc = Bool.not ( is-just ( KnownM? ( l ● s ` loc ) ) )
+g37-stall? l s loc = Bool.not ( is-just ( KnownM-go ( l ● s ` loc ) ) )
 
 g37-L01-l : RE
 g37-L01-l = $ 'a' ` 2400
@@ -4991,7 +4991,7 @@ g38-ct-is = refl
 --   * `g39-cex-is ≡ 0` and `g39-stall-is ≡ 0` — nothing declines. THESE
 --     TWO MASKS WERE BOTH `9` = bits {0,3}: at `L1 ● S1` and `L2 ● S1`
 --     the row's own predicate `r32-row✗?` returned TRUE — `●-goM` declined
---     AND the bridge `●-min-★rn-go` declined — and `KnownM?` published
+--     AND the bridge `●-min-★rn-go` declined — and `KnownM-go` published
 --     NOTHING there. That was THE FIRST COUNTEREXAMPLE TO `●-Row★` IN
 --     THIS FILE, and the cat arm of `Semilinear §8 Dist?` closed it;
 --   * `g39-nd-is` — what the criterion now ANSWERS at the six nodes
@@ -5224,7 +5224,7 @@ g39-rec = g39-rec? g39-S1
 
 -- 1 = the RIGHT's record carries a ZERO minimum (the arm `●-goM-0ʳ`)
 g39-zr? : ( s : RE ) → Bool
-g39-zr? s with KnownM? s
+g39-zr? s with KnownM-go s
 g39-zr? s | nothing = false
 g39-zr? s | just ks = is-just (zeroMin? ks)
 
@@ -5732,7 +5732,7 @@ g41-amb-is = refl
 --   `⊕-amb` constructs — not a padding of a pair that lives inside one
 --   component (that would give equal left halves).
 g41-zsp : Maybe ( ℕ × ℕ )
-g41-zsp with KnownM? g41-R1
+g41-zsp with KnownM-go g41-R1
 g41-zsp | just ks with zeroMin? ks
 g41-zsp | just ks | just ( q , _ ) with proj₁ q | proj₁ (proj₂ q)
 ...   | PairU u₁ w₁ | PairU u₂ w₂
@@ -6191,8 +6191,8 @@ g42-rul1-is = refl
 --   (minimum `1`: the union's `choice-lr` pair runs the star's two-step
 --   tree, length 4, above ` e e e `, length 3) and S₂ = `0`. And
 --   `mgapSC ≡ nothing` is ambiguous — a don't-know, or the EMPTY record —
---   so `g44-s2-pub`/`g44-s2-empty` pin which one: `KnownM?` PUBLISHES at
---   S₂ (it is star-free, exactly as `KnownM?-sf` says) while `mgapSC` says
+--   so `g44-s2-pub`/`g44-s2-empty` pin which one: `KnownM-go` PUBLISHES at
+--   S₂ (it is star-free, exactly as `KnownM-go-sf` says) while `mgapSC` says
 --   nothing, i.e. the record is PUBLISHED and EMPTY (`¬ NRP`). No branch of
 --   S₂ carries an ordered pair: ` d ● d ` has none (the order is
 --   irreflexive — `seq₁` and `choice-ll` both recurse on something
@@ -6275,10 +6275,10 @@ g44-rec = g39-rec? g44-S1 + g39-rec? g44-S2 * 256
 g44-rec-is : g44-rec ≡ 2
 g44-rec-is = refl
 
--- which of the two `0`s S₂ is: `KnownM?` PUBLISHES at it (star-free, as
---   `KnownM?-sf` says) while `mgapSC` returns nothing — an EMPTY record,
+-- which of the two `0`s S₂ is: `KnownM-go` PUBLISHES at it (star-free, as
+--   `KnownM-go-sf` says) while `mgapSC` returns nothing — an EMPTY record,
 --   not a don't-know.
-g44-s2-pub : is-just (KnownM? g44-S2) ≡ true
+g44-s2-pub : is-just (KnownM-go g44-S2) ≡ true
 g44-s2-pub = refl
 
 g44-s2-empty : mgapSC g44-S2 ≡ nothing
@@ -6314,7 +6314,7 @@ g44-rule-is = refl
 -- the bridge, and the residual conjunction (record-level list declines AND
 --   the bridge declines) — the shape the row still asks about. Only the
 --   star-containing nodes: the bridge runs where `●-goM` declines and the
---   star-free nodes are settled by `KnownM?-sf`.
+--   star-free nodes are settled by `KnownM-go-sf`.
 g44-rn : ℕ
 g44-rn = r32-bit (r33-rn? r33-L1 g44-S1 3036) * 1
   + r32-bit (r33-rn? r33-L1 g44-S2 3038) * 2
@@ -6333,12 +6333,12 @@ g44-resid-is = refl
 
 -- the nodes publish (0 = every one publishes, 1 = some stall):
 g44-stall : ℕ
-g44-stall = r32-bit (Bool.not (is-just (KnownM? g44-N1))) * 1
-  + r32-bit (Bool.not (is-just (KnownM? g44-N2))) * 2
-  + r32-bit (Bool.not (is-just (KnownM? g44-N3))) * 4
-  + r32-bit (Bool.not (is-just (KnownM? g44-N4))) * 8
-  + r32-bit (Bool.not (is-just (KnownM? g44-N5))) * 16
-  + r32-bit (Bool.not (is-just (KnownM? g44-N6))) * 32
+g44-stall = r32-bit (Bool.not (is-just (KnownM-go g44-N1))) * 1
+  + r32-bit (Bool.not (is-just (KnownM-go g44-N2))) * 2
+  + r32-bit (Bool.not (is-just (KnownM-go g44-N3))) * 4
+  + r32-bit (Bool.not (is-just (KnownM-go g44-N4))) * 8
+  + r32-bit (Bool.not (is-just (KnownM-go g44-N5))) * 16
+  + r32-bit (Bool.not (is-just (KnownM-go g44-N6))) * 32
 
 g44-stall-is : g44-stall ≡ 0
 g44-stall-is = refl
@@ -6458,10 +6458,10 @@ g45-ns-zrm-is = refl
 -- the four nodes: publish (bit set = STALL), their records, and the zero
 --   bit of each.
 g45-stall : ℕ
-g45-stall = r32-bit (Bool.not (is-just (KnownM? g45-N1))) * 1
-  + r32-bit (Bool.not (is-just (KnownM? g45-N2))) * 2
-  + r32-bit (Bool.not (is-just (KnownM? g45-N3))) * 4
-  + r32-bit (Bool.not (is-just (KnownM? g45-N4))) * 8
+g45-stall = r32-bit (Bool.not (is-just (KnownM-go g45-N1))) * 1
+  + r32-bit (Bool.not (is-just (KnownM-go g45-N2))) * 2
+  + r32-bit (Bool.not (is-just (KnownM-go g45-N3))) * 4
+  + r32-bit (Bool.not (is-just (KnownM-go g45-N4))) * 8
 
 g45-stall-is : g45-stall ≡ 0
 g45-stall-is = refl
@@ -6777,7 +6777,7 @@ g48-mz = cat-min-zero {g46-ab★} {g46-pqr★} {3056} (proj₁ g48-zero)
 --       of two MIXED UNIONS. So its minimum exists, is unique
 --       (`g49-D3-uniq`), and equals the `0` that (43) measured the search
 --       publishing.
---   What is STILL the search's alone: that `KnownM?` FINDS this pair. An
+--   What is STILL the search's alone: that `KnownM-go` FINDS this pair. An
 --   `MGP` now exists at these regexes, so the no-pair verdict (`inj₂` of
 --   `KGap`) is refuted there outright; `nothing` would be a failure to find.
 g49-MGP : MGP g46-cat
@@ -6940,7 +6940,7 @@ g50-D4-MGP = pump-cat-MGP {g50-ab} {g50-pqr} {RE.ε∉fst RE.ε∉$}
 --   tested is the engine's OWN:
 --     * `g51-lmin-is`/`g51-rmin-is`: the wrapped factors publish records —
 --       the buried star's OWN period, `2` and `3` (probed before writing);
---     * `g51-lcap-is`/`g51-rcap-is`: take `KnownM?`'s published pair apart,
+--     * `g51-lcap-is`/`g51-rcap-is`: take `KnownM-go`'s published pair apart,
 --       run it through `cap-●ˡ`/`cap-●ʳ`, and read the gap of the lowered
 --       pair: `2` and `3` — the engine's pair inverts to a pair of the
 --       star, gap intact;
@@ -6956,7 +6956,7 @@ g51-rmin-is : mgapSC g50-r ≡ just 3
 g51-rmin-is = refl
 
 g51-lcap : Maybe ℕ
-g51-lcap with KnownM? g50-l
+g51-lcap with KnownM-go g50-l
 ... | just (inj₁ mgp) =
     just (keyN { g50-ab★ }
       (proj₁ (cap-●ˡ {h = g50-ab★} {s = g50-c} {3086}
@@ -6967,7 +6967,7 @@ g51-lcap-is : g51-lcap ≡ just 2
 g51-lcap-is = refl
 
 g51-rcap : Maybe ℕ
-g51-rcap with KnownM? g50-r
+g51-rcap with KnownM-go g50-r
 ... | just (inj₁ mgp) =
     just (keyN { g50-pqr★ }
       (proj₁ (cap-●ʳ {l = g50-d} {s = g50-pqr★} {3087}
@@ -7026,7 +7026,7 @@ g52-min-is : mgapSC g52-nd ≡ just 0
 g52-min-is = refl
 
 g52-mix : Maybe (ℕ × ℕ)
-g52-mix with KnownM? g52-nd
+g52-mix with KnownM-go g52-nd
 ... | just (inj₁ mgp) = mix-● g39-L1 g39-S1 (proj₁ mgp)
 ... | _ = nothing
 
@@ -7049,7 +7049,7 @@ g52-sum-min-is : mgapSC g52-sum ≡ just 3
 g52-sum-min-is = refl
 
 g52-sum-desc : Maybe ℕ
-g52-sum-desc with KnownM? g52-sum
+g52-sum-desc with KnownM-go g52-sum
 ... | just (inj₁ mgp) =
     let q = proj₁ mgp in
     mix-+ g39-S1-s g39-S1-p (proj₁ q) (proj₁ (proj₂ q))
@@ -7060,7 +7060,7 @@ g52-sum-desc-is : g52-sum-desc ≡ nothing
 g52-sum-desc-is = refl
 
 g52-lmix : Maybe (ℕ × ℕ)
-g52-lmix with KnownM? g50-l
+g52-lmix with KnownM-go g50-l
 ... | just (inj₁ mgp) = mix-● g50-ab★ g50-c (proj₁ mgp)
 ... | _ = nothing
 
@@ -7068,7 +7068,7 @@ g52-lmix-is : g52-lmix ≡ just (2 , 0)
 g52-lmix-is = refl
 
 g52-rmix : Maybe (ℕ × ℕ)
-g52-rmix with KnownM? g50-r
+g52-rmix with KnownM-go g50-r
 ... | just (inj₁ mgp) = mix-● g50-d g50-pqr★ (proj₁ mgp)
 ... | _ = nothing
 
@@ -7147,7 +7147,7 @@ g53-mix-is : mix-★ g53-m g53-Q ≡ just 1
 g53-mix-is = refl
 
 g53-smix : Maybe ℕ
-g53-smix with KnownM? g53-★
+g53-smix with KnownM-go g53-★
 ... | just (inj₁ mgp) = mix-★ g53-m (proj₁ mgp)
 ... | _ = nothing
 
@@ -7183,7 +7183,7 @@ g53-tight v vs eq = g53-noforest v vs eq
 -- the ¬ RP pole: (49)-(50)'s star body has no pairs, and the search's
 --   published pair there collapses (arm 0)
 g53-abmix : Maybe ℕ
-g53-abmix with KnownM? g50-ab★
+g53-abmix with KnownM-go g50-ab★
 ... | just (inj₁ mgp) = mix-★ g50-ab (proj₁ mgp)
 ... | _ = nothing
 
@@ -8041,7 +8041,7 @@ g64-rpL★-yes : is-yes? (rp? g64-L★) ≡ true
 g64-rpL★-yes = refl
 
 -- R1 carries NO related pair at all: an empty record, and no zero arm
-g64-rzR1-no : zm? (KnownM? g64-R1) ≡ false
+g64-rzR1-no : zm? (KnownM-go g64-R1) ≡ false
 g64-rzR1-no = refl
 
 -- the bounded descriptor exists and the constructed rule DECLINES
@@ -8083,7 +8083,7 @@ g64-m1-is : mgapSC g64-n1 ≡ just 2
 g64-m1-is = refl
 
 -- the PERIODIC right with a POSITIVE own record: no zero arm reads it
-g64-rzR3-no : zm? (KnownM? g64-R3) ≡ false
+g64-rzR3-no : zm? (KnownM-go g64-R3) ≡ false
 g64-rzR3-no = refl
 
 g64-sd3-just : is-just (Sem-side (lenSL g64-R3)) ≡ true
@@ -8101,7 +8101,7 @@ g64-m3-is = refl
 -- the zero record, as a theorem from the constructed pair: the
 -- search's published minimum IS 0 at the node
 g64-zr? : ( r : RE ) → Bool
-g64-zr? r with KnownM? r
+g64-zr? r with KnownM-go r
 ...   | nothing = false
 ...   | just ks = is-just (zeroMin? ks)
 
@@ -8110,7 +8110,7 @@ g64-min0 = refl
 
 -- the periodic right carrying its OWN zero: the zero arm pre-empts,
 -- the rule is not the only route (measured)
-g64-rzR5-yes : zm? (KnownM? g64-R5) ≡ true
+g64-rzR5-yes : zm? (KnownM-go g64-R5) ≡ true
 g64-rzR5-yes = refl
 
 g64-m5-is : mgapSC g64-n5 ≡ just 0
@@ -8120,8 +8120,8 @@ g64-m5-is = refl
 --   bit 0 the NEW rule `●-min-★meet-go`, 1 `●-min-★`, 2 `★seq`,
 --   3 `★tail`, 4 `★spine`, 5 `●-min-pair` (pool), 6 `●-dist`
 --   (exact-distance), 7 the right's zero arm, 8 the left's zero arm.
-g64-kr : ( r : RE ) → ( p : is-just (KnownM? r) ≡ true ) → KGap r
-g64-kr r p with KnownM? r
+g64-kr : ( r : RE ) → ( p : is-just (KnownM-go r) ≡ true ) → KGap r
+g64-kr r p with KnownM-go r
 g64-kr r p | just k = k
 g64-kr r () | nothing
 
@@ -8136,10 +8136,10 @@ g64-pic l s loc ks rp = bit (●-min-★meet-go {s = s} {loc} l ks) * 1
   + bit (●-min-★seq-go {s = s} {loc} l ks) * 4
   + bit (●-min-★tail-go {s = s} {loc} l ks) * 8
   + bit (●-min-★spine-go {s = s} {loc} l ks) * 16
-  + bit (●-min-pair-go {s = s} {loc} l (KnownM? l) ks) * 32
-  + bit (●-goM-d {l = l} {s = s} {loc} (KnownM? l) rp) * 64
-  + zbit (zm? (KnownM? s)) * 128
-  + zbit (zm? (KnownM? l)) * 256
+  + bit (●-min-pair-go {s = s} {loc} l (KnownM-go l) ks) * 32
+  + bit (●-goM-d {l = l} {s = s} {loc} (KnownM-go l) rp) * 64
+  + zbit (zm? (KnownM-go s)) * 128
+  + zbit (zm? (KnownM-go l)) * 256
   where
   bit : {A : Set} → Maybe A → ℕ
   bit (just _) = 0
@@ -8211,7 +8211,7 @@ g64-pic5-is = refl
 --   one, and the node PUBLISHES `just 0` with a zero-minimum record.
 --   `●-min-★meet-go` is the FIRST rule to fire — and the probe's
 --   DISABLEMENT experiment (not pinned here, measured during
---   development) says the node is otherwise `KnownM? ≡ nothing`: a
+--   development) says the node is otherwise `KnownM-go ≡ nothing`: a
 --   DON'T-KNOW that the criterion's construction decides. THE
 --   BOUNDARY pinned too: the same class with an `sdd-pmp` top side
 --   (` ( ( a b c ) + ( d e )★ ) ● ( f g ) `, dense right distances)
@@ -8262,7 +8262,7 @@ g65-kK = g64-kr g65-K refl
 g65-mR-is : mgapSC g65-K ≡ just 1
 g65-mR-is = refl
 
-g65-zr-no : zm? (KnownM? g65-K) ≡ false
+g65-zr-no : zm? (KnownM-go g65-K) ≡ false
 g65-zr-no = refl
 
 -- the Side exists and carries a period (the meet rule answers):
@@ -8276,7 +8276,7 @@ g65-met-just = refl
 -- the exact-distance leg DECLINES: the balance 2 of the left's star
 --   pair is not a difference of this right's trees:
 g65-dist-no : is-just (●-dist {l = g64-L★} {s = g65-K} {3356}
-  (KnownM? g64-L★) g64-rpLb) ≡ false
+  (KnownM-go g64-L★) g64-rpLb) ≡ false
 g65-dist-no = refl
 
 -- the spectrum scan and the whole block DECLINE (`sdd-cat`):
@@ -8284,7 +8284,7 @@ g65-sp-no : is-just (●-goM-★ {s = g65-K} {3356} g64-L★) ≡ false
 g65-sp-no = refl
 
 g65-blk-no : is-just (●-goM-d {l = g64-L★} {s = g65-K} {3356}
-  (KnownM? g64-L★) g64-rpLb) ≡ false
+  (KnownM-go g64-L★) g64-rpLb) ≡ false
 g65-blk-no = refl
 
 -- the full mask: EVERY rule declines except the new one:
@@ -8313,7 +8313,7 @@ g65-zn-yes = refl
 --   same shape — the Iso verdict is UNCHANGED: the pair-form
 --   machinery reaches this node WITHOUT the M record (the D side is
 --   total, `KnownD-known`). So the honest scope of (65)'s
---   "don't-know decided" is THE MINIMUM RECORD: `KnownM?`,
+--   "don't-know decided" is THE MINIMUM RECORD: `KnownM-go`,
 --   `mgapSC`, `zeroMin?` — the published minimum — which is what
 --   the rule alone produces (the (65) mask 510 pins it) and what
 --   the disablement probe measured as `nothing`. THE RECORD AND THE
@@ -8324,14 +8324,14 @@ g65-zn-yes = refl
 --   stays exactly as named: the completeness of the nine-rule list
 --   (the CONVERSE of (35)) and the headline `●-Row★`.
 -- and the record the RULE alone publishes (agreement, no tension):
-g66-rec-just : is-just (KnownM? g65-nK) ≡ true
+g66-rec-just : is-just (KnownM-go g65-nK) ≡ true
 g66-rec-just = refl
 ```
 
 ```agda
 -- ## (67) THE ROW REDUCED TO ONE NAMED RESIDUAL — AND THAT
 --   RESIDUAL'S SHAPE PINNED. `SumDriver Row★-core` +
---   `●-row★-reduce : Row★-core → ●-Row★`: unfolding `KnownM?`'s `●`
+--   `●-row★-reduce : Row★-core → ●-Row★`: unfolding `KnownM-go`'s `●`
 --   clause ONE with-level at a time, everything before the scan rules
 --   is a THEOREM — at an UNRELATED left the derivation-free `●-go`
 --   clause is TOTAL at a published right record (both polarities),
@@ -8390,7 +8390,7 @@ g67-goM-yes = refl
 --   `g64-n3` and the (63) meet criterion at `g64-n5`: every one of them
 --   a RECORD-FREE arm. The (65) node is the same story (`g67-rn-yes`).
 g68-rn? : ( l s : RE ) ( loc : ℕ ) → Bool
-g68-rn? l s loc = is-just (●-min-★rn-go {s = s} {loc = loc} l (KnownM? s))
+g68-rn? l s loc = is-just (●-min-★rn-go {s = s} {loc = loc} l (KnownM-go s))
 
 g68-rn : ℕ
 g68-rn = r32-bit (g68-rn? g64-L★ g64-R1 3190) * 1
@@ -8470,7 +8470,7 @@ g69-go m nε loc₂ loc ¬rp rp-eq ks with rp? m
 ...     | ()
 
 -- AT THE NODE: the bridge publishes at the shape `Row★-core-free`
---   asks about (`just ks`, not the engine's own `KnownM?`), and its
+--   asks about (`just ks`, not the engine's own `KnownM-go`), and its
 --   don't-know is refuted.
 g69-rn1 : is-just (●-min-★rn-go {s = g64-R1} {3190} g64-L★
   (just g64-ks1)) ≡ true
@@ -9211,10 +9211,10 @@ g75-fold-decl = refl
 -- The gap is in the scan's ANCHOR, not in the truth: the ENGINE
 --   answers that node, and its verdict is exactly the empty one the
 --   scan could not produce.
-g75-node : is-just (KnownM? g75-S) ≡ true
+g75-node : is-just (KnownM-go g75-S) ≡ true
 g75-node = refl
 
-g75-node-empty : g75-min? {g75-S} (g64-just-↓ (KnownM? g75-S) g75-node)
+g75-node-empty : g75-min? {g75-S} (g64-just-↓ (KnownM-go g75-S) g75-node)
                    ≡ false
 g75-node-empty = refl
 
@@ -9567,7 +9567,7 @@ g77-bridge-empty = refl
 --   although the record is derivable (`g77-¬nrp-S`), i.e. `+-lb`'s
 --   last branch could answer `just (inj₂ …)` from the data it already
 --   holds (see the SumDriver engine note at `inv-NRP-+`). Changing it
---   would move `KnownM?` from its star-free fallback onto the fold
+--   would move `KnownM-go` from its star-free fallback onto the fold
 --   path; it publishes no new node, and (77) leaves it as a note.
 ```
 ```agda
@@ -9578,13 +9578,13 @@ g77-bridge-empty = refl
 --   carries a gap-ZERO minimum. Measured first: the class test at the
 --   four right factors.
 
-g78-z1 : zm? (KnownM? r34-S1) ≡ true
+g78-z1 : zm? (KnownM-go r34-S1) ≡ true
 g78-z1 = refl
-g78-z2 : zm? (KnownM? r34-S2) ≡ true
+g78-z2 : zm? (KnownM-go r34-S2) ≡ true
 g78-z2 = refl
-g78-z3 : zm? (KnownM? r34-S3) ≡ true
+g78-z3 : zm? (KnownM-go r34-S3) ≡ true
 g78-z3 = refl
-g78-z4 : zm? (KnownM? r34-S4) ≡ true
+g78-z4 : zm? (KnownM-go r34-S4) ≡ true
 g78-z4 = refl
 
 -- the records the test reads, as data, for the bridge-form instances:
@@ -9613,45 +9613,45 @@ g79-zg-pad = ZeroGap-●ʳ {l = r34-o} {s = r34-S1} {2244} g79-zg1
 --   four too. `r34-mask-is` (all twenty bits `≡ 0`) and `r34-rn-is`
 --   (all twenty bridge bits set) stay as measurements of the machine
 --   and are now implied at every node here.
-g78-N01 : ( e : KnownM? r34-N01 ≡ nothing ) → ⊥
+g78-N01 : ( e : KnownM-go r34-N01 ≡ nothing ) → ⊥
 g78-N01 = ●-row★-rn-0 g78-z1
-g78-N02 : ( e : KnownM? r34-N02 ≡ nothing ) → ⊥
+g78-N02 : ( e : KnownM-go r34-N02 ≡ nothing ) → ⊥
 g78-N02 = ●-row★-rn-0 g78-z2
-g78-N03 : ( e : KnownM? r34-N03 ≡ nothing ) → ⊥
+g78-N03 : ( e : KnownM-go r34-N03 ≡ nothing ) → ⊥
 g78-N03 = ●-row★-rn-0 g78-z3
-g78-N04 : ( e : KnownM? r34-N04 ≡ nothing ) → ⊥
+g78-N04 : ( e : KnownM-go r34-N04 ≡ nothing ) → ⊥
 g78-N04 = ●-row★-rn-0 g78-z4
-g78-N05 : ( e : KnownM? r34-N05 ≡ nothing ) → ⊥
+g78-N05 : ( e : KnownM-go r34-N05 ≡ nothing ) → ⊥
 g78-N05 = ●-row★-rn-0 g78-z1
-g78-N06 : ( e : KnownM? r34-N06 ≡ nothing ) → ⊥
+g78-N06 : ( e : KnownM-go r34-N06 ≡ nothing ) → ⊥
 g78-N06 = ●-row★-rn-0 g78-z2
-g78-N07 : ( e : KnownM? r34-N07 ≡ nothing ) → ⊥
+g78-N07 : ( e : KnownM-go r34-N07 ≡ nothing ) → ⊥
 g78-N07 = ●-row★-rn-0 g78-z3
-g78-N08 : ( e : KnownM? r34-N08 ≡ nothing ) → ⊥
+g78-N08 : ( e : KnownM-go r34-N08 ≡ nothing ) → ⊥
 g78-N08 = ●-row★-rn-0 g78-z4
-g78-N09 : ( e : KnownM? r34-N09 ≡ nothing ) → ⊥
+g78-N09 : ( e : KnownM-go r34-N09 ≡ nothing ) → ⊥
 g78-N09 = ●-row★-rn-0 g78-z1
-g78-N10 : ( e : KnownM? r34-N10 ≡ nothing ) → ⊥
+g78-N10 : ( e : KnownM-go r34-N10 ≡ nothing ) → ⊥
 g78-N10 = ●-row★-rn-0 g78-z2
-g78-N11 : ( e : KnownM? r34-N11 ≡ nothing ) → ⊥
+g78-N11 : ( e : KnownM-go r34-N11 ≡ nothing ) → ⊥
 g78-N11 = ●-row★-rn-0 g78-z3
-g78-N12 : ( e : KnownM? r34-N12 ≡ nothing ) → ⊥
+g78-N12 : ( e : KnownM-go r34-N12 ≡ nothing ) → ⊥
 g78-N12 = ●-row★-rn-0 g78-z4
-g78-N13 : ( e : KnownM? r34-N13 ≡ nothing ) → ⊥
+g78-N13 : ( e : KnownM-go r34-N13 ≡ nothing ) → ⊥
 g78-N13 = ●-row★-rn-0 g78-z1
-g78-N14 : ( e : KnownM? r34-N14 ≡ nothing ) → ⊥
+g78-N14 : ( e : KnownM-go r34-N14 ≡ nothing ) → ⊥
 g78-N14 = ●-row★-rn-0 g78-z3
-g79-N15 : ( e : KnownM? r34-N15 ≡ nothing ) → ⊥
+g79-N15 : ( e : KnownM-go r34-N15 ≡ nothing ) → ⊥
 g79-N15 = ●-row★-rn-0 g78-z1
-g79-N16 : ( e : KnownM? r34-N16 ≡ nothing ) → ⊥
+g79-N16 : ( e : KnownM-go r34-N16 ≡ nothing ) → ⊥
 g79-N16 = ●-row★-rn-0 g78-z2
-g79-N17 : ( e : KnownM? r34-N17 ≡ nothing ) → ⊥
+g79-N17 : ( e : KnownM-go r34-N17 ≡ nothing ) → ⊥
 g79-N17 = ●-row★-rn-0 g78-z3
-g79-N18 : ( e : KnownM? r34-N18 ≡ nothing ) → ⊥
+g79-N18 : ( e : KnownM-go r34-N18 ≡ nothing ) → ⊥
 g79-N18 = ●-row★-rn-0 g78-z4
-g78-N19 : ( e : KnownM? r34-N19 ≡ nothing ) → ⊥
+g78-N19 : ( e : KnownM-go r34-N19 ≡ nothing ) → ⊥
 g78-N19 = ●-row★-rn-0 g78-z1
-g78-N20 : ( e : KnownM? r34-N20 ≡ nothing ) → ⊥
+g78-N20 : ( e : KnownM-go r34-N20 ≡ nothing ) → ⊥
 g78-N20 = ●-row★-rn-0 g78-z3
 
 -- AND THE BRIDGE ITSELF, in its own form, at node 1: the decline of
@@ -9692,11 +9692,11 @@ g79-rn15 = ●-rn-go-0 g78-ks1 g78-z1 r34-L5
 --   the shortest word. A node over the second kind still publishes
 --   (by the distance and scan rules), so the class is a SUFFICIENT
 --   condition and no restriction on the engine.
-g78-z-plus : zm? (KnownM? r34-bc★) ≡ true
+g78-z-plus : zm? (KnownM-go r34-bc★) ≡ true
 g78-z-plus = refl
-g78-z-bare : zm? (KnownM? r34-d2★) ≡ false
+g78-z-bare : zm? (KnownM-go r34-d2★) ≡ false
 g78-z-bare = refl
-g78-other : is-just (KnownM? ( r34-L1 ● r34-d2★ ` 2255 )) ≡ true
+g78-other : is-just (KnownM-go ( r34-L1 ● r34-d2★ ` 2255 )) ≡ true
 g78-other = refl
 ```
 
@@ -9711,7 +9711,7 @@ g78-other = refl
 --   no related pair (this class), 2 = `inj₁` with a gap-ZERO minimum
 --   ((79)'s class), 3 = `inj₁` with a POSITIVE minimum (the residual).
 g80-kind : ( r : RE ) → ℕ
-g80-kind r with KnownM? r
+g80-kind r with KnownM-go r
 ... | nothing               = 0
 ... | just (inj₂ _)         = 1
 ... | just (inj₁ ( p , _ )) with keyN { r } p Nat.≤? zero
@@ -9761,9 +9761,9 @@ g80-rp-d2★ = refl
 -- AND THE TWO CLASSES DO NOT MEET: at a pair-free right the zero test
 --   cannot even start, which is exactly why `●-row★-flat-0` keeps the
 --   left's record hypothesis while (79)'s `●-row★-rn-0` does not.
-g80-dj-o : zm? (KnownM? r34-o) ≡ false
+g80-dj-o : zm? (KnownM-go r34-o) ≡ false
 g80-dj-o = flat?-¬zm {s = r34-o} g80-f-o g80-nrp-o
-g80-dj-d2 : zm? (KnownM? r34-d2) ≡ false
+g80-dj-d2 : zm? (KnownM-go r34-d2) ≡ false
 g80-dj-d2 = flat?-¬zm {s = r34-d2} g80-f-d2 g80-nrp-d2
 
 -- THE PAYOFF: THREE PUBLICATIONS THAT WERE MEASURED ARE NOW DERIVED.
@@ -9772,15 +9772,15 @@ g80-dj-d2 = flat?-¬zm {s = r34-d2} g80-f-d2 g80-nrp-d2
 --   (`g78-ks1 = g64-kr r34-S1 refl`); here they are consequences of the
 --   class test on their right factor, at a left whose own verdict the
 --   engine computes.
-g80-S1 : ( e : KnownM? r34-S1 ≡ nothing ) → ⊥
+g80-S1 : ( e : KnownM-go r34-S1 ≡ nothing ) → ⊥
 g80-S1 = ●-row★-flat-0 just≢nothing g80-f-o g80-nrp-o
-g80-S3 : ( e : KnownM? r34-S3 ≡ nothing ) → ⊥
+g80-S3 : ( e : KnownM-go r34-S3 ≡ nothing ) → ⊥
 g80-S3 = ●-row★-flat-0 just≢nothing g80-f-m g80-nrp-m
-g80-bcs : ( e : KnownM? r34-bcs ≡ nothing ) → ⊥
+g80-bcs : ( e : KnownM-go r34-bcs ≡ nothing ) → ⊥
 g80-bcs = ●-row★-flat-0 just≢nothing g80-f-l g80-nrp-l
-g80-dfs : ( e : KnownM? r34-dfs ≡ nothing ) → ⊥
+g80-dfs : ( e : KnownM-go r34-dfs ≡ nothing ) → ⊥
 g80-dfs = ●-row★-flat-0 just≢nothing g80-f-o g80-nrp-o
-g80-Nd2 : ( e : KnownM? ( r34-bc★ ● r34-d2 ` 2262 ) ≡ nothing ) → ⊥
+g80-Nd2 : ( e : KnownM-go ( r34-bc★ ● r34-d2 ` 2262 ) ≡ nothing ) → ⊥
 g80-Nd2 = ●-row★-flat-0 just≢nothing g80-f-d2 g80-nrp-d2
 
 -- THE STRUCTURAL DIFFERENCE, MEASURED. (79)'s class survives padding by
@@ -9911,19 +9911,19 @@ g81-zg-n5 = ZeroGap-★per {m = g64-Lb} {g64-R5} {3189} {3192}
 g81-zg-above : ZeroGap ( r34-bcs ● r32-S7 ` 4402 )
 g81-zg-above = ZeroGap-●ʳ g81-zg-S7
 
-g81-zm-S7 : zm? (KnownM? r32-S7) ≡ true
+g81-zm-S7 : zm? (KnownM-go r32-S7) ≡ true
 g81-zm-S7 = zm?-class g81-zg-S7 refl
 
-g81-zm-above : zm? (KnownM? ( r34-d2★ ● r34-d2★ ` 4401 )) ≡ true
+g81-zm-above : zm? (KnownM-go ( r34-d2★ ● r34-d2★ ` 4401 )) ≡ true
 g81-zm-above = zm?-class g81-zg-r34 refl
 
-g81-zm-n3 : zm? (KnownM? g64-n3) ≡ true
+g81-zm-n3 : zm? (KnownM-go g64-n3) ≡ true
 g81-zm-n3 = zm?-class g81-zg-n3 refl
 
-g81-row-S7 : ( e : KnownM? ( r34-bcs ● r32-S7 ` 4402 ) ≡ nothing ) → ⊥
+g81-row-S7 : ( e : KnownM-go ( r34-bcs ● r32-S7 ` 4402 ) ≡ nothing ) → ⊥
 g81-row-S7 = ●-row★-rn-0 g81-zm-S7
 
-g81-row-n3 : ( e : KnownM? ( r34-bcs ● g64-n3 ` 4403 ) ≡ nothing ) → ⊥
+g81-row-n3 : ( e : KnownM-go ( r34-bcs ● g64-n3 ` 4403 ) ≡ nothing ) → ⊥
 g81-row-n3 = ●-row★-rn-0 g81-zm-n3
 
 -- THE SEARCH RULE IS TOTAL IN THE RIGHT'S STATUS — it never reads it,
@@ -10005,14 +10005,14 @@ g82-zg-mc2 = ZeroGap-★★ {m = r32-d2} {s = Semilinear.mc2-b}
                  (RE.ε∉snd (RE.ε∉fst RE.ε∉$))
                  (g82-pos! {Semilinear.mc2-b} g82-mc2-pos)
 
-g82-mc2-node : is-just (KnownM? ( r32-d2★ ● Semilinear.mc2 ` 4420 ))
+g82-mc2-node : is-just (KnownM-go ( r32-d2★ ● Semilinear.mc2 ` 4420 ))
   ≡ true
 g82-mc2-node = refl
 
-g82-zm-mc2 : zm? (KnownM? ( r32-d2★ ● Semilinear.mc2 ` 4420 )) ≡ true
+g82-zm-mc2 : zm? (KnownM-go ( r32-d2★ ● Semilinear.mc2 ` 4420 )) ≡ true
 g82-zm-mc2 = zm?-class g82-zg-mc2 refl
 
-g82-row-mc2 : ( e : KnownM? ( r34-bcs ● ( r32-d2★ ● Semilinear.mc2
+g82-row-mc2 : ( e : KnownM-go ( r34-bcs ● ( r32-d2★ ● Semilinear.mc2
                 ` 4420 ) ` 4423 ) ≡ nothing ) → ⊥
 g82-row-mc2 = ●-row★-rn-0 g82-zm-mc2
 
@@ -10051,13 +10051,13 @@ g82-zg-R2 = ZeroGap-★★ {m = r32-d2} {s = g82-Lb2}
                 nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
                 nε-g82-Lb2 (g82-pos! {g82-Lb2} refl)
 
-g82-R2-node : is-just (KnownM? ( r32-d2★ ● g82-R2★ ` 4451 )) ≡ true
+g82-R2-node : is-just (KnownM-go ( r32-d2★ ● g82-R2★ ` 4451 )) ≡ true
 g82-R2-node = refl
 
-g82-zm-R2 : zm? (KnownM? ( r32-d2★ ● g82-R2★ ` 4451 )) ≡ true
+g82-zm-R2 : zm? (KnownM-go ( r32-d2★ ● g82-R2★ ` 4451 )) ≡ true
 g82-zm-R2 = zm?-class g82-zg-R2 refl
 
-g82-row-R2 : ( e : KnownM? ( r34-bcs ● ( r32-d2★ ● g82-R2★ ` 4451 )
+g82-row-R2 : ( e : KnownM-go ( r34-bcs ● ( r32-d2★ ● g82-R2★ ` 4451 )
               ` 4452 ) ≡ nothing ) → ⊥
 g82-row-R2 = ●-row★-rn-0 g82-zm-R2
 
@@ -10072,10 +10072,10 @@ g82-zg-r34 = ZeroGap-★★ {m = r32-d2} {s = r34-d2}
                  nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
                  nε-r34-d2 (g82-pos! {r34-d2} g82-d2★-pos)
 
-g82-zm-r34 : zm? (KnownM? ( r32-d2★ ● r34-d2★ ` 4453 )) ≡ true
+g82-zm-r34 : zm? (KnownM-go ( r32-d2★ ● r34-d2★ ` 4453 )) ≡ true
 g82-zm-r34 = zm?-class g82-zg-r34 refl
 
-g82-row-r34 : ( e : KnownM? ( r34-bcs ● ( r32-d2★ ● r34-d2★ ` 4453 )
+g82-row-r34 : ( e : KnownM-go ( r34-bcs ● ( r32-d2★ ● r34-d2★ ` 4453 )
                 ` 4454 ) ≡ nothing ) → ⊥
 g82-row-r34 = ●-row★-rn-0 g82-zm-r34
 
@@ -10105,13 +10105,13 @@ g82-zg-cat = ZeroGap-★per {m = r32-d2} {r32-S1} {1710} {4421}
                  (Periodic-●ˡ {l = r32-d2★} {s = r32-f} {loc = 1740}
                     (per?-witness {s = r32-d2★} g81-cls-d2★))
 
-g82-cat-node : is-just (KnownM? ( r32-d2★ ● r32-S1 ` 4421 )) ≡ true
+g82-cat-node : is-just (KnownM-go ( r32-d2★ ● r32-S1 ` 4421 )) ≡ true
 g82-cat-node = refl
 
-g82-zm-cat : zm? (KnownM? ( r32-d2★ ● r32-S1 ` 4421 )) ≡ true
+g82-zm-cat : zm? (KnownM-go ( r32-d2★ ● r32-S1 ` 4421 )) ≡ true
 g82-zm-cat = zm?-class g82-zg-cat refl
 
-g82-row-cat : ( e : KnownM? ( r34-bcs ● ( r32-d2★ ● r32-S1 ` 4421 )
+g82-row-cat : ( e : KnownM-go ( r34-bcs ● ( r32-d2★ ● r32-S1 ` 4421 )
                 ` 4422 ) ≡ nothing ) → ⊥
 g82-row-cat = ●-row★-rn-0 g82-zm-cat
 
@@ -10298,11 +10298,11 @@ g83-¬ZG-thin zg = zeroMin?-no (g64-kr r34-d2 refl) refl
 
 -- AND THE ENGINE TEST AT THOSE NODES, DERIVED — the (81)/(82) arm
 --   declines were measurements; these are consequences of the language.
-g83-zm-letter : zm? (KnownM? ( g83-ltr ● r32-d2★ ` 4461 )) ≡ false
-g83-zm-letter = zm?-no (KnownM? ( g83-ltr ● r32-d2★ ` 4461 )) g83-¬ZG-letter
+g83-zm-letter : zm? (KnownM-go ( g83-ltr ● r32-d2★ ` 4461 )) ≡ false
+g83-zm-letter = zm?-no (KnownM-go ( g83-ltr ● r32-d2★ ` 4461 )) g83-¬ZG-letter
 
-g83-zm-letter2 : zm? (KnownM? ( r32-f ● g64-R3★ ` 4462 )) ≡ false
-g83-zm-letter2 = zm?-no (KnownM? ( r32-f ● g64-R3★ ` 4462 )) g83-¬ZG-letter2
+g83-zm-letter2 : zm? (KnownM-go ( r32-f ● g64-R3★ ` 4462 )) ≡ false
+g83-zm-letter2 = zm?-no (KnownM-go ( r32-f ● g64-R3★ ` 4462 )) g83-¬ZG-letter2
 
 -- THE OTHER DIRECTION, SO THE BOUNDARY IS NOT "EXOTIC RIGHT": the (82)
 --   no-side star HAS a zero pair of its own (its record's minimum is at
@@ -10316,7 +10316,7 @@ g83-zg-R2★ = zeroMin?-witness (g64-kr g82-R2★ refl) refl
 g83-zg-R2-node : ZeroGap ( g83-ltr ● g82-R2★ ` 4466 )
 g83-zg-R2-node = ZeroGap-●ʳ g83-zg-R2★
 
-g83-zm-R2-node : zm? (KnownM? ( g83-ltr ● g82-R2★ ` 4466 )) ≡ true
+g83-zm-R2-node : zm? (KnownM-go ( g83-ltr ● g82-R2★ ` 4466 )) ≡ true
 g83-zm-R2-node = zm?-class g83-zg-R2-node refl
 
 -- THE ROUND TRIP, at a pair-free left: padding then reflecting is the
@@ -10328,7 +10328,7 @@ g83-zg-pad = ZeroGap-●ʳ g81-zg-S7
 g83-zg-back : ZeroGap r32-S7
 g83-zg-back = ZeroGap-●-inv (¬rp-witness (rp? r32-f) refl) g83-zg-pad
 
-g83-zm-pad : zm? (KnownM? ( r32-f ● r32-S7 ` 4463 )) ≡ true
+g83-zm-pad : zm? (KnownM-go ( r32-f ● r32-S7 ` 4463 )) ≡ true
 g83-zm-pad = zm?-class g83-zg-pad refl
 
 -- THE TABLE THE THEOREM PREDICTS, computed: at ONE pair-free left (a
@@ -10338,7 +10338,7 @@ g83-node : ( s : RE ) → RE
 g83-node s = ( r32-f ● s ` 4470 )
 
 g83-zmbit : ( s : RE ) → Bool
-g83-zmbit s = zm? (KnownM? (g83-node s))
+g83-zmbit s = zm? (KnownM-go (g83-node s))
 
 g83-code : ℕ
 g83-code =
@@ -10368,7 +10368,7 @@ g83-code-val = refl
 --   record at a language with no gap-zero pair. Such a rule is the
 --   `●` clause's FIRST arm, and it was always there: at a left the
 --   engine's `rp?` declines, the node is evaluated as `●-go ¬rl
---   (KnownM? s)` (SumCompose §6, `KnownM?`'s `●` clause), which
+--   (KnownM-go s)` (SumCompose §6, `KnownM-go`'s `●` clause), which
 --   publishes at EITHER polarity
 --   of the right's verdict (`mgp-●ʳ` lifts an `inj₁` record past the
 --   left, `inv-NRP-●` composes an `inj₂` verdict). So the right's
@@ -10411,30 +10411,30 @@ g84-¬rp-o = ¬rp-witness (rp? r34-o) g84-rp-o
 --   carry a verdict. (83) proved the class question is empty at those
 --   nodes; it said nothing about their records — this is the half that
 --   was missing.
-g84-rec-d2★ : is-just (KnownM? r32-d2★) ≡ true
+g84-rec-d2★ : is-just (KnownM-go r32-d2★) ≡ true
 g84-rec-d2★ = refl
 
-g84-rec-R3★ : is-just (KnownM? g64-R3★) ≡ true
+g84-rec-R3★ : is-just (KnownM-go g64-R3★) ≡ true
 g84-rec-R3★ = refl
 
-g84-rec-r34-d2★ : is-just (KnownM? r34-d2★) ≡ true
+g84-rec-r34-d2★ : is-just (KnownM-go r34-d2★) ≡ true
 g84-rec-r34-d2★ = refl
 
-g84-rec-r34-d2 : is-just (KnownM? r34-d2) ≡ true
+g84-rec-r34-d2 : is-just (KnownM-go r34-d2) ≡ true
 g84-rec-r34-d2 = refl
 
 -- THE FOUR (83) LIMIT ROWS, DISCHARGED — no zero test, no class, no
 --   hypothesis about the left's own record.
-g84-row-letter : ( e : KnownM? ( g83-ltr ● r32-d2★ ` 4461 ) ≡ nothing ) → ⊥
+g84-row-letter : ( e : KnownM-go ( g83-ltr ● r32-d2★ ` 4461 ) ≡ nothing ) → ⊥
 g84-row-letter = ●-row★-¬rp g84-¬rp-letter refl
 
-g84-row-letter2 : ( e : KnownM? ( r32-f ● g64-R3★ ` 4462 ) ≡ nothing ) → ⊥
+g84-row-letter2 : ( e : KnownM-go ( r32-f ● g64-R3★ ` 4462 ) ≡ nothing ) → ⊥
 g84-row-letter2 = ●-row★-¬rp g84-¬rp-f refl
 
-g84-row-cat : ( e : KnownM? ( r34-o ● r34-d2★ ` 4464 ) ≡ nothing ) → ⊥
+g84-row-cat : ( e : KnownM-go ( r34-o ● r34-d2★ ` 4464 ) ≡ nothing ) → ⊥
 g84-row-cat = ●-row★-¬rp g84-¬rp-o refl
 
-g84-row-thin : ( e : KnownM? ( r32-f ● r34-d2 ` 4465 ) ≡ nothing ) → ⊥
+g84-row-thin : ( e : KnownM-go ( r32-f ● r34-d2 ` 4465 ) ≡ nothing ) → ⊥
 g84-row-thin = ●-row★-¬rp g84-¬rp-f refl
 
 -- AND THE RECORDS THEMSELVES, computed at the four nodes. Read with
@@ -10446,16 +10446,16 @@ g84-row-thin = ●-row★-¬rp g84-¬rp-f refl
 --   `r32-f ● r34-d2`, is the kind-(i) case — the table below gives the
 --   digit `1` on both sides of it, and the pair-freeness that decides
 --   that digit is derived a few lines further down.
-g84-rec-node-letter : is-just (KnownM? ( g83-ltr ● r32-d2★ ` 4461 )) ≡ true
+g84-rec-node-letter : is-just (KnownM-go ( g83-ltr ● r32-d2★ ` 4461 )) ≡ true
 g84-rec-node-letter = refl
 
-g84-rec-node-R3 : is-just (KnownM? ( r32-f ● g64-R3★ ` 4462 )) ≡ true
+g84-rec-node-R3 : is-just (KnownM-go ( r32-f ● g64-R3★ ` 4462 )) ≡ true
 g84-rec-node-R3 = refl
 
-g84-rec-node-cat : is-just (KnownM? ( r34-o ● r34-d2★ ` 4464 )) ≡ true
+g84-rec-node-cat : is-just (KnownM-go ( r34-o ● r34-d2★ ` 4464 )) ≡ true
 g84-rec-node-cat = refl
 
-g84-rec-node-thin : is-just (KnownM? ( r32-f ● r34-d2 ` 4465 )) ≡ true
+g84-rec-node-thin : is-just (KnownM-go ( r32-f ● r34-d2 ` 4465 )) ≡ true
 g84-rec-node-thin = refl
 
 -- THE KIND TABLE, one digit per field, at the (83) nodes: the left is
@@ -10622,10 +10622,10 @@ g85-pair = g85-u , ( g85-v , ( g85-der , g85-le ) )
 g85-zg : ZeroGap g85-n
 g85-zg = g85-pair , refl
 
-g85-rec-n : is-just (KnownM? g85-n) ≡ true
+g85-rec-n : is-just (KnownM-go g85-n) ≡ true
 g85-rec-n = refl
 
-g85-zm-n : zm? (KnownM? g85-n) ≡ true
+g85-zm-n : zm? (KnownM-go g85-n) ≡ true
 g85-zm-n = refl
 
 g85-kind-n : g80-kind g85-n ≡ 2
@@ -10634,10 +10634,10 @@ g85-kind-n = refl
 -- NEITHER FACTOR IS. The left's verdict is kind (iii) — a pair exists
 --   and its minimum is POSITIVE — and the negative test is the
 --   negative of the class (`zeroMin?-no`).
-g85-rec-l : is-just (KnownM? g85-l) ≡ true
+g85-rec-l : is-just (KnownM-go g85-l) ≡ true
 g85-rec-l = refl
 
-g85-zm-l : zm? (KnownM? g85-l) ≡ false
+g85-zm-l : zm? (KnownM-go g85-l) ≡ false
 g85-zm-l = refl
 
 g85-kind-l : g80-kind g85-l ≡ 3
@@ -10648,7 +10648,7 @@ g85-¬zg-l = zeroMin?-no (g64-kr g85-l refl) refl
 
 -- The right is out the other way: no ordered pair, the EMPTY verdict,
 --   kind (i).
-g85-rec-s : is-just (KnownM? g85-s) ≡ true
+g85-rec-s : is-just (KnownM-go g85-s) ≡ true
 g85-rec-s = refl
 
 g85-kind-s : g80-kind g85-s ≡ 1
@@ -10768,10 +10768,10 @@ g85-free e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g85-rn))
 
 -- THE (84) ROW, DISCHARGED — the first row of this battery at a left
 --   WITH an ordered pair.
-g85-rec-L1 : is-just (KnownM? ( r32-L1 ● r32-d2★ ` 4481 )) ≡ true
+g85-rec-L1 : is-just (KnownM-go ( r32-L1 ● r32-d2★ ` 4481 )) ≡ true
 g85-rec-L1 = refl
 
-g85-row-L1 : ( e : KnownM? ( r32-L1 ● r32-d2★ ` 4481 ) ≡ nothing ) → ⊥
+g85-row-L1 : ( e : KnownM-go ( r32-L1 ● r32-d2★ ` 4481 ) ≡ nothing ) → ⊥
 g85-row-L1 e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g85-rec-L1))
 
 -- THE ARMS, ONE DIGIT EACH: the pair pool (bit 5) is the only clear
@@ -10881,7 +10881,7 @@ g86-¬rp-l2 = ¬rp-witness (rp? g86-l2) refl
 --   machine publishes end-to-end (`g86-kr` - at a derivation-free
 --   left the `●-go` clause composes the star's own status), and the
 --   BRIDGE publishes by the law with NO measurement at all:
-g86-kr : is-just (KnownM? ( g86-l2 ● r32-d2★ ` 4483 )) ≡ true
+g86-kr : is-just (KnownM-go ( g86-l2 ● r32-d2★ ` 4483 )) ≡ true
 g86-kr = refl
 
 g86-rn : is-just (●-min-★rn-go {s = r32-d2★} {4483} g86-l2
@@ -11120,7 +11120,7 @@ g88-ha✗ : ( e : ●-min-★rn-go {s = r32-d2★} {4510} g88-2a
 g88-ha✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g88-rn-a))
 
 -- the full machine agrees at the node (control):
-g88-kr-a : is-just (KnownM? g88-2n) ≡ true
+g88-kr-a : is-just (KnownM-go g88-2n) ≡ true
 g88-kr-a = refl
 
 -- (B) THE STAR AT THE FAR LEFT: ` ( (d2★) ● b ) ● (d2★) ` - the
@@ -11141,7 +11141,7 @@ g88-hb✗ : ( e : ●-min-★rn-go {s = r32-d2★} {4544} g88-2b
               (just g85-ksr) ≡ nothing ) → ⊥
 g88-hb✗ e = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) e g88-bit-b))
 
-g88-kr-b : is-just (KnownM? g88-2nB) ≡ true
+g88-kr-b : is-just (KnownM-go g88-2nB) ≡ true
 g88-kr-b = refl
 
 -- (C) A `+` ROOT WITH A STAR LEG: ` ( (d2★) + b ) ● (d2★) ` at the
@@ -11278,7 +11278,7 @@ g89-bridge-nothing = refl
 g89-rp★ : RP r32-mb★
 g89-rp★ = g64-rp✓ r32-mb★ refl
 
-g89-kr★ : is-just (KnownM? r32-mb★) ≡ true
+g89-kr★ : is-just (KnownM-go r32-mb★) ≡ true
 g89-kr★ = refl
 
 g89-kl★ : KGap r32-mb★
@@ -11295,7 +11295,7 @@ g89-list-answers : is-just (●-goM {l = r32-mb★} {s = r32-b} {4613}
                               g89-rp★) ≡ true
 g89-list-answers = refl
 
-g89-machine : is-just (KnownM? ( r32-mb★ ● r32-b ` 4613 )) ≡ true
+g89-machine : is-just (KnownM-go ( r32-mb★ ● r32-b ` 4613 )) ≡ true
 g89-machine = refl
 
 -- (B) THE `sfM` ARM, MEASURED: a related star-free left with NO
@@ -11312,7 +11312,7 @@ g89-sf-chain : is-just (●-min-★rn-go {s = r32-b} {4620} g89-rx
                           (just g89-ks-b)) ≡ true
 g89-sf-chain = refl
 
-g89-sf-node : is-just (KnownM? ( g89-rx ● r32-b ` 4621 )) ≡ true
+g89-sf-node : is-just (KnownM-go ( g89-rx ● r32-b ` 4621 )) ≡ true
 g89-sf-node = refl
 
 -- (C) (88)'s MEASURED-ONLY NODE, NOW DERIVED: ` ( (d2★) ● b ) ●
@@ -11467,7 +11467,7 @@ g90-pub★★ = ●-goM-pub★ {s = r32-mb★} {4623}
               (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712
               g90-rp-mb g89-kl★ (just g89-kl★) g89-rp★
 
-g90-machine★★ : is-just (KnownM? g90-nd-★★) ≡ true
+g90-machine★★ : is-just (KnownM-go g90-nd-★★) ≡ true
 g90-machine★★ = refl
 
 g90-kind★★ : g80-kind g90-nd-★★ ≡ 2
@@ -11486,8 +11486,8 @@ g90-¬rp-d2 q = RP-●¬ q (λ ( u , ( v , d ) ) → no-RP-$ u v d)
 
 ```agda
 -- ## (91) THE ORACLE IS TOTAL AT THE STAR FAMILY — NO RIGHT HYPOTHESIS.
---   (90)'s list-law lifts through `KnownM?`'s OWN `●` clause
---   (SumDriver `KnownM?-★rel`): at a node whose left is a star over
+--   (90)'s list-law lifts through `KnownM-go`'s OWN `●` clause
+--   (SumDriver `KnownM-go-★rel`): at a node whose left is a star over
 --   a body with an ORDER pair, the oracle NEVER declines. The mirror
 --   runs the clause one with-level at a time: `rp?`-no at the star
 --   is absurd (structural pair); a declining left record is
@@ -11502,8 +11502,8 @@ g90-¬rp-d2 q = RP-●¬ q (λ ( u , ( v , d ) ) → no-RP-$ u v d)
 --   BY LAW, letter right and measured bridge decline where (89) left
 --   them. (148): the headline verdict that printed here first
 --   (`g91-dec-mb`) read the partial decision and is gone.
-g91-row-mb : ( e : KnownM? ( r32-mb★ ● r32-b ` 4613 ) ≡ nothing ) → ⊥
-g91-row-mb = KnownM?-★rel {s = r32-b} {4613}
+g91-row-mb : ( e : KnownM-go ( r32-mb★ ● r32-b ` 4613 ) ≡ nothing ) → ⊥
+g91-row-mb = KnownM-go-★rel {s = r32-b} {4613}
                ( r32-b + r32-b2 ` 1711 )
                (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712 g90-rp-mb
 
@@ -11512,12 +11512,12 @@ g91-row-mb = KnownM?-★rel {s = r32-b} {4613}
 --   every pair FAILS the length test, the shape that made (89)'s
 --   star-free left need the `sfM` arm. The law reads no right
 --   hypothesis; the machine agrees (`g91-machine-rx`).
-g91-row-rx : ( e : KnownM? ( r32-mb★ ● g89-rx ` 4624 ) ≡ nothing ) → ⊥
-g91-row-rx = KnownM?-★rel {s = g89-rx} {4624}
+g91-row-rx : ( e : KnownM-go ( r32-mb★ ● g89-rx ` 4624 ) ≡ nothing ) → ⊥
+g91-row-rx = KnownM-go-★rel {s = g89-rx} {4624}
                ( r32-b + r32-b2 ` 1711 )
                (RE.ε∉_+_ RE.ε∉$ (RE.ε∉snd RE.ε∉$)) 1712 g90-rp-mb
 
-g91-machine-rx : is-just (KnownM? ( r32-mb★ ● g89-rx ` 4624 )) ≡ true
+g91-machine-rx : is-just (KnownM-go ( r32-mb★ ● g89-rx ` 4624 )) ≡ true
 g91-machine-rx = refl
 
 -- (C) THE LIMIT, AGAIN IN THE HYPOTHESIS: at the PAIR-FREE-body star
@@ -11581,7 +11581,7 @@ g92-lx = ( r32-b + r32-mb★ ` 4630 )
 g92-n1 : RE
 g92-n1 = ( g92-lx ● r32-d2★ ` 4631 )
 
-g92-n1-machine : is-just (KnownM? g92-n1) ≡ true
+g92-n1-machine : is-just (KnownM-go g92-n1) ≡ true
 g92-n1-machine = refl
 
 g92-n1-rn : is-just (●-min-★rn-go {s = r32-d2★} {4631} g92-lx
@@ -11595,7 +11595,7 @@ g92-ly = ( ( r32-b + r32-b2 ` 1711 ) ● r32-b ` 4632 )
 g92-n2 : RE
 g92-n2 = ( g92-ly ● r32-L1 ` 4633 )
 
-g92-n2-machine : is-just (KnownM? g92-n2) ≡ true
+g92-n2-machine : is-just (KnownM-go g92-n2) ≡ true
 g92-n2-machine = refl
 
 g92-n2-rn : is-just (●-min-★rn-go {s = r32-L1} {4633} g92-ly
@@ -11606,7 +11606,7 @@ g92-n2-rn = refl
 g92-l3 : RE
 g92-l3 = ( r32-d2 ● r32-b ` 4634 )
 
-g92-n3-machine : is-just (KnownM? ( g92-l3 ● r32-d2★ ` 4635 )) ≡ true
+g92-n3-machine : is-just (KnownM-go ( g92-l3 ● r32-d2★ ` 4635 )) ≡ true
 g92-n3-machine = refl
 
 -- (iv) `●` ROOT whose FAR leg is the (89) star, over ` L1 ` — the
@@ -11619,7 +11619,7 @@ g92-l4 = ( r32-b ● r32-mb★ ` 4636 )
 g92-n4 : RE
 g92-n4 = ( g92-l4 ● r32-L1 ` 4637 )
 
-g92-n4-machine : is-just (KnownM? g92-n4) ≡ true
+g92-n4-machine : is-just (KnownM-go g92-n4) ≡ true
 g92-n4-machine = refl
 
 g92-n4-rn : is-just (●-min-★rn-go {s = r32-L1} {4637} g92-l4
@@ -11629,7 +11629,7 @@ g92-n4-rn = refl
 g92-leg : RE
 g92-leg = ( r32-mb★ ● r32-L1 ` 4637 )
 
-g92-leg-machine : is-just (KnownM? g92-leg) ≡ true
+g92-leg-machine : is-just (KnownM-go g92-leg) ≡ true
 g92-leg-machine = refl
 
 g92-leg-rn-bit : is-just (●-min-★rn-go {s = r32-L1} {4637} r32-mb★
@@ -11801,7 +11801,7 @@ g93-n4res : ( rp : RP ( r32-b ● r32-mb★ ` 4636 ) )
 g93-n4res rp kl h = g93-n4✗ h
 
 -- the full machine agrees at the node (control):
-g93-kr4 : is-just (KnownM? ( ( r32-b ● r32-mb★ ` 4636 ) ● r32-L1 ` 4637 ))
+g93-kr4 : is-just (KnownM-go ( ( r32-b ● r32-mb★ ` 4636 ) ● r32-L1 ` 4637 ))
               ≡ true
 g93-kr4 = refl
 
@@ -11908,7 +11908,7 @@ g93-nDres : ( rp : RP ( r32-b ● r32-mb★ ` 4640 ) )
 g93-nDres rp kl h = g93-nD✗ h
 
 -- the full machine agrees at the new node (control):
-g93-krD : is-just (KnownM? g93-ndD) ≡ true
+g93-krD : is-just (KnownM-go g93-ndD) ≡ true
 g93-krD = refl
 
 ```
@@ -12006,7 +12006,7 @@ g94-n4c-pub with ●-min-★rn-go-¬rp {s = ( r32-mb★ ● r32-L1 ` 4646 )}
 
 -- machine agreement at the deep node (its verdict reading `g94-dec4c`
 --   went with the partial decision, (148)):
-g94-kr4c : is-just (KnownM? g94-n4c) ≡ true
+g94-kr4c : is-just (KnownM-go g94-n4c) ≡ true
 g94-kr4c = refl
 
 -- residual refuted at the deep node (`Row★-core-free`'s shape):
@@ -12087,7 +12087,7 @@ g94-pin✗ ( ksr , ( q , q₂ ) ) =
 --   — it is a BODY×RIGHT interaction, pinned between the two
 --   measured shapes. Full verdicts print at the family's sharpest
 --   nodes. What stays open: NO LAW covers these lefts
---   (`KnownM?-★rel` and `●-row★-core-★` both ask exactly the body
+--   (`KnownM-go-★rel` and `●-row★-core-★` both ask exactly the body
 --   pair that is ABSENT) — after (95) the machine is silent
 --   NOWHERE on the case map; every remaining open item is a
 --   PROOF.
@@ -12114,7 +12114,7 @@ g95-n1-rn : is-just ( ●-min-★rn-go {s = r32-b} {4660} r32-d2★
                         (just g89-ks-b) ) ≡ true
 g95-n1-rn = refl
 
-g95-n1-mach : is-just (KnownM? g95-n1) ≡ true
+g95-n1-mach : is-just (KnownM-go g95-n1) ≡ true
 g95-n1-mach = refl
 
 -- (ii) over the PAIR-CARRYING bounded-positive ` L1 `:
@@ -12125,7 +12125,7 @@ g95-n2-rn : is-just ( ●-min-★rn-go {s = r32-L1} {4661} r32-d2★
                         (just g93-ksL1) ) ≡ true
 g95-n2-rn = refl
 
-g95-n2-mach : is-just (KnownM? g95-n2) ≡ true
+g95-n2-mach : is-just (KnownM-go g95-n2) ≡ true
 g95-n2-mach = refl
 
 -- (iii) over the UNBOUNDED-POSITIVE star ` d2★ ` (★ over ★, both
@@ -12137,7 +12137,7 @@ g95-n3-rn : is-just ( ●-min-★rn-go {s = r32-d2★} {4662} r32-d2★
                         (just g93-ksD) ) ≡ true
 g95-n3-rn = refl
 
-g95-n3-mach : is-just (KnownM? g95-n3) ≡ true
+g95-n3-mach : is-just (KnownM-go g95-n3) ≡ true
 g95-n3-mach = refl
 
 -- (iv) over a ZERO-class right (` r34-S1 `, kind 2 by `g80-k-S1`):
@@ -12148,7 +12148,7 @@ g95-n4-rn : is-just ( ●-min-★rn-go {s = r34-S1} {4663} r32-d2★
                         (just (g64-kr r34-S1 refl)) ) ≡ true
 g95-n4-rn = refl
 
-g95-n4-mach : is-just (KnownM? g95-n4) ≡ true
+g95-n4-mach : is-just (KnownM-go g95-n4) ≡ true
 g95-n4-mach = refl
 
 -- (v) over the (89)-(B) NO-SLACK regex ` c + (c●d) ` (the (91)
@@ -12160,7 +12160,7 @@ g95-n5-rn : is-just ( ●-min-★rn-go {s = g89-rx} {4664} r32-d2★
                         (just (g64-kr g89-rx refl)) ) ≡ true
 g95-n5-rn = refl
 
-g95-n5-mach : is-just (KnownM? g95-n5) ≡ true
+g95-n5-mach : is-just (KnownM-go g95-n5) ≡ true
 g95-n5-mach = refl
 
 -- (vi) over a PAIR-FREE plain right (` r32-d2 ` — its KGap is the
@@ -12172,7 +12172,7 @@ g95-n6-rn : is-just ( ●-min-★rn-go {s = r32-d2} {4665} r32-d2★
                         (just (g64-kr r32-d2 refl)) ) ≡ true
 g95-n6-rn = refl
 
-g95-n6-mach : is-just (KnownM? g95-n6) ≡ true
+g95-n6-mach : is-just (KnownM-go g95-n6) ≡ true
 g95-n6-mach = refl
 
 -- CLASS CAPTURE, measured (the probe device read them all at once):
@@ -12335,7 +12335,7 @@ g97-n7-rn : is-just ( ●-min-★rn-go {s = r32-mb★} {4666} r32-d2★
                         (just g97-ksmb★) ) ≡ true
 g97-n7-rn = refl
 
-g97-n7-mach : is-just (KnownM? g97-n7) ≡ true
+g97-n7-mach : is-just (KnownM-go g97-n7) ≡ true
 g97-n7-mach = refl
 
 -- CLASS AGREEMENT: the meet arm publishes a ZERO record — the
@@ -12347,8 +12347,8 @@ g97-n7-kind = refl
 
 ```agda
 -- ## (98) THE ORACLE SIDE OF THE FAMILY, NOW BY LAW: (95) MEASURED
---   `KnownM?` publishing at every battery node, but the only star
---   law (91) had, `KnownM?-★rel`, asked the BODY ORDER PAIR these
+--   `KnownM-go` publishing at every battery node, but the only star
+--   law (91) had, `KnownM-go-★rel`, asked the BODY ORDER PAIR these
 --   lefts do not have, so those bits stood as measurements. The
 --   three transfer laws discharge the ORACLE hypothesis directly:
 --   behind the oracle prefix they run the (96)/(97) chain mirror AT
@@ -12358,46 +12358,46 @@ g97-n7-kind = refl
 --   discharged by the very measurement that built the right's
 --   KGap. The measured `g95-n*-mach` bits become corollaries.
 
-g98-hs : ∀ { r : RE } → ( p : is-just (KnownM? r) ≡ true )
-       → ( KnownM? r ≡ nothing ) → ⊥
+g98-hs : ∀ { r : RE } → ( p : is-just (KnownM-go r) ≡ true )
+       → ( KnownM-go r ≡ nothing ) → ⊥
 g98-hs {r} p q = ⊥-elim (¬f≡t (subst (λ z → is-just z ≡ true) q p))
 
 -- (i) the (89) right ` b ` with a PAIR-FREE body — contrast the
 --   (89) node ` d2●★ ● b ` where the oracle DECLINES; the SAME
 --   right under a pair-free-body star publishes by law:
-g98-row-n1 : ( h : KnownM? g95-n1 ≡ nothing ) → ⊥
-g98-row-n1 h = KnownM?-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+g98-row-n1 : ( h : KnownM-go g95-n1 ≡ nothing ) → ⊥
+g98-row-n1 h = KnownM-go-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
                  g90-¬rp-d2 g96-¬U$ h
 
 -- (ii) over ` L1 `:
-g98-row-n2 : ( h : KnownM? g95-n2 ≡ nothing ) → ⊥
-g98-row-n2 h = KnownM?-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+g98-row-n2 : ( h : KnownM-go g95-n2 ≡ nothing ) → ⊥
+g98-row-n2 h = KnownM-go-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
                  g90-¬rp-d2 g96-¬U-L1 h
 
 -- (iii) ★ over ★ — the (97) pump route lifted to the oracle:
-g98-row-n3 : ( h : KnownM? g95-n3 ≡ nothing ) → ⊥
-g98-row-n3 h = KnownM?-★pmp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+g98-row-n3 : ( h : KnownM-go g95-n3 ≡ nothing ) → ⊥
+g98-row-n3 h = KnownM-go-★pmp r32-d2 nε-r32-d2 1710 (g98-hs refl)
                  g90-¬rp-d2 g97-pmp h
 
 -- (iv) over the zero-class right — the value-level zero bit (the
 --   `●-row★-0ʳ` form; the machine's own record answers):
-g98-row-n4 : ( h : KnownM? g95-n4 ≡ nothing ) → ⊥
-g98-row-n4 h = KnownM?-★0ʳ r32-d2 nε-r32-d2 1710 g80-S1 refl h
+g98-row-n4 : ( h : KnownM-go g95-n4 ≡ nothing ) → ⊥
+g98-row-n4 h = KnownM-go-★0ʳ r32-d2 nε-r32-d2 1710 g80-S1 refl h
 
 -- (v) the (89)-(B) no-slack regex:
-g98-row-n5 : ( h : KnownM? g95-n5 ≡ nothing ) → ⊥
-g98-row-n5 h = KnownM?-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+g98-row-n5 : ( h : KnownM-go g95-n5 ≡ nothing ) → ⊥
+g98-row-n5 h = KnownM-go-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
                  g90-¬rp-d2 g96-¬U-rx h
 
 -- (vi) the pair-free plain right:
-g98-row-n6 : ( h : KnownM? g95-n6 ≡ nothing ) → ⊥
-g98-row-n6 h = KnownM?-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
+g98-row-n6 : ( h : KnownM-go g95-n6 ≡ nothing ) → ⊥
+g98-row-n6 h = KnownM-go-★¬rp r32-d2 nε-r32-d2 1710 (g98-hs refl)
                  g90-¬rp-d2 g96-¬U-d2 h
 
 -- and the never-measured node (iii′) ` d2★ ● mb★ ` of (97),
 --   oracle half — its bit `g89-kr★` is the (89) star-record bit:
-g98-n7-law : ( h : KnownM? g97-n7 ≡ nothing ) → ⊥
-g98-n7-law h = KnownM?-★pmp r32-d2 nε-r32-d2 1710 (g98-hs g89-kr★)
+g98-n7-law : ( h : KnownM-go g97-n7 ≡ nothing ) → ⊥
+g98-n7-law h = KnownM-go-★pmp r32-d2 nε-r32-d2 1710 (g98-hs g89-kr★)
                  g90-¬rp-d2 g97-pmp7 h
 
 -- THE (95) FAMILY IS NOW CLOSED ON BOTH SIDES: bridge AND oracle
@@ -12501,9 +12501,9 @@ g99-¬U10 = g96-¬U-+ g96-¬U$ (g96-¬U-● g96-¬U$ g96-¬U$)
 
 g99-b1 : List Bool
 g99-b1 =
-    is-just (KnownM? g99-n1) ∷
+    is-just (KnownM-go g99-n1) ∷
     is-just (●-min-★rn-go {s = g99-S1} {5201} r32-d2★
-               (KnownM? g99-S1)) ∷
+               (KnownM-go g99-S1)) ∷
     is-just (zeroMin? (g64-kr g99-S1 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5201 g99-S1) ∷
     (is-yes? (g80-kind g99-n1 Nat.≟ 2)) ∷
@@ -12512,9 +12512,9 @@ g99-b1✓ : g99-b1 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷
 g99-b1✓ = refl
 g99-b2 : List Bool
 g99-b2 =
-    is-just (KnownM? g99-n2) ∷
+    is-just (KnownM-go g99-n2) ∷
     is-just (●-min-★rn-go {s = g99-S2} {5202} r32-d2★
-               (KnownM? g99-S2)) ∷
+               (KnownM-go g99-S2)) ∷
     is-just (zeroMin? (g64-kr g99-S2 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5202 g99-S2) ∷
     (is-yes? (g80-kind g99-n2 Nat.≟ 2)) ∷
@@ -12523,9 +12523,9 @@ g99-b2✓ : g99-b2 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷
 g99-b2✓ = refl
 g99-b3 : List Bool
 g99-b3 =
-    is-just (KnownM? g99-n3) ∷
+    is-just (KnownM-go g99-n3) ∷
     is-just (●-min-★rn-go {s = g99-S3} {5203} r32-d2★
-               (KnownM? g99-S3)) ∷
+               (KnownM-go g99-S3)) ∷
     is-just (zeroMin? (g64-kr g99-S3 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5203 g99-S3) ∷
     (is-yes? (g80-kind g99-n3 Nat.≟ 2)) ∷
@@ -12534,9 +12534,9 @@ g99-b3✓ : g99-b3 ≡ ( true ∷ true ∷ true ∷ true ∷ true ∷ true ∷ [
 g99-b3✓ = refl
 g99-b4 : List Bool
 g99-b4 =
-    is-just (KnownM? g99-n4) ∷
+    is-just (KnownM-go g99-n4) ∷
     is-just (●-min-★rn-go {s = g99-S4} {5204} r32-d2★
-               (KnownM? g99-S4)) ∷
+               (KnownM-go g99-S4)) ∷
     is-just (zeroMin? (g64-kr g99-S4 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5204 g99-S4) ∷
     (is-yes? (g80-kind g99-n4 Nat.≟ 2)) ∷
@@ -12545,9 +12545,9 @@ g99-b4✓ : g99-b4 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷
 g99-b4✓ = refl
 g99-b5 : List Bool
 g99-b5 =
-    is-just (KnownM? g99-n5) ∷
+    is-just (KnownM-go g99-n5) ∷
     is-just (●-min-★rn-go {s = g99-S5} {5205} r32-d2★
-               (KnownM? g99-S5)) ∷
+               (KnownM-go g99-S5)) ∷
     is-just (zeroMin? (g64-kr g99-S5 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5205 g99-S5) ∷
     (is-yes? (g80-kind g99-n5 Nat.≟ 2)) ∷
@@ -12556,9 +12556,9 @@ g99-b5✓ : g99-b5 ≡ ( true ∷ true ∷ true ∷ true ∷ true ∷ true ∷ [
 g99-b5✓ = refl
 g99-b6 : List Bool
 g99-b6 =
-    is-just (KnownM? g99-n6) ∷
+    is-just (KnownM-go g99-n6) ∷
     is-just (●-min-★rn-go {s = g99-S6} {5206} r32-d2★
-               (KnownM? g99-S6)) ∷
+               (KnownM-go g99-S6)) ∷
     is-just (zeroMin? (g64-kr g99-S6 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5206 g99-S6) ∷
     (is-yes? (g80-kind g99-n6 Nat.≟ 2)) ∷
@@ -12567,9 +12567,9 @@ g99-b6✓ : g99-b6 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷
 g99-b6✓ = refl
 g99-b7 : List Bool
 g99-b7 =
-    is-just (KnownM? g99-n7) ∷
+    is-just (KnownM-go g99-n7) ∷
     is-just (●-min-★rn-go {s = g99-S7} {5210} r32-d2★
-               (KnownM? g99-S7)) ∷
+               (KnownM-go g99-S7)) ∷
     is-just (zeroMin? (g64-kr g99-S7 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5210 g99-S7) ∷
     (is-yes? (g80-kind g99-n7 Nat.≟ 2)) ∷
@@ -12578,9 +12578,9 @@ g99-b7✓ : g99-b7 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷
 g99-b7✓ = refl
 g99-b8 : List Bool
 g99-b8 =
-    is-just (KnownM? g99-n8) ∷
+    is-just (KnownM-go g99-n8) ∷
     is-just (●-min-★rn-go {s = g99-S8} {5211} r32-d2★
-               (KnownM? g99-S8)) ∷
+               (KnownM-go g99-S8)) ∷
     is-just (zeroMin? (g64-kr g99-S8 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5211 g99-S8) ∷
     (is-yes? (g80-kind g99-n8 Nat.≟ 2)) ∷
@@ -12589,9 +12589,9 @@ g99-b8✓ : g99-b8 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷
 g99-b8✓ = refl
 g99-b9 : List Bool
 g99-b9 =
-    is-just (KnownM? g99-n9) ∷
+    is-just (KnownM-go g99-n9) ∷
     is-just (●-min-★rn-go {s = g99-S9} {5212} r32-d2★
-               (KnownM? g99-S9)) ∷
+               (KnownM-go g99-S9)) ∷
     is-just (zeroMin? (g64-kr g99-S9 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5212 g99-S9) ∷
     (is-yes? (g80-kind g99-n9 Nat.≟ 2)) ∷
@@ -12600,9 +12600,9 @@ g99-b9✓ : g99-b9 ≡ ( true ∷ true ∷ true ∷ true ∷ true ∷ true ∷ [
 g99-b9✓ = refl
 g99-b10 : List Bool
 g99-b10 =
-    is-just (KnownM? g99-n10) ∷
+    is-just (KnownM-go g99-n10) ∷
     is-just (●-min-★rn-go {s = g99-S10} {5213} r32-d2★
-               (KnownM? g99-S10)) ∷
+               (KnownM-go g99-S10)) ∷
     is-just (zeroMin? (g64-kr g99-S10 refl)) ∷
     is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5213 g99-S10) ∷
     (is-yes? (g80-kind g99-n10 Nat.≟ 2)) ∷
@@ -12612,39 +12612,39 @@ g99-b10✓ = refl
 
 -- EVERY NODE BY LAW: the measured bridge bits ARE the hypothesis of
 --   `●-row★-rn`, so each node's decline is refuted by the bridge
---   law itself — the child-known bits are `refl` (every ` KnownM? `
+--   law itself — the child-known bits are `refl` (every ` KnownM-go `
 --   call here answers `just`). The row's residual remains
 --   MEASURED-EMPTY over the enlarged family: no right at this
 --   family's left defeats all three law hypotheses at once.
 
-g99-row-n1 : ( h : KnownM? g99-n1 ≡ nothing ) → ⊥
+g99-row-n1 : ( h : KnownM-go g99-n1 ≡ nothing ) → ⊥
 g99-row-n1 h = ●-row★-rn {l = r32-d2★} {g99-S1} {5201}
                  (g98-hs refl) (g98-hs refl) refl h
-g99-row-n2 : ( h : KnownM? g99-n2 ≡ nothing ) → ⊥
+g99-row-n2 : ( h : KnownM-go g99-n2 ≡ nothing ) → ⊥
 g99-row-n2 h = ●-row★-rn {l = r32-d2★} {g99-S2} {5202}
                  (g98-hs refl) (g98-hs refl) refl h
-g99-row-n3 : ( h : KnownM? g99-n3 ≡ nothing ) → ⊥
+g99-row-n3 : ( h : KnownM-go g99-n3 ≡ nothing ) → ⊥
 g99-row-n3 h = ●-row★-rn {l = r32-d2★} {g99-S3} {5203}
                  (g98-hs refl) (g98-hs refl) refl h
-g99-row-n4 : ( h : KnownM? g99-n4 ≡ nothing ) → ⊥
+g99-row-n4 : ( h : KnownM-go g99-n4 ≡ nothing ) → ⊥
 g99-row-n4 h = ●-row★-rn {l = r32-d2★} {g99-S4} {5204}
                  (g98-hs refl) (g98-hs refl) refl h
-g99-row-n5 : ( h : KnownM? g99-n5 ≡ nothing ) → ⊥
+g99-row-n5 : ( h : KnownM-go g99-n5 ≡ nothing ) → ⊥
 g99-row-n5 h = ●-row★-rn {l = r32-d2★} {g99-S5} {5205}
                  (g98-hs refl) (g98-hs refl) refl h
-g99-row-n6 : ( h : KnownM? g99-n6 ≡ nothing ) → ⊥
+g99-row-n6 : ( h : KnownM-go g99-n6 ≡ nothing ) → ⊥
 g99-row-n6 h = ●-row★-rn {l = r32-d2★} {g99-S6} {5206}
                  (g98-hs refl) (g98-hs refl) refl h
-g99-row-n7 : ( h : KnownM? g99-n7 ≡ nothing ) → ⊥
+g99-row-n7 : ( h : KnownM-go g99-n7 ≡ nothing ) → ⊥
 g99-row-n7 h = ●-row★-rn {l = r32-d2★} {g99-S7} {5210}
                  (g98-hs refl) (g98-hs refl) refl h
-g99-row-n8 : ( h : KnownM? g99-n8 ≡ nothing ) → ⊥
+g99-row-n8 : ( h : KnownM-go g99-n8 ≡ nothing ) → ⊥
 g99-row-n8 h = ●-row★-rn {l = r32-d2★} {g99-S8} {5211}
                  (g98-hs refl) (g98-hs refl) refl h
-g99-row-n9 : ( h : KnownM? g99-n9 ≡ nothing ) → ⊥
+g99-row-n9 : ( h : KnownM-go g99-n9 ≡ nothing ) → ⊥
 g99-row-n9 h = ●-row★-rn {l = r32-d2★} {g99-S9} {5212}
                  (g98-hs refl) (g98-hs refl) refl h
-g99-row-n10 : ( h : KnownM? g99-n10 ≡ nothing ) → ⊥
+g99-row-n10 : ( h : KnownM-go g99-n10 ≡ nothing ) → ⊥
 g99-row-n10 h = ●-row★-rn {l = r32-d2★} {g99-S10} {5213}
                   (g98-hs refl) (g98-hs refl) refl h
 ```
@@ -12967,7 +12967,7 @@ g106-pmp : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 5301 g106-S )
 g106-pmp = refl
 
 -- the right's own record: does the oracle stall at it?
-g106-hs? : is-just (KnownM? g106-S) ≡ true
+g106-hs? : is-just (KnownM-go g106-S) ≡ true
 g106-hs? = refl
 ```
 
@@ -12991,7 +12991,7 @@ g106-klc : is-just ( ●-goM-r0 {l = r32-d2★} {s = g106-S} {5301}
 g106-klc = refl
 
 -- and the full machine at the node:
-g106-mach : is-just (KnownM? ( r32-d2★ ● g106-S ` 5301 )) ≡ true
+g106-mach : is-just (KnownM-go ( r32-d2★ ● g106-S ` 5301 )) ≡ true
 g106-mach = refl
 ```
 
@@ -13027,7 +13027,7 @@ g106-ub2 = StarBound.u-+l StarBound.u-⋆
 --   the descriptor DOES merge the parity-shifted pumps — a negative
 --   for the construction search: the zero-free unbounded languages
 --   built here are all DESCRIBABLE.)
-g106-hs2? : is-just (KnownM? g106-S2) ≡ true
+g106-hs2? : is-just (KnownM-go g106-S2) ≡ true
 g106-hs2? = refl
 
 -- and the meet arm publishes at a node over S2 — the (97) law
@@ -13075,7 +13075,7 @@ g107-zc4 = ZeroGap-+ʳ g107-zc1
 -- the class, reflected on the records (what the (79) corollary
 --   consumes): these lefts' zero tests pass — no measurement, a
 --   CONSEQUENCE of the class.
-g107-zm2 : zm? (KnownM? ( r32-b ● r32-mb★ ` 4612 )) ≡ true
+g107-zm2 : zm? (KnownM-go ( r32-b ● r32-mb★ ` 4612 )) ≡ true
 g107-zm2 = zm?-class g107-zc2 refl
 
 -- The (89) node again — the ONE node with a measured bridge
@@ -13662,7 +13662,7 @@ g115-core-n3 g h = ●-row★-core-★-closed r32-d2 nε-r32-d2 1710
 -- NOTE (measured): no ORACLE-shaped twin of these instances exists
 --   with the bits computed INSIDE one law — the (96)–(98) legs take
 --   their cell bits as hypotheses, and the δ-tree of
---   `KnownM? ( m★ ● s )` (`rp? m` through `mgpZ?`, and `KnownM? s`)
+--   `KnownM-go ( m★ ● s )` (`rp? m` through `mgpZ?`, and `KnownM-go s`)
 --   forbids the dispatch splits (SumDriver (115) notes). The
 --   row-level totality therefore proceeds through `Row★-core`, and
 --   `●-row★-reduce` cannot consume a star-restricted core (it

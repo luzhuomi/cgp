@@ -24,7 +24,7 @@ against the `minTree` of `l` (0 when `s` is unbounded). Hence
 `DGP (l + s)` exists UNCONDITIONALLY once both child statuses are
 known.
 
-`nothing` from `KnownM?`/`KnownD?` below is a DON'T-KNOW; it is never
+`nothing` from `KnownM-go`/`KnownD-go` below is a DON'T-KNOW; it is never
 claimed to be the exact no-verdict — and NO constructed shape reaches
 one any more: the last pinned instance (§7 (25), a `+` of two
 UNBOUNDED sides described as concatenation sides, window at the PAIR
@@ -222,14 +222,14 @@ open Unit using (⊤; tt)
 -- Purpose: the KNOWN status of one child factor for the MGP-side
 --   composition: a minimal-gap ordered pair, or the exact statement
 --   that no ordered pair exists.
--- Used by: mgp-3f, mgp-noL, mgp-noR, KnownM?.
+-- Used by: mgp-3f, mgp-noL, mgp-noR, KnownM-go.
 KGap : RE → Set
 KGap r = MGP r ⊎ ( ¬ NRP r )
 
 -- the DGP-side dual (both verdicts are computable for star-free
 --   regexes, MinGap §7; every star HAS a DGP pair, so the no-case
 --   only arises star-free).
--- Used by: dgp-+, KnownD?.
+-- Used by: dgp-+, KnownD-go.
 KLong : RE → Set
 KLong r = DGP r ⊎ ( ¬ DNP r )
 
@@ -376,7 +376,7 @@ nat-step {k} {b} {q} ¬q≤k b≤k
 --   exceeds K, and b ≤ K. No case split on the gap value itself: a
 --   `tri`/`<?`/`≤?` whose scrutinee reduces gets cut-rewritten with
 --   a spurious suc (nat-step decides on the rigid b instead).
--- Used by: the + case of KnownM?.
+-- Used by: the + case of KnownM-go.
 x≤-below : ∀ { r₁ r₂ : RE } { K : ℕ }
   → ( P : ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ K → ⊥ )
   → ( b : ℕ ) → b Nat.≤ K
@@ -387,7 +387,7 @@ x≤-below P b b≤K p = nat-step (P p) b≤K
 --   the bound (the first projection is bounded), so the scan no-side
 --   is a CONTRADICTION and anything follows. (m∸n≤m is indexed: n is
 --   supplied explicitly, m inferred from the goal spine.)
--- Used by: the + case of KnownM? (left-bounded no-verdict).
+-- Used by: the + case of KnownM-go (left-bounded no-verdict).
 x≤-empty : ∀ { r₁ r₂ : RE } { jl : ℕ }
   → ( m : MaxLen r₁ jl )
   → ( P : ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ jl → ⊥ )
@@ -495,7 +495,7 @@ md-cand {l} {s} {loc} md = nrp-+× {l} {s} {loc} p× , ( g , eq )
 --   record at any bound K): the fold of the three family candidates;
 --   minimality by the head-shape case analysis of the winner q (cross
 --   pairs beyond the scan bound lose through the winner ≤ g ≤ K chain).
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 mgp-3f : ∀ { l s : RE } { loc : ℕ } { K : ℕ }
   → ( kl : KGap l ) → ( ks : KGap s ) → ( md : MinD l s K )
   → MGP ( l + s ` loc )
@@ -598,7 +598,7 @@ mgp-3f {l} {s} {loc} kl ks md =
 --   of the LEFT factor's minimum: the x≤ hypothesis puts every cross
 --   gap at or above that minimum, so the fold of the two SUMMAND
 --   families bounds every family.
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 mgp-noL : ∀ { l s : RE } { loc : ℕ }
   → ( pL : MGP l ) → ( ks : KGap s )
   → ( x≤ : ( p : Pair₂ l s ) → keyN {l} (proj₁ pL) Nat.≤ gapped p )
@@ -666,7 +666,7 @@ mgp-noL {l} {s} {loc} pL ks x≤ =
                        (flat-RightU-len {l} {s} {loc} {u₂}) le ) ) ))
 
 -- the mirror, anchored at the RIGHT factor's minimum.
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 mgp-noR : ∀ { l s : RE } { loc : ℕ }
   → ( kl : KGap l ) → ( pS : MGP s )
   → ( x≤ : ( p : Pair₂ l s ) → keyN {s} (proj₁ pS) Nat.≤ gapped p )
@@ -849,7 +849,7 @@ rl-cand {l} {s} {loc} with bounds s | minTree l
 -- Purpose: DGP at (l + s), ONCE BOTH child statuses are known: the
 --   fold of the two lift-families over the (always realized) RL
 --   candidate. The DGP of a sum EXISTS unconditionally.
--- Used by: KnownD?.
+-- Used by: KnownD-go.
 dgp-+ : ∀ { l s : RE } { loc : ℕ } → ( kl : KLong l ) → ( ks : KLong s )
   → DGP ( l + s ` loc )
 dgp-+ {l} {s} {loc} kl ks =
@@ -1055,7 +1055,7 @@ dgp-+ {l} {s} {loc} kl ks =
 -- the + dispatch: left-bounded anchors the scan at the max; else the
 --   right-bounded scan anchors at a KNOWN child minimum; two
 --   unbounded sides go through the description engine (`+-ub`).
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 +-go : ∀ { l s : RE } { loc : ℕ }
   → ( kl : KGap l ) → ( ks : KGap s )
   → Maybe ( KGap ( l + s ` loc ) )
@@ -1375,7 +1375,7 @@ min-rp _ = nothing
 --   construction — the search either FINDS the minimum or proves that
 --   no pair of the (complete) tree list passes the predicate, and that
 --   proof IS the `inj₂` verdict (`¬nrp`). There is no don't-know here.
--- Used by: KnownM?, KnownD? (also through the fallback sfM-go/sfD-go).
+-- Used by: KnownM-go, KnownD-go (also through the fallback sfM-go/sfD-go).
 sfM : ( r : RE ) → ( sf : StarFree r ) → KGap r
 sfM r sf with mgpSR r sf
 ... | MinGap.none noq = inj₂ ( ¬nrp r sf noq )
@@ -1402,9 +1402,9 @@ sfD r sf with dgpSR r sf
 -- Purpose: the exact star-free searches as a FALLBACK: whenever a
 --   structural dispatch declines, the node is still decided EXACTLY
 --   when `sf?` says it is star-free. `●-go`, `●-goD`, `●-goD-flat`,
---   `●-goM-d` and the `+` clauses of KnownM?/KnownD? run it as their
+--   `●-goM-d` and the `+` clauses of KnownM-go/KnownD-go run it as their
 --   last case, so a star-free regex never ends in a don't-know.
--- Used by: ●-go, ●-goD, ●-goD-flat, ●-goM-d, KnownM?, KnownD?.
+-- Used by: ●-go, ●-goD, ●-goD-flat, ●-goM-d, KnownM-go, KnownD-go.
 sfM-go : ( r : RE ) → Maybe ( KGap r )
 sfM-go r with sf? r
 ... | yes sf = just ( sfM r sf )
@@ -1420,7 +1420,7 @@ sfD-go r with sf? r
 --   two ε-trees, then the propagation of a child minimum of 0 — both
 --   settle the node WITHOUT any window question; the general case is
 --   the window fold `+-go`.
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 +-goM : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( KGap l ) → Maybe ( KGap s )
   → Maybe ( KGap ( l + s ` loc ) )
@@ -1459,7 +1459,7 @@ sfD-go r with sf? r
 --   only remaining don't-know here is an unknown right status; at a
 --   NON-unique left the exact star-free search answers instead (the
 --   `no ¬ul` case), which settles every star-free node.
--- Used by: KnownD?.
+-- Used by: KnownD-go.
 ●-goD-go : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ ( RP l ) ) → ( ul : MinGap.Uniq l )
   → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
@@ -1483,7 +1483,7 @@ sfD-go r with sf? r
 --   a star-containing node does not have. The left factor's zero
 --   minimum needs no separate rule: it is the trivial case of the FIT
 --   rule (`●-goD-fit`), which the same dispatch runs.
--- Used by: KnownD? (the `yes rp` branch of the `●` clause — the branch
+-- Used by: KnownD-go (the `yes rp` branch of the `●` clause — the branch
 --   a star-containing left ALWAYS arrives at: every star root carries
 --   an ordered pair (`mgpZ?`/`dgpZ?`, MinGap) and the `●`/`+` lifts
 --   carry it outward, so `rp?` says yes wherever a star occurs).
@@ -1528,7 +1528,7 @@ sfD-go r with sf? r
 ...   | nothing        = nothing
 ●-goD-uniq {l} {s} {loc} kl | no ¬uq = nothing
 
--- Used by: KnownD?.
+-- Used by: KnownD-go.
 ●-goD-flat : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KLong l ) )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
@@ -1621,7 +1621,7 @@ absorb-tree {l} {s} q h wl
 --   cannot (`Uniq l`: no star is unique) and `●-goD-flat` cannot
 --   (SINGLE-VALUED right). The left record contributes ONLY its PAIR,
 --   so a factor whose status is known at all is enough.
--- Used by: KnownD? (both `●` clauses, after the zero test and the
+-- Used by: KnownD-go (both `●` clauses, after the zero test and the
 --   single-valued-right dispatch, which is also where the exact
 --   star-free search runs — so the search is never skipped for a
 --   star-free node).
@@ -1792,10 +1792,10 @@ dgp-●-pairRˡ {l} {s} {loc} {M} {m} pL pS mlen nlen wM eM wm em bigger
                       wM eM wm em bigger ) )
 ●-goD-pairR _ _ _ _ = nothing
 
--- Purpose: the tail BOTH `●` clauses of `KnownD?` share once their own
+-- Purpose: the tail BOTH `●` clauses of `KnownD-go` share once their own
 --   dispatch has declined: the single-valued-right rule (which is also
 --   where the exact star-free search runs), then the FIT rule, then the
---   MIN rule. The two records are read from the SAME `KnownD?` calls
+--   MIN rule. The two records are read from the SAME `KnownD-go` calls
 --   the clauses already evaluate for their own dispatch. The order is:
 --   single-valued, FIT, MIN, then PAIR (which only fires where MIN
 --   declined). The three COMPUTED inputs of the right factor
@@ -1803,7 +1803,7 @@ dgp-●-pairRˡ {l} {s} {loc} {M} {m} pL pS mlen nlen wM eM wm em bigger
 --   PARAMETERS, each passed to every rule that reads it — the rules
 --   never recompute them, so the whole tail reads each number of the
 --   right factor at most once.
--- Used by: KnownD?.
+-- Used by: KnownD-go.
 ●-goD-tail : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( KLong l ) → Maybe ( KLong s )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
@@ -7186,9 +7186,9 @@ mix-union? _ = nothing
 -- right factor — all without a window and without the enumeration,
 -- because a gap-0 pair is automatically minimal; otherwise the exact
 -- star-free search answers the node when it is star-free. The child
--- statuses and the `rp?` witness are passed in (KnownM? is not yet in
+-- statuses and the `rp?` witness are passed in (KnownM-go is not yet in
 -- scope here).
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 ●-goM : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
   → Maybe ( KGap ( l ● s ` loc ) )
@@ -7220,7 +7220,7 @@ mix-union? _ = nothing
 --   the rule repeats work the oracle's chain already did (with a
 --   weaker left status): it adds nothing there, the base clause
 --   exists for the recursion.
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 ●-min-★rn-go : ∀ { s : RE } { loc : ℕ }
   → ( l : RE ) → ( ks : Maybe ( KGap s ) ) → Maybe ( KGap ( l ● s ` loc ) )
 ●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) ks with ●-min-★rn-go {s} {loc} y ks
@@ -7257,6 +7257,17 @@ mix-union? _ = nothing
 --   `nothing` is a DON'T-KNOW. UNLIKE THE D SIDE it is NOT proved
 --   impossible: it can live at exactly ONE row, the RELATED-left `●`
 --   clause — every other case is CLOSED, see END OF NOTE.
+--
+--   WHY THIS IS CALLED `KnownM-go` AND RETURNS `Maybe ( KGap r )`: it is
+--     the DISPATCH, and its `Maybe` is an OBSERVATION, not a result
+--     carrier — §7 evaluates the engine and reads `nothing` as "the rule
+--     chain STOPPED HERE" (a `yes` but declining scrutinee at this node),
+--     a question no `Dec` answer can express. By the naming rule of this
+--     repository a `?` suffix means a DECIDABLE result (`Dec`/sum-of-
+--     verdicts, never `Maybe`), so the `Maybe` dispatch keeps the house
+--     `-go` suffix (like `●-go`/`+-go`/`sfM-go`). The TOTAL read of the
+--     same record is `IsoCheck` `knownM?`; its totality is `KnownM-known`
+--     (star-free rows by `KnownM-go-sf`, star rows by `●-row★-reduce`).
 --
 --   ★   `mgpZ?`: a star root ALWAYS has the star minimum (MinGap §6);
 --       the clause never declines (`★-knownM`, TOTALITY-M).
@@ -7396,19 +7407,19 @@ mix-union? _ = nothing
 --   (complete) tree list passes `nrp?` (§7 `KnownM-sum₄?`,
 --   `KnownM-chain`).
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
-KnownM? : ( r : RE ) → Maybe ( KGap r )
-KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
+KnownM-go : ( r : RE ) → Maybe ( KGap r )
+KnownM-go ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
 ... | just p = just ( inj₁ p )
 ... | nothing = nothing
-KnownM? ( l ● s ` loc ) with rp? l | KnownM? l | KnownM? s
+KnownM-go ( l ● s ` loc ) with rp? l | KnownM-go l | KnownM-go s
 ... | no ¬rl | _ | ks = ●-go {l} {s} {loc} ¬rl ks
 ... | yes rp | kl | ks with ●-goM {l} {s} {loc} kl ks rp
 ...   | just k  = just k
 ...   | nothing = ●-min-★rn-go {s} {loc} l ks
-KnownM? ( l + s ` loc ) with +-goM (KnownM? l) (KnownM? s)
+KnownM-go ( l + s ` loc ) with +-goM (KnownM-go l) (KnownM-go s)
 ... | just k  = just k
 ... | nothing = sfM-go ( l + s ` loc )
-KnownM? r with sf? r
+KnownM-go r with sf? r
 ... | yes sf = just ( sfM r sf )
 ... | no ¬sf = nothing
 
@@ -7421,6 +7432,16 @@ KnownM? r with sf? r
 --                 shrug: rules below read that proof as data.
 --   `nothing` would mean "cannot answer". It NEVER happens — the
 --   TOTALITY argument is at the END OF THIS NOTE.
+--
+--   WHY THIS IS CALLED `KnownD-go` AND RETURNS `Maybe ( KLong r )` even
+--     though `nothing` never happens: the `Maybe` shape is what makes the
+--     dispatch OBSERVABLE — the §7 D batteries evaluate the engine at a
+--     node and attribute a verdict to the arm that fires FIRST, and the
+--     D-side twin `KnownD-known` is a LITERAL COPY of this case tree, one
+--     with-level per level; changing the shape would move those
+--     measurements. Same naming rule as the M side: `?` = decidable, so
+--     the `Maybe` dispatch is `-go`-named. The TOTAL read of this record
+--     is `IsoCheck` `knownD?`.
 --
 --   ★   a star root always has a DGP: the body's pair or the star's
 --       own (`dgpZ?`, MinGap §6).
@@ -7496,7 +7517,7 @@ KnownM? r with sf? r
 --   status — hence a star.
 --
 -- END OF NOTE — why `nothing` never happens: `KnownD-known` (the
---   TOTALITY block of §6) proves `KnownD? r ≡ nothing → ⊥` for EVERY
+--   TOTALITY block of §6) proves `KnownD-go r ≡ nothing → ⊥` for EVERY
 --   regex. Every clause publishes given that its CHILDREN publish, and
 --   every answer of every test is covered: an EMPTY (`inj₂`) record is
 --   a record like any other — the rules that read a left without a
@@ -7509,23 +7530,23 @@ KnownM? r with sf? r
 --   EXACTLY "the EMPTY record was published — this node has NO DNP
 --   pair", never "the record is missing".
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
-KnownD? : ( r : RE ) → Maybe ( KLong r )
-KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
+KnownD-go : ( r : RE ) → Maybe ( KLong r )
+KnownD-go ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
 ... | just p = just ( inj₁ p )
 ... | nothing = nothing
-KnownD? ( l + s ` loc ) with KnownD? l | KnownD? s
+KnownD-go ( l + s ` loc ) with KnownD-go l | KnownD-go s
 ... | just kl | just ks = just ( inj₁ ( dgp-+ {l} {s} {loc} kl ks ) )
 ... | _ | _ = sfD-go ( l + s ` loc )
-KnownD? ( l ● s ` loc ) with rp? l | KnownD? l | KnownD? s
+KnownD-go ( l ● s ` loc ) with rp? l | KnownD-go l | KnownD-go s
 ... | no ¬rl | kl | ks with ●-goD {l} {s} {loc} ¬rl ks
 ...   | just k = just k
 ...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal? s) (bounds s)
                                         (minTree s)
-KnownD? ( l ● s ` loc ) | yes rp | kl | ks with ●-goD-0ʳ {l} {s} {loc} ks
+KnownD-go ( l ● s ` loc ) | yes rp | kl | ks with ●-goD-0ʳ {l} {s} {loc} ks
 ...   | just k  = just k
 ...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal? s) (bounds s)
                                         (minTree s)
-KnownD? r with sf? r
+KnownD-go r with sf? r
 ... | yes sf = just ( sfD r sf )
 ... | no ¬sf = nothing
 
@@ -7702,7 +7723,7 @@ in the fuel's gap, but `Descend.nrp?` returns the FIRST pair its
 structural rules reach — a sum's inner pair before any outer cross
 pair — so a large-gap pair can FAIL the test while another pair of
 the same left factor would witness the node. The min-gap status
-publishes exactly the better fuel: `KnownM? l = just (inj₁ mgp)`
+publishes exactly the better fuel: `KnownM-go l = just (inj₁ mgp)`
 carries a pair MINIMIZING the gap at `l`, and the test on IT is the
 test on every pair (if the minimum pair fails, all fail; and an
 `inj₂` status is a COMPLETE refutation — no fuel exists). `minNrp?`

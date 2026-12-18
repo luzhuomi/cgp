@@ -520,9 +520,9 @@ lift-min m nε loc ¬rp with minTree m
 --   star arm of `mgpZ?`, as a direct construction: at a star root
 --   `MGP` NEVER fails, so no `Maybe` and no verdict is needed.
 -- Used by: `mgp★-minlen`, `mgp★-swap0` of `test.SumBattery`. (`mgpZ?`
---   keeps its own case split: its value is scrutinised by `KnownM?`'s
+--   keeps its own case split: its value is scrutinised by `KnownM-go`'s
 --   star clause and mirrored, one with-level at a time, by the
---   `KnownM?-★rel` family in `test.SumBattery` — routing it through
+--   `KnownM-go-★rel` family in `test.SumBattery` — routing it through
 --   here adds a level those proofs do not mirror.)
 mgp★ : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ ) → MGP ( m * nε ` loc )
 mgp★ m nε loc with rp? m
@@ -574,7 +574,7 @@ mgpSF? r sf with mgpSR r sf
 
 -- NO `Dec ( MGP l )` at EVERY regex can live in THIS module, and the
 --   stub that asked for one is retired: at a `+`/`●` node CONTAINING a
---   star the minimum is produced by COMPOSITION — `KnownM?` and its
+--   star the minimum is produced by COMPOSITION — `KnownM-go` and its
 --   totality (the (124) dispatch), one level UP — not by anything
 --   MinGap proves — the assembly there is `IsoCheck`'s `dec-MGP` (143).
 --   The total no-`Maybe` facts available HERE are
@@ -2641,7 +2641,7 @@ Open:
    side has a ZERO minimum, which is TESTED (`keyN` is a computed
    number): the `mgp-from0`/`mgp-+ˡ0`/`mgp-+ʳ0` rules of `SumCompose`
    settle those sums (`mgapSC (b2b ● b2b★ + (mb2)★) = 0`).
-   (b) `KnownM?` at `●`
+   (b) `KnownM-go` at `●`
    over an `RP` LEFT whose own minimum is NON-zero and whose node is
    NOT star-free (the `seq₁` family is alive there). CLOSED sub-shapes:
    a ZERO minimum on EITHER side settles the node with no window at

@@ -530,7 +530,7 @@ mgp★ m nε loc with rp? m
 ... | yes ( u , ( v , d ) ) = lift-swap m nε loc u v d
 
 -- NAMING of the searches in this section (`mgpZ-go`, `dgpZ-go`,
---   `dgp-go`, `flatVal-go`, `LP-fit-go`): `-go`, never `?` — they return
+--   `flatVal-go`, `LP-fit-go`): `-go`, never `?` — they return
 --   `Maybe` of a RECORD or of a PROOF. What `nothing` REPORTS differs per
 --   function, and the header of each says which; the taxonomy:
 --     DOMAIN  `mgp-go`-shaped node tests: `mgpZ-go`/`dgpZ-go` answer at
@@ -539,14 +539,15 @@ mgp★ m nε loc with rp? m
 --     CONSERVATIVE  `flatVal-go` answers `nothing` when two factors
 --       DISAGREE *or* when either factor is unknown — it does NOT refute
 --       the non-existence of a single flat length.
---     VERDICT  `dgp-go` at a SUPPLIED star-free evidence searches a
---       COMPLETE list, and `LP-fit-go` runs `tri`: neither can fail to
---       answer, their `nothing` IS the negative case. A `?` is still
---       wrong for their shape (`Maybe (DGP r)` is not a `Dec`), so the
---       honest move is a RETYPING to `Dec` — recorded for its own unit
---       rather than folded into this rename.
---   The decidable twins keep `?`: `mgpSF?` (BOTH verdicts at star-free
---   regexes, (142)), `uniq?`, `resid-●?`, `residLP-fit?`.
+--     VERDICT  `LP-fit-go` runs `tri` and cannot fail to answer: its
+--       `nothing` IS the negative case, so its shape is a `Dec` wearing a
+--       `Maybe` — the honest move is a RETYPING, kept for its own unit.
+--       The one that had this shape and now does NOT is `dgpSF?`: (164)
+--       retyped the old `dgp-go` from `Maybe (DGP r)` to `Dec (DGP r)`,
+--       because its `nothing` was the search's own `¬ DNP` evidence.
+--   The decidable ones keep `?`: `mgpSF?` (142) and `dgpSF?` (164) —
+--   both a star-free evidence, both with the no-side PROVED — `uniq?`,
+--   `resid-●?`, `residLP-fit?`.
 -- Purpose: MGP of a STAR whose body carries ANY derivation (rp? m,
 --   decided COMPLETELY in Descend §7): the swap-tail pair is gap-0 and
 --   gap 0 is trivially minimal. When the body has NO derivation (bodies
@@ -764,13 +765,13 @@ from-yes (no ¬p) ()
 
 -- Purpose: the DNP proposition at a tree pair (the two data fields of
 --   DNP as a predicate on the pair).
--- Used by: dnpD, dgp-go.
+-- Used by: dnpD, dgpSF?.
 DNPP : (r : RE) → (sf : StarFree r) → (U r × U r) → Set
 DNPP r sf ( u , v ) = ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v )
 
 -- Purpose: decide DNPP: tree-equality decision (U≟) + derivation
 --   decision (dec-ᵍ); each positive answer refutes half of the goal.
--- Used by: dgp-go.
+-- Used by: dgpSF?.
 dnpD : (r : RE) → (sf : StarFree r) → (u v : U r) → Dec ( DNPP r sf ( u , v ) )
 dnpD r sf u v with U≟ r sf u v | dec-ᵍ r sf u v
 ... | yes eq | _ = no ( λ ( ¬e , _ ) → ¬e eq )
@@ -778,41 +779,59 @@ dnpD r sf u v with U≟ r sf u v | dec-ᵍ r sf u v
 ... | no ¬e | no ¬d = yes ( ¬e , ¬d )
 
 -- Purpose: the gap of a DNP pair in the LONG orientation: |v| ∸ |u|.
--- Used by: DGP, dgp-go, residLP-●-go, lp-●-go (SumDriver §6.5).
+-- Used by: DGP, dgpSF?, residLP-●-go, lp-●-go (SumDriver §6.5).
 dgapP : (r : RE) → (U r × U r) → ℕ
 dgapP r ( u , v ) = length (proj₁ (flat {r} v)) ∸ length (proj₁ (flat {r} u))
 
 -- Purpose: the DNP pair of MINIMAL long-gap: the one number the ●
 --   LongPair residual needs from a star-free left factor.
--- Used by: dgp-go, dgpZ-go, and through them the ● LongPair residual
---   legs (`residLP-●-go`, `lp-●-go`).
+-- Used by: dgpSF?, dgpZ-go, `KLong` (SumCompose §1), and through them the
+--   ● LongPair residual legs (`residLP-●-go`, `lp-●-go`).
 DGP : RE → Set
 DGP r = Σ[ p ∈ DNP r ]
   ( (q : DNP r) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
                   Nat.≤ dgapP r ( proj₁ q , proj₁ (proj₂ q) ) )
 
--- Purpose: the search of dgp-go as its SR value, so that the none-evidence
+-- Purpose: the search of dgpSF? as its SR value, so that the none-evidence
 --   stays USABLE: it says no pair of the listed trees passes DNPP, i.e.
 --   ¬ DNP for a star-free regex (allTrees∈ lists every tree).
--- Used by: dgp-go, ¬dnp, dgpZ-go.
+-- Used by: dgpSF?, ¬dnp, dgpZ-★, sfD (SumCompose §5).
 dgpSR : ( r : RE ) → ( sf : StarFree r )
   → SR ( dgapP r ) ( DNPP r sf ) ( allPairs (allTrees r sf) )
 dgpSR r sf = srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
                ( (λ ( u , v ) → dnpD r sf u v) ) ( allPairs (allTrees r sf) )
 
--- Purpose: compute the min-diff DGP of a star-free regex with the §3
---   search (P := DNPP, key := dgapP); none IS the no-verdict.
--- Used by: residLP-●-go / lp-●-go (SumDriver §6.5), the §6 checks.
-dgp-go : ( r : RE ) → ( sf : StarFree r ) → Maybe ( DGP r )
-dgp-go r sf with dgpSR r sf
-... | none noq = nothing
+-- helper: the none-evidence of the §3 search IS ¬ DNP at a star-free
+--   regex (every tree of it is listed).
+¬dnp : ( r : RE ) → ( sf : StarFree r )
+  → ( ( q : U r × U r ) → q ∈l allPairs (allTrees r sf) → DNPP r sf q → ⊥ )
+  → ¬ DNP r
+¬dnp r sf noq ( u , ( v , q ) )
+  = noq ( u , v ) (allPairs∈ (allTrees r sf) (allTrees∈ r sf u) (allTrees∈ r sf v))
+       q
+
+-- Purpose: `DGP r` DECIDED for every STAR-FREE regex — the DGP-side twin
+--   of `mgpSF?` (§3), with NO `Maybe`: the enumeration is EXACT. `yes` is
+--   the record built from the winner; `no` is the search's own evidence
+--   that no listed pair is a DNP pair, which IS `¬ DNP r` (`¬dnp`). This
+--   is the `KLong` verdict SumCompose §1 composes with — spelled out here
+--   because that name lives one level UP. (Retyped from
+--   `Maybe ( DGP r )` by (164): the old `nothing` WAS this `no` case, and
+--   the evidence was thrown away.)
+-- Used by: lp-●-go (the star-free left leg); `dgpSF-no-b2b`,
+--   `dgpSF-yes-Xl`, `dgp-Xl-gap` of `test.SumBattery` — the twin of the
+--   `mgpSF?` readings.
+dgpSF? : ( r : RE ) → ( sf : StarFree r ) → Dec ( DGP r )
+dgpSF? r sf with dgpSR r sf
 ... | found ( u , v ) m∈ ( ¬e , ¬d ) best
-    = just ( ( u , ( v , ( ¬e , ¬d ) ) )
-           , ( λ q → best ( proj₁ q , proj₁ (proj₂ q) )
-                 (allPairs∈ (allTrees r sf)
-                    (allTrees∈ r sf (proj₁ q))
-                    (allTrees∈ r sf (proj₁ (proj₂ q))))
-                 (proj₂ (proj₂ q)) ) )
+    = yes ( ( u , ( v , ( ¬e , ¬d ) ) )
+          , ( λ q → best ( proj₁ q , proj₁ (proj₂ q) )
+                (allPairs∈ (allTrees r sf)
+                   (allTrees∈ r sf (proj₁ q))
+                   (allTrees∈ r sf (proj₁ (proj₂ q))))
+                (proj₂ (proj₂ q)) ) )
+... | none noq = no ( λ { ( q , _ ) → ¬dnp r sf noq q } )
+
 
 -- Purpose: the star DGP when the BODY has a DNP pair (found by the §3
 --   search over it): the SWAP forest pair
@@ -944,14 +963,6 @@ lift-dmin m nε loc ¬dnp eq? with minTree m
                 (∸-monoˡ-≤ (wlen {m} us)
                   (★-dnp-bound {m} {nε} {loc} mi ¬dnp eq? us vs ¬d ¬e)) ) )
 
--- helper: the none-evidence of the body search IS ¬ DNP at a star-free
---   regex (every tree of it is listed).
-¬dnp : ( r : RE ) → ( sf : StarFree r )
-  → ( ( q : U r × U r ) → q ∈l allPairs (allTrees r sf) → DNPP r sf q → ⊥ )
-  → ¬ DNP r
-¬dnp r sf noq ( u , ( v , q ) )
-  = noq ( u , v ) (allPairs∈ (allTrees r sf) (allTrees∈ r sf u) (allTrees∈ r sf v))
-       q
 
 -- the decision value of sf? is consumed by PLAIN clauses (§6 style):
 -- star-free bodies go through the finite search (both verdicts usable),
@@ -990,12 +1001,16 @@ dgpZ-go ( m * nε ` loc ) = dgpZ-★ m nε loc (sf? m)
 --   path is used — exactness there is §7 item 1.
 -- Used by: the headline Dec (open); replaces lp-●-right of Descend §7
 --   at those left factors.
--- the decision value of sf? is consumed by PLAIN clauses (as in §6).
+-- the decision value of sf? is consumed by PLAIN clauses (as in §6), and
+--   the DGP VERDICT is read on both sides: `yes` supplies the DNP witness
+--   the seq₁ leg needs; `no` is a PROVED ¬ DNP l, and this leg BUILDS a
+--   witness, so it still answers nothing — the negative answer is used one
+--   level up, at the RECORD (`dgp-●ʳ`/`inv-DNP-●` in SumCompose).
 lp-●-go : ∀ { l s : RE } { loc : ℕ }
   → Dec ( StarFree l ) → Maybe ( LongPair ( l ● s ` loc ) )
-lp-●-go {l} {s} {loc} (yes sf) with dgp-go l sf
-... | nothing = nothing
-... | just ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
+lp-●-go {l} {s} {loc} (yes sf) with dgpSF? l sf
+... | no ¬d = nothing
+... | yes ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
 ...   | nothing = nothing
 ...   | just w = just w
 lp-●-go {l} {s} {loc} (no ¬sf) with dgpZ-go l
@@ -2461,9 +2476,10 @@ Closed here:
   (SumCompose) with `mgpSF?`/`mgpZ-go` here. What the §6 demonstrations
   `XS` and `star-★-mb2` show still stands — the sampled `sp-●-right`
   misses real witnesses at both shapes;
-* the DUAL: `DGP r` (min-diff DNP pair) is COMPUTED for star-free `r`
-  by the SAME search (`dgp-go`: `srch` with `P := DNPP` decided by
-  `U≟`/`dec-ᵍ`, key flipped). The ● LongPair residual was decided
+* the DUAL: `DGP r` (min-diff DNP pair) is DECIDED for star-free `r` by
+  the SAME search (`dgpSF?`: `srch` with `P := DNPP` decided by
+  `U≟`/`dec-ᵍ`, key flipped), NO `Maybe` — `yes` is the record, `no` is
+  `¬ DNP r` read off the search's own evidence (`¬dnp`). The ● LongPair residual was decided
   completely at star-free left factors by the probe `lp-●-full`, DELETED
   by (134); the live route is `residLP-●-go` (next bullet) and `lp-●-go`.
   The §6 demo still stands — the sampled `lp-●-right` misses a real

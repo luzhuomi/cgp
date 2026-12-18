@@ -227,8 +227,9 @@ KGap : RE → Set
 KGap r = MGP r ⊎ ( ¬ NRP r )
 
 -- the DGP-side dual (both verdicts are computable for star-free
---   regexes, MinGap §7; every star HAS a DGP pair, so the no-case
---   only arises star-free).
+--   regexes — MinGap's `dgpSF?` decides exactly this shape at a supplied
+--   star-free evidence; every star HAS a DGP pair, so the no-case only
+--   arises star-free).
 -- Used by: dgp-+, KnownD-go.
 KLong : RE → Set
 KLong r = DGP r ⊎ ( ¬ DNP r )

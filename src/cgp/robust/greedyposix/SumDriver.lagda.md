@@ -6005,6 +6005,46 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
 
+   (164) RETYPING, first unit: `dgp-go` → `dgpSF? : ( r : RE ) →
+   ( sf : StarFree r ) → Dec ( DGP r )`. This is the type change the (160)
+   note deferred, not a rename: the function's `nothing` was never a stall.
+   `dgpSR` is the COMPLETE enumeration of `allPairs (allTrees r sf)`, and
+   its `none` branch arrives with the evidence `noq` that no listed pair
+   passes `DNPP` — the header of `dgpSR` already said that evidence IS
+   `¬ DNP r`. So `Maybe (DGP r)` threw away a PROOF the caller could have
+   read, and the MGP-side twin `mgpSF?` (142) had the `Dec` shape all
+   along: this unit closes that asymmetry, one function at a time.
+     The no-side is one line because `¬dnp` already existed (MinGap §7):
+   `no ( λ { ( q , _ ) → ¬dnp r sf noq q } )` — the pair inside ANY
+   `DGP r` record is listed, so `noq` refutes it. `¬dnp` was MOVED up to
+   sit under `dgpSR` (Agda needs it before its user); no other code
+   moved, and `dgpSR` itself is unchanged — `dgpZ-★` and SumCompose's
+   `sfD` still read the SR value directly.
+     The verdict shape is the one SumCompose already composes with:
+   `KLong r = DGP r ⊎ ¬ DNP r` (§1). MinGap sits BELOW that name, so the
+   header now says the two are the same verdict and `KLong`'s header
+   points down at `dgpSF?`. The `?` spelling returns: (160) renamed
+   `dgp?` → `dgp-go` while the result was a `Maybe`, and `dgpSF?` mirrors
+   `mgpSF?` — the `SF` marks the SUPPLIED star-free evidence, which is
+   what makes the `Dec` possible at all.
+     WHAT DID NOT CHANGE, and why that is honest: `lp-●-go` still answers
+   `nothing` on the `no` side. A proved `¬ DNP l` is not a refutation of a
+   `LongPair ( l ● s )` — that leg BUILDS a witness from a DNP pair — so
+   the chain keeps its `-go` name and its header now states which side it
+   can read. `dgpZ-go`/`dgpZ-★` also stay `Maybe` (domain declines at
+   non-star nodes, §6 taxonomy).
+     READINGS, the twin of the (142) set: `test.SumBattery` `dgpSF-no-b2b`
+   (`b2b` has ONE tree, so no DNP pair exists: the NO is the enumeration's
+   own verdict), `dgpSF-yes-Xl`, and the record it yields, `dgp-Xl` with
+   `dgp-Xl-gap` pinning the winner's long-gap at 0 — the FLIP of the
+   ordered cross pair that `mgp-Xl-gap` reads in the other orientation.
+   Both branches of the decision are now pinned by evaluation.
+     STILL in the VERDICT class of the (160) taxonomy, awaiting the same
+   treatment: `LP-fit-go` (runs `tri`), `zeroMin-go`, `zeroDMin-go`,
+   `mult-go`, `coins-go`.
+     VERIFIED: `MinGap`, `SumCompose`, `SumDriver`, `test/SumBattery`
+   (4045) and the full chain type-check.
+
    (163) The pointer audit (158) promised, as its own unit. Every
    `Used by:`/`Cited by:` header in the package is parsed, each name it
    lists is resolved against the live definitions (a name resolves if a

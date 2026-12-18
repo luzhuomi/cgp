@@ -1181,7 +1181,7 @@ parseAllU r [a] = app buildU pdU[ r . a ]
           ----------------------------------------- (MMInhabit-consStar)
           ( r * ) , i , k ⊨ w 
    
-   1. Mamoura's greedy and posix order are single-range-based ordering ignore the parse tree, e.g. 
+   2. Mamoura's greedy and posix order are single-range-based ordering ignore the parse tree, e.g. 
    
          1. Mamoura's greedy order (refer to related/RelatedworkMamaourasBase.lagda.md r ∣ w ∣ i ⊢ j < j' )
 			note: the version in the agda is the unabridged version, the rules include the inhabitance evidences as premises. This is not mentioned (is omitted?) in Mamoura's paper.,
@@ -1263,8 +1263,45 @@ parseAllU r [a] = app buildU pdU[ r . a ]
 
 
 
-	1. In short, when w is fully matched by r (i.e. no partial substring in w that matched by r), Marmoura's greedy and posix match w.r.t r and w always agree.  (refer to related/RelatedworkMamaourasBase.lagda.md _∣_∣_⊢_<_)
+	3. In short, when w is fully matched by r (i.e. no partial substring in w that matched by r), Marmoura's greedy and posix match w.r.t r and w always agree.  (refer to related/RelatedworkMamaourasBase.lagda.md _∣_∣_⊢_<_)
        Mamoura's robustness check is only applicable when w is not fully matched by r. 
 	   e.g. 
        In other words, we can only compare our robustness check (if it exists) if we can support look-around (regex anchors) 
        
+
+
+## Update on 18 Dec 2026
+
+1. Our robustness-related definitions.
+   1. Maximality. 
+	     Let r be a non problematic regular expression. Let u be a parse tree of r, i.e. u : U r . 
+         Let α be a matching policy. 
+		 We say u is the maximal w.r.t p (written as ≥-Maxᵅ r u) iff 
+		   forall v : U r, |v|=|u|, u ≡ v or r ⊢ u >ᵅ v 
+         
+		   
+   2. Now let _ ⊢ _ >ᵖ _ denote the posix order,  _ ⊢ _ >ᵍ _ denote the greedy order,  _ ⊢ _ >ˡ _ denote the LNE order.
+        
+   
+   3. Robustness. Let r be a non-problematic regular expression.
+        We say r is greedy-posix robust iff
+          forall u : U r,  we have ≥-Maxᵍ r u iff ≥-Maxᵖ r u
+	   In other words, the maximals agree.
+
+   4. Lemma (proven) r is unambiguous implies r is greedy-posix robust. (Same for greedy-lne robust)
+   
+   5. Isomoprhism. Let r be a non problematic regular expression. 
+	    We say r is greedy-posix isomorphic iff 
+		  forall u : U r , v : U r, we have r ⊢ u >ᵍ v iff  r ⊢ u >ᵖ v
+	   In other words, the orders agree.
+	   
+	   
+   6. Lemma (proven) r is unambiguous implies r is greedy-posix isomorphic. (Same for greedy-lne isomorphic)
+   
+   7. Lemma (proven) r is greedy-posix isomorphic implies r is greedy-posix robust. (Same for greedy-lne isomorphic => robust)
+   
+   8. Lemma (machine proven, kenny's validating it) greedy-posix isomorphism is **decidable**. There exists a polynomal algorithm. 
+	  The main idea is derived from the 2-level ordering formulate r ⊢ u >ᵍ v and r ⊢ u >ᵖ v. The check is to make sure when the (>-len) rule of posix order is fired,  we get the same result for (GreedyTop) in greedy order.
+      (Similar idea exists for greedy-lne)
+	  
+   9. Conjecture (not yet proven) greedy-posix-robust is **decidable**.

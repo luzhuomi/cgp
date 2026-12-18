@@ -116,7 +116,7 @@ open Semilinear
   using ( lenSL; Sem; Sem-side; WindowSide-go; pair₂-ub; minDiff-ub-go
         ; minDiff-ub-go-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
-        ; Dist?; realize; realize-Tot; Sem-dec; minVal; handle?
+        ; Dist-go; realize; realize-Tot; Sem-dec; minVal; handle-go
         ; amb-splits
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
@@ -134,7 +134,7 @@ open Semilinear
         ; ★-gap-sem; ★-zero-none
         ; Cat-Meet; meet-bdd-dec; meet-MGP; cat-zero-bdd?
         ; side-form?; cat-zero-side?; cat-zero-pmp
-        ; cat-zero-pmp?; zero-MGP; Side-bdd)
+        ; cat-zero-pmp-go; zero-MGP; Side-bdd)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -4942,7 +4942,7 @@ g38-ct-is = refl
 --   Two shapes were named there as the ones that argument cannot close:
 --     (1) a right whose length set gets NO description — a `mon` over a
 --         side `Sem-side` keeps as a CONCATENATION. `mon-side` and
---         `hb-mon-⊕ⁿ` read a `∪ⁿ` SPINE (`Spine`/`spine-of?`); a cat is
+--         `hb-mon-⊕ⁿ` read a `∪ⁿ` SPINE (`Spine`/`spine-of-go`); a cat is
 --         not a spine, so the description declines outright. UPDATE: that
 --         is no longer the whole story — `Semilinear §8 mon-cat-1`
 --         describes such a star WHEN ITS BODY REACHES 1 (the star is then
@@ -4993,7 +4993,7 @@ g38-ct-is = refl
 --     the row's own predicate `r32-row✗?` returned TRUE — `●-goM` declined
 --     AND the bridge `●-min-★rn-go` declined — and `KnownM-go` published
 --     NOTHING there. That was THE FIRST COUNTEREXAMPLE TO `●-Row★` IN
---     THIS FILE, and the cat arm of `Semilinear §8 Dist?` closed it;
+--     THIS FILE, and the cat arm of `Semilinear §8 Dist-go` closed it;
 --   * `g39-nd-is` — what the criterion now ANSWERS at the six nodes
 --     (record minimum +1, `0` = no record): `1` at every one, i.e. the
 --     minimum `0` everywhere. At the two S1 nodes that is the TRUE answer,
@@ -5013,7 +5013,7 @@ g38-ct-is = refl
 --   SIDE the distance search can read: a PUMP or a `∪ⁿ` spine it balances
 --   against, a CAT it declined.
 --
--- WHAT CLOSED IT — the CAT arm of `Semilinear §8 Dist?`: a pair that
+-- WHAT CLOSED IT — the CAT arm of `Semilinear §8 Dist-go`: a pair that
 --   lives INSIDE ONE component of a concatenation, LIFTED through any
 --   member of the other (`minVal`). On S1 the pair is `( 4 , 5 )` inside
 --   the `+` — the union's cross scan finds it, one value in each branch —
@@ -5033,7 +5033,7 @@ g38-ct-is = refl
 --
 -- STILL OPEN, and this battery does NOT close it: the converse of the
 --   dispatch chain is a theorem only if no other gap shape declines, and
---   `Dist?` at a cat reaches a pair INSIDE one component (lifted through a
+--   `Dist-go` at a cat reaches a pair INSIDE one component (lifted through a
 --   member of the other) and a pair that pumps BOTH components when each
 --   side offers a PUMPABLE member and the gap is `p₁ · k + p₂ · l`
 --   (Semilinear §9). Neither applies to S1: its first component is the
@@ -5275,7 +5275,7 @@ g39-pair-is = refl
 -- ===== (40) THE TWO-SIDED CAT ARM AT REGEX LEVEL: THE ONLY PUBLISHER =====
 --   ===== OF ITS LEG, AND STILL NOT THE ANSWER =====
 --
--- (39) left the question open: the arm of `Semilinear §8 Dist?` that pumps
+-- (39) left the question open: the arm of `Semilinear §8 Dist-go` that pumps
 --   BOTH components of a concatenation was pinned on SL data alone
 --   (`dist-x-pair`), and every battery re-measured UNCHANGED after it,
 --   because at each cat in that corpus one component is a single letter —
@@ -5302,11 +5302,11 @@ g39-pair-is = refl
 --     arm's own form: 5 = 3 · 1 + 2 · 1, while the differences of A₁ are
 --     multiples of 3 and those of A₂ are even.
 --   * `g40-hnd-is ≡ 7` reads the arm's HYPOTHESIS off the cat's side data
---     (`Semilinear handle?`): R1 offers a pumpable member in BOTH
+--     (`Semilinear handle-go`): R1 offers a pumpable member in BOTH
 --     components (code 3), R2 only in the first (code 1). The differential
 --     differs in the hypothesis, not in the target.
 --   * `g40-dist-is ≡ 1` — the reach. The row's exact-distance rule
---     `●-dist` (whose description leg `●-pad-sem` is exactly `Dist?`)
+--     `●-dist` (whose description leg `●-pad-sem` is exactly `Dist-go`)
 --     publishes at ` N1 = L ● R1 ` and NOT at ` N2 = L ● R2 `. Same left,
 --     same first factor; the only difference is whether the second
 --     component can be pumped. This is what the previous increment could
@@ -5405,7 +5405,7 @@ g40-g = suc (suc (suc (suc (suc zero))))
 g40-dc? : ( r : RE ) → ( g : ℕ ) → ℕ
 g40-dc? r g with Sem-side (lenSL r)
 g40-dc? r g | nothing = 0
-g40-dc? r g | just sa with Dist? (lenSL r) g sa
+g40-dc? r g | just sa with Dist-go (lenSL r) g sa
 g40-dc? r g | just sa | nothing = 1
 g40-dc? r g | just sa | just ( zero , _ ) = 2
 g40-dc? r g | just sa | just (_ , _) = 3
@@ -5425,15 +5425,15 @@ g40-dc-is = refl
 g40-hnd1 : ℕ
 g40-hnd1 with Sem-side (lenSL g40-R1)
 g40-hnd1 | just (sdd-cat A₁ A₂ sa sb)
-  = r32-bit (is-just (handle? A₁ sa))
-  + r32-bit (is-just (handle? A₂ sb)) * 2
+  = r32-bit (is-just (handle-go A₁ sa))
+  + r32-bit (is-just (handle-go A₂ sb)) * 2
 g40-hnd1 | _ = 0
 
 g40-hnd2 : ℕ
 g40-hnd2 with Sem-side (lenSL g40-R2)
 g40-hnd2 | just (sdd-cat A₁ A₂ sa sb)
-  = r32-bit (is-just (handle? A₁ sa))
-  + r32-bit (is-just (handle? A₂ sb)) * 2
+  = r32-bit (is-just (handle-go A₁ sa))
+  + r32-bit (is-just (handle-go A₂ sb)) * 2
 g40-hnd2 | _ = 0
 
 g40-hnd : ℕ
@@ -5528,7 +5528,7 @@ g40-nd-is = refl
 --   never reach the cat arms): `A₁ = ( a b c d )★ + x y ` — period 4,
 --   bounded branch 2, so its own differences are `0`, `2` mod 4 and it has
 --   NO duplicate length (2 is not a multiple of 4). The other component is a
---   BARE star ` ( p q r )★ ` — a pump side, `handle?` answers at it, and its
+--   BARE star ` ( p q r )★ ` — a pump side, `handle-go` answers at it, and its
 --   differences are the multiples of 3 only. Gap `7 = 4 · 1 + 3 · 1`:
 --   `7 ≡ 3 mod 4` is out of A₁'s differences and `7 ≡ 1 mod 3` is out of
 --   the star's. With (40)'s periods (3, 2) that split was impossible — every
@@ -5651,15 +5651,15 @@ g41-dc-is = refl
 g41-hnd1 : ℕ
 g41-hnd1 with Sem-side (lenSL g41-R1)
 g41-hnd1 | just (sdd-cat A₁ A₂ sa sb)
-  = r32-bit (is-just (handle? A₁ sa))
-  + r32-bit (is-just (handle? A₂ sb)) * 2
+  = r32-bit (is-just (handle-go A₁ sa))
+  + r32-bit (is-just (handle-go A₂ sb)) * 2
 g41-hnd1 | _ = 0
 
 g41-hnd2 : ℕ
 g41-hnd2 with Sem-side (lenSL g41-R2)
 g41-hnd2 | just (sdd-cat A₁ A₂ sa sb)
-  = r32-bit (is-just (handle? A₁ sa))
-  + r32-bit (is-just (handle? A₂ sb)) * 2
+  = r32-bit (is-just (handle-go A₁ sa))
+  + r32-bit (is-just (handle-go A₂ sb)) * 2
 g41-hnd2 | _ = 0
 
 g41-hnd : ℕ
@@ -5802,11 +5802,11 @@ g41-rul2-is = refl
 --   carries a zero, and the `●` dispatch tries the zero arm `●-goM-0ʳ`
 --   (MinGap `mgp-●-0ʳ`, which reads exactly that bit) BEFORE `●-goM-d`,
 --   whose first leg is `●-dist` — the leg whose right-factor search is
---   `Semilinear Dist?`, whose two-pump arm is the one reached here. So at
+--   `Semilinear Dist-go`, whose two-pump arm is the one reached here. So at
 --   that shape the arm cannot be the leg that answers. The gap: whether that
 --   is a law or an accident of one shape. For arm (b) to DECIDE a row the
 --   right factor `S = A₁ ● A₂` must
---     (i) offer BOTH pumps — `handle?` answers at each side, the arm's own
+--     (i) offer BOTH pumps — `handle-go` answers at each side, the arm's own
 --         hypothesis;
 --     (ii) keep the target gap out of each component's OWN differences, so
 --         that only the two-pump arm reaches it (otherwise the single-
@@ -5823,7 +5823,7 @@ g41-rul2-is = refl
 --   so no zero of its own (`g41-crec-is`) — against two second factors:
 --     D1 = ` A₁ ● ( ( p q r )★ + t ) `. The second component is a MIXED
 --       UNION — a period-3 star beside the single letter `t ` — whose side
---       IS a pump, so `handle?` answers at it; its lengths are
+--       IS a pump, so `handle-go` answers at it; its lengths are
 --       {0,1,3,6,9,…}, one word per length, so no zero either. Target gap
 --       `7 = 4 · 1 + 3 · 1`: out of A₁ (`7 ≡ 3 mod 4`), and out of the
 --       union — a length `n ≡ 0 mod 3` forces `n + 7 ≡ 1 mod 3`, and the
@@ -5837,7 +5837,7 @@ g41-rul2-is = refl
 --   EACH — which is exactly the two-pump arm's shape, and neither component
 --   can supply it alone.
 --   The CONTROL is (41)'s twin ` A₁ ● h ` (already pinned there): the second
---   component is a single letter, `handle?` declines, and the record is
+--   component is a single letter, `handle-go` declines, and the record is
 --   POSITIVE. That is the one configuration in which the record stays clear
 --   of a zero, and it is reached by taking a pump AWAY.
 --
@@ -5845,7 +5845,7 @@ g41-rul2-is = refl
 --   there anyway.
 --     * `g42-hnd-is ≡ 15` = bits {1,2} at EACH cat: both components offer a
 --       pumpable member, which is (i);
---     * `g42-dc1-is` / `g42-dc2-is` are the `Dist?` run at the three length
+--     * `g42-dc1-is` / `g42-dc2-is` are the `Dist-go` run at the three length
 --       sets with (40)'s codes (`0` no description, `1` no pair at the gap,
 --       `2` a pair at value `0`, `3` a pair elsewhere), fields A₁, the second
 --       factor, the cat: `37` at both, i.e. NEITHER component has a pair at
@@ -5870,7 +5870,7 @@ g41-rul2-is = refl
 --   limit are spelled out at that definition; the short version is that the
 --   exact-distance LEG decides that node, using the right's own minimum pair
 --   — the single-component lift, arm (a). That is not a counterexample to
---   what this battery is about: the two-pump ARM (b) lives inside `Dist?` at
+--   what this battery is about: the two-pump ARM (b) lives inside `Dist-go` at
 --   a CONCATENATION, so it is consulted only at a node whose right factor is
 --   itself a two-pump cat, and at such a node the measured fact is the one
 --   above — the right's record carries a zero, which the dispatch reads
@@ -5922,7 +5922,7 @@ g42-g1 = suc (suc (suc (suc (suc (suc (suc zero))))))
 g42-g2 : ℕ
 g42-g2 = suc (suc (suc (suc (suc (suc (suc (suc (suc zero))))))))
 
--- `Dist?` at the three length sets, (40)'s codes, fields A₁ / second factor
+-- `Dist-go` at the three length sets, (40)'s codes, fields A₁ / second factor
 --   / cat. The prediction the design was built for is `37`: no pair in
 --   either component, a pair at value 0 at the cat.
 g42-dc1 : ℕ
@@ -5944,15 +5944,15 @@ g42-dc2-is = refl
 g42-hnd1 : ℕ
 g42-hnd1 with Sem-side (lenSL g42-D1)
 g42-hnd1 | just (sdd-cat A₁ A₂ sa sb)
-  = r32-bit (is-just (handle? A₁ sa))
-  + r32-bit (is-just (handle? A₂ sb)) * 2
+  = r32-bit (is-just (handle-go A₁ sa))
+  + r32-bit (is-just (handle-go A₂ sb)) * 2
 g42-hnd1 | _ = 0
 
 g42-hnd2 : ℕ
 g42-hnd2 with Sem-side (lenSL g42-D2)
 g42-hnd2 | just (sdd-cat A₁ A₂ sa sb)
-  = r32-bit (is-just (handle? A₁ sa))
-  + r32-bit (is-just (handle? A₂ sb)) * 2
+  = r32-bit (is-just (handle-go A₁ sa))
+  + r32-bit (is-just (handle-go A₂ sb)) * 2
 g42-hnd2 | _ = 0
 
 g42-hnd : ℕ
@@ -5998,7 +5998,7 @@ g42-zrm-is = refl
 --   ARE BOTH MIXED UNIONS — so no record leg has a star-shaped factor to
 --   read, and the hope is that the cat leaves its record UNKNOWN. If it
 --   did, the zero arm `●-goM-0ʳ` would have nothing to read, `●-goM-d`
---   would run, and the leg whose right-side search is `Dist?` would be the
+--   would run, and the leg whose right-side search is `Dist-go` would be the
 --   one publishing. Measured: it does not.
 --   STATUS SINCE (47): this shape is inside a THEOREM. `choice-ll` lifts a
 --   star branch's pair into the union, so `Semilinear two∪-zero-pair` builds
@@ -6081,8 +6081,8 @@ g42-dc3-is = refl
 g42-hnd3 : ℕ
 g42-hnd3 with Sem-side (lenSL g42-D3)
 g42-hnd3 | just (sdd-cat A₁ A₂ sa sb)
-  = r32-bit (is-just (handle? A₁ sa))
-  + r32-bit (is-just (handle? A₂ sb)) * 2
+  = r32-bit (is-just (handle-go A₁ sa))
+  + r32-bit (is-just (handle-go A₂ sb)) * 2
 g42-hnd3 | _ = 0
 
 g42-hnd3-is : g42-hnd3 ≡ 3
@@ -6361,7 +6361,7 @@ g44-nd-is = refl
 --
 --   Semilinear §9 lists two shapes whose SIDE the descriptor declines, and
 --   one of them is PINNED BUT NEVER USED: a `mon` whose BODY's side is a
---   concatenation — `mon-side`/`spine-of?` refuse an `sdd-cat`, no single
+--   concatenation — `mon-side`/`spine-of-go` refuse an `sdd-cat`, no single
 --   spine view walks it — at
 --   ` ( ( ( b ● b + b ) + ( b ● b )★ ) ● ( b ● b ) )★ ` (`sd-⊕∪★`). The
 --   audit's claim is that a declined side is HARMLESS, because
@@ -7929,7 +7929,7 @@ g63c-zero-yes = refl
 ```agda
 -- ## (64) THE CRITERION WITH COMPUTED CERTIFICATES, AND ITS SEARCH
 --   RULE — BUILT, SOUND, AND MEASURED AS SHADOWED. `Semilinear
---   cat-zero-pmp?` runs the (63) decision with NO hand hypotheses:
+--   cat-zero-pmp-go` runs the (63) decision with NO hand hypotheses:
 --   the no-pair certificate is the NEGATIVE ANSWER of the engine's
 --   `rp?` at the BODY (`Descend RP` is literally the Σ over `⊢ _ >ᵍ _`),
 --   and the members-≥-1 bound is the engine's own `StarBound len≥1`.
@@ -7971,7 +7971,7 @@ g63c-zero-yes = refl
 --   MEASURED to be the correct record — but at every node tried an
 --   EARLIER rule reaches the node first. The class where the new rule
 --   WOULD be the only route is named exactly: a right that `Sem-side`
---   describes WITH A PERIOD while `Dist?` (the pair-distance decision
+--   describes WITH A PERIOD while `Dist-go` (the pair-distance decision
 --   `●-dist` reads) DECLINES on it — the (39) counterexample family,
 --   closed for that witness by the `dist-cat` arm, is the shape. NOT
 --   touched by this increment and still open: the bounded-descriptor
@@ -8048,7 +8048,7 @@ g64-rzR1-no = refl
 g64-sd1-just : is-just (Sem-side (lenSL g64-R1)) ≡ true
 g64-sd1-just = refl
 
-g64-cz1-no : is-just (cat-zero-pmp? g64-Lb (RE.ε∉fst RE.ε∉$) 3189 3190
+g64-cz1-no : is-just (cat-zero-pmp-go g64-Lb (RE.ε∉fst RE.ε∉$) 3189 3190
   g64-R1) ≡ false
 g64-cz1-no = refl
 
@@ -8090,7 +8090,7 @@ g64-sd3-just : is-just (Sem-side (lenSL g64-R3)) ≡ true
 g64-sd3-just = refl
 
 -- the criterion, ALL data computed, CONSTRUCTS the zero pair
-g64-cz3-yes : is-just (cat-zero-pmp? g64-Lb (RE.ε∉fst RE.ε∉$) 3189 3191
+g64-cz3-yes : is-just (cat-zero-pmp-go g64-Lb (RE.ε∉fst RE.ε∉$) 3189 3191
   g64-R3) ≡ true
 g64-cz3-yes = refl
 
@@ -12290,7 +12290,7 @@ g96-✗-z3 = refl
 -- ## (97) THE (96) GAP CLOSED BY LAW: node (iii) ` d2★ ● d2★ ` —
 --   the only battery node NEITHER (96) law reached (unbounded
 --   right, zero test NO) — falls to the MEET-ARM law `●-rn-★pmp`.
---   The hypothesis is the meet DECISION `cat-zero-pmp?` — the (64)
+--   The hypothesis is the meet DECISION `cat-zero-pmp-go` — the (64)
 --   mechanism, run here at the battery's own pair: at a PAIR-FREE
 --   body the right's PUMP DESCRIPTOR is the whole input, and a
 --   star right carries one ALWAYS (Semilinear: a period leaf
@@ -12301,7 +12301,7 @@ g96-✗-z3 = refl
 --   family of star-over-pair-free-body lefts is now DERIVED, not
 --   just measured.
 
-g97-pmp : is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 4662 r32-d2★)
+g97-pmp : is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 4662 r32-d2★)
             ≡ true
 g97-pmp = refl
 
@@ -12322,7 +12322,7 @@ g97-n7 = ( r32-d2★ ● r32-mb★ ` 4666 )
 g97-ksmb★ : KGap r32-mb★
 g97-ksmb★ = g64-kr r32-mb★ g89-kr★
 
-g97-pmp7 : is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 4666 r32-mb★)
+g97-pmp7 : is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 4666 r32-mb★)
              ≡ true
 g97-pmp7 = refl
 
@@ -12412,7 +12412,7 @@ g98-n7-law h = KnownM-go-★pmp r32-d2 nε-r32-d2 1710 (g98-hs g89-kr★)
 --   node ` d2★ ● s ` whenever ONE of three facts about the right
 --   holds: the right is BOUNDED (the (96) hypothesis `¬Us`), its
 --   record's zero test PASSES (the value-level zero arm), or its
---   meet DECISION `cat-zero-pmp?` PUBLISHES (the (97) pump, no
+--   meet DECISION `cat-zero-pmp-go` PUBLISHES (the (97) pump, no
 --   boundedness asked). The row's residual is a right REFUTING ALL
 --   THREE at once. This battery hunts it with ten adversarial rights:
 --   a bare star, a star as each child of `●`, a `+` into a star, a
@@ -12489,7 +12489,7 @@ g99-¬U10 = g96-¬U-+ g96-¬U$ (g96-¬U-● g96-¬U$ g96-¬U$)
 -- THE MEASUREMENT. Each vector is, in order: the node publishes;
 --   the BRIDGE `●-min-★rn-go` publishes at the right's record (the
 --   `●-row★-rn` hypothesis); the right's zero test; the pump
---   decision `cat-zero-pmp?`; the node's record kind is ZERO; the
+--   decision `cat-zero-pmp-go`; the node's record kind is ZERO; the
 --   right's record kind is ZERO. THE RESIDUAL IS NOT REALIZED at
 --   any of the ten: the BRIDGE bit is TRUE everywhere — at all
 --   nine UNBOUNDED rights the PUMP also fires (it declines only at
@@ -12505,7 +12505,7 @@ g99-b1 =
     is-just (●-min-★rn-go {s = g99-S1} {5201} r32-d2★
                (KnownM-go g99-S1)) ∷
     is-just (zeroMin-go (g64-kr g99-S1 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5201 g99-S1) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5201 g99-S1) ∷
     (is-yes? (g80-kind g99-n1 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S1 Nat.≟ 2)) ∷ []
 g99-b1✓ : g99-b1 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
@@ -12516,7 +12516,7 @@ g99-b2 =
     is-just (●-min-★rn-go {s = g99-S2} {5202} r32-d2★
                (KnownM-go g99-S2)) ∷
     is-just (zeroMin-go (g64-kr g99-S2 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5202 g99-S2) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5202 g99-S2) ∷
     (is-yes? (g80-kind g99-n2 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S2 Nat.≟ 2)) ∷ []
 g99-b2✓ : g99-b2 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
@@ -12527,7 +12527,7 @@ g99-b3 =
     is-just (●-min-★rn-go {s = g99-S3} {5203} r32-d2★
                (KnownM-go g99-S3)) ∷
     is-just (zeroMin-go (g64-kr g99-S3 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5203 g99-S3) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5203 g99-S3) ∷
     (is-yes? (g80-kind g99-n3 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S3 Nat.≟ 2)) ∷ []
 g99-b3✓ : g99-b3 ≡ ( true ∷ true ∷ true ∷ true ∷ true ∷ true ∷ [] )
@@ -12538,7 +12538,7 @@ g99-b4 =
     is-just (●-min-★rn-go {s = g99-S4} {5204} r32-d2★
                (KnownM-go g99-S4)) ∷
     is-just (zeroMin-go (g64-kr g99-S4 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5204 g99-S4) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5204 g99-S4) ∷
     (is-yes? (g80-kind g99-n4 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S4 Nat.≟ 2)) ∷ []
 g99-b4✓ : g99-b4 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
@@ -12549,7 +12549,7 @@ g99-b5 =
     is-just (●-min-★rn-go {s = g99-S5} {5205} r32-d2★
                (KnownM-go g99-S5)) ∷
     is-just (zeroMin-go (g64-kr g99-S5 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5205 g99-S5) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5205 g99-S5) ∷
     (is-yes? (g80-kind g99-n5 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S5 Nat.≟ 2)) ∷ []
 g99-b5✓ : g99-b5 ≡ ( true ∷ true ∷ true ∷ true ∷ true ∷ true ∷ [] )
@@ -12560,7 +12560,7 @@ g99-b6 =
     is-just (●-min-★rn-go {s = g99-S6} {5206} r32-d2★
                (KnownM-go g99-S6)) ∷
     is-just (zeroMin-go (g64-kr g99-S6 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5206 g99-S6) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5206 g99-S6) ∷
     (is-yes? (g80-kind g99-n6 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S6 Nat.≟ 2)) ∷ []
 g99-b6✓ : g99-b6 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
@@ -12571,7 +12571,7 @@ g99-b7 =
     is-just (●-min-★rn-go {s = g99-S7} {5210} r32-d2★
                (KnownM-go g99-S7)) ∷
     is-just (zeroMin-go (g64-kr g99-S7 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5210 g99-S7) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5210 g99-S7) ∷
     (is-yes? (g80-kind g99-n7 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S7 Nat.≟ 2)) ∷ []
 g99-b7✓ : g99-b7 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
@@ -12582,7 +12582,7 @@ g99-b8 =
     is-just (●-min-★rn-go {s = g99-S8} {5211} r32-d2★
                (KnownM-go g99-S8)) ∷
     is-just (zeroMin-go (g64-kr g99-S8 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5211 g99-S8) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5211 g99-S8) ∷
     (is-yes? (g80-kind g99-n8 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S8 Nat.≟ 2)) ∷ []
 g99-b8✓ : g99-b8 ≡ ( true ∷ true ∷ false ∷ true ∷ true ∷ false ∷ [] )
@@ -12593,7 +12593,7 @@ g99-b9 =
     is-just (●-min-★rn-go {s = g99-S9} {5212} r32-d2★
                (KnownM-go g99-S9)) ∷
     is-just (zeroMin-go (g64-kr g99-S9 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5212 g99-S9) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5212 g99-S9) ∷
     (is-yes? (g80-kind g99-n9 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S9 Nat.≟ 2)) ∷ []
 g99-b9✓ : g99-b9 ≡ ( true ∷ true ∷ true ∷ true ∷ true ∷ true ∷ [] )
@@ -12604,7 +12604,7 @@ g99-b10 =
     is-just (●-min-★rn-go {s = g99-S10} {5213} r32-d2★
                (KnownM-go g99-S10)) ∷
     is-just (zeroMin-go (g64-kr g99-S10 refl)) ∷
-    is-just (cat-zero-pmp? r32-d2 nε-r32-d2 1710 5213 g99-S10) ∷
+    is-just (cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5213 g99-S10) ∷
     (is-yes? (g80-kind g99-n10 Nat.≟ 2)) ∷
     (is-yes? (g80-kind g99-S10 Nat.≟ 2)) ∷ []
 g99-b10✓ : g99-b10 ≡ ( true ∷ true ∷ false ∷ false ∷ false ∷ false ∷ [] )
@@ -12928,8 +12928,8 @@ g105-core-n3 g h = ●-row★-core-★-cls {s = r32-d2★} {4662}
 ```agda
 -- ## (106) FRONTIER CELL 2, MEASURED — A MEASURED-EMPTY HUNT.
 --   (105) left one star-left cell without law: an UNBOUNDED right
---   whose meet decision `cat-zero-pmp?` DECLINES and whose record
---   zero test declines. Reading `cat-zero-pmp?` structurally: the
+--   whose meet decision `cat-zero-pmp-go` DECLINES and whose record
+--   zero test declines. Reading `cat-zero-pmp-go` structurally: the
 --   meet arm declines at BOUNDED descriptors and EXACTLY at
 --   DESCRIPTOR-UNDECIDABLE rights (`Sem-side (lenSL s) ≡ nothing`)
 --   — the (80)/§9 terrain. The hunt: (a) the §9 measured
@@ -12962,7 +12962,7 @@ g106-nd = refl
 g106-ub : Unbounded g106-S
 g106-ub = StarBound.u-⋆
 
-g106-pmp : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 5301 g106-S )
+g106-pmp : is-just ( cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5301 g106-S )
              ≡ false
 g106-pmp = refl
 
@@ -13032,7 +13032,7 @@ g106-hs2? = refl
 
 -- and the meet arm publishes at a node over S2 — the (97) law
 --   covers this shape too:
-g106-pmp2 : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 5317 g106-S2 )
+g106-pmp2 : is-just ( cat-zero-pmp-go r32-d2 nε-r32-d2 1710 5317 g106-S2 )
               ≡ true
 g106-pmp2 = refl
 ```
@@ -13166,12 +13166,12 @@ g107-core-n7 g h = ●-row★-core-0ˡ-cls ( r32-b + r32-mb★ ` 4630 )
 
 -- Class bits at the new locations (computed; guesses of `true`
 --   below are MEASURED claims).
-g108-pmp50 : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 4750
+g108-pmp50 : is-just ( cat-zero-pmp-go r32-d2 nε-r32-d2 1710 4750
                         ( r32-b ● r32-d2★ ` 4751 ) )
               ≡ true
 g108-pmp50 = refl
 
-g108-pmp53 : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 4753
+g108-pmp53 : is-just ( cat-zero-pmp-go r32-d2 nε-r32-d2 1710 4753
                         r32-d2★ )
               ≡ true
 g108-pmp53 = refl
@@ -13252,7 +13252,7 @@ g108-core-B rp kl g h = ●-row★-core-●-never r32-b r32-d2★ 4752 rp kl
 --   taken by with-split (its decline refuted by the (97) law at
 --   4755, bit `g108-pmp55`) and the letter leg by (86) — the
 --   leg record carrying a minimum is exactly what (75) asks.
-g108-pmp55 : is-just ( cat-zero-pmp? r32-d2 nε-r32-d2 1710 4755
+g108-pmp55 : is-just ( cat-zero-pmp-go r32-d2 nε-r32-d2 1710 4755
                         r32-d2★ )
               ≡ true
 g108-pmp55 = refl
@@ -13331,7 +13331,7 @@ g109-n3✗ g h = ●-row★-core-★-Dich {s = r32-d2★} {4662} r32-d2
 
 g109-cls-n3 : ( is-just ( zeroMin-go {r = r32-d2★} g93-ksD ) ≡ true )
             Sum.⊎ ( ( Unbounded r32-d2★ → ⊥ )
-                  Sum.⊎ ( is-just ( cat-zero-pmp? r32-d2 nε-r32-d2
+                  Sum.⊎ ( is-just ( cat-zero-pmp-go r32-d2 nε-r32-d2
                                     1710 4662 r32-d2★ ) ≡ true ) )
 g109-cls-n3 = ★-cls-Dich {s = r32-d2★} {4662} r32-d2 nε-r32-d2 1710
                 g90-¬rp-d2 g93-ksD g109-dich-n3
@@ -13408,7 +13408,7 @@ g110-dich-mcr = ZeroGap→Dich {m = r32-d2} nε-r32-d2 1710 5302
                   g82-zg-mc2
 
 -- (111) THE CLAIM IS NOT TRUE UNQUALIFIED — THE DECLINE HAS THREE
---   REASONS AND THE THIRD IS THE LEFT'S FAULT. `cat-zero-pmp?`
+--   REASONS AND THE THIRD IS THE LEFT'S FAULT. `cat-zero-pmp-go`
 --   declines at: descriptor-less, bounded side (absurd under
 --   `Unbounded`, `sd-bdd-¬ub`), or `rp? m ≡ yes` — the last reads
 --   the BODY, not the right. At the (90) paired body
@@ -13436,7 +13436,7 @@ g111-side = refl
 g111-rp-bit : is-yes? (rp? g111-m₀) ≡ true
 g111-rp-bit = refl
 
-g111-bit : cat-zero-pmp? g111-m₀ g111-nε 1712 9999 r32-d2★
+g111-bit : cat-zero-pmp-go g111-m₀ g111-nε 1712 9999 r32-d2★
              ≡ nothing
 g111-bit = refl
 
@@ -13537,7 +13537,7 @@ g113-β-pf-n3 = Dich-β-pf r32-d2 nε-r32-d2 1710 4662 r32-d2★
 -- fully instantiated, the witness-absence field fed by the (109)
 --   THEOREM: the claim AT the star leg, decided from `g90-¬rp-d2`
 --   and `g109-β-d2★` alone:
-g113-β-n3 : ( eq : cat-zero-pmp? r32-d2 nε-r32-d2 1710 4662 r32-d2★
+g113-β-n3 : ( eq : cat-zero-pmp-go r32-d2 nε-r32-d2 1710 4662 r32-d2★
                  ≡ nothing )
           → ( z₀ : zeroMin-go g93-ksD ≡ nothing ) → ⊥
 g113-β-n3 eq z₀ = Dich-β-pf r32-d2 nε-r32-d2 1710 4662 r32-d2★

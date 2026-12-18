@@ -164,12 +164,12 @@ open Semilinear
   using ( lenSL; Sem; Sem-side; WindowSide-go; pair₂-ub; minDiff-ub-go
         ; minDiff-ub-go-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
-        ; Dist?; realize; realize-Tot; Sem-dec; minVal
+        ; Dist-go; realize; realize-Tot; Sem-dec; minVal
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
-        ; cat-zero-pmp?; zero-MGP)
+        ; cat-zero-pmp-go; zero-MGP)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -1266,7 +1266,7 @@ dgp-●-0ʳ {l} {s} {loc} q eq
 -- EQUAL is an ordered pair of the node with gap `m ∸ m ≡ 0`, hence a
 -- MINIMUM. This is the balance equation of §6.1 read as a SEARCH:
 -- `●-pad-sem` asks the pair-distance decision over the right
--- factor's LENGTH DESCRIPTION (Semilinear §8 `Dist?`) and realizes
+-- factor's LENGTH DESCRIPTION (Semilinear §8 `Dist-go`) and realizes
 -- the witnesses as trees; `●-pad-up`/`●-pad-dn` are the fallback
 -- anchors (fix one right tree at `minTree s`, ask the complete tree
 -- test `at-dec` for the other at the compensating length).
@@ -1332,7 +1332,7 @@ min-rp _ = nothing
 ●-or nothing  q = q
 
 -- helper: the PAIR-DISTANCE search over the right factor's length
---   DESCRIPTION (Semilinear §8 `Dist?`): when the side data realises
+--   DESCRIPTION (Semilinear §8 `Dist-go`): when the side data realises
 --   the pair (n, n + g), `realize` returns trees of exactly those
 --   lengths and ●-bal runs on them. This subsumes the fixed anchors
 --   whenever the right factor's side data is computable (bounded or
@@ -1342,7 +1342,7 @@ min-rp _ = nothing
   → ( q : RP l ) → ( g : ℕ ) → Maybe ( MGP ( l ● s ` loc ) )
 ●-pad-sem {l} {s} {loc} q g with Sem-side (lenSL s)
 ... | nothing = nothing
-... | just sA with Dist? (lenSL s) g sA
+... | just sA with Dist-go (lenSL s) g sA
 ...   | nothing = nothing
 ...   | just ( n , ( m₁ , m₂ ) )
       = let ( w , _ ) = realize s n m₁
@@ -1981,7 +1981,7 @@ CT-go ( $ c ` loc₂ )    = nothing
 --     DECIDED;
 --   * a PUMPED right side (period `q`): `q` copies of the SHORTEST
 --     body tree — a star length `addP q b₀` which IS a multiple of
---     `q` — as a related pair against the empty forest; `Dist?`'s
+--     `q` — as a related pair against the empty forest; `Dist-go`'s
 --     iteration branch realises the distance, no scan;
 --   * a UNION side: scanned component-wise.
 -- `up` transports the star witness into the actual LEFT — it comes
@@ -7136,7 +7136,7 @@ mix-union-go _ = nothing
 --   descriptor (a period anywhere in its tree — `side-form?`), the
 --   star body's pair-freeness (the negative answer of `rp?`), and the
 --   engine's `len≥1` for the members-≥-1 bound. `Semilinear
---   cat-zero-pmp?` builds the pair (the (63) meet at `p · d`), and
+--   cat-zero-pmp-go` builds the pair (the (63) meet at `p · d`), and
 --   `zero-MGP` settles the record: a gap-0 pair is AUTOMATICALLY
 --   minimal, so a criterion zero IS a published minimum — the first
 --   search rule whose datum is the criterion's own construction.
@@ -7146,7 +7146,7 @@ mix-union-go _ = nothing
 -- Used by: ●-goM-r0.
 ●-min-★meet-go : ∀ { s : RE } { loc : ℕ }
   → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
-●-min-★meet-go {s} {loc} ( m * nε ` loc₂ ) ks with cat-zero-pmp? m nε loc₂ loc s
+●-min-★meet-go {s} {loc} ( m * nε ` loc₂ ) ks with cat-zero-pmp-go m nε loc₂ loc s
 ...   | just ( q , eq ) = just ( zero-MGP q eq )
 ...   | nothing         = nothing
 ●-min-★meet-go {s} {loc} l ks = nothing
@@ -7601,7 +7601,7 @@ SEARCHES for the witnesses — for both left witnesses (the published
 minimum when known, and the structural `rp?` witness, which may be a
 deficit pair), for each signed difference `g`: FIRST the pair-distance
 decision over the right factor's LENGTH DESCRIPTION (`●-pad-sem` →
-Semilinear §8 `Dist?` + `realize`), then the fixed-anchor fallback
+Semilinear §8 `Dist-go` + `realize`), then the fixed-anchor fallback
 (one right tree at `minTree s`, the other sought by the complete
 tree-existence test `at-dec`). The zero-minimum rules of §6
 (`mgp-●-0` through `seq₁`, `mgp-●-0ʳ` through `seq₂`) are the `g = 0`
@@ -7665,7 +7665,7 @@ of a `flatVal` body, and it is gone. At a BOUNDED
 side (`sdd-bdd u`) a realised distance is at most `u`, so trying all
 `ℓ ≤ u` DECIDES the balance question; at a PUMPED side (period `q`)
 `q` copies of the SHORTEST body tree is a star length and a multiple
-of `q`, so `Dist?`'s iteration branch realises it with no scan; a
+of `q`, so `Dist-go`'s iteration branch realises it with no scan; a
 UNION side is scanned component-wise. For the padded left
 (`(m ★) ● r`) `rp-●-pad` transports the star's witnesses into the
 node: both sides are padded with the SAME tree (`anyTree r`),

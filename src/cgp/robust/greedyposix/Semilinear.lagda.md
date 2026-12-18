@@ -65,7 +65,7 @@ runs over a MIXED UNION body (one branch pumped, one bounded) at the
 LARGER branch bound `u ⊔ (hbA + addP p pA)` — a large summand can
 only come from the pumped branch — and EVERY union spine, mixed and
 deeper ones included, is closed by the ONE spine arm at the largest
-leaf cap (`spine-of?`, `hb-mon-∪ⁿ`): the descent follows whichever
+leaf cap (`spine-of-go`, `hb-mon-∪ⁿ`): the descent follows whichever
 pumped leaf carries the big summand, and two
 pumped leaves (or more) are no obstacle. A `⊕` composition keeps BOTH
 sides as an `sdd-cat`
@@ -2046,7 +2046,7 @@ data Side : SL → Set where
 --
 -- Purpose: the spine view of a side: every leaf of the union spine
 --   keeps its data — a bound, or a period with a head bound.
--- Used by: spine-of? (the decision), hb-mon-∪ⁿ.
+-- Used by: spine-of-go (the decision), hb-mon-∪ⁿ.
 data Spine : SL → Set where
   sp-bdd : ∀ {A} → ( u : ℕ ) → ( ( n : ℕ ) → Sem A n → n ≤ u ) → Spine A
   sp-pmp : ∀ {A} → ( pA : ℕ ) → ( pA+ : zero < pA ) → ( hbA : ℕ )
@@ -2158,18 +2158,34 @@ hb-mon-∪ⁿ A v p p+ hp c ( xs , ( ap , tot ) ) ¬pre
                                (trans (sym (+-assoc (S ys′) p (addP p pA′)))
                                  (+-swap-mid (S ys′) p (addP p pA′)))))
 
+-- NAMING of the certificate searchers of this section (`spine-of-go`,
+--   `handle-go`, `mult-go`, `coins-go`, `Dist-go`, `cat-zero-pmp-go`):
+--   `-go`, never `?` — the result is `Maybe` of a RECORD or a WITNESS.
+--   What `nothing` reports differs, and each header carries its own case:
+--     VERDICT     `mult-go` and `coins-go` are COMPLETE (their scans are
+--       bounded by the reduction `k ≤ p₂` / minimal-`k` argument stated
+--       above each), so `nothing` IS the no-solution answer. Those two
+--       are `Dec`-shaped in disguise: the honest form is a retyping, not
+--       a rename — recorded in `SumDriver` §8 (161) for its own unit.
+--     NO VIEW FOR THAT SHAPE  `spine-of-go` and `handle-go` answer for
+--       every UNION-shaped side and decline at a `sdd-cat`, which has no
+--       single spine view (its window is decided componentwise,
+--       `WindowS-go`); `cat-zero-pmp-go` declines at a BOUNDED
+--       descriptor, where the (62) decision is trusted instead.
+--     DON'T-KNOW    `Dist-go` says it plainly: a pair that changes BOTH
+--       components is not reached, so `nothing` is not a NO.
 -- helper: the spine view of a side, whenever every leaf of the spine
 --   computes — for UNION-shaped sides (bounded leaves, pumped leaves,
 --   any nesting of `sdd-sum`); a `sdd-cat` has no single spine view
 --   (a concatenation window is decided componentwise, WindowS-go).
 -- Used by: mon-side (the spine catch-all).
-spine-of? : ( A : SL ) → ( sa : Side A ) → Maybe ( Spine A )
-spine-of? A ( sdd-bdd u b )                 = just ( sp-bdd u b )
-spine-of? A ( sdd-pmp pA ( pA+ , _ ) hbA hA ) = just ( sp-pmp pA pA+ hbA hA )
-spine-of? A ( sdd-sum A₁ A₂ sa sb ) with spine-of? A₁ sa | spine-of? A₂ sb
+spine-of-go : ( A : SL ) → ( sa : Side A ) → Maybe ( Spine A )
+spine-of-go A ( sdd-bdd u b )                 = just ( sp-bdd u b )
+spine-of-go A ( sdd-pmp pA ( pA+ , _ ) hbA hA ) = just ( sp-pmp pA pA+ hbA hA )
+spine-of-go A ( sdd-sum A₁ A₂ sa sb ) with spine-of-go A₁ sa | spine-of-go A₂ sb
 ...   | just v₁ | just v₂ = just ( sp-∪ v₁ v₂ )
 ...   | _       | _       = nothing
-spine-of? A ( sdd-cat A₁ A₂ sa sb ) = nothing
+spine-of-go A ( sdd-cat A₁ A₂ sa sb ) = nothing
 
 -- helper: the LARGEST leaf period (1 if all bounded): stepping both
 --   coordinates of a pair by another leaf's period is always legal
@@ -2276,7 +2292,7 @@ mon-cat-1 A sa with Sem-dec A (suc zero) | sa
 --   is itself PUMPED (period pA, head bound hbA) the head bound is
 --   the two-moduli computation p·(hbA + p·pA) (hb-mon-pmp); and over
 --   ANY union spine of computable leaves at the LARGEST leaf cap
---   (spine-of?, hb-mon-∪ⁿ). A MIXED UNION body (one branch pumped,
+--   (spine-of-go, hb-mon-∪ⁿ). A MIXED UNION body (one branch pumped,
 --   one bounded) runs through the SAME spine arm — the single-pump
 --   computations hb-mon-∪/hb-mon-∪ᵖ are its special case at the
 --   identical head bound p · (u ⊔ (hbA + addP p pA)), so the
@@ -2298,7 +2314,7 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
     = just ( sdd-pmp p ( p+ , closed-mon A p hp ) ( p * (hbA + addP p pA) )
                ( hb-mon-pmp A p p+ hp pA hbA pA+ hA ) )
 ...   | fail  | sdd-cat A₁ A₂ sa₁ sb₂ = mon-cat-1 A (sdd-cat A₁ A₂ sa₁ sb₂)
-...   | fail  | sdd-sum A₁ A₂ sa₁ sb with spine-of? ( A₁ ∪ A₂ )
+...   | fail  | sdd-sum A₁ A₂ sa₁ sb with spine-of-go ( A₁ ∪ A₂ )
                                         ( sdd-sum A₁ A₂ sa₁ sb )
 ...     | just v  = just ( sdd-pmp p ( p+ , closed-mon ( A₁ ∪ A₂ ) p hp )
                             ( p * sp-cap v p )
@@ -2372,7 +2388,7 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 --   p · (hbA + addP p pA) (hb-mon-pmp), likewise over a MIXED union
 --   body at the LARGER branch bound (hb-mon-∪, hb-mon-∪ᵖ), and over
 --   ANY union spine of computable leaves at the largest leaf cap
---   (spine-of?, hb-mon-∪ⁿ). A mon stays nothing only when its body
+--   (spine-of-go, hb-mon-∪ⁿ). A mon stays nothing only when its body
 --   has no positive value, or when the BODY's own side was declined;
 --   the `⊕` clause composes any two sides in hand — leaf shapes get
 --   leaf data, every other combination is kept as an `sdd-cat` of the
@@ -3272,7 +3288,7 @@ WindowS-go C ( A₁ ⊕ A₂ ) (sdd-bdd uC bC) (sdd-cat .A₁ .A₂ sa₁ sa₂)
 --   (a concatenation-shaped component) the descent datum of BOTH
 --   sides answers instead (`win-cc`).
 WindowS-go C ( A₁ ⊕ A₂ ) (sdd-pmp pC ( pC+ , clC ) hbC hC) (sdd-cat .A₁ .A₂ sa₁ sa₂) k
-  with spine-of? _ sa₁ | spine-of? _ sa₂
+  with spine-of-go _ sa₁ | spine-of-go _ sa₂
 ...   | nothing | _       = win-cc C ( A₁ ⊕ A₂ ) k
       ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
       ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
@@ -3299,7 +3315,7 @@ WindowS-go C ( A₁ ⊕ A₂ ) (sdd-pmp pC ( pC+ , clC ) hbC hC) (sdd-cat .A₁ 
 --   descent datum of BOTH sides (`win-cc`) answers where the spine
 --   view declines.
 WindowS-go ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂) (sdd-pmp pC ( pC+ , clC ) hbC hC) k
-  with spine-of? _ sa₁ | spine-of? _ sa₂
+  with spine-of-go _ sa₁ | spine-of-go _ sa₂
 ...   | nothing | _       = win-cc ( A₁ ⊕ A₂ ) C k
       ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
       ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
@@ -3443,7 +3459,7 @@ WindowS-go-just C ( A₁ ⊕ A₂ ) (sdd-bdd uC bC) (sdd-cat .A₁ .A₂ sa₁ s
   = refl
 WindowS-go-just C ( A₁ ⊕ A₂ ) (sdd-pmp pC ( pC+ , clC ) hbC hC)
                           (sdd-cat .A₁ .A₂ sa₁ sa₂) k
-  with spine-of? _ sa₁ | spine-of? _ sa₂
+  with spine-of-go _ sa₁ | spine-of-go _ sa₂
 ...   | nothing | _ = win-cc-just C ( A₁ ⊕ A₂ ) k
       ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
       ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
@@ -3456,7 +3472,7 @@ WindowS-go-just C ( A₁ ⊕ A₂ ) (sdd-pmp pC ( pC+ , clC ) hbC hC)
 ...     | no  _ = refl
 WindowS-go-just ( A₁ ⊕ A₂ ) C (sdd-cat .A₁ .A₂ sa₁ sa₂)
                           (sdd-pmp pC ( pC+ , clC ) hbC hC) k
-  with spine-of? _ sa₁ | spine-of? _ sa₂
+  with spine-of-go _ sa₁ | spine-of-go _ sa₂
 ...   | nothing | _ = win-cc-just ( A₁ ⊕ A₂ ) C k
       ( desc-cls ( A₁ ⊕ A₂ ) ( sdd-cat A₁ A₂ sa₁ sa₂ ) )
       ( desc-cls C ( sdd-pmp pC ( pC+ , clC ) hbC hC ) )
@@ -3732,7 +3748,7 @@ minDiff-ub-go-just {r₁} {r₂} h₁ h₂ sa sb
 -- This fragment decides it from side data:
 --   · a BOUNDED side: the scan over n ≤ u is COMPLETE;
 --   · a PUMP side: COMPLETE at the head bound. A MULTIPLE of the
---     period is realized directly (`mult?` computes the multiplier,
+--     period is realized directly (`mult-go` computes the multiplier,
 --     `Closed` is iterated from `minVal`'s member); otherwise the
 --     scan runs up to `hb` and is complete by `dist-ub`: drop the
 --     SHORTER chain index from both values at once (membership
@@ -3750,14 +3766,14 @@ minDiff-ub-go-just {r₁} {r₂} h₁ h₂ sa sb
 
 -- helper: the multiplier of an EXACT multiple of the period
 --   (fuel = the number itself; a non-multiple runs out of fuel).
--- Used by: Dist? (the pump case).
-mult? : ( p : ℕ ) → ( p+ : zero < p ) → ( g fuel : ℕ )
+-- Used by: Dist-go (the pump case).
+mult-go : ( p : ℕ ) → ( p+ : zero < p ) → ( g fuel : ℕ )
   → Maybe ( Σ[ k ∈ ℕ ] ( p * k ≡ g ) )
-mult? p p+ zero        fuel      = just ( zero , *-zeroʳ p )
-mult? p p+ (suc g)     zero      = nothing
-mult? p p+ (suc g)     (suc fuel) with p ≤? suc g
+mult-go p p+ zero        fuel      = just ( zero , *-zeroʳ p )
+mult-go p p+ (suc g)     zero      = nothing
+mult-go p p+ (suc g)     (suc fuel) with p ≤? suc g
 ... | no ¬p≤g = nothing
-... | yes p≤g with mult? p p+ (suc g ∸ p) fuel
+... | yes p≤g with mult-go p p+ (suc g ∸ p) fuel
 ...   | nothing = nothing
 ...   | just ( k , pk )
       = just ( suc k , trans (*-suc p k)
@@ -3768,7 +3784,7 @@ mult? p p+ (suc g)     (suc fuel) with p ≤? suc g
 --   a member at n + p · k (`n + p · k` is not definitionally the
 --   target the closure produces at each step, so both endpoints are
 --   transported with `*-zeroʳ` and `*-suc`).
--- Used by: Dist? (the pump case).
+-- Used by: Dist-go (the pump case).
 dist-iter : ( A : SL ) → ( p : ℕ ) → Closed A p → ( k : ℕ )
   → ( n : ℕ ) → Sem A n → Sem A ( n + p * k )
 dist-iter A p cl zero    n m
@@ -3791,7 +3807,7 @@ dist-at A B g n with Sem-dec A n | Sem-dec B (n + g)
 ... | _ | _ = nothing
 
 -- helper: the scan n = u down to 0 (complete while the enumerated
---   side is bounded by u). Used by: Dist?.
+--   side is bounded by u). Used by: Dist-go.
 dist-scan : ( A B : SL ) → ( g u : ℕ )
   → Maybe ( Σ[ n ∈ ℕ ] ( Sem A n × Sem B ( n + g ) ) )
 dist-scan A B g zero with dist-at A B g zero
@@ -3811,7 +3827,7 @@ dist-scan A B g (suc u) with dist-at A B g (suc u)
 --   at its HEAD, which `head-bdd` bounds by hb. (The same
 --   pair-shift reduction as `shrink`, with the gap fixed instead of
 --   bounded.)
--- Used by: Dist? (the pump case), the §9 prose.
+-- Used by: Dist-go (the pump case), the §9 prose.
 dist-ub : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( Closed A p )
   → ( hb : ℕ ) → head-bdd A p hb → ( g n : ℕ )
   → ( ma : Sem A n ) → ( mb : Sem A ( n + g ) )
@@ -3879,13 +3895,13 @@ dist-ub A p p+ cl hb hA g n ma mb
 --   positivity proof: the search divides by it.
 coins-scan : ( g p₁ p₂ : ℕ ) → ( p₂+ : zero < p₂ )
   → ( k≤ : ℕ ) → Maybe ( Σ[ k ∈ ℕ ] ( Σ[ l ∈ ℕ ] ( p₁ * k + p₂ * l ≡ g ) ) )
-coins-scan g p₁ p₂ p₂+ zero with mult? p₂ p₂+ g g
+coins-scan g p₁ p₂ p₂+ zero with mult-go p₂ p₂+ g g
 ...   | nothing = nothing
 ...   | just ( l , _ ) with (p₁ * zero + p₂ * l) ≟ g
 ...     | no ¬eq = nothing
 ...     | yes eq = just ( zero , ( l , eq ) )
 coins-scan g p₁ p₂ p₂+ (suc k≤)
-    with mult? p₂ p₂+ (g ∸ (p₁ * suc k≤)) g
+    with mult-go p₂ p₂+ (g ∸ (p₁ * suc k≤)) g
 ...   | nothing = coins-scan g p₁ p₂ p₂+ k≤
 ...   | just ( l , _ ) with (p₁ * suc k≤ + p₂ * l) ≟ g
 ...     | no ¬eq = coins-scan g p₁ p₂ p₂+ k≤
@@ -3897,10 +3913,10 @@ coins-scan g p₁ p₂ p₂+ (suc k≤)
 --   of k = p₂ … 0 decides. The residual test is exact: at a true k the
 --   residual IS p₂ · l, and a multiple of a positive number is unique; at
 --   a false k the sum is checked and the scan continues.
--- Used by: Dist? (the cat case, both sides pumped).
-coins? : ( g p₁ p₂ : ℕ ) → ( p₂+ : zero < p₂ )
+-- Used by: Dist-go (the cat case, both sides pumped).
+coins-go : ( g p₁ p₂ : ℕ ) → ( p₂+ : zero < p₂ )
   → Maybe ( Σ[ k ∈ ℕ ] ( Σ[ l ∈ ℕ ] ( p₁ * k + p₂ * l ≡ g ) ) )
-coins? g p₁ p₂ p₂+ = coins-scan g p₁ p₂ p₂+ p₂
+coins-go g p₁ p₂ p₂+ = coins-scan g p₁ p₂ p₂+ p₂
 
 -- Purpose: a PUMPABLE MEMBER of a described set: a value, a member at
 --   that value, a positive period, and the chain of members at
@@ -3908,8 +3924,8 @@ coins? g p₁ p₂ p₂+ = coins-scan g p₁ p₂ p₂+ p₂
 --   union of a pumped branch and a bounded one is closed under NO
 --   positive period, yet the members of its pumped branch still form such
 --   a chain — and the weaker form is exactly what the two-sided lift of
---   `Dist?` consumes.
--- Used by: handle?, Dist? (the cat case).
+--   `Dist-go` consumes.
+-- Used by: handle-go, Dist-go (the cat case).
 Pump : ( A : SL ) → Set
 Pump A = Σ[ v ∈ ℕ ] ( Σ[ p ∈ ℕ ] ( zero < p
             × Σ[ m ∈ Sem A v ] ( ( k : ℕ ) → Sem A ( v + p * k ) ) ) )
@@ -3919,24 +3935,24 @@ Pump A = Σ[ v ∈ ℕ ] ( Σ[ p ∈ ℕ ] ( zero < p
 --   branch, injected — the branch, not the union, carries the period. A
 --   concatenation has no handle here: its two components are pumped
 --   SEPARATELY, which is the caller's case.
--- Used by: Dist? (the cat case).
-handle? : ( A : SL ) → ( sA : Side A ) → Maybe ( Pump A )
-handle? A ( sdd-bdd u _ ) = nothing
-handle? A ( sdd-pmp p ( p+ , cl ) _ _ ) with minVal A
+-- Used by: Dist-go (the cat case).
+handle-go : ( A : SL ) → ( sA : Side A ) → Maybe ( Pump A )
+handle-go A ( sdd-bdd u _ ) = nothing
+handle-go A ( sdd-pmp p ( p+ , cl ) _ _ ) with minVal A
 ...   | v , ( m , _ )
       = just ( v , ( p , ( p+ , ( m , λ k → closed-*ˡ A p cl k v m ) ) ) )
-handle? A ( sdd-sum A₁ A₂ s₁ s₂) with handle? A₁ s₁
+handle-go A ( sdd-sum A₁ A₂ s₁ s₂) with handle-go A₁ s₁
 ...   | just ( v , ( p , ( p+ , ( m , up ) ) ) )
       = just ( v , ( p , ( p+ , ( inj₁ m , λ k → inj₁ (up k) ) ) ) )
-...   | nothing with handle? A₂ s₂
+...   | nothing with handle-go A₂ s₂
 ...     | just ( v , ( p , ( p+ , ( m , up ) ) ) )
           = just ( v , ( p , ( p+ , ( inj₂ m , λ k → inj₂ (up k) ) ) ) )
 ...     | nothing = nothing
-handle? A ( sdd-cat A₁ A₂ s₁ s₂) = nothing
+handle-go A ( sdd-cat A₁ A₂ s₁ s₂) = nothing
 
 -- helper: the exchange the four-term step needs, and the four-term
 --   exchange the two-sided lift uses.
--- Used by: Dist? (the cat case, both sides pumpable).
+-- Used by: Dist-go (the cat case, both sides pumpable).
 swp3 : ( x y z : ℕ ) → x + (y + z) ≡ y + (x + z)
 swp3 x y z = trans (+-comm x (y + z))
   (trans (+-assoc y z x) (cong (y +_) (+-comm z x)))
@@ -3959,17 +3975,17 @@ swp4 a b c d = trans (+-assoc a b (c + d))
 --   SEM witnesses; `realize` turns them into trees of exactly those
 --   lengths (SumCompose §6.1 `●-pad-sem`).
 -- Used by: SumCompose ●-try, the checks below.
-Dist? : ( A : SL ) → ( g : ℕ ) → ( sA : Side A )
+Dist-go : ( A : SL ) → ( g : ℕ ) → ( sA : Side A )
   → Maybe ( Σ[ n ∈ ℕ ] ( Sem A n × Sem A ( n + g ) ) )
-Dist? A g (sdd-bdd u _) = dist-scan A A g u
-Dist? A g (sdd-pmp p ( p+ , cl ) hb hA) with mult? p p+ g g
+Dist-go A g (sdd-bdd u _) = dist-scan A A g u
+Dist-go A g (sdd-pmp p ( p+ , cl ) hb hA) with mult-go p p+ g g
 ... | nothing = dist-scan A A g hb
 ... | just ( k , pk )
     = let ( n₀ , ( m₀ , _ ) ) = minVal A in
       just ( n₀ , ( m₀ , subst (Sem A) (cong (n₀ +_) pk)
                               (dist-iter A p cl k n₀ m₀) ) )
-Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
-    with Dist? A₁ g s₁ | Dist? A₂ g s₂
+Dist-go A g (sdd-sum A₁ A₂ s₁ s₂)
+    with Dist-go A₁ g s₁ | Dist-go A₂ g s₂
 ...   | just ( n , ( m , m′ ) ) | _
       = just ( n , ( inj₁ m , inj₁ m′ ) )
 ...   | nothing | just ( n , ( m , m′ ) )
@@ -3983,7 +3999,7 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
 ...     | sdd-pmp pA ( pA+ , clA ) hbA _ | sdd-pmp pB ( pB+ , clB ) hbB _
         = dist-scan (A₁ ∪ A₂) (A₁ ∪ A₂) g
             ( hbA + pA * pB + ( hbB + pB * pA ) )
-...     | _ | _ with spine-of? _ s₁ | spine-of? _ s₂
+...     | _ | _ with spine-of-go _ s₁ | spine-of-go _ s₂
 ...       | just v₁ | just v₂
             = dist-scan (A₁ ∪ A₂) (A₁ ∪ A₂) g
                 (sp-cap (sp-∪ v₁ v₂) (sp-per (sp-∪ v₁ v₂)))
@@ -3996,8 +4012,8 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
 --   pair is unchanged by a fixed member, and `minVal` supplies a member of
 --   either component (with its SEM witness); and (b) a pair that moves
 --   BOTH components, each pumped its own share: the gap is written
---   `p₁ · k + p₂ · l` (`coins?`, complete for THAT form) and each
---   component supplies a PUMPABLE member (`handle?` — a pump leaf, or the
+--   `p₁ · k + p₂ · l` (`coins-go`, complete for THAT form) and each
+--   component supplies a PUMPABLE member (`handle-go` — a pump leaf, or the
 --   pumped branch of a union, since `⊕-merge` already merges leaf data
 --   into leaf data and an `sdd-cat` from `Sem-side` therefore carries a
 --   union on one side). This is the shape a `+` UNDER a `●` needs — the
@@ -4006,14 +4022,14 @@ Dist? A g (sdd-sum A₁ A₂ s₁ s₂)
 --   member `h `. What stays out of reach, and the search says so: a gap
 --   outside the two components' period semigroups, and any component that
 --   offers no pumpable member.
-Dist? A g (sdd-cat A₁ A₂ s₁ s₂) with Dist? A₂ g s₂
+Dist-go A g (sdd-cat A₁ A₂ s₁ s₂) with Dist-go A₂ g s₂
 ... | just ( n , ( m , m′ ) ) with minVal A₁
 ...   | v , ( mv , _ )
       = just ( v + n
           , ( ( v , ( n , ( mv , ( m , refl ) ) ) )
             , subst (Sem (A₁ ⊕ A₂)) (sym (+-assoc v n g))
                 (v , ( n + g , ( mv , ( m′ , refl ) ) ) ) ) )
-Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing with Dist? A₁ g s₁
+Dist-go A g (sdd-cat A₁ A₂ s₁ s₂) | nothing with Dist-go A₁ g s₁
 ... | just ( n , ( m , m′ ) ) with minVal A₂
 ...   | w , ( mw , _ )
       = just ( n + w
@@ -4023,11 +4039,11 @@ Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing with Dist? A₁ g s₁
                   (trans (cong (n +_) (+-comm g w))
                     (sym (+-assoc n w g))))
                 (n + g , ( w , ( m′ , ( mw , refl ) ) ) ) ) )
-Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing
-    with handle? A₁ s₁ | handle? A₂ s₂
+Dist-go A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing
+    with handle-go A₁ s₁ | handle-go A₂ s₂
 ...   | just ( v₁ , ( p₁ , ( _ , ( m₁ , up₁ ) ) ) )
         | just ( v₂ , ( p₂ , ( p₂+ , ( m₂ , up₂ ) ) ) )
-        with coins? g p₁ p₂ p₂+
+        with coins-go g p₁ p₂ p₂+
 ...     | nothing = nothing
 ...     | just ( k , ( l , eq★ ) )
           = let m₁k = up₁ k
@@ -4039,7 +4055,7 @@ Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing
                         (cong (v₁ + v₂ +_) eq★))
                       ( v₁ + p₁ * k , ( v₂ + p₂ * l
                         , ( m₁k , ( m₂l , refl ) ) ) ) ) )
-Dist? A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing | _ | _ = nothing
+Dist-go A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing | _ | _ = nothing
 ```
 
 ```agda
@@ -4828,11 +4844,11 @@ lb-minVal : ( r : RE ) → ( nε : ε∉ r ) → ( u : U r )
   → suc zero ≤ lenU { r } u
 lb-minVal r nε u = len≥1 nε u
 
-cat-zero-pmp? : ( r : RE ) → ( nε : ε∉ r ) → ( loc loc₂ : ℕ )
+cat-zero-pmp-go : ( r : RE ) → ( nε : ε∉ r ) → ( loc loc₂ : ℕ )
   → ( s : RE )
   → Maybe ( Σ[ q ∈ NRP ( ( r * nε ` loc ) ● s ` loc₂ ) ]
             ( keyN { ( r * nε ` loc ) ● s ` loc₂ } q ≡ zero ) )
-cat-zero-pmp? r nε loc loc₂ s with Sem-side (lenSL s)
+cat-zero-pmp-go r nε loc loc₂ s with Sem-side (lenSL s)
 ... | nothing = nothing
 ... | just sd with side-form? sd
 ...   | inj₂ _ = nothing
@@ -4884,7 +4900,7 @@ d≤p*d (suc p) p+ (suc d) = s≤s (≤-trans (d≤p*d (suc p) p+ d) step)
            (*-mono-≤ (≤-refl {p}) (m≤n⇒m≤1+n (≤-refl {d})))
 
 -- Lemma (a distance AT OR ABOVE a bound, realized INSIDE the head
---   bound). `Dist?` answers an EXACT distance; the record scan of
+--   bound). `Dist-go` answers an EXACT distance; the record scan of
 --   SumCompose §6.3 needs a distance at or above a bound, and it needs
 --   it below the bound its own scan reaches. At a PUMP side every
 --   MULTIPLE of the period is a realized distance: `minVal` supplies a
@@ -5035,7 +5051,7 @@ Closed here:
   spine view — and the boundary is pinned: `mc2-none` declines the same
   shape whose body has minimum 3 (`mc2-min`), so reaching 1 is a real
   hypothesis of the arm, not an accident of the test.
-  `Dist?` now reads a concatenation side PARTLY: a pair inside one component
+  `Dist-go` now reads a concatenation side PARTLY: a pair inside one component
   lifts through a member of the other, and a pair that moves BOTH
   components is built when each side carries a pumpable member and the gap
   is `p₁ · k + p₂ · l` (the last bullet of §9). Other gaps at a cat are
@@ -5065,13 +5081,13 @@ Closed here:
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: two★-body-len.)
   against a bare variable), and the totality proof of the cat arms
   reduces the call — so the union arms come LAST.
-* the PAIR-DISTANCE fragment (§8, `Dist?`): the two-membership
+* the PAIR-DISTANCE fragment (§8, `Dist-go`): the two-membership
   question `∃ n. n ∈ A × n + g ∈ A` decided from side data —
   COMPLETE at every computable side that is not a concatenation (a
   concatenation side is declined: the descent datum of `desc-cls`
   moves ONE value and never produces the PAIR): the
   bounded scan, a single
-  pump (`mult?` realizes a period multiple directly; otherwise the
+  pump (`mult-go` realizes a period multiple directly; otherwise the
   scan runs to the head bound, complete by `dist-ub`: dropping the
   shorter chain index from both values preserves the difference and
   lands a chain on its head), and union CROSS pairs by the full
@@ -5091,7 +5107,7 @@ Closed here:
   mixed union `b2b ● (b●b)★` summed with `{2}` is a real NO
   (`dist-∪-no`).
 * the distance-AT-OR-ABOVE-A-BOUND fragment (`dist-ge`, same section):
-  `Dist?` answers an EXACT distance, but a record scan at a DEFICIT pair
+  `Dist-go` answers an EXACT distance, but a record scan at a DEFICIT pair
   needs a realized distance at or above a bound and inside the range the
   scan itself reaches. At a pump side every MULTIPLE of the period is
   such a distance: `minVal` gives a member, the period closure iterates
@@ -5174,7 +5190,7 @@ Open (what is honestly NOT decided):
   positive value (`posVal` fails — for `lenSL` that means a body
   whose only length is 0; an ε-free star body never is one:
   `posVal-lenSL-known`). (ii) a `mon` whose BODY's side is a
-  concatenation: `spine-of?` and `mon-side` decline an `sdd-cat`, for
+  concatenation: `spine-of-go` and `mon-side` decline an `sdd-cat`, for
   no single spine view walks it. `lenSL` BUILDS such bodies — the star
   over `((b●b + b) + (b●b)★) ● (b●b)` is pinned by `sd-⊕∪★`: its
   `posVal` succeeds (the VALUES exist), but the body's SHAPE is a
@@ -5193,8 +5209,8 @@ Open (what is honestly NOT decided):
   zero arms read it. The `⊕` clause
   itself no longer declines: it keeps BOTH sides (`sdd-cat`), and
   `sd-⊕∪` PUBLISHES (the previous increment's stall).
-  Everything else is total on sides in hand: `spine-of?-known` walks
-  any side, `mon-side-known` never declines one. `Spine`/`spine-of?` read
+  Everything else is total on sides in hand: `spine-of-go-known` walks
+  any side, `mon-side-known` never declines one. `Spine`/`spine-of-go` read
   any `sdd-sum` spine (at any depth) as a tree of leaf data — a
   bound, or a period with a head bound — and `hb-mon-∪ⁿ` runs the
   two-moduli argument at the LARGEST leaf cap: a summand above that
@@ -5237,7 +5253,7 @@ Open (what is honestly NOT decided):
   case (same head bound, one dispatch arm, one totality proof
   `mon-side-known`), and stand as theorems for the exact mixed
   shape.
-* the DISTANCE at PAIRED concatenations: `Dist?` reads a concatenation in
+* the DISTANCE at PAIRED concatenations: `Dist-go` reads a concatenation in
   TWO ways now. (a) It LIFTS a pair that lives INSIDE ONE component through
   any member of the other (`minVal`): the gap is unchanged, the other value
   is the fixed member. That is the arm the `●` dispatch was missing — §7
@@ -5247,11 +5263,11 @@ Open (what is honestly NOT decided):
   distance 1, i.e. ( h · a b c d , h · e f g i j ); at distance 2 nothing
   is found in either component and the lift has nothing to lift
   (`dist-cat-2`). (b) It pumps BOTH components at once when each side
-  carries a pumpable member (`Pump`/`handle?`: a pump leaf, or the pumped
+  carries a pumpable member (`Pump`/`handle-go`: a pump leaf, or the pumped
   branch of a union — `⊕-merge` merges leaf data, so a side that survives
   as `sdd-cat` has a union on one side): the gap must be
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: ∪-pairˡ.)
-  `p₁ · k + p₂ · l`, decided by `coins?` (complete for that form), and
+  `p₁ · k + p₂ · l`, decided by `coins-go` (complete for that form), and
   each component is pumped its own share. Checked on
   ` ( ( a b c d )★ + x y ) ● ( ( p q r )★ + z ) `: neither side carries a
   pair at distance 7 and both declines are real NOs (`dist-x-l`,
@@ -5265,7 +5281,7 @@ Open (what is honestly NOT decided):
   exact-distance rule PUBLISH at that node and DECLINE at the node whose
   second factor is bounded instead of pumped: `g40-dist-is ≡ 1`, with
   `g40-dc-is` (the search run at the four length sets: neither component,
-  the cat, the bounded variant) and `g40-hnd-is` (`handle?` on the cat's
+  the cat, the bounded variant) and `g40-hnd-is` (`handle-go` on the cat's
   own side data) pinning why the two nodes differ.
   What STAYS OPEN: a pair whose gap is NOT of that two-period form, or
   whose components offer no pumpable member — for those no common descent
@@ -5377,7 +5393,7 @@ Open (what is honestly NOT decided):
   is built at gap `6 = 3 · 2 = 2 · 3` (`g46-zero`); and `g46-mz` is
   `two★-min-zero` at that regex. So the engine agrees with the theorem at
   the new shape — the search is not what the theorem relies on.
-  THE SAME ARGUMENT PAST THE STAR CONSTRUCTOR (same increment). `handle?`
+  THE SAME ARGUMENT PAST THE STAR CONSTRUCTOR (same increment). `handle-go`
   calls a factor pumpable when it offers a pump — a star, or the pumped
   branch of a UNION — and the order has the matching rule: `choice-ll`
   relates two LEFT injections with NO condition on the other branch, so a
@@ -5681,7 +5697,7 @@ Open (what is honestly NOT decided):
   and `rz?` at bounded rights, still a HYPOTHESIS argument: making it
   computation is the NRP side of the same arithmetic.
   THE DECISION WITHOUT HYPOTHESES, AND ITS ENGINE RULE (next
-  increment): `cat-zero-pmp?` runs the periodic arm with EVERY input
+  increment): `cat-zero-pmp-go` runs the periodic arm with EVERY input
   COMPUTED — the `nopair` certificate is the negative answer of the
   engine's own `rp?` (`RP r` IS the Σ over `⊢ _ >ᵍ _`), the `≥ 1`
   bound is `len≥1`, and the descriptor is `Sem-side`; bounded
@@ -5699,7 +5715,7 @@ Open (what is honestly NOT decided):
   theorem now publishes, with data-free certificates; being the FIRST
   rule to publish at some node was the measurement that stayed open,
   with its shape named — a right that `Sem-side` describes WITH A
-  PERIOD while `Dist?` declines on it — and the NEXT increment FOUND
+  PERIOD while `Dist-go` declines on it — and the NEXT increment FOUND
   it (`SumTests §7 (65)`). THE SIDE THEORY decided the search:
   `∪-merge` MERGES two pumps into one `sdd-pmp` (product period) and
   `⊕-merge` passes a pump through a bounded factor — so every
@@ -5728,7 +5744,7 @@ Open (what is honestly NOT decided):
   related pairs, so `●-dist` is the leg that DECIDES that node — by the
   single-component lift, arm (a), balancing the two factors' own minimum
   pairs. What stays unobserved is arm (b) in that role: it lives inside
-  `Dist?` at a concatenation, so it is reached only at a node whose right is
+  `Dist-go` at a concatenation, so it is reached only at a node whose right is
   itself a two-pump cat, and at those the right's record carries the zero
   that the dispatch reads first. The general statement is proved for a PAIR
   OF STARS and for a cat of two MIXED UNIONS with the star on the left branch
@@ -5785,7 +5801,7 @@ Open (what is honestly NOT decided):
   left that is neither star-free nor a bare star (a padded `(m ★) ● r` —
   `allTrees` and the pair decision both need star-freeness), and a right
   whose side is a MIXED UNION.
-  Within one length set, `Dist?` is
+  Within one length set, `Dist-go` is
   now COMPLETE at every computable side
   (bounded scan; a single pump by the `dist-ub` descent to the head
   bound; union crosses by the full union scan — at ANY nesting:

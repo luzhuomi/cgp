@@ -87,10 +87,10 @@ import cgp.robust.greedyposix.LenSearch as LenSearch
 open LenSearch using ( _∈l_; at-dec; lenU; upto; ∈-upto; ∈l-upto≤ )
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
-open Semilinear using ( +ʳ; +ˡ; >; AllP; AllP-repl; Cat-Meet; Closed; Ctx; Dist?; SL
+open Semilinear using ( +ʳ; +ˡ; >; AllP; AllP-repl; Cat-Meet; Closed; Ctx; Dist-go; SL
         ; Sem; Sem-dec; Sem-side; Side; Side-bdd; Side-pmp; Tot; Tot-repl; Tot-unique
-        ; Tot-wlen; WindowSide-go; _∪_; _⊕_; addP≡*; cat-zero-pmp?; cons; dist-ge
-        ; dist-iter; dist-ub; d≤p*d; exact-∀; fail; handle?; head-bdd; idy; lb-minVal
+        ; Tot-wlen; WindowSide-go; _∪_; _⊕_; addP≡*; cat-zero-pmp-go; cons; dist-ge
+        ; dist-iter; dist-ub; d≤p*d; exact-∀; fail; handle-go; head-bdd; idy; lb-minVal
         ; lenSL; len∈; lift; meet-cat-pair; meet-pmp; minDiff-ub-go; minDiff-ub-go-just
         ; minVal; mix-zero; mix-zero-key; mon; nil; ok; pair₂-ub; posVal
         ; posVal-lenSL-known; pt; pump-pair; realize; realize-Tot; repl; sdd-bdd
@@ -570,11 +570,11 @@ goM-r0-list {l} {s} {loc} kl ks p e j | nothing | nothing | nothing | nothing
 --   the search that balances a left pump across the right, was exactly the
 --   one that declined there. The arm has since been added — a pair inside
 --   ONE component of a concatenation, lifted through a member of the other
---   (Semilinear §8 `Dist?`) — and the same battery now measures
+--   (Semilinear §8 `Dist-go`) — and the same battery now measures
 --   `g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`, `g39-dist-is ≡ 63`. THE
 --   CONVERSE IS STILL OPEN: no counterexample is known. A pair that pumps
 --   BOTH components of a cat is now built when each side offers a pumpable
---   member and the gap is `p₁ · k + p₂ · l` (Semilinear §9, `coins?`);
+--   member and the gap is `p₁ · k + p₂ · l` (Semilinear §9, `coins-go`);
 --   other gaps at a cat are still out of reach of the search — including
 --   every shape whose component has nothing to pump, which is what (39)'s
 --   right is: its first component is the single letter `h `.
@@ -2115,7 +2115,7 @@ KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
 KnownM-go-★pmp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( ¬rm : ¬ RP m )
-  → ( p0 : is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true )
+  → ( p0 : is-just ( cat-zero-pmp-go m nε loc₂ loc s ) ≡ true )
   → ( e : KnownM-go ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
 KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
     with rp? ( m * nε ` loc₂ ) | KnownM-go ( m * nε ` loc₂ ) in q | KnownM-go s
@@ -2144,7 +2144,7 @@ KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
 ...           | nothing with rp? m
 ...             | yes rm = ⊥-elim (¬rm rm)
 ...             | no ¬rp with bounds s
-...               | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...               | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
 ...                 | nothing = ⊥-elim (¬f≡t p0)
 ...                 | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
                                                ( m * nε ` loc₂ ) ks₁ )
@@ -2171,7 +2171,7 @@ KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
 ...     | nothing with rp? m
 ...       | yes rm = ⊥-elim (¬rm rm)
 ...       | no ¬rp with bounds s
-...         | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...         | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
 ...           | nothing = ⊥-elim (¬f≡t p0)
 ...           | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
                                           ( m * nε ` loc₂ ) ks₁ )
@@ -2201,7 +2201,7 @@ KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
 ...       | nothing with rp? m
 ...         | yes rm = ⊥-elim (¬rm rm)
 ...         | no ¬rp with bounds s
-...           | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...           | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
 ...             | nothing = ⊥-elim (¬f≡t p0)
 ...             | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
                                             ( m * nε ` loc₂ ) ks₁ )
@@ -2276,7 +2276,7 @@ ZeroGap→Dich {m} nε loc₂ loc s (inj₂ ¬nrp) ( q , eq ) hl eq₂ z₀
 Dich-β : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s ) → Set
 Dich-β m nε loc₂ loc s ks = ( ¬b : ( b : Side-bdd (lenSL s) ) → ⊥ )
-  → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
+  → ( eq : cat-zero-pmp-go m nε loc₂ loc s ≡ nothing )
   → zeroMin-go {r = s} ks ≡ nothing → ⊥
 
 -- the connection read one way: `Unbounded` proves witness-absence
@@ -2337,7 +2337,7 @@ Dich-β-pf m nε loc₂ loc s ks ¬rm ¬b eq z₀ | inj₂ ¬nrp | no ¬rm′ | 
 Dich-rp⊎ : ∀ ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s )
   → Unbounded s
-  → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
+  → ( eq : cat-zero-pmp-go m nε loc₂ loc s ≡ nothing )
   → RP m ⊎ ( zeroMin-go {r = s} ks ≡ nothing → ⊥ )
 Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
 ...   | yes rp = inj₁ rp
@@ -2356,13 +2356,13 @@ Dich-rp⊎ m nε loc₂ loc s ks hl eq with rp? m
   → ( dich : Dich m nε loc₂ loc s ks )
   → ( is-just ( zeroMin-go {r = s} ks ) ≡ true )
     Sum.⊎ ( ( Unbounded s → ⊥ )
-          Sum.⊎ ( is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true ) )
+          Sum.⊎ ( is-just ( cat-zero-pmp-go m nε loc₂ loc s ) ≡ true ) )
 ★-cls-Dich {s} {loc} m nε loc₂ ¬rm ks dich
     with bounds s | zeroMin-go {r = s} ks
 ...   | _ | just w  = inj₁ refl
 ...   | inj₂ ( _ , ( _ , ( mk , _ ) ) ) | nothing
       = inj₂ (inj₁ (¬ub-of-ml mk))
-...   | inj₁ hl | nothing with cat-zero-pmp? m nε loc₂ loc s
+...   | inj₁ hl | nothing with cat-zero-pmp-go m nε loc₂ loc s
 ...     | just w₂ = inj₂ (inj₂ refl)
 ...     | nothing = ⊥-elim (dich hl refl refl)
 
@@ -2552,7 +2552,7 @@ sp-●-right-min {l} {s} {loc} = sp-●-right {l} {s} {loc} (minNrp? l)
 -- Used by: amb-cat3, SumTests §7 (41).
 amb-splits : ( A₁ A₂ : SL ) → ( s₁ : Side A₁ ) → ( s₂ : Side A₂ )
            → Maybe ( ℕ × ℕ )
-amb-splits A₁ A₂ s₁ s₂ with handle? A₁ s₁ | handle? A₂ s₂
+amb-splits A₁ A₂ s₁ s₂ with handle-go A₁ s₁ | handle-go A₂ s₂
 ...   | just ( v₁ , ( p₁ , ( _ , _ ) ) ) | just ( _ , ( p₂ , ( _ , _ ) ) )
       = just ( v₁ + p₁ * p₂ , v₁ )
 ...   | _ | _ = nothing
@@ -2846,7 +2846,7 @@ two★-zero-at {m} {n} {nεm} {nεn} {loc₁} {loc₂} {loc₃} {k} sl k≥1 sr
   eₖ = proj₂ rₖ
   apart : lenU { ★n } k-tree ≡ lenU { ★n } zero-tree + k
   apart = trans eₖ (sym (cong ( λ x → x + k ) e₀))
--- THE OTHER PUMPABLE FACTOR: A UNION WITH A STAR BRANCH. `handle?` calls a
+-- THE OTHER PUMPABLE FACTOR: A UNION WITH A STAR BRANCH. `handle-go` calls a
 --   factor pumpable when it offers a pump — a star, or the pumped branch of
 --   a union — so the general claim fails at the second of those. The order
 --   has the rule for it: `choice-ll` relates two LEFT injections with NO

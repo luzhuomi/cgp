@@ -2659,7 +2659,7 @@ Open:
    a summand above that bound cannot come from the bounded branch; read
    back as `Semilinear` §9 `sd-∪ᵇᵖ`, `sd-∪ᵖᵇ`), and ANY deeper union
    spine by the SPINE VIEW at the largest leaf cap (`Semilinear` §7
-   `spine-of?`, `hb-mon-∪ⁿ`: the descent follows whichever pumped leaf
+   `spine-of-go`, `hb-mon-∪ⁿ`: the descent follows whichever pumped leaf
    carries the big summand, any number of pump leaves allowed; read
    back as `Semilinear` §9 `sd-∪ⁿ`, `sd-∪ⁿ²`). (Only the MGP
    side of `+` needs a window — and it needs no window at all when one
@@ -2722,7 +2722,7 @@ Open:
    the complete pair-distance decision of the right: EXHAUSTIVE at a
    bounded side (the side bound caps the range), immediate at a pumped
    one (`q` copies of the shortest body tree is a star length and a
-   multiple of the period, so `Dist?` realises it), component-wise at a
+   multiple of the period, so `Dist-go` realises it), component-wise at a
    union. At a left of the form `(m ★) ● r` the star's witnesses are
    carried through the extra factor by padding BOTH sides with the same
    tree (`rp-●-pad`: `seq₁` places no condition on the padding and it

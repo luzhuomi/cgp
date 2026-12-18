@@ -115,12 +115,12 @@ open Semilinear
   using ( lenSL; Sem; Sem-side; WindowSide-go; pair₂-ub; minDiff-ub-go
         ; minDiff-ub-go-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
-        ; Dist?; realize; realize-Tot; Sem-dec; minVal
+        ; Dist-go; realize; realize-Tot; Sem-dec; minVal
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
-        ; cat-zero-pmp?
+        ; cat-zero-pmp-go
         ; Side-pmp; Side-bdd; side-form?; meet-cat-pair; meet-pmp
         ; lb-minVal; ⊕-liftˡ; ⊕-liftʳ; ∪-liftˡ; ∪-liftʳ
         ; mon; pt; AllP; Tot; addP≡*; suc-*-≡)
@@ -351,7 +351,7 @@ the bridge declined and `KnownM-go` published NOTHING (`g39-cex` and
 computed, an `sdd-cat`, with a POSITIVE record (`g39-side-is ≡ 2100`,
 `g39-rec-is ≡ 66052`). The mask `g39-dist` (`54`) named the missing arm
 exactly: `●-dist` covered every control node and declined at the cat. THE
-ARM IS WRITTEN — `Semilinear §8 Dist?` now LIFTS a pair that lives INSIDE
+ARM IS WRITTEN — `Semilinear §8 Dist-go` now LIFTS a pair that lives INSIDE
 one component of a concatenation through any member of the other — and the
 same battery now measures `g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`,
 `g39-dist-is ≡ 63`: all six nodes publish, and with the TRUE minimum
@@ -396,7 +396,7 @@ hypothesis holds wherever the arm's does, and no row is known where arm (b)
 decides. The LEG is a different matter and is measured: `g42-rul1-is ≡ 3`
 shows `●-dist` deciding one of these cats' own records, through the
 single-component lift (arm (a)) rather than the two-pump arm — the arm in
-question lives inside `Dist?` at a concatenation, one level below where that
+question lives inside `Dist-go` at a concatenation, one level below where that
 record is decided. PARTS OF THE GENERAL STATEMENT ARE THEOREMS NOW
 (`Semilinear cat-zeroˡ`/`★-pair-at`/`two★-zero-pair`/`cat-min-zero`/
 `two★-min-zero`, with `∪-pairˡ`/`two∪-zero-pair`/`two∪-min-zero` for unions):
@@ -496,7 +496,7 @@ the zero always EXISTS (`cat-zero-pmp`); measured YES at fresh
 `( p q ) ★ ● ( g h ) ★` with the search at `just 0`, and (61)'s two
 nodes re-driven by the computed descriptor give the same NO/YES
 (`SumTests §7 (63)`). And THE CRITERION NOW RUNS WITH ALL DATA
-COMPUTED: `cat-zero-pmp?` needs NO hypotheses — the no-pair
+COMPUTED: `cat-zero-pmp-go` needs NO hypotheses — the no-pair
 certificate is the negative answer of the engine's `rp?` (`Descend RP`
 IS the Σ over `⊢ _ >ᵍ _`), the members-≥-1 bound is `StarBound
 len≥1` — and `SumCompose ●-min-★meet-go` runs it as a SEARCH RULE:
@@ -513,7 +513,7 @@ declines BY DESIGN and (62)'s decision, re-driven by the computed
 descriptor bound and the engine's `rp?`, says NO — agreeing with the
 `just 2` the star-scan publishes. The class where the new rule WOULD
 be the only route is named: a right `Sem-side` describes WITH A
-PERIOD while `Dist?` declines on it. AND IT IS FOUND (next
+PERIOD while `Dist-go` declines on it. AND IT IS FOUND (next
 increment, `SumTests §7 (65)`): by the SIDE theory — `∪-merge`
 merges two pumps into one `sdd-pmp`, `⊕-merge` passes a pump
 through a bounded factor, so the only described form `●-mult`'s own
@@ -1544,7 +1544,7 @@ a theorem. The book-keeping:
   this increment: every side carries a descent datum (`desc-cls`) and
   `win-cc` descends a window round at the PRODUCT of the two sides'
   periods (Semilinear §8 PAIRED CONCATENATIONS). (The side machinery
-  itself is total on sides in hand: `spine-of?-known`,
+  itself is total on sides in hand: `spine-of-go-known`,
   `mon-side-known`.)
 * the WINDOW-LEAF TOTALITY: PROVED (Semilinear §8/§9):
   `WindowS-go-just` — every pair of sides in hand gets an answer —
@@ -1879,7 +1879,7 @@ a theorem. The book-keeping:
     built) — only a body that is itself a bare star has no `ε∉` witness.
   * THE CAT ARM OF THE DISTANCE SEARCH, AND THE GAP IT REMOVED (this
     increment): the missing piece (39) named is written at its source.
-    `Semilinear §8 Dist?` at an `sdd-cat` was a hard `nothing`; it now
+    `Semilinear §8 Dist-go` at an `sdd-cat` was a hard `nothing`; it now
     LIFTS a pair that lives INSIDE ONE component of the concatenation
     through ANY member of the other — the component pair's gap is
     unchanged by a fixed member, and `minVal` supplies that member. No
@@ -1888,7 +1888,7 @@ a theorem. The book-keeping:
     (SumCompose §6.1), so `●-dist` inherits the proof it had. What the arm
     does NOT reach is stated instead of assumed: a pair whose values sit in
     DIFFERENT components has no common descent step, so the header of
-    `Dist?` now says a `nothing` at a cat is a DON'T-KNOW and NOT a NO —
+    `Dist-go` now says a `nothing` at a cat is a DON'T-KNOW and NOT a NO —
     the completeness claim is narrowed where it is no longer true.
     PINNED TWICE: `dist-cat` names the pair `( 5 , 6 )` at distance 1 on
     (39)'s own right — the union's `( 4 , 5 )`, found by the cross scan,
@@ -1910,10 +1910,10 @@ a theorem. The book-keeping:
     one is closed under NO positive period. The right notion is therefore
     weaker than `Closed`: `Pump A` is one PUMPABLE MEMBER of the described
     set — a value, a member, a positive period, and the chain
-    `v + p · k` — and `handle?` reads it out of side data: a pump side at
+    `v + p · k` — and `handle-go` reads it out of side data: a pump side at
     its own minimum, a UNION side from either branch, injected (the
     branch, not the union, carries the period); a bounded side offers
-    nothing. The gap is then decided by `coins?` — is `g ≡ p₁ · k + p₂ · l`?
+    nothing. The gap is then decided by `coins-go` — is `g ≡ p₁ · k + p₂ · l`?
     — COMPLETE for that form: a solution with minimal `k` has `k ≤ p₂`
     (lower `k` by `p₂`, raise `l` by `p₁`), so a bounded scan decides it.
     Checked on ` ( ( a b c d )★ + x y ) ● ( ( p q r )★ + z ) `: the two
@@ -1976,7 +1976,7 @@ a theorem. The book-keeping:
     ( ` k ` and ` n o p q r s `, lengths 1 and 6) forces the row's
     exact-distance search to find a right pair at distance 5 or decline;
     and the second right `R2 = A₁ ● de` is the differential — same first
-    factor, second factor BOUNDED, so `handle?` has nothing to pump.
+    factor, second factor BOUNDED, so `handle-go` has nothing to pump.
     MEASURED (`SumTests §7 (40)`): `g40-dc-is ≡ 101` — the search at the
     four length sets (A₁ no pair, A₂ no pair, the CAT publishes the pair
     ( 0 , 5 ), the bounded variant no pair); `g40-hnd-is ≡ 7` — the arm's
@@ -1985,7 +1985,7 @@ a theorem. The book-keeping:
     `●-dist` publishes at ` L ● R1 ` and not at ` L ● R2 `, while
     `g40-spec-is` and `g40-pair-is` stay `0` at both nodes, so among the
     three record-level rules of (32) the exact-distance leg is the only
-    one that reaches this pair. Since `●-pad-sem` (which IS `Dist?`) runs
+    one that reaches this pair. Since `●-pad-sem` (which IS `Dist-go`) runs
     FIRST inside `●-dist`, and both cat arms other than the two-period one
     are ruled out by the component declines, that arm is the publisher.
     WHAT IT DOES NOT CHANGE, AND WHY — the point of the battery: the row
@@ -2130,7 +2130,7 @@ a theorem. The book-keeping:
     because the pre-emption it hinges on is a property of the record, not of
     the node. The `●` dispatch tries the right's zero arm (`●-goM-0ʳ`,
     MinGap `mgp-●-0ʳ`) BEFORE `●-goM-d` (`●-dist`, whose right-factor search
-    is `Dist?`), so arm (b) can decide a node only if the right factor
+    is `Dist-go`), so arm (b) can decide a node only if the right factor
     `S = A₁ ● A₂` (i) offers both pumps, (ii) keeps the target gap out of
     each component's OWN differences (else the single-component lift answers
     first), and (iii) carries no zero of its own — including the case where
@@ -2166,15 +2166,15 @@ a theorem. The book-keeping:
     single-component lift, arm (a), balancing the two factors' own minimum
     pairs (`2` and `2`, read from `g42-crec-is`). Arm (b) is the part never
     observed in that role, and §9 now states why structurally: it lives
-    inside `Dist?` at a concatenation, so it is consulted one level above —
+    inside `Dist-go` at a concatenation, so it is consulted one level above —
     at a node whose right is itself a two-pump cat — and there the right's
     record carries the zero the dispatch reads first.
     "Two pumpable components force a zero
     record" is still not a theorem (Semilinear §9 keeps it as the open
     statement); the row-level masks at these cats are still unrun, the (41)
     entry records their cost.
-    COST: the two batteries are description-level (`Sem-side`, `handle?`,
-    `Dist?`, `mgapSC`), and they are cheap — `SumTests` checks in ~19 s at
+    COST: the two batteries are description-level (`Sem-side`, `handle-go`,
+    `Dist-go`, `mgapSC`), and they are cheap — `SumTests` checks in ~19 s at
     a 14 GB heap tier and well inside the 6 GB tier. Nothing here approaches
     the row-level masks that made (41) stop.
   * THE UNION ARM'S UN-MEASURED SHAPE, MEASURED (this increment, §7 (44)).
@@ -2811,7 +2811,7 @@ a theorem. The book-keeping:
     the error). `addP p q ≡ q * p` does NOT follow from `*-suc`
     directly — `suc-*-≡` ((58)'s lemma) is the right bridge.
   * THE CRITERION AS AN ENGINE RULE — MEASURED AS SHADOWED (this
-    increment, `Semilinear cat-zero-pmp?`/`lb-minVal`, SumCompose
+    increment, `Semilinear cat-zero-pmp-go`/`lb-minVal`, SumCompose
     `●-min-★meet-go`). The (63) decision runs with NO hypotheses:
     the no-pair certificate is the NEGATIVE ANSWER of the engine's
     `rp?` at the body (`Descend RP` is literally the Σ over
@@ -2838,7 +2838,7 @@ a theorem. The book-keeping:
     construction — while at EVERY node tried an earlier rule reaches
     the node first; the class where the new rule would be the ONLY
     route is named: a right `Sem-side` describes WITH A PERIOD while
-    `Dist?` declines on it. NOT YET OPENED: that class as a witness,
+    `Dist-go` declines on it. NOT YET OPENED: that class as a witness,
     the bounded-descriptor half as a search rule, and engine totality
     at cats (`●-Row★`, the headline).
     COST: two Semilinear definitions, one SumCompose rule + chain
@@ -4919,7 +4919,7 @@ zeroMin-go-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 --   the right BOUNDED; its gap was the UNBOUNDED right whose
 --   record is POSITIVE — ` d2★ ● d2★ `, answered only by the
 --   meet arm `●-min-★meet-go`, whose single decision
---   `cat-zero-pmp?` (Semilinear: PUMP DESCRIPTOR of the right +
+--   `cat-zero-pmp-go` (Semilinear: PUMP DESCRIPTOR of the right +
 --   PAIR-FREE body of the left ⟹ the cat's zero pair, built).
 --   The law takes that decision as the hypothesis; the right's
 --   boundedness, its body, even its OWN zero status are NOT
@@ -4927,7 +4927,7 @@ zeroMin-go-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 --   UNBOUNDED branch the chain AUTO-REDUCES through the star arm
 --   (engine declines under `inj₁`) and the three shape-failing
 --   padding arms — no splits for them; only the neutral
---   `cat-zero-pmp?` needs splitting (bit refutes its `nothing`;
+--   `cat-zero-pmp-go` needs splitting (bit refutes its `nothing`;
 --   its `just` makes the meet arm a CONSTRUCTOR). The bounded
 --   branch keeps (96)'s forced star arm — and returning to it
 --   after the nested chain needs (91)'s EXPLICIT full-LHS clause
@@ -4941,7 +4941,7 @@ zeroMin-go-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
   → ( r★ : RP ( m * nε ` loc₂ ) )
   → ( ¬rm : ¬ RP m )
   → ( ks : KGap s )
-  → ( p0 : is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true )
+  → ( p0 : is-just ( cat-zero-pmp-go m nε loc₂ loc s ) ≡ true )
   → ( e : ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) r★
           ≡ nothing )
   → ⊥
@@ -4953,7 +4953,7 @@ zeroMin-go-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 ...     | nothing with rp? m
 ...       | yes rm = ⊥-elim (¬rm rm)
 ...       | no ¬rp with bounds s
-...         | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...         | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
 ...           | nothing = ⊥-elim (¬f≡t p0)
 ...           | just ( p , peq ) with ( ●-min-★meet-go {s} {loc}
                                           ( m * nε ` loc₂ ) ks )
@@ -4968,7 +4968,7 @@ zeroMin-go-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 ●-rn-★pmp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( ¬rm : ¬ RP m )
   → ( ks : KGap s )
-  → ( p0 : is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true )
+  → ( p0 : is-just ( cat-zero-pmp-go m nε loc₂ loc s ) ≡ true )
   → ( e : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
           ≡ nothing )
   → ⊥
@@ -5011,7 +5011,7 @@ zeroMin-go-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
           ≡ nothing )
   → ( cls : ( is-just ( zeroMin-go {r = s} ks ) ≡ true )
           Sum.⊎ ( ( Unbounded s → ⊥ )
-                  Sum.⊎ ( is-just ( cat-zero-pmp? m nε loc₂ loc s )
+                  Sum.⊎ ( is-just ( cat-zero-pmp-go m nε loc₂ loc s )
                           ≡ true ) ) )
   → ⊥
 ●-row★-core-★-cls {s} {loc} m nε loc₂ rp★ kl ks g h cls with rp? m
@@ -5247,7 +5247,7 @@ sd-bdd-¬ub {s} ( u , bA ) hl with bigTree s hl u
 Dich : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s ) → Set
 Dich m nε loc₂ loc s ks = ( hl : Unbounded s )
-  → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
+  → ( eq : cat-zero-pmp-go m nε loc₂ loc s ≡ nothing )
   → zeroMin-go {r = s} ks ≡ nothing → ⊥
 
 -- THE CLAIM, DISCHARGED BY A CLASS. (110): a right whose
@@ -5449,7 +5449,7 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
         (inj₂ (inj₁ (¬ub-of-ml mk)))
 ...   | inj₁ hl | yes rp
       = ●-row★-core-★ {s} {loc} m nε loc₂ rp rp★ kl ks g h
-...   | inj₁ hl | no ¬rm with cat-zero-pmp? m nε loc₂ loc s in p0
+...   | inj₁ hl | no ¬rm with cat-zero-pmp-go m nε loc₂ loc s in p0
 ...     | just w₂ = ●-row★-core-★-cls m nε loc₂ rp★ kl ks g h
                     (inj₂ (inj₂ (subst (λ x → is-just x ≡ true)
                                        (sym p0) refl)))
@@ -5483,14 +5483,14 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 
 -- WHY NO SPLIT-FREE ORACLE-SIDE ASSEMBLY EXISTS (measured THIS
 --   increment, twice): assembling ONE law over the right modes by
---   splitting `bounds`/`cat-zero-pmp?`/`KnownM-go s` INSIDE the
+--   splitting `bounds`/`cat-zero-pmp-go`/`KnownM-go s` INSIDE the
 --   proof fails for TWO independent toolchain reasons. (A) THE
 --   CASE BITS: at variable level a `refl` for a split bit is
 --   accepted only where the occurrence sits in a CONTEXT type (the
 --   (113) ★-cls-Dich pattern works that way); against a CALLEE
 --   signature occurrence the term is never rewritten — `refl`
---   checked at `is-just (cat-zero-pmp? m nε loc₂ loc s) ≡ true` read
---   the δ-unfolded stuck term `cat-zero-pmp? … | Sem-side (lenSL s)`
+--   checked at `is-just (cat-zero-pmp-go m nε loc₂ loc s) ≡ true` read
+--   the δ-unfolded stuck term `cat-zero-pmp-go … | Sem-side (lenSL s)`
 --   and failed. That is exactly why every star-leg theorem of
 --   (96)–(98) takes its cell bits as EXPLICIT hypotheses. (B) THE
 --   Δ-TREE of `KnownM-go ( m★ ● s )` CONTAINS `rp? m` (through
@@ -5532,7 +5532,7 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 --   clause), and the bottom cell — unbounded right, declined
 --   meet, zero-free record — is refuted by APPLYING the (112)
 --   `Dich-pf` AS DATA: `dich` is a CONTEXT value, its codomain's
---   occurrences of `cat-zero-pmp?`/`zeroMin-go` ARE rewritten by the
+--   occurrences of `cat-zero-pmp-go`/`zeroMin-go` ARE rewritten by the
 --   walk's own splits (the (113) `★-cls-Dich` idiom), so the two
 --   bits arrive as `refl` — the wall of (115) was only against
 --   CALLEE-signature occurrences. The related-body mode needs NO
@@ -5558,7 +5558,7 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 ...     | nothing with rp? m
 ...       | yes rm = ⊥-elim (¬rm rm)
 ...       | no ¬rp with bounds s
-...         | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...         | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
 ...           | nothing = ⊥-elim (dich hl refl refl)
 ...           | just ( p , peq ) with ( ●-min-★meet-go {s} {loc}
                                           ( m * nε ` loc₂ ) ks )
@@ -6003,6 +6003,28 @@ keep their numbers and remain the citable index of the measurements. The
 headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
+
+   (161) The semilinear certificates take `-go` (stage 5b of (156)).
+   `Semilinear`: `spine-of?` → `spine-of-go`, `handle?` → `handle-go`,
+   `mult?` → `mult-go`, `coins?` → `coins-go`, `Dist?` → `Dist-go`,
+   `cat-zero-pmp?` → `cat-zero-pmp-go` — 217 sites (`Semilinear` 86, the
+   test batteries 84, this module 32 in the live text, `SumCompose` 10,
+   `MinGap` 2, `IsoDecProbe` 3). No substring hazard this time: no
+   identifier embeds any of the six tokens, and no new name collided —
+   checked before the sweep, as in (160).
+     SAME TAXONOMY AS (160), and two more `Dec`-shaped cases: `mult-go`
+   and `coins-go` are COMPLETE by their own arguments (the scan of
+   `k = p₂ … 0` decides, minimal-`k` reduction; the residual test is
+   exact), so their `nothing` IS the no-solution verdict — add them to
+   the retyping list of (160) (`Dec (Σ k , p · k ≡ g)`,
+   `Dec (Σ k l , p₁·k + p₂·l ≡ g)`). `spine-of-go`/`handle-go` decline
+   at a `sdd-cat`, which has no single spine view by construction, and
+   `cat-zero-pmp-go` at a BOUNDED descriptor, where the (62) decision is
+   trusted: those are shape/domain declines. `Dist-go` is the honest
+   DON'T-KNOW — its header already says a pair that changes BOTH
+   components is not reached, so `nothing` is not a NO.
+     VERIFIED: `Semilinear` (5855), `MinGap`, `SumCompose`, `SumDriver`
+   (6852), `SumRow`, `IsoCheck` and the three test modules type-check.
 
    (160) The certificate searchers take `-go` (stage 5a of (156)).
    `MinGap`: `mgpZ?` → `mgpZ-go`, `dgpZ?` → `dgpZ-go`, `dgp?` →

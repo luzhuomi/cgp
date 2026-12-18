@@ -1143,15 +1143,21 @@ parseAllU r [a] = app buildU pdU[ r . a ]
 1. Formulating Mamoura's greedy order and posix order, which is different from what we defined in this project
    
    1. Mamouras' matching / inhabitance relation 
+	   
          Let r₁ = (a + b + a●b)* 
 		     w = ab
 		 in Mamouras' system  r , i , j ⊨ w establishes the 
 		 range in-habitance relation, e.g. 
+		 
+		 ```
 		   r₁ , 0 , 0  ⊨ w 
 		   r₁ , 0 , 1  ⊨ w 
 		   r₁ , 0 , 2  ⊨ w 
+		 ```
+		 
 	     are all valid, because partial matching is allowed.
 		 
+		 ```
 		  ε , i , i ⊨ w    (MMInhabiteps)
 		  
 		  w[i] ≡  c 
@@ -1180,14 +1186,15 @@ parseAllU r [a] = app buildU pdU[ r . a ]
           ∃ j s.t. ( i < j ) and ( j ≤ k ) and ( r , i , j ⊨ w ) and (( r * ) , j , k  ⊨ w )
           ----------------------------------------- (MMInhabit-consStar)
           ( r * ) , i , k ⊨ w 
-   
+        ```
+		
    2. Mamoura's greedy and posix order are single-range-based ordering ignore the parse tree, e.g. 
    
          1. Mamoura's greedy order (refer to related/RelatedworkMamaourasBase.lagda.md r ∣ w ∣ i ⊢ j < j' )
 			note: the version in the agda is the unabridged version, the rules include the inhabitance evidences as premises. This is not mentioned (is omitted?) in Mamoura's paper.,
 			
 			
-			
+		```	
 			t₁ = l + r , i , j  ⊨ w
 			t₂ = l + r , i , j' ⊨ w 
 			⊢⁺ min-parse-tree (l + r) w i j t₁ < min-parse-tree (l + r) w i j' t₂
@@ -1209,7 +1216,7 @@ parseAllU r [a] = app buildU pdU[ r . a ]
 			⊢* min-parse-tree (r*) w i j t₁ < min-parse-tree (r*) w i j' t₂
 		    ------------------------------------------------------------------- (MMGreedyStar)
 			r * | w | i ⊢ j < j' 
-
+        ```
             There is no greedy order < between Epsilon and Letter, because the ranges always equal.
 		    (min-parse-tree r w i j t) function is indexed by the regular expresion, and finding the 
 			least inhabited evidence in the range of w[i , j] (which might or might not be t). 
@@ -1217,19 +1224,20 @@ parseAllU r [a] = app buildU pdU[ r . a ]
 			which is omitted in Mamoura's paper.
 
     	    According to the Mamouras' greedy order  MMGreedyStar rule
-			 r₁ ∣ w ∣ 0 ⊢ 2 < 0 because r₁ = (a + b + a●b)*
-		     the min-parse-tree of r₁ w 0 2 is [ L L 'a', L R 'b']
-		     the min-parse-tree of r₁ w 0 0 is [] 
-		     then comparing the two above via ⊢⋆_<_.*-cons-nil 
+			 `r₁ ∣ w ∣ 0 ⊢ 2 < 0` because `r₁ = (a + b + a●b)*`
+		     the min-parse-tree of `r₁ w 0 2` is `[ L L 'a', L R 'b']`
+		     the min-parse-tree of `r₁ w 0 0` is `[]` 
+		     then comparing the two above via `⊢⋆_<_.*-cons-nil `
 		   
-             r₁ ∣ w ∣ 0 ⊢ 2 < 1 because r₁ = (a + b + a●b)*
-		     the min-parse-tree of r₁ w 0 2 is [ L L 'a', L R 'b']
-		     the min-parse-tree of r₁ w 0 1 is [ L L 'a' ]  			 
-		     then comparing the two above via ⊢⋆_<_.*-tail,since the head are the same, 
-		     and tails are compared using .*-cons-nil 
+             `r₁ ∣ w ∣ 0 ⊢ 2 < 1` because `r₁ = (a + b + a●b)*`
+		     the min-parse-tree of `r₁ w 0 2` is `[ L L 'a', L R 'b']`
+		     the min-parse-tree of `r₁ w 0 1` is `[ L L 'a' ]`  			 
+		     then comparing the two above via `⊢⋆_<_.*-tail` , since the head are the same, 
+		     and tails are compared using `.*-cons-nil` 
 
 
 		 1. Mamoura's posix order (refer to related/RelatedworkMamaourasBase.lagda.md  
+		 ```
 		      r ∣ w ∣ i ⊩ j < j' and r ∣ w  ⊩ i , j < i' , j' )
 		 
 			r , i , j  ⊨ w
@@ -1252,19 +1260,19 @@ parseAllU r [a] = app buildU pdU[ r . a ]
             r ∣ w ∣ i ⊩ j <  j' 
             ---------------------------------------------------- (MMPosixSnd)
             r ∣ w ⊩ i , j < i , j'			
-
+		```
 
 		    According to Marmours's posix order MMPosixleftlong rule
-		 
-			 r₁ ∣ w ∣ 0 ⊩ 2 < 0 , because 2 Nat.> 0
+		  
+			 `r₁ ∣ w ∣ 0 ⊩ 2 < 0` , because `2 Nat.> 0`
 			 
              and 
-			 r₁ ∣ w ∣ 0 ⊩ 2 < 1 , because 2 Nat.> 1
+			 `r₁ ∣ w ∣ 0 ⊩ 2 < 1` , because `2 Nat.> 1`
 
 
 
-	3. In short, when w is fully matched by r (i.e. no partial substring in w that matched by r), Marmoura's greedy and posix match w.r.t r and w always agree.  (refer to related/RelatedworkMamaourasBase.lagda.md _∣_∣_⊢_<_)
-       Mamoura's robustness check is only applicable when w is not fully matched by r. 
+	3. In short, when `w` is fully matched by `r` (i.e. no partial substring in `w` that matched by `r`), Marmoura's greedy and posix match w.r.t `r` and `w` always agree.  (refer to related/RelatedworkMamaourasBase.lagda.md `_∣_∣_⊢_<_`)
+       Mamoura's robustness check is only applicable when `w` is not fully matched by r. 
 	   e.g. 
        In other words, we can only compare our robustness check (if it exists) if we can support look-around (regex anchors) 
        
@@ -1274,34 +1282,34 @@ parseAllU r [a] = app buildU pdU[ r . a ]
 
 1. Our robustness-related definitions.
    1. Maximality. 
-	     Let r be a non problematic regular expression. Let u be a parse tree of r, i.e. u : U r . 
-         Let α be a matching policy. 
-		 We say u is the maximal w.r.t p (written as ≥-Maxᵅ r u) iff 
-		   forall v : U r, |v|=|u|, u ≡ v or r ⊢ u >ᵅ v 
+	     Let `r` be a non problematic regular expression. Let `u` be a parse tree of `r`, i.e. `u : U r` . 
+         Let `α` be a matching policy. 
+		 We say `u` is the maximal w.r.t `α` (written as `≥-Maxᵅ r u`) iff 
+		   forall `v : U r`, `|v|=|u|`, `u ≡ v` or `r ⊢ u >ᵅ v` 
          
 		   
-   2. Now let _ ⊢ _ >ᵖ _ denote the posix order,  _ ⊢ _ >ᵍ _ denote the greedy order,  _ ⊢ _ >ˡ _ denote the LNE order.
+   2. Now let `_ ⊢ _ >ᵖ _` denote the posix order,  `_ ⊢ _ >ᵍ _` denote the greedy order, `_ ⊢ _ >ˡ _` denote the LNE order.
         
    
-   3. Robustness. Let r be a non-problematic regular expression.
-        We say r is greedy-posix robust iff
-          forall u : U r,  we have ≥-Maxᵍ r u iff ≥-Maxᵖ r u
+   3. Robustness. Let `r` be a non-problematic regular expression.
+        We say `r` is greedy-posix robust iff
+          forall `u : U r`,  we have `≥-Maxᵍ r u` iff `≥-Maxᵖ r u`
 	   In other words, the maximals agree.
 
-   4. Lemma (proven) r is unambiguous implies r is greedy-posix robust. (Same for greedy-lne robust)
+   4. Lemma (proven) `r` is unambiguous implies `r` is greedy-posix robust. (Same for greedy-lne robust)
    
-   5. Isomoprhism. Let r be a non problematic regular expression. 
-	    We say r is greedy-posix isomorphic iff 
-		  forall u : U r , v : U r, we have r ⊢ u >ᵍ v iff  r ⊢ u >ᵖ v
+   5. Isomorphism. Let `r` be a non problematic regular expression. 
+	    We say `r` is greedy-posix isomorphic iff 
+		  forall `u : U r` , `v : U r`, we have `r ⊢ u >ᵍ v iff  r ⊢ u >ᵖ v`.
 	   In other words, the orders agree.
 	   
 	   
-   6. Lemma (proven) r is unambiguous implies r is greedy-posix isomorphic. (Same for greedy-lne isomorphic)
+   6. Lemma (proven) `r` is unambiguous implies `r` is greedy-posix isomorphic. (Same for greedy-lne isomorphic)
    
-   7. Lemma (proven) r is greedy-posix isomorphic implies r is greedy-posix robust. (Same for greedy-lne isomorphic => robust)
+   7. Lemma (proven) `r` is greedy-posix isomorphic implies `r` is greedy-posix robust. (Same for greedy-lne isomorphic => robust)
    
-   8. Lemma (machine proven, kenny's validating it) greedy-posix isomorphism is **decidable**. There exists a polynomal algorithm. 
-	  The main idea is derived from the 2-level ordering formulate r ⊢ u >ᵍ v and r ⊢ u >ᵖ v. The check is to make sure when the (>-len) rule of posix order is fired,  we get the same result for (GreedyTop) in greedy order.
+   8. Lemma (machine proven, kenny's validating it) greedy-posix isomorphism is **decidable**. There exists a polynomal-time algorithm. 
+	  The main idea is derived from the 2-level ordering formulation `r ⊢ u >ᵍ v` and `r ⊢ u >ᵖ v`. The check is to make sure when the (>-len) rule of posix order is fired,  we get the same result for (GreedyTop) in greedy order.
       (Similar idea exists for greedy-lne)
 	  
    9. Conjecture (not yet proven) greedy-posix-robust is **decidable**.

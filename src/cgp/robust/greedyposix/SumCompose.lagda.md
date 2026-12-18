@@ -149,7 +149,7 @@ open MinGap
         ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●?; residLP-fit?)
+        ; resid-●?; residLP-●-go; residLP-fit?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide

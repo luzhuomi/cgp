@@ -21,7 +21,7 @@ Before that: (152), the RESIDUAL TYPES are renamed:
 `TopShort●`/`TopLong●` → `ShortResid●`/`LongResid●` with their
 companions (`←top`→`←resid`, the `crossSS`/`nrp`/`dnp` projections, the
 leg probes `shortResid●?`/`¬Long-l→longResid●?`) — the name now matches
-the `resid` family that DECIDES them (`sp-●-resid?`, `resid-●?`,
+the `resid` family that DECIDES them (`sp-●-go`, `resid-●?`,
 `desc-●-resid`), which every doc already called "the residual". A stale
 duplicate `Purpose:` header in `Descend` was deleted with the fix the
 user spotted. Before that: (151), `SumDriver`'s re-export of the BASE gets its
@@ -52,7 +52,7 @@ only the decision-era entries ((124) onward; (100)-(123), (129), (130),
 (137) deleted), and `test/IsoDecProbe` is scoped to the DECISION layer
 (the engine-layer publications, residual surveys and bridge readings there
 were removed, with their now-unused `using` names). Nothing else changed.
-Earlier: (156) applied the NAMING RULE below to the status layer:
+Earlier: (157) renamed the residual probes the same way (`sp-●-resid?` → `sp-●-go`, `residLP-●?` → `residLP-●-go`); the remaining `Maybe`-valued probes are listed in `SumDriver` §8 (157) as stages 3-6 of the same rule; (156) applied the NAMING RULE below to the status layer:
 `KnownM?`/`KnownD?` (the `Maybe` dispatches) became `KnownM-go`/
 `KnownD-go`, and the total oracles `knownM`/`knownD` became `knownM?`/
 `knownD?` — identifiers and their documentation only, no type or rule
@@ -102,11 +102,11 @@ into a value before any consumer sees it.
 | `StarFreeDecide` | 518 | **Star-freeness.** `StarFree`, the decision `sf?`, and the zero-pair facts its answers produce. |
 | `LenSearch` | 690 | **Length search.** `lenU`, enumeration (`upto`), membership (`_∈l_`), minimal-witness searches used by every upper layer. |
 | `Descend` | 1235 | **Descent.** Derivation comparison `der-≟`, descent classification (`desc-cls`), `RP`/`DGP` records, `sp?`/`lp?` decision bits and the `nrp-*`/`der-*` lemmas. |
-| `MinGap` | 2811 | **Minimum gaps.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness; `mgpSF?` decides `MGP` at star-free regexes and `mgp★` supplies it at every star root — both with no `Maybe` (142). |
+| `MinGap` | 2818 | **Minimum gaps.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness; `mgpSF?` decides `MGP` at star-free regexes and `mgp★` supplies it at every star root — both with no `Maybe` (142). |
 | `WindowDecide` | 431 | **Two-sided windows.** `Pair₂`/`gapped`/`MinD`, `minDiff⊎?`, the `dec-×`/`srch-list` search combinators, the `+-ub` window at concatenation pairs. |
 | `Semilinear` | 5814 | **The arithmetic half.** `SL` semilinear expressions (`pt`/`∪`/`⊕`/`mon`), `Sem` and `Sem-dec`/`Mon-dec`, boundedness (`Closed`, `head-bdd`), distributions, sides (`Side`/`sdd`/`pmp`), pump certificates, the meet machinery. |
 | `SumCompose` | 7745 | **Row composition.** Composes the semilinear and star data into one descriptor at `_●_` nodes (`mgapSC` and the search-layer readings); the row algebra of concatenation. |
-| `SumDriver` | 6699 | **THE ENGINE.** Status records (`KnownM-go`/`KnownD-go`, `Maybe` = observable dispatch) and their totality (`KnownD-known`, `KnownM-known-sf`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public using (…51 names)` — the base slice actually read here or by `SumRow`/the tests, which reach the base only through it (151). §8 keeps the module map + the decision-era log (124)–(156); the pre-(100) research record moved by (140) to `test/StatusArchive.md`, the pre-(124) campaign and the subject-gone entries cut by (146). |
+| `SumDriver` | 6736 | **THE ENGINE.** Status records (`KnownM-go`/`KnownD-go`, `Maybe` = observable dispatch) and their totality (`KnownD-known`, `KnownM-known-sf`), the residual tests, certificate construction, the row machinery the decision consumes; `open SumCompose public using (…51 names)` — the base slice actually read here or by `SumRow`/the tests, which reach the base only through it (151). §8 keeps the module map + the decision-era log (124)–(156); the pre-(100) research record moved by (140) to `test/StatusArchive.md`, the pre-(124) campaign and the subject-gone entries cut by (146). |
 | `SumRow` | 207 | **The supplied row.** Block (28): the strongest probe of the related-left `●` row, kept separate because it forces long evaluations; supplies `Row★-core-all` for the decision (its driver instance, hence `dec-Iso`). |
 | `IsoCheck` | 356 | **THE DECISION, TOTAL.** The status oracles `knownM?`/`knownD?` — the records decided at EVERY regex, built by instantiating the totality proofs (`KnownM-known`, from `KnownM-known-sf` + `Row★-core-all`) give the no-`Maybe` legs `short?`/`long?` (143/144; renamed in (149), they were `dec-Short?2`/`dec-Long?2`) and `dec-MGP`; `dec-Iso` combines the two legs into `Dec (Iso r)`; `dec-MGP` decides the status question itself. No `Maybe` anywhere: the partial tests `dec-Short?`/`dec-Long?`/`dec-Iso?`, their clause lemmas and the bridge are removed (148), the `Maybe`-fed wrappers retired (145), the star-free lemmas removed (147) — this module imports no `Maybe`-layer or star-free machinery. re-exports `Iso` publicly. |
 

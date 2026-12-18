@@ -70,7 +70,7 @@ import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
   using ( MGP; ¬nrp; ¬dnp; mgpZ?; dgpZ?; allTrees∈; allPairs∈; ★-min-bound
         ; ★-der-diff; none; ∈l-ˡ; ∈l-ʳ; ∈l-map; uniq?; uniq-$; ∸-ext
-        ; flatVal?; resid-●?; residLP-●?; residLP-fit?)
+        ; flatVal?; resid-●?; residLP-●-go; residLP-fit?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide

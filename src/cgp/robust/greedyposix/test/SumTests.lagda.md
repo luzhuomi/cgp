@@ -102,7 +102,7 @@ open MinGap
         ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●?; residLP-fit?)
+        ; resid-●?; residLP-●-go; residLP-fit?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -781,7 +781,7 @@ dec-no? _             = false
 -- (5) THE M-RECORD AT A `●` LEFT: A1 PUBLISHES its min-gap status.
 --   (148): this item also carried `dec-SP-490`, the short leg at
 --   `A1 ● rM ` 490`; it read the partial test `dec-Short?`, and the
---   exact residual test it was evidence for (`sp-●-resid?`) is measured
+--   exact residual test it was evidence for (`sp-●-go`) is measured
 --   in MinGap §5 and consumed by the leg itself.
 KnownM-A1 : is-just (KnownM-go A1) ≡ true
 KnownM-A1 = refl
@@ -789,7 +789,7 @@ KnownM-A1 = refl
 -- (6) the EXACT dual test at ● (the min-diff record of the left):
 --   A1 publishes its DGP status (`inj₁`) and its minimal long-gap is
 --   never BELOW the span of either right side, so both residuals are
---   REFUTED — the no-side of `residLP-●?`, which assumes nothing
+--   REFUTED — the no-side of `residLP-●-go`, which assumes nothing
 --   about the record's lengths (MinGap `residLP-no`). (148): the node
 --   readings this item carried (`dec-Iso-492`/`dec-SP-492`/
 --   `dec-Iso-491`/`dec-LP-490`) read the partial tests; the residual
@@ -806,7 +806,7 @@ residLP-490 = refl
 -- Used by: residLP-abl-stL, residLP-abl-lF.
 lp-●-rec-only : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
 lp-●-rec-only {l} {s} with KnownD-go l
-... | just (inj₁ dgp) = residLP-●? {l} {s} dgp (bounds s)
+... | just (inj₁ dgp) = residLP-●-go {l} {s} dgp (bounds s)
 ... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (longResid→dnp tl)))
 ... | nothing = nothing
 
@@ -2154,7 +2154,7 @@ sf29★-notsf = refl
 --   DON'T-KNOW — and that is exactly the case the row said cannot
 --   happen. What the same battery then shows is why nothing is lost: a
 --   decline means the record's min-diff pair is the LONGER side
---   (|v₁| < |u₁|), and MinGap `residLP-●?-ok` turns a DNP pair of that
+--   (|v₁| < |u₁|), and MinGap `residLP-●-go-ok` turns a DNP pair of that
 --   shape into a `LongPair` of the left factor — while the leg reads the
 --   residual ONLY in the branch where the left has answered NO. That is
 --   the whole of the mechanism, and it is a LAW, not a measurement.

@@ -74,7 +74,7 @@ open MinGap using ( DGP; MGP; SR; Uniq; Xl; allPairs; allPairs∈; allTrees; all
         ; inv-NRP-●ˡ-flat; inv-NRP-●ˢ; is-no; is-yes; lb-DNP-●; lb-DNP-●-pairR; mgp-●ʳ
         ; mgp-●ˡ-flat; mgpSF?; mgpSR; mgpZ?; mgp★; none; nrp-●ʳ-pad; nrp-●ˡ-fit
         ; nrp-●ˡ-pad
-        ; resid-●?; residLP-fit?; residLP-●?; residLP-●?-ok; srch; uniq-$; uniq-ε
+        ; resid-●?; residLP-fit?; residLP-●-go; residLP-●-go-ok; srch; uniq-$; uniq-ε
         ; uniq-●; uniq?; ¬dnp; ¬nrp; ∈l-map; ∈l-ʳ; ∈l-ˡ; ∸-ext; ★-der-diff
         ; ★-min-bound )
 

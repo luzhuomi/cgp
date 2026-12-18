@@ -100,7 +100,7 @@ open MinGap
         ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
         ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●?; residLP-●?-ok; residLP-fit?)
+        ; resid-●?; residLP-●-go; residLP-●-go-ok; residLP-fit?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -185,7 +185,7 @@ total is the ENGINE of this module: the M-driver `KnownM-known-sf` never
 declines because its one row hypothesis `●-Row★` is a theorem
 (`●-row★-reduce Row★-core-all`, (124)); the D-driver `KnownD-known`
 closes every regex outright (§3); and the two residual tests the legs
-read are read through the refutations `sp-●-resid?-known` and
+read are read through the refutations `sp-●-go-known` and
 `lp-●-resid?-¬LP`, which say exactly why those tests cannot decline at
 the node where the leg consults them. Nothing about the decision is open.
 
@@ -645,7 +645,7 @@ as well, and the residual is settled by the status of the LEFT factor:
 MINIMAL pair (its no-side is `resid-no`), and `just (inj₂ ¬nrp)`
 refutes the residual because `ShortResid● l s` projects to an `NRP l`
 (`shortResid→nrp`); on the long side the SAME two legs run — `KnownD-go l =
-just (inj₁ dgp)` feeds the exact DUAL test `residLP-●?` (MinGap §6)
+just (inj₁ dgp)` feeds the exact DUAL test `residLP-●-go` (MinGap §6)
 and `just (inj₂ ¬dnp)` refutes the residual through `longResid→dnp`. At `★`
 the normal forms reduce a witness to the body or to
 `NormShort`/`NormLong`, and BOTH normal forms carry their leg's fuel
@@ -691,7 +691,7 @@ whenever `sf? l` says the left's pair list is enumerable (MinGap
 `residLP-fit?`, SumDriver `lp-●-go`). AT A STAR-CONTAINING LEFT the
 pair list cannot be enumerated, and the clause DOES decline there —
 §7 (31) forces six such lefts — but the decline is not a gap: a LONGER
-minimal pair IS a `LongPair` of the left (MinGap `residLP-●?-ok`), and
+minimal pair IS a `LongPair` of the left (MinGap `residLP-●-go-ok`), and
 `long?` reads the residual only in the branch where the left has
 answered `no`, which is exactly the hypothesis that rules the shape
 out — `lp-●-resid?-¬LP` is that refutation and the leg reads the test
@@ -759,7 +759,7 @@ lp-no-★ {m} {nε} {loc} ¬w w = ¬w (lp-★-←ˡ {m} {nε} {loc} w)
 --   `ShortResid●` head pair IS an `NRP` of the left factor (its first
 --   three fields), a `LongResid●` head pair IS a `DNP` of it — so a
 --   refutation of the fuel refutes the residual.
--- Used by: sp-●-resid?, lp-●-resid?.
+-- Used by: sp-●-go, lp-●-resid?.
 shortResid→nrp : ∀ { l s : RE } → ShortResid● l s → NRP l
 shortResid→nrp ( u₁ , ( v₁ , ( d₁ , ( le , _ ) ) ) ) = u₁ , ( v₁ , ( d₁ , le ) )
 longResid→dnp : ∀ { l s : RE } → LongResid● l s → DNP l
@@ -881,7 +881,7 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   factor: the min-gap record feeds the exact residual test
 --   (`resid-●?`), an `inj₂` status refutes the residual through the
 --   projection of its record. On the long side the SAME two legs run
---   through the exact dual test `residLP-●?` (MinGap §6) — plus the
+--   through the exact dual test `residLP-●-go` (MinGap §6) — plus the
 --   `inj₂` refutation. Where THAT test stalls — the minimal pair's
 --   long-gap is BELOW the span of s, but the pair is itself LONGER
 --   (|v₁| < |u₁|), a LongPair of the left factor and not a residual
@@ -896,12 +896,18 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   `yes` witness, not through the residual (148 removed the partial leg
 --   `dec-Long?` and, with it, the `minDnp?` fuel probe it read at `★`,
 --   carries no proviso in either leg (MinGap `residLP-no`).
--- Used by: `sp-●-resid?-known`, and read through `from-just` by the
+-- NAMING (`-go`, not `?`, per the rule of `IsoCheck` §0): the INNER
+--   result IS a `Dec` — `resid-●?` decides the residual whenever the
+--   left's status is in hand — but this function asks for that status
+--   first, and `nothing` reports WHERE the question could not be formed:
+--   the left's `KnownM-go` declined. `sp-●-go-known` proves that never
+--   happens, which is exactly why the caller reads it through `from-just`.
+-- Used by: `sp-●-go-known`, and read through `from-just` by the
 --   SHORT LEG `short?` (`cgp.robust.greedyposix.IsoCheck`, 143). The
 --   partial leg `dec-Short?` and its `●` clause lemma read it too until
 --   (148) removed them.
-sp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( ShortResid● l s ) )
-sp-●-resid? {l} {s} with KnownM-go l
+sp-●-go : ∀ { l s : RE } → Maybe ( Dec ( ShortResid● l s ) )
+sp-●-go {l} {s} with KnownM-go l
 ... | just (inj₁ mgp) = just (resid-●? {l} {s} mgp (bounds s))
 ... | just (inj₂ ¬nrp) = just (no (λ ts → ¬nrp (shortResid→nrp ts)))
 ... | nothing = nothing
@@ -910,7 +916,7 @@ sp-●-resid? {l} {s} with KnownM-go l
 --   (a minimal pair WITHOUT the residual's shape) the FIT record at a
 --   star-free left (see the header above).
 lp-●-go : ∀ { l s : RE } → ( dgp : DGP l ) → Maybe ( Dec ( LongResid● l s ) )
-lp-●-go {l} {s} dgp with residLP-●? {l} {s} dgp (bounds s)
+lp-●-go {l} {s} dgp with residLP-●-go {l} {s} dgp (bounds s)
 ...   | just d = just d
 ...   | nothing with sf? l
 ...     | yes sf = just (residLP-fit? {l} {s} sf (bounds s))
@@ -5991,6 +5997,37 @@ keep their numbers and remain the citable index of the measurements. The
 headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
+
+   (157) The residual probes follow the same rule (stage 2 of (156)).
+   `sp-●-resid?` → `sp-●-go`, named after its D-side twin `lp-●-go`,
+   which already carried the suffix from (143); `residLP-●?` →
+   `residLP-●-go` (and its lemma `residLP-●-go-ok`). Renamed through
+   `MinGap` (30 sites), `SumCompose`, `IsoCheck` (17), the three test
+   modules. NOT renamed: `resid-●?` and `residLP-fit?` — both return a
+   plain `Dec`, so the `?` is honest; `lp-●-go` needed nothing. The two
+   headers say WHY the shape is what it is: `sp-●-go`'s `Maybe` reports
+   "the left's `KnownM-go` declined", a position `sp-●-go-known` proves
+   unreachable; `residLP-●-go`'s `Maybe` is a REAL gap — it sees only
+   the minimal pair — which is why the total closer next to it keeps `?`.
+   Two stale name references in `MinGap` §6.4 (`sp-●-goM`, `lp-●-dgp`,
+   the (141)-era names for these probes) were repointed at the current
+   ones; `test/StatusArchive.md` and the entries above keep the old names
+   as dated records.
+     INVENTORY FOR THE REMAINING STAGES, classified by the RESULT type
+   (a `Maybe` sitting in an ARGUMENT does not make a probe partial):
+   stage 3, `Maybe (Dec …)` / `Maybe (verdict sum)` — `WindowS?` and
+   `WindowSide?` (Semilinear §8), `minDiff-ub?` (Semilinear §8, its
+   result is `Maybe (MinD … ⊎ ¬…)`) and the `w?` binder it takes;
+   stage 4, the pair records in `Descend` — `nrp-●?` `nrp?` `dnp-●?`
+   `dnp-★?` `dnp?` `sp?` `lp?` `find-witness?`; stage 5, the
+   certificates — `MinGap`: `mgpZ?` `dgp?` `dgpZ?` `flatVal?` `LP-fit?`;
+   `Semilinear`: `spine-of?` `mult?` `coins?` `handle?` `Dist?`
+   `cat-zero-pmp?`; `SumCompose`: `zeroMin?` `zeroDMin?` `CT?` `bnd?`
+   `mix-union?` `●-min-pair-∪?`; stage 6, test-only: `per?` `minNrp?`.
+   Correctly `?` and left alone: `resid-●?`, `residLP-fit?`, `below?`,
+   `dec-yes?`/`dec-no?`/`zm?` (Bool), and every `Dec`-valued probe.
+     VERIFIED: `MinGap` (2818), `SumCompose`, `SumDriver`, `SumRow`,
+   `IsoCheck` and the three test modules all type-check.
 
    (156) WHY THE DISPATCHES ARE `-go` AND THE ORACLES ARE `?` (names
    and documentation; ZERO rules or types changed). The repository

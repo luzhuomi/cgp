@@ -28,13 +28,13 @@ decides the full residual (`resid-●?`): given `MGP l` and the bounds of
 `s`, `ShortResid● l s` is decidable.
 
 §6 carries the same construction to the DUAL: `DGP r` (the `DNP` pair
-of minimal LONG gap `|v| ∸ |u|`) and `residLP-●?`, which decides
+of minimal LONG gap `|v| ∸ |u|`) and `residLP-●-go`, which decides
 `LongResid● l s` from it. The comparison is mirrored — that residual
 asks the RIGHT pair's difference to EXCEED the left pair's long-gap —
 so its refutation needs no length assumption on the record, while its
 witness needs the record to have the residual's shape `|u₁| ≤ |v₁|`. A
 minimal pair that LACKS that shape (it is a LongPair of `l` itself) is
-the documented stall of `residLP-●?`; `DGP-fit` and `residLP-fit?`
+the documented stall of `residLP-●-go`; `DGP-fit` and `residLP-fit?`
 search the minimal pair AMONG THE PAIRS THAT CARRY THE SHAPE and, at a
 star-free left (complete pair list), decide the residual with no
 proviso at all.
@@ -2016,7 +2016,7 @@ dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p
 
 -- helper: the unbounded right leg: anyTree as the right loser, the
 --   pump bigTree above |v₁| + |w| as the right winner.
--- Used by: residLP-●?.
+-- Used by: residLP-●-go.
 unbounded-witnessLP : ∀ { l s : RE }
   → ( u₁ v₁ : U l ) → ( ¬e : ¬ ( u₁ ≡ v₁ ) ) → ( ¬d : ¬ ( l ⊢ u₁ >ᵍ v₁ ) )
   → length (proj₁ (flat {l} u₁)) Nat.≤ length (proj₁ (flat {l} v₁))
@@ -2035,7 +2035,7 @@ unbounded-witnessLP {l} {s} u₁ v₁ ¬e ¬d le uS
 -- helper: the bounded right leg: minTree as the right loser, the
 --   maxLen-witness as the right winner; the deficit comparison is the
 --   mirror of resid-●?'s `g+i<j` arithmetic.
--- Used by: residLP-●?.
+-- Used by: residLP-●-go.
 below-witnessLP : ∀ { l s : RE } { j i : ℕ }
   → ( u₁ v₁ : U l ) → ( ¬e : ¬ ( u₁ ≡ v₁ ) ) → ( ¬d : ¬ ( l ⊢ u₁ >ᵍ v₁ ) )
   → ( le : length (proj₁ (flat {l} u₁)) Nat.≤ length (proj₁ (flat {l} v₁)) )
@@ -2079,7 +2079,7 @@ below-witnessLP {l} {s} {j} {i} u₁ v₁ ¬e ¬d le mj vbig ev mi vmin ei dl
 --   demands the strict opposite. All additive: no truncated
 --   subtraction is ever cancelled, and NOTHING is assumed about the
 --   record's lengths beyond what its own fields state.
--- Used by: residLP-●? (the two no-branches), residLP-fit. NOTE the
+-- Used by: residLP-●-go (the two no-branches), residLP-fit. NOTE the
 --   shape hypothesis on `best`: the candidate's head pair carries
 --   |u| ≤ |v| as its OWN field (le′ below), so the minimality is only
 --   ever needed for the pairs that carry the residual's shape — a
@@ -2126,7 +2126,7 @@ residLP-no {l} {s} {j} {i} u₁ v₁ best mj mi hge
 --   exactly when it is LONGER (|v₁| < |u₁|): then the pair is a
 --   LongPair of l ITSELF, the residual's own FIRST disjunct, and a
 --   minimal-gap record says nothing about the OTHER pairs of l.
--- Used by: residLP-●? (both clauses).
+-- Used by: residLP-●-go (both clauses).
 LP-fit? : ( l : RE ) ( u v : U l )
   → Maybe ( length (proj₁ (flat {l} u)) Nat.≤
             length (proj₁ (flat {l} v)) )
@@ -2141,7 +2141,7 @@ LP-fit? l u v with tri (length (proj₁ (flat {l} u)))
 --   the record's own pair IS the residual head pair — provided it
 --   carries the residual's length shape (LP-fit?); without that shape
 --   this record builds no witness and says nothing.
--- Used by: residLP-●?.
+-- Used by: residLP-●-go.
 residLP-yes : ∀ { l s : RE } { j i : ℕ }
   → ( u₁ v₁ : U l )
   → ( ¬e : ¬ ( u₁ ≡ v₁ ) ) → ( ¬d : ¬ ( l ⊢ u₁ >ᵍ v₁ ) )
@@ -2172,20 +2172,27 @@ residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl nothing
 --   whether some OTHER pair of l is short enough to carry the
 --   residual: `nothing`. The block below (`residLP-fit?`) answers THAT
 --   case outright at a star-free left.
+-- NAMING (`-go`, not `?`): the `Maybe` here is a REAL gap, not a
+--   wrapper — this record sees only the MINIMAL pair, and at the shape
+--   above it genuinely cannot tell whether another pair of `l` carries
+--   the residual. The probe that closes that case is itself total and
+--   keeps the `?` suffix (`residLP-fit?`, a `Dec`); the driver's reader,
+--   which tries this probe and then that one, is `-go`-named the same
+--   way (`lp-●-go`, SumDriver §6.5).
 -- Used by: `lp-●-go` (SumDriver §6.5), `lp-●-go-¬LP` (the decision
 --   module, `cgp.robust.greedyposix.IsoCheck`).
 -- Proof idea: see residLP-no and the two witness helpers.
-residLP-●? : ∀ { l s : RE }
+residLP-●-go : ∀ { l s : RE }
   → ( dgp : DGP l )
   → ( bs : Unbounded s
          ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
                ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
   → Maybe ( Dec ( LongResid● l s ) )
-residLP-●? {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) (inj₁ uS)
+residLP-●-go {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) (inj₁ uS)
   with LP-fit? l u₁ v₁
 ... | just fit = just (yes (unbounded-witnessLP {l} {s} u₁ v₁ ¬e ¬d fit uS))
 ... | nothing  = nothing
-residLP-●? {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
+residLP-●-go {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
   (inj₂ ( j , ( vbig , ( mj , ev ) ) ))
   with minTree s
 ... | ( i , ( vmin , ( mi , ei ) ) )
@@ -2205,7 +2212,7 @@ residLP-●? {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
 -- ===== THE STALL, READ: it needs a `LongPair` of the left ===========
 
 -- helper: the head of a `just` refutes an equation with `nothing`.
--- Used by: residLP-●?-ok.
+-- Used by: residLP-●-go-ok.
 just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
 just≢nothing ()
 
@@ -2227,42 +2234,42 @@ just≢nothing ()
 --   `cgp.robust.greedyposix.IsoCheck` — the totality of the long leg);
 --   §7 (31) of `SumTests`, which forces the decline and pins the left's
 --   OWN `yes` verdict — the `LongPair` the decline needs.
-residLP-●?-ok : ∀ { l s : RE } → ( dgp : DGP l )
+residLP-●-go-ok : ∀ { l s : RE } → ( dgp : DGP l )
   → ( ¬l : ¬ LongPair l )
   → ( bs : Unbounded s
          ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
                ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
-  → ( e : residLP-●? {l} {s} dgp bs ≡ nothing ) → ⊥
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e with bs
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+  → ( e : residLP-●-go {l} {s} dgp bs ≡ nothing ) → ⊥
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e with bs
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₁ uS with tri (length (proj₁ (flat {l} u₁))) (length (proj₁ (flat {l} v₁)))
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₁ uS | inj₁ lt        = just≢nothing e
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₁ uS | inj₂ (inj₁ eq) = just≢nothing e
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₁ uS | inj₂ (inj₂ gt) = ¬l ( u₁ , ( v₁ , ( ¬d , gt ) ) )
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₂ ( j , ( vbig , ( mj , ev ) ) ) with minTree s
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
       with tri (dgapP l ( u₁ , v₁ )) (j Nat.∸ i)
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
     | inj₂ (inj₁ eq) = just≢nothing e
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
     | inj₂ (inj₂ gt) = just≢nothing e
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
     | inj₁ dl with tri (length (proj₁ (flat {l} u₁))) (length (proj₁ (flat {l} v₁)))
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
     | inj₁ dl | inj₁ lt        = just≢nothing e
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
     | inj₁ dl | inj₂ (inj₁ eq) = just≢nothing e
-residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
+residLP-●-go-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
     | inj₂ ( j , ( vbig , ( mj , ev ) ) ) | ( i , ( vmin , ( mi , ei ) ) )
     | inj₁ dl | inj₂ (inj₂ gt) = ¬l ( u₁ , ( v₁ , ( ¬d , gt ) ) )
 
@@ -2272,7 +2279,7 @@ residLP-●?-ok {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) ¬l bs e
 --   shape, |u| ≤ |v|. The minimal-gap record `DGP` need not carry it:
 --   a minimal pair with |v| < |u| is a LongPair of `l` ITSELF (the
 --   residual's first disjunct) and says nothing about the OTHER pairs
---   of `l` — the documented stall of `residLP-●?`. At a STAR-FREE left
+--   of `l` — the documented stall of `residLP-●-go`. At a STAR-FREE left
 --   the pair list is complete, so the minimal pair AMONG THE PAIRS OF
 --   THE SHAPE can be searched for directly, and THAT record decides the
 --   residual with no proviso.
@@ -2339,7 +2346,7 @@ best-fit {r} sf u₁ v₁ best u v ¬e ¬d le
       ( ( ¬e , ¬d ) , le )
 
 -- Purpose: THE LONG RESIDUAL FROM THE FIT RECORD — the statement of
---   `residLP-●?` with the record replaced by `DGP-fit`. NO PROVISO:
+--   `residLP-●-go` with the record replaced by `DGP-fit`. NO PROVISO:
 --   the record CARRIES the shape |u₁| ≤ |v₁| as a field, so both
 --   witness legs apply unconditionally (below the span the record IS
 --   the head pair and the maxTree/minTree pair of `s` completes the
@@ -2379,7 +2386,7 @@ residLP-fit {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ( ¬d , le ) ) ) ) , best ) bs
 --   for (`dgpFitSR`) — its `none` says NO pair of the shape exists,
 --   which REFUTES the residual outright, the head pair of any candidate
 --   carrying the shape itself. This is exactly the question
---   `residLP-●?` cannot answer from a `DGP` record whose minimal pair
+--   `residLP-●-go` cannot answer from a `DGP` record whose minimal pair
 --   is LONGER.
 -- Used by: `lp-●-go` (SumDriver §6.5); battery readings in test.SumBattery.
 residLP-fit? : ∀ { l s : RE }
@@ -2433,7 +2440,7 @@ Closed here:
   residual completely for star-free left factors — the §6 demo shows
   the sampled `lp-●-right` missing a real LongPair that `lp-●-full`
   computes;
-* `residLP-●?`: the DUAL of `resid-●?`. Given `DGP l`, the residual
+* `residLP-●-go`: the DUAL of `resid-●?`. Given `DGP l`, the residual
   `LongResid● l s` is DECIDED for every `s`: the record's long-gap
   `δ` is compared with the span `maxLen s ∸ minLen s`, and AT or
   ABOVE the span the residual is REFUTED — `residLP-no` needs no fit
@@ -2514,7 +2521,7 @@ Closed here:
   `●` over an `rp? = no` left, recursively) — its `nothing` is a
   don't-know, NOT the exact no-verdict of `mgpSF?`. The flagged case
   `m2 = b2b ● b2b★` is settled here: the gap and long-gap are both
-  `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-goM`/`lp-●-dgp` run
+  `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-go`/`lp-●-go` run
   the ● residuals COMPLETELY on that data (realised at the unbounded
   right `b2b★`, rejected at `mb2` — §6 checks at loc 161–164).
 * the two HYPOTHESIS-FREE pad lifts on the long side: `dnp-●ˡ-pad` /
@@ -2584,7 +2591,7 @@ Open:
    factor against the `minTree` of the left (`rl-cand`, value `0` at
    an unbounded right). The `●` composition over an `rp? = no` left is
    exactly the `seq₂`-only case and is settled (previous bullet; the
-   residuals `sp-●-goM`/`lp-●-dgp` are EXACT there, and the right
+   residuals `sp-●-go`/`lp-●-go` are EXACT there, and the right
    `¬ NRP` verdict composes through `inv-NRP-●`).
    Still open: (a) windows with BOTH sides unbounded — the growth/period
    pump is BUILT (`StarBound` §8: `pump` gives an EXACT progression

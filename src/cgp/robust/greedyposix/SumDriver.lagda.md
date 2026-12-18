@@ -79,9 +79,9 @@ open Descend
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; CrossShort; crossShort?; descend-●; descend-●-narrow
-        ; TopShort●; sp-●-←top; topShort→crossSS
+        ; ShortResid●; sp-●-←resid; shortResid→crossSS
         ; descendLP-●; descendLP-●-narrow
-        ; TopLong●; lp-●-←top; topLong→crossSS
+        ; LongResid●; lp-●-←resid; longResid→crossSS
         ; sp-●-←ˡ; sp-●-←ʳ; lp-●-←ˡ; lp-●-←ʳ
         ; sp-★-←ˡ; lp-★-←ˡ; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
         ; len-single; rp-●ˡ; rp-●ʳ)
@@ -643,10 +643,10 @@ children are. At `●` the descents `descend-●`/`descendLP-●` are IFFs
 as well, and the residual is settled by the status of the LEFT factor:
 `KnownM? l = just (inj₁ mgp)` feeds MinGap `resid-●?`, exact at the
 MINIMAL pair (its no-side is `resid-no`), and `just (inj₂ ¬nrp)`
-refutes the residual because `TopShort● l s` projects to an `NRP l`
-(`ts→nrp`); on the long side the SAME two legs run — `KnownD? l =
+refutes the residual because `ShortResid● l s` projects to an `NRP l`
+(`shortResid→nrp`); on the long side the SAME two legs run — `KnownD? l =
 just (inj₁ dgp)` feeds the exact DUAL test `residLP-●?` (MinGap §6)
-and `just (inj₂ ¬dnp)` refutes the residual through `tl→dnp`. At `★`
+and `just (inj₂ ¬dnp)` refutes the residual through `longResid→dnp`. At `★`
 the normal forms reduce a witness to the body or to
 `NormShort`/`NormLong`, and BOTH normal forms carry their leg's fuel
 (`ns→fuel`, `nl→dnp`) — so a refutation of the fuel (`KnownM? m =
@@ -756,14 +756,14 @@ lp-no-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
 lp-no-★ {m} {nε} {loc} ¬w w = ¬w (lp-★-←ˡ {m} {nε} {loc} w)
 
 -- Purpose: the residual records project to the fuel of their leg: a
---   `TopShort●` head pair IS an `NRP` of the left factor (its first
---   three fields), a `TopLong●` head pair IS a `DNP` of it — so a
+--   `ShortResid●` head pair IS an `NRP` of the left factor (its first
+--   three fields), a `LongResid●` head pair IS a `DNP` of it — so a
 --   refutation of the fuel refutes the residual.
 -- Used by: sp-●-resid?, lp-●-resid?.
-ts→nrp : ∀ { l s : RE } → TopShort● l s → NRP l
-ts→nrp ( u₁ , ( v₁ , ( d₁ , ( le , _ ) ) ) ) = u₁ , ( v₁ , ( d₁ , le ) )
-tl→dnp : ∀ { l s : RE } → TopLong● l s → DNP l
-tl→dnp ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , _ ) ) ) ) = u₁ , ( v₁ , ( ¬e , ¬d₁ ) )
+shortResid→nrp : ∀ { l s : RE } → ShortResid● l s → NRP l
+shortResid→nrp ( u₁ , ( v₁ , ( d₁ , ( le , _ ) ) ) ) = u₁ , ( v₁ , ( d₁ , le ) )
+longResid→dnp : ∀ { l s : RE } → LongResid● l s → DNP l
+longResid→dnp ( u₁ , ( v₁ , ( ¬d₁ , ( ¬e , _ ) ) ) ) = u₁ , ( v₁ , ( ¬e , ¬d₁ ) )
 
 -- helper: irreflexivity of the strict order on ℕ (the record length
 --   fields are instantiated by the SAME tree in the equal-head case).
@@ -840,7 +840,7 @@ sp-+-no {l} {s} {loc} ¬l ¬s ¬cx w with sp-+→ {l} {s} {loc} w
 ... | inj₂ (inj₂ cx) = ¬cx cx
 
 sp-●-no : ∀ { l s : RE } { loc : ℕ }
-  → ¬ ShortPair l → ¬ ShortPair s → ¬ TopShort● l s
+  → ¬ ShortPair l → ¬ ShortPair s → ¬ ShortResid● l s
   → ¬ ShortPair ( l ● s ` loc )
 sp-●-no {l} {s} {loc} ¬l ¬s ¬ts w with descend-● {l} {s} {loc} w
 ... | inj₁ w′          = ¬l w′
@@ -864,7 +864,7 @@ lp-+-no {l} {s} {loc} ¬l ¬s ¬cx w with lp-+→ {l} {s} {loc} w
 ... | inj₂ (inj₂ cx) = ¬cx cx
 
 lp-●-no : ∀ { l s : RE } { loc : ℕ }
-  → ¬ LongPair l → ¬ LongPair s → ¬ TopLong● l s
+  → ¬ LongPair l → ¬ LongPair s → ¬ LongResid● l s
   → ¬ LongPair ( l ● s ` loc )
 lp-●-no {l} {s} {loc} ¬l ¬s ¬tl w with descendLP-● {l} {s} {loc} w
 ... | inj₁ w′        = ¬l w′
@@ -900,26 +900,26 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   SHORT LEG `short?` (`cgp.robust.greedyposix.IsoCheck`, 143). The
 --   partial leg `dec-Short?` and its `●` clause lemma read it too until
 --   (148) removed them.
-sp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( TopShort● l s ) )
+sp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( ShortResid● l s ) )
 sp-●-resid? {l} {s} with KnownM? l
 ... | just (inj₁ mgp) = just (resid-●? {l} {s} mgp (bounds s))
-... | just (inj₂ ¬nrp) = just (no (λ ts → ¬nrp (ts→nrp ts)))
+... | just (inj₂ ¬nrp) = just (no (λ ts → ¬nrp (shortResid→nrp ts)))
 ... | nothing = nothing
 
 -- the min-gap record first (cheap), and where that exact test stalls
 --   (a minimal pair WITHOUT the residual's shape) the FIT record at a
 --   star-free left (see the header above).
-lp-●-go : ∀ { l s : RE } → ( dgp : DGP l ) → Maybe ( Dec ( TopLong● l s ) )
+lp-●-go : ∀ { l s : RE } → ( dgp : DGP l ) → Maybe ( Dec ( LongResid● l s ) )
 lp-●-go {l} {s} dgp with residLP-●? {l} {s} dgp (bounds s)
 ...   | just d = just d
 ...   | nothing with sf? l
 ...     | yes sf = just (residLP-fit? {l} {s} sf (bounds s))
 ...     | no ¬sf = nothing
 
-lp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( TopLong● l s ) )
+lp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
 lp-●-resid? {l} {s} with KnownD? l
 ... | just (inj₁ dgp) = lp-●-go dgp
-... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (tl→dnp tl)))
+... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (longResid→dnp tl)))
 ... | nothing = nothing
 
 -- helper: the star case of the pair-wise order decision (inv-★-der
@@ -5971,7 +5971,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(151). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(154). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -6565,4 +6565,74 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   carries its qualified fields (`SplitOf.A`), and no consumer mentions
   `mi-pb`/`mi-bp`/`mn`. NO DEFINITION, TYPE OR TEST CHANGES; the §7
   numbering and every listed name are `SumCompose`'s own.
+  Verified: CHAIN-OK.
+
+(152) THE RESIDUAL TYPES ARE NAMED FOR WHAT THEY ARE:
+  `TopShort●` → `ShortResid●`, `TopLong●` → `LongResid●`, and the
+  companion set with them: `sp-●-←top` → `sp-●-←resid`,
+  `lp-●-←top` → `lp-●-←resid`, `topShort→crossSS` →
+  `shortResid→crossSS`, `topLong→crossSS` → `longResid→crossSS`,
+  `ts→nrp` → `shortResid→nrp`, `tl→dnp` → `longResid→dnp`, and the
+  decision probes `shortResid●?` / `¬Long-l→longResid●?` of the legs.
+  WHY: `Top` named only the POSITION of the pair (the head pair of the
+  concatenation). The types ARE the third disjunct of the exact case
+  split at `●` — the remainder after both factors are refuted — and
+  EVERY procedure that decides them is already named `resid`:
+  `sp-●-resid?`/`lp-●-resid?` (this module), `resid-●?`/`residLP-●?`/
+  `residLP-fit?` (MinGap), `desc-●-resid`. The rename makes those
+  names describe the type they decide instead of contradicting it, and
+  it confirms the reading MinGap already states: its length-residual
+  (`resid-●?`) and this record are the same concept from the two sides.
+  NOT MERGED: the two stay two types — the short record is POSITIVE
+  (`l ⊢ u₁ >ᵍ v₁`, projects to an `NRP`), the long record carries the
+  two NEGATIONS (¬derivation, ¬equality — a fact about TREES) and
+  projects to a `DNP`. The `●` suffix and the caps-type convention are
+  kept. `resid-●?`, `lp-●-go`, the `←ˡ/←ʳ/←×` injections and the `no`
+  refuters keep their names — none is a residual record.
+  RECORDS LEFT AS WRITTEN: the §8 entries above (the (124)-era module
+  map and its `TopShort-●→` rename note) and `test.StatusArchive` keep
+  the old names as dated wording. FOUND WITH THE USER'S FIX: a stale
+  duplicate `Purpose:` header for the short record sat above the live
+  one in `Descend` (the earlier short form of the same note) — deleted.
+  Verified: CHAIN-OK.
+
+(153) DOCUMENTATION: THE `KnownD?` HEADER IS REWRITTEN. No code, no
+  claim changed — the comment above `KnownD?` (`SumCompose` §6.5) was a
+  67-line prose block whose ORDER was the ORDER OF DISCOVERY. It now
+  reads as the case tree: what the sum `KLong r` IS (`inj₁` = a minimal
+  long-gap DGP record, `inj₂` = a PROVED ¬ DNP, read as data by the
+  rules that need it); then the clauses IN DISPATCH ORDER (star, `+`,
+  `●` over a derivation-free left, `●` over a related left, and the
+  TAIL's four probes — FLAT, FIT, MIN, PAIR — each with its test stated
+  as the arithmetic it computes); then the fallback rule for `sfD-go`;
+  then the TOTALITY argument as a separate END-OF-NOTE, with the
+  consequence for callers last. The ambiguity that motivated the ask:
+  `flatVal?` decides ONE FLAT LENGTH (every tree of the factor
+  flattens to the same n) — the header now says that at first use, the
+  older phrase single-valued kept beside it for grep-ability. All rule
+  names, cross-references, numeric witnesses and the §7 probes are
+  carried over unchanged.
+  Verified: CHAIN-OK.
+
+(154) DOCUMENTATION: THE `KnownM?` HEADER IS REWRITTEN LIKE `KnownD?`'s
+  (153). No code, no claim changed. The comment was 139 lines ordered by
+  discovery — its clause descriptions and the audit history of closed
+  don't-knows interleaved across fifty-line `; else` chains. It now
+  reads as the case tree: the sum `KGap r` stated first (`inj₁` = a
+  minimal-gap MGP record, `inj₂` = a PROVED ¬ NRP); the clauses in
+  DISPATCH order (star, derivation-free-left `●`, the related-left
+  `●-goM` pair ZERO-then-`●-dist`, the BRIDGE with exactly what it
+  preserves and reaches, the PAIR-SET scan with its completeness
+  bounds, the `+` row, the star-free fallback); and ONE end-note
+  holding the TOTALITY-M picture: the rows CLOSED outright (star,
+  derivation-free `●`, star-free fallback, the `+-row` theorem with the
+  no-side theorem), THE one open row = the exact hypothesis of
+  `KnownM-known-sf`/`●-Row★` with its membership conditions as a list,
+  the two shapes that LOOK open but are measured closed (§7 (28)/(44),
+  `SumRow`, `●-goM-flat`), and the closing fact that no STAR-FREE node
+  can be in the open case at all (`sfM-go`). The distinction the D-side
+  note states as impossible (`nothing`) is stated HERE as exactly-one-
+  row — same shape of note, honest about the asymmetry. Every rule
+  name, §7 reference, numeric witness and bound formula is carried
+  over.
   Verified: CHAIN-OK.

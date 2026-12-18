@@ -77,7 +77,7 @@ open Descend
         ; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; crossShort?
-        ; sp-●-←top; lp-●-←top
+        ; sp-●-←resid; lp-●-←resid
         ; sp-●-←ˡ; sp-●-←ʳ; lp-●-←ˡ; lp-●-←ʳ
         ; sp-★-←ˡ; lp-★-←ˡ; no-RP-ε; no-RP-$ )
 
@@ -195,6 +195,11 @@ sp-●-resid?-known {l} {s} km e with KnownM? l
 ... | just (inj₂ ¬nrp) = just≢nothing e
 ... | nothing          = km refl
 
+
+shortResid●? : ( l s : RE ) →  Dec (Descend.ShortResid● l s)
+shortResid●? l s =   from-just (sp-●-resid? {l} {s}) (sp-●-resid?-known {l} {s} (KnownM-known l)) 
+
+
 -- THE SHORT LEG WITH NO `Maybe` LAYER. It sits HERE because it consumes
 --   the refutation above. THE SHORT LEG, TOTAL: the same recursion as the
 --   oracle: the `★` clause reads `knownM m` — an `inj₁` record publishes
@@ -217,10 +222,11 @@ short? ( l + s ` loc ) with short? l | short? s | crossShort? {l} {s}
 ... | _ | _ | yes cx = yes (sp-+←× {l} {s} {loc} cx)
 ... | no ¬l | no ¬s | no ¬cx = no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx)
 short? ( l ● s ` loc ) with short? l | short? s
-      | from-just (sp-●-resid? {l} {s}) (sp-●-resid?-known {l} {s} (KnownM-known l))
+      -- | from-just (sp-●-resid? {l} {s}) (sp-●-resid?-known {l} {s} (KnownM-known l))
+      | shortResid●? l s 
 ... | yes w | _ | _ = yes (sp-●-←ˡ {l} {s} {loc} w)
 ... | _ | yes w | _ = yes (sp-●-←ʳ {l} {s} {loc} w)
-... | _ | _ | yes ts = yes (sp-●-←top {l} {s} {loc} ts)
+... | _ | _ | yes ts = yes (sp-●-←resid {l} {s} {loc} ts)
 ... | no ¬l | no ¬s | no ¬ts = no (sp-●-no ¬l ¬s ¬ts)
 short? ( m * nε ` loc ) with short? m | knownM m
 ... | _ | inj₁ mgp = yes (sp-★-←nrp {m} {nε} {loc} (proj₁ mgp))
@@ -264,6 +270,10 @@ lp-●-resid?-¬LP {l} {s} ¬l e with KnownD? l in kdeq
 ...   | just d  = just≢nothing e
 ...   | nothing = lp-●-go-¬LP ¬l dgp go
 
+
+¬Long-l→longResid●? : ( l s : RE ) →  ( ¬l : ¬ LongPair l ) → Dec (Descend.LongResid● l s)
+¬Long-l→longResid●? l s ¬l =  from-just (lp-●-resid? {l} {s}) (lp-●-resid?-¬LP {l} {s} ¬l)
+
 -- THE LONG LEG WITH NO `Maybe` LAYER — and it needs a HYPOTHESIS the
 --   short leg did not, which is why it sits HERE, at the refutation it
 --   consumes. `knownD` is TOTAL with no row at all (`KnownD-known`), so
@@ -300,9 +310,10 @@ long? ( l + s ` loc ) with long? l | long? s | crossShort? {l} {s}
 long? ( l ● s ` loc ) with long? l
 ... | yes w = yes (lp-●-←ˡ {l} {s} {loc} w)
 ... | no ¬l with long? s
-        | from-just (lp-●-resid? {l} {s}) (lp-●-resid?-¬LP {l} {s} ¬l)
+        -- | from-just (lp-●-resid? {l} {s}) (lp-●-resid?-¬LP {l} {s} ¬l)
+        | ¬Long-l→longResid●? l s ¬l 
 ...   | yes w | _ = yes (lp-●-←ʳ {l} {s} {loc} w)
-...   | _ | yes tl = yes (lp-●-←top {l} {s} {loc} tl)
+...   | _ | yes tl = yes (lp-●-←resid {l} {s} {loc} tl)
 ...   | no ¬s | no ¬tl = no (lp-●-no ¬l ¬s ¬tl)
 long? ( m * nε ` loc ) with knownD m | long? m
 ... | inj₁ dgp | _ = yes (lp-★-←dnp {m} {nε} {loc} (proj₁ dgp))

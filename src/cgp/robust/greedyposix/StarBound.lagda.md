@@ -1174,7 +1174,7 @@ of `mk-norm` / `mk-normL` / `mk-normL0` with a REPLICATED tail forest
 -- Purpose: a related pair with the length slack on the WRONG side
 --   (the winner at least as long as the loser). The star-head branch
 --   of head-case (§4) always carries one; it is also the left factor
---   of the ● residual TopShort● (Descend §4).
+--   of the ● residual ShortResid● (Descend §4).
 -- Used by: sp-★-←nrp (here), Descend §7 (nrp?, sp? at stars and ●).
 NRP : RE → Set
 NRP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ]
@@ -1356,7 +1356,7 @@ Still open:
    bounds data witness the mixed inequality (unbounded `s` via
    `bigTree`, or `min < max` at the achieved extremes). What remains
    is inhabiting the residual when no subterm witness exists and that
-   extreme test FAILS: the left factor of `TopShort●`/`TopLong●` —
+   extreme test FAILS: the left factor of `ShortResid●`/`LongResid●` —
    provably not eliminable in general (the `a2 ● mb2` witnesses on
    both sides, Descend §4–§5);
 2. the per-subterm semilinear difference sets (IsoCheck §5 item 3):

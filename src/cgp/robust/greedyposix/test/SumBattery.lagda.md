@@ -6,7 +6,7 @@ the verdict probes (`cgp.robust.greedyposix.test.IsoDecProbe`) and the
 that the DECISION layer (`cgp.robust.greedyposix.IsoCheck`) does NOT:
 instance witnesses (the `0ˡ/0ʳ/flat` rows, the `●-goM-*` publishing
 witnesses), battery readings (`KnownM-go-★*`, the `ZeroGap-*`/`Dich*`
-classes, `per?`/`Periodic`), the free-arm chain (`Row★-core-free`,
+classes, `per-go`/`Periodic`), the free-arm chain (`Row★-core-free`,
 `●-min-★rn-*`) and the support lemmas only they consume. Moved
 verbatim from `SumDriver` by (132); the audit log there records the
 analysis. `open SumDriver` supplies the engine and the base
@@ -831,8 +831,8 @@ flat?-¬zm {s} fv ¬rs with rp? s | KnownM-go s
 --   language unbounded, so it is disjoint from a bound by meaning
 --   (`Periodic-¬bdd`). THE CLASS, NOT THE TEST, IS THE HYPOTHESIS of
 --   the rule below: (82) adds the introduction rules that make it
---   available where `per?` cannot decide it.
--- Used by: per?-witness, ZeroGap-★per, Periodic-●ˡ,
+--   available where `per-go` cannot decide it.
+-- Used by: per-go-witness, ZeroGap-★per, Periodic-●ˡ,
 --   Periodic-¬bdd, Periodic-★.
 Periodic : RE → Set
 Periodic s = Side-pmp (lenSL s)
@@ -841,9 +841,9 @@ Periodic s = Side-pmp (lenSL s)
 --   one package. `nothing` means the engine cannot see a period — at a
 --   BOUNDED side (`side-form?` answers `inj₂`) it deliberately declines
 --   and (62)/(69) decide there.
--- Used by: per?-witness; §7 (81) of `SumTests`.
-per? : ( s : RE ) → Maybe (Periodic s)
-per? s with Sem-side (lenSL s)
+-- Used by: per-go-witness; §7 (81) of `SumTests`.
+per-go : ( s : RE ) → Maybe (Periodic s)
+per-go s with Sem-side (lenSL s)
 ... | nothing    = nothing
 ... | just sd with side-form? sd
 ...   | inj₁ D   = just D
@@ -853,12 +853,12 @@ per? s with Sem-side (lenSL s)
 --   what makes this statable: `z` mentions the call, so its type is
 --   rewritten. A Bool copy of the test would not be (the (80) lesson).
 --   MEASURED LIMIT: the with-abstraction makes the ARGUMENT's expected
---   type the with-APPLICATION `is-just (per? s | Sem-side …)`, and a
+--   type the with-APPLICATION `is-just (per-go s | Sem-side …)`, and a
 --   defined call does not unify with it, so an instance has to PIN the
---   right (`per?-witness {s = r32-d2★} …`) — see §7 (81).
+--   right (`per-go-witness {s = r32-d2★} …`) — see §7 (81).
 -- Used by: ZeroGap-★per instances in §7 (81).
-per?-witness : ∀ { s : RE } ( z : is-just (per? s) ≡ true ) → Periodic s
-per?-witness {s} z with per? s
+per-go-witness : ∀ { s : RE } ( z : is-just (per-go s) ≡ true ) → Periodic s
+per-go-witness {s} z with per-go s
 ... | just D  = D
 ... | nothing = ⊥-elim (¬f≡t z)
 
@@ -915,7 +915,7 @@ Periodic-●ˡ : ∀ { l s : RE } { loc : ℕ }
 Periodic-●ˡ D = ⊕-liftˡ D
 
 -- DISJOINT FROM A BOUND, BY MEANING. (81) MEASURED that no bounded
---   right passes `per?` and that the two classes never meet; this is
+--   right passes `per-go` and that the two classes never meet; this is
 --   the reason, and it says more than the test: a language with a
 --   period carries members above every bound, so NO bound object
 --   (`Semilinear Side-bdd`) can hold for it. §7 (82) uses it at a
@@ -940,7 +940,7 @@ Periodic-¬bdd {s} ( suc q , ( _ , ( b , ( _ , step ) ) ) ) ( p' , bnd )
 --   length, `AllP-repl`/`Tot-repl` make the repetition a multiset of
 --   the body, and `addP≡*`/`suc-*-≡`/`*-comm` put its total in the
 --   period form. NO SIDE IS ASKED anywhere: this is exactly the case
---   `Sem-side` declines, so it reaches the §9 rights `per?` cannot see.
+--   `Sem-side` declines, so it reaches the §9 rights `per-go` cannot see.
 --   The period it produces is the member's own length — the pump a star
 --   of a positive-member body has.
 -- Used by: ZeroGap-★★; §7 (82) of `SumTests`.
@@ -1137,7 +1137,7 @@ zm?-no (just k) ¬zg = zeroMin-go-no-2 k ¬zg
 --   positive minimum IN THE RIGHT stops the bridge, but it is no
 --   obstacle if the NODE gets a zero pair of its own: the (63)
 --   construction gives one whenever the right's WINDOW LANGUAGE has a
---   period with a member (`Periodic`, decided by `per?` — the very pair
+--   period with a member (`Periodic`, decided by `per-go` — the very pair
 --   of calls `●-min-★meet-go` reads) and the left is ` m ★ ` with `m`
 --   pair-free (`ZeroGap-★per`). The node is then in (79)'s class: its
 --   record passes the zero test (`zm?-class`), and every node above it
@@ -1170,7 +1170,7 @@ zm?-no (just k) ¬zg = zeroMin-go-no-2 k ¬zg
 --   zero-pair construction is missing": no such construction reaches
 --   those nodes. What is open is a PUBLICATION question — which rule
 --   publishes a record at a node whose language has no gap-zero pair.
---   (82) REMOVES THE QUALIFICATION ON THE RIGHT. `per?` is a PARTIAL
+--   (82) REMOVES THE QUALIFICATION ON THE RIGHT. `per-go` is a PARTIAL
 --   test of the class: `Sem-side` declines a star whose body's own side
 --   was declined (Semilinear §9, `mc2-none`) and such a right is not
 --   bounded either — `g82-codeB` computes the pair (side, bounded) for
@@ -2523,20 +2523,20 @@ dgapSC r with KnownD-go r
 --   fuel's existence outright. Only at an unknown status does the
 --   structural search stand in.
 -- Used by: sp-●-right-min, the §7 checks.
-minNrp? : ( r : RE ) → Maybe ( NRP r )
-minNrp? r with KnownM-go r
+minNrp-go : ( r : RE ) → Maybe ( NRP r )
+minNrp-go r with KnownM-go r
 ... | just (inj₁ mgp) = just ( proj₁ mgp )
 ... | just (inj₂ ¬nrp) = nothing
 ... | nothing = nrp-go r
 -- Purpose: the ● residual leg of the witness search (Descend
---   `sp-●-right`) fed by `minNrp?`. At a left with a KNOWN min-gap
+--   `sp-●-right`) fed by `minNrp-go`. At a left with a KNOWN min-gap
 --   status the leg is EXACT for its shape: `nothing` means no
 --   seq₁-residual witness exists at the node (no fuel, or no pair
 --   of right trees absorbs even the minimum head gap).
 -- Used by: the §7 checks (witness and ablation).
 sp-●-right-min : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( ShortPair ( l ● s ` loc ) )
-sp-●-right-min {l} {s} {loc} = sp-●-right {l} {s} {loc} (minNrp? l)
+sp-●-right-min {l} {s} {loc} = sp-●-right {l} {s} {loc} (minNrp-go l)
 
 -- ============================================================
 -- Moved from cgp.robust.greedyposix.Semilinear (133): the

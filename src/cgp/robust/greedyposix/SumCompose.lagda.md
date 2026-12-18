@@ -7744,7 +7744,7 @@ the same left factor would witness the node. The min-gap status
 publishes exactly the better fuel: `KnownM-go l = just (inj₁ mgp)`
 carries a pair MINIMIZING the gap at `l`, and the test on IT is the
 test on every pair (if the minimum pair fails, all fail; and an
-`inj₂` status is a COMPLETE refutation — no fuel exists). `minNrp?`
+`inj₂` status is a COMPLETE refutation — no fuel exists). `minNrp-go`
 serves the search that fuel, falling back to the structural search
 only where the status is unknown; `sp-●-right-min` is the residual
 leg using it. Scope: the leg, not the whole search — Descend cannot
@@ -7761,4 +7761,4 @@ and the minimum pair passes it (`resid-lM-new` vs. `resid-lM-old`).
 
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: sp-●-right-min.)
--- (MOVED to cgp.robust.greedyposix.test.SumBattery: minNrp?.)
+-- (MOVED to cgp.robust.greedyposix.test.SumBattery: minNrp-go.)

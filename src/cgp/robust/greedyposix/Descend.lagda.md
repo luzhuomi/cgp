@@ -1238,7 +1238,7 @@ no such `●` node was reached. The `a2 ● mb2` witnesses on both sides
 reachable, not an artifact. One slice of the FUEL half of that
 question is answered in `cgp.robust.greedyposix.SumCompose` §6.4: the
 leg `sp-●-right` re-run with the min-gap status of the left as fuel
-(`minNrp?`/`sp-●-right-min`) — its bounds test is monotone in the
+(`minNrp-go`/`sp-●-right-min`) — its bounds test is monotone in the
 fuel's gap, so at a KNOWN left status the published minimum pair is
 the best possible fuel and the leg misses no witness through a
 first-found pair of a larger gap. `nrp-go`, `sp-go` and `lp-go` themselves

@@ -4156,7 +4156,7 @@ KnownM-go-sf ( m * nε ` loc ) ()
 --   says the node is a gap-zero language, which (79)'s `ZeroGap-●ʳ`
 --   then pads through ANY spine above it and `zeroMin-go-yes` turns back
 --   into the engine's test (`zm?-class`).
---   THE CLASS IS DECIDABLE AND IT IS THE ENGINE'S OWN: `per?` packages
+--   THE CLASS IS DECIDABLE AND IT IS THE ENGINE'S OWN: `per-go` packages
 --   the two calls the rule reads. Its boundary is measured, and it is
 --   DISJOINT from (69)'s class: a bounded right has no period, and a
 --   class right is unbounded by meaning — so at a star left the two
@@ -4181,9 +4181,9 @@ KnownM-go-sf ( m * nε ` loc ) ()
 -- ===== THE CLASS IS CLOSED, AND IT IS CREATED AT A STAR — THE ======
 -- ===== RIGHTS THAT HAVE NO SIDE (Semilinear §9) — §7 (82) ==========
 
--- (81) introduced `Periodic` together with the test `per?`, and every
+-- (81) introduced `Periodic` together with the test `per-go`, and every
 --   §7 (81) instance went through that test. That emphasis was WRONG,
---   and (82) measures why: `per?` is PARTIAL. `Sem-side` declines a
+--   and (82) measures why: `per-go` is PARTIAL. `Sem-side` declines a
 --   `mon` whose body's own side was declined (Semilinear §9, recorded
 --   by its own `mc2-none`), and such a regex is not bounded either —
 --   §7 (82)'s second table computes the pair of engine bits for every
@@ -6003,6 +6003,25 @@ keep their numbers and remain the citable index of the measurements. The
 headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
+
+   (162) The last two, in the measurement layer (stage 6 of (156)):
+   `test/SumBattery` `per?` → `per-go` and `minNrp?` → `minNrp-go` —
+   55 sites (`SumBattery` 20, `SumTests` 31), plus the references in this
+   module (3, live text), `SumCompose` (2) and `Descend` (1). Same class
+   as (159): both return `Maybe` of a RECORD, so `nothing` is "the search
+   exhibited nothing", never a refutation. `minNrp-go` is the fuel probe
+   the (150) note declined to delete: it is a TEST-ONLY probe, kept by
+   the §7 batteries, and the engine never had one.
+     AFTER THIS, THE RULE HOLDS ACROSS THE PACKAGE: a scan of every
+   signature whose RESULT is `Maybe` finds no `?`-named function at all,
+   and every `-go` name resolves to a chain, a search, or a certificate
+   finder. The exceptions a reader should expect are the deliberate ones:
+   Bool probes (`zm?`, `dec-yes?`, the `r3x-*`/`g6x-*` measurement bits)
+   and the `Dec`-valued parameters of the total searches (`minDiff⊎?`'s
+   binder) keep `?`; `test/StatusArchive.md` and the §8 entries above keep
+   the old spellings as dated records.
+     VERIFIED: `test/SumBattery` (4025), `test/SumTests`, `SumCompose`,
+   `SumDriver` (6874), `SumRow`, `IsoCheck` all type-check.
 
    (161) The semilinear certificates take `-go` (stage 5b of (156)).
    `Semilinear`: `spine-of?` → `spine-of-go`, `handle?` → `handle-go`,

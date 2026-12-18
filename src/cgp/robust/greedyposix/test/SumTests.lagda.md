@@ -9801,16 +9801,16 @@ g80-pad-lose = refl
 --   is POSITIVE. The (63) criterion lives exactly there: a periodic
 --   right under a star over a pair-free body gives the NODE a pair at
 --   gap zero, i.e. puts the node in (79)'s class (SumDriver
---   `ZeroGap-★per`). Class membership is computed by `per?`, the two
+--   `ZeroGap-★per`). Class membership is computed by `per-go`, the two
 --   calls the search rule `●-min-★meet-go` reads.
 --   CLASSIFIED FIRST. Field per right, one digit: `kind * 2 + class`
---   with the (80) classifier `g80-kind` and the class bit of `per?`.
+--   with the (80) classifier `g80-kind` and the class bit of `per-go`.
 g81-bit : Bool → ℕ
 g81-bit true  = 1
 g81-bit false = 0
 
 g81-field : ( r : RE ) → ℕ
-g81-field r = g80-kind r Nat.* 2 Nat.+ g81-bit (is-just (per? r))
+g81-field r = g80-kind r Nat.* 2 Nat.+ g81-bit (is-just (per-go r))
 
 g81-clamp : ( n : ℕ ) → ℕ
 g81-clamp n = n Nat.∸ ( n Nat.∸ 9 )
@@ -9844,27 +9844,27 @@ g81-map-val = refl
 --   right the batteries use lies in one of the three discharge classes,
 --   and `r32-S7` — a NODE used as a right factor — is itself in the
 --   class, which is what makes the rule iterate.
-g81-cls-d2★ : is-just (per? r32-d2★) ≡ true
+g81-cls-d2★ : is-just (per-go r32-d2★) ≡ true
 g81-cls-d2★ = refl
-g81-cls-r34-d2★ : is-just (per? r34-d2★) ≡ true
+g81-cls-r34-d2★ : is-just (per-go r34-d2★) ≡ true
 g81-cls-r34-d2★ = refl
-g81-cls-R3 : is-just (per? g64-R3) ≡ true
+g81-cls-R3 : is-just (per-go g64-R3) ≡ true
 g81-cls-R3 = refl
-g81-cls-R5 : is-just (per? g64-R5) ≡ true
+g81-cls-R5 : is-just (per-go g64-R5) ≡ true
 g81-cls-R5 = refl
-g81-cls-S7 : is-just (per? r32-S7) ≡ true
+g81-cls-S7 : is-just (per-go r32-S7) ≡ true
 g81-cls-S7 = refl
 
 --   THE BOUNDARY, AND IT IS (69)'s: no period on a bounded window
 --   language, so a bounded right is out — and the pair-free
 --   single-valued rights of (80) are out too.
-g81-no-R1 : is-just (per? g64-R1) ≡ false
+g81-no-R1 : is-just (per-go g64-R1) ≡ false
 g81-no-R1 = refl
-g81-no-FL : is-just (per? r32-FL) ≡ false
+g81-no-FL : is-just (per-go r32-FL) ≡ false
 g81-no-FL = refl
-g81-no-d2 : is-just (per? r34-d2) ≡ false
+g81-no-d2 : is-just (per-go r34-d2) ≡ false
 g81-no-d2 = refl
-g81-no-o : is-just (per? r34-o) ≡ false
+g81-no-o : is-just (per-go r34-o) ≡ false
 g81-no-o = refl
 
 -- THE CLASS RULE, AT WORK. Bodies pair-free (the rule's hypothesis,
@@ -9881,27 +9881,27 @@ g81-¬Lb = refl
 g81-zg-S7 : ZeroGap r32-S7
 g81-zg-S7 = ZeroGap-★per {m = r32-d2} {r32-d2★} {1710} {1746}
                 nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
-                (per?-witness {s = r32-d2★} g81-cls-d2★)
+                (per-go-witness {s = r32-d2★} g81-cls-d2★)
 
 g81-zg-S2 : ZeroGap r33-S2
 g81-zg-S2 = ZeroGap-★per {m = r32-d2} {r32-d2★} {1710} {1931}
                 nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
-                (per?-witness {s = r32-d2★} g81-cls-d2★)
+                (per-go-witness {s = r32-d2★} g81-cls-d2★)
 
 g81-zg-r34 : ZeroGap ( r34-d2★ ● r34-d2★ ` 4401 )
 g81-zg-r34 = ZeroGap-★per {m = r34-d2} {r34-d2★} {2205} {4401}
                  nε-r34-d2 (¬rp-witness (rp? r34-d2) g81-¬r34-d2)
-                 (per?-witness {s = r34-d2★} g81-cls-r34-d2★)
+                 (per-go-witness {s = r34-d2★} g81-cls-r34-d2★)
 
 g81-zg-n3 : ZeroGap g64-n3
 g81-zg-n3 = ZeroGap-★per {m = g64-Lb} {g64-R3} {3189} {3191}
                 (RE.ε∉fst RE.ε∉$) (¬rp-witness (rp? g64-Lb) g81-¬Lb)
-                (per?-witness {s = g64-R3} g81-cls-R3)
+                (per-go-witness {s = g64-R3} g81-cls-R3)
 
 g81-zg-n5 : ZeroGap g64-n5
 g81-zg-n5 = ZeroGap-★per {m = g64-Lb} {g64-R5} {3189} {3192}
                 (RE.ε∉fst RE.ε∉$) (¬rp-witness (rp? g64-Lb) g81-¬Lb)
-                (per?-witness {s = g64-R5} g81-cls-R5)
+                (per-go-witness {s = g64-R5} g81-cls-R5)
 
 -- THE ITERATION: (79)'s padding carries the zero pair through ANY
 --   spine, so the node ABOVE is a gap-zero language too — and its
@@ -9951,7 +9951,7 @@ g81-arm-S3 ks = refl
 ```agda
 -- ## (82) THE CLASS IS CLOSED AND CREATABLE — THE RIGHTS THAT HAVE
 --   NO SIDE (Semilinear §9). (81) introduced `Periodic` with a test,
---   `per?`, and every instance went through it. FIRST MEASURED HERE:
+--   `per-go`, and every instance went through it. FIRST MEASURED HERE:
 --   THAT TEST IS PARTIAL. `Sem-side` declines a star whose body's own
 --   side was declined (Semilinear records this as `mc2-none`, §9), and
 --   such a right is not bounded — `g82-codeB` computes the pair of
@@ -9989,11 +9989,11 @@ g82-bnd? r with bounds r
 
 
 -- THE §9 NO-SIDE CASE, Semilinear's own: `mc2`, unbounded and with no
---   side, so `per?` declines and (69) does not apply either. The class
+--   side, so `per-go` declines and (69) does not apply either. The class
 --   is nevertheless constructed — from the body's member at 3 — and the
 --   whole chain follows: a gap-zero pair at the NODE, the record's zero
 --   test, and the row above.
-g82-mc2-nb : is-just (per? Semilinear.mc2) ≡ false
+g82-mc2-nb : is-just (per-go Semilinear.mc2) ≡ false
 g82-mc2-nb = refl
 
 g82-mc2-pos : is-just (posVal (lenSL Semilinear.mc2-b)) ≡ true
@@ -10040,7 +10040,7 @@ g82-R2★ = ( g82-Lb2 * nε-g82-Lb2 ` 4450 )
 g82-R2★-none : Sem-side (lenSL g82-R2★) ≡ nothing
 g82-R2★-none = refl
 
-g82-R2★-nb : is-just (per? g82-R2★) ≡ false
+g82-R2★-nb : is-just (per-go g82-R2★) ≡ false
 g82-R2★-nb = refl
 
 g82-R2★-bnd : g82-bnd? g82-R2★ ≡ false
@@ -10062,7 +10062,7 @@ g82-row-R2 : ( e : KnownM-go ( r34-bcs ● ( r32-d2★ ● g82-R2★ ` 4451 )
 g82-row-R2 = ●-row★-rn-0 g82-zm-R2
 
 -- THE RULE WITHOUT A NEW REGEX: the (34) family's star under a
---   DIFFERENT pair-free star left — no `per?`, no right verdict, just
+--   DIFFERENT pair-free star left — no `per-go`, no right verdict, just
 --   the body's positive value.
 g82-d2★-pos : is-just (posVal (lenSL r34-d2)) ≡ true
 g82-d2★-pos = refl
@@ -10081,10 +10081,10 @@ g82-row-r34 = ●-row★-rn-0 g82-zm-r34
 
 -- THE CLASS OF A COMPOUND RIGHT IS BUILT FROM A FACTOR, not decided at
 --   the right itself: `g64-R3 = g64-R3★ ● ( c ● d )`. (81) decided the
---   class at `g64-R3` by `per?`; here the period is TRANSPORTED, and
+--   class at `g64-R3` by `per-go`; here the period is TRANSPORTED, and
 --   the (64) family's unbounded node gets its zero pair that way.
 g82-P-R3★ : Periodic g64-R3★
-g82-P-R3★ = per?-witness {s = g64-R3★} refl
+g82-P-R3★ = per-go-witness {s = g64-R3★} refl
 
 g82-R3t : RE
 g82-R3t = ( ( $ 'c' ` 3172 ) ● ( $ 'd' ` 3173 ) ` 3174 )
@@ -10103,7 +10103,7 @@ g82-zg-cat : ZeroGap ( r32-d2★ ● r32-S1 ` 4421 )
 g82-zg-cat = ZeroGap-★per {m = r32-d2} {r32-S1} {1710} {4421}
                  nε-r32-d2 (¬rp-witness (rp? r32-d2) g81-¬r32-d2)
                  (Periodic-●ˡ {l = r32-d2★} {s = r32-f} {loc = 1740}
-                    (per?-witness {s = r32-d2★} g81-cls-d2★))
+                    (per-go-witness {s = r32-d2★} g81-cls-d2★))
 
 g82-cat-node : is-just (KnownM-go ( r32-d2★ ● r32-S1 ` 4421 )) ≡ true
 g82-cat-node = refl
@@ -10117,7 +10117,7 @@ g82-row-cat = ●-row★-rn-0 g82-zm-cat
 
 -- MEASURED THE OTHER WAY, and the prediction was WRONG: `(( a b )★ ● d)★`
 --   is NOT a blind spot. Its body is PUMPED, and `Sem-side`'s mon
---   clause for that case (`hb-mon-pmp`) decides a side, so `per?`
+--   clause for that case (`hb-mon-pmp`) decides a side, so `per-go`
 --   succeeds; the constructed class agrees with the decided one. So the
 --   no-side case is narrow — a declined side inside a UNION or a `●`
 --   under a star, with the star's own body not reaching 1 — but it is
@@ -10133,7 +10133,7 @@ g82-Nb★ = ( g82-Nb * ( RE.ε∉snd RE.ε∉$ ) ` 4436 )
 g82-Nb★-side : is-just (Sem-side (lenSL g82-Nb★)) ≡ true
 g82-Nb★-side = refl
 
-g82-Nb★-per : is-just (per? g82-Nb★) ≡ true
+g82-Nb★-per : is-just (per-go g82-Nb★) ≡ true
 g82-Nb★-per = refl
 
 g82-Nb★-kind : g80-kind g82-Nb★ ≡ 2
@@ -10144,7 +10144,7 @@ g82-P-Nb★ = Periodic-★ {m = g82-Nb} {loc = 4436} (RE.ε∉snd RE.ε∉$)
               (g82-pos! {g82-Nb} refl)
 
 -- AND THE CLASS IS DISJOINT FROM A BOUND BY MEANING, not by
---   measurement: (81) measured that no bounded right passes `per?`;
+--   measurement: (81) measured that no bounded right passes `per-go`;
 --   `Periodic-¬bdd` is the reason. At the smallest bounded language —
 --   one letter — no period exists.
 g82-d : RE
@@ -10167,13 +10167,13 @@ g82-arm-R2 ks = refl
 
 -- THE SCAN, TWO TABLES, one digit per field, over the fifteen rights
 --   the batteries use (plus the two no-side stars built here).
---   `g82-fieldA r = kind · 2 + (per? succeeds)` — as in (81);
+--   `g82-fieldA r = kind · 2 + (per-go succeeds)` — as in (81);
 --   `g82-fieldB r = (Sem-side produces) · 2 + (bounded)`.
 --   order: r32-d2★ r34-d2★ r34-bc★ r34-bcdf★ r32-mb★ g64-R3 g64-R3★
 --          g64-R5 g64-R1 r32-FL r34-d2 r34-o r32-S7 Semilinear.mc2
 --          g82-R2★
 g82-fieldA : ( r : RE ) → ℕ
-g82-fieldA r = g80-kind r Nat.* 2 Nat.+ g81-bit (is-just (per? r))
+g82-fieldA r = g80-kind r Nat.* 2 Nat.+ g81-bit (is-just (per-go r))
 
 g82-fieldB : ( r : RE ) → ℕ
 g82-fieldB r = g81-bit (g82-side? r) Nat.* 2 Nat.+ g81-bit (g82-bnd? r)
@@ -10231,7 +10231,7 @@ g82-codeB-val = refl
 --   engine. So the engine's two bits are not a case split, and the cell
 --   the split misses is the one the two rights above cover. Table A: the
 --   same two rights read `4` — a record at a ZERO key, and OUT of the
---   class as `per?` decides it. That is the gap this increment closes:
+--   class as `per-go` decides it. That is the gap this increment closes:
 --   out of the test, in the class.
 ```
 

@@ -6005,6 +6005,50 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
 
+   (165) RETYPING, second unit: the pair-level length test.
+   `LP-fit-go : ( l ) ( u v : U l ) → Maybe ( |u₁| ≤ |v₁| )` becomes
+   `LP-fit? : ( l ) ( u v : U l ) → ( |u₁| ≤ |v₁| ) ⊎ ( |v₁| < |u₁| )`.
+   It runs `tri` — the trichotomy `a < b ⊎ a ≡ b ⊎ b < a` — so it never
+   fails to answer, and its last clause literally read `inj₂ (inj₂ _) =
+   nothing`: the third case of the trichotomy, discarded.
+     THIS ONE IS NOT A `Dec`, and that is the point of doing them one at a
+   time. (164) wanted `Dec` because there the negative side WAS the whole
+   statement (`¬ DGP r`, proved from `¬ DNP r`). Here the informative
+   answer is the STRICT fact `|v₁| < |u₁|`: wrapped in `¬ (|u₁| ≤ |v₁|)`
+   it stops saying anything, while as a summand it is exactly a
+   `LongPair l` once you pair it with the record's own `¬d`. So the shape
+   is the verdict sum the rule already allows (`KGap`/`KLong`,
+   `minDiff⊎?`), and the question per function is not "turn the `Maybe`
+   into a `Dec`" but "is the negative case a PROPOSITION or a STRICT
+   FACT". The name returns to the pre-(160) `LP-fit?`; its header now
+   also says what it is NOT — the pair-level test, not `residLP-fit?`,
+   the fit-record decider of §6.3 that (160) had to shield from the
+   substring sweep.
+     CONSUMERS, types unchanged, clauses adapted: `residLP-●-go` (its
+   unbounded clause now matches `inj₂ gt`) and `residLP-yes` (its last
+   argument carries the sum: `(inj₁ le)` builds the witness, `(inj₂ gt)`
+   answers `nothing`).
+     WHAT THE PROOF IN SCOPE DOES AND DOES NOT BUY. §6 "THE STALL, READ"
+   says every `nothing` out of the exact dual test is a pair of shape
+   |v₁| < |u₁|; since (165) that shape is delivered as a value, and with
+   the record's `¬d` it IS a `LongPair l` — the residual's own first
+   disjunct. The stall itself stays: the record sees only its MINIMAL
+   pair, and producing a DIFFERENT pair of `l` is a different question
+   (the star-free answer is `residLP-fit?`, which the engine runs).
+   `residLP-●-go-ok` still re-runs `tri` inside its with-block, as that
+   proof shape requires; it was not rewritten.
+     NO READING CHANGES: the two branches were already exercised
+   end-to-end — `SumTests` §7 (31) forces six declines (each one an `inj₂`
+   case) and publishes six records (each an `inj₁` case). Adding pair-level
+   readings would re-measure the same mechanism, so none were added.
+     THE MinGap §6 TAXONOMY NOW HAS AN EMPTY VERDICT CLASS: both of its
+   members are retyped (`dgpSF?` 164, `LP-fit?` 165). Candidates left in
+   the other modules: `zeroMin-go`, `zeroDMin-go` (`SumCompose` §4),
+   `mult-go`, `coins-go` (`Semilinear` §8) — for each of them the first
+   question is the shape, not the rename.
+     VERIFIED: `MinGap` (2875), `SumCompose`, `SumDriver`, the three test
+   modules and the full chain type-check.
+
    (164) RETYPING, first unit: `dgp-go` → `dgpSF? : ( r : RE ) →
    ( sf : StarFree r ) → Dec ( DGP r )`. This is the type change the (160)
    note deferred, not a rename: the function's `nothing` was never a stall.

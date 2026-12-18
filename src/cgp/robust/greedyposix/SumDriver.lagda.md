@@ -2022,7 +2022,8 @@ a theorem. The book-keeping:
     reached by TWO splits (the left chain walked `p₂` steps, or the right
     chain `p₁`), so `Sem (A₁ ⊕ A₂)` has two members at one length with
     different left lengths. `amb-splits` reads the split points off side
-    data; `amb-cat3-is` pins `just ( 12 , zero )` at the (39)-era shape.
+    data; the §7 (41) nodes `g41-amb1`/`g41-amb2` pin the two splits at the
+    (39)-era shape (`just ( 12 , zero )` at the semilinear one).
     A duplicate LENGTH is not yet a related pair, so this is not the
     theorem the item asked for.
     (ii) THE COLLISION READING IS WRONG: battery `SumTests §7 (41)` runs
@@ -6003,6 +6004,52 @@ keep their numbers and remain the citable index of the measurements. The
 headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
+
+   (163) The pointer audit (158) promised, as its own unit. Every
+   `Used by:`/`Cited by:` header in the package is parsed, each name it
+   lists is resolved against the live definitions (a name resolves if a
+   signature, `record`, `data`, `field` or `open ... using` clause in a
+   non-archive module defines it), and every name that resolves NOWHERE is
+   repointed to code that actually reads the definition. Method: the same
+   three-pass check as (139), widened to all modules and to the
+   continuation lines of a header; run against the pre-edit tree it found
+   15 unresolved names — the nine of (158) plus `md-rb?`, `Pair₂?`,
+   `sp-●-full`, `lp-●-full`, `minDiff-rb?`, `short-★-bounded`,
+   `long-★-bounded`, `hb-mon-∪ᵖ`, `shrink-at-∪ᵖ`, `sp-lp≡`,
+   `dist-ub-∪ⁿ` and the `amb-cat3*` pair, most of them cited more than
+   once (50 sites). READING THE HISTORY for each one, `git log -S"NAME"`,
+   shows that all but two were removed by the (133) split (5ee84bb) or the
+   (134) dead-chain deletions (6148ae3), and none of those is a live
+   definition under another spelling. The two exceptions were NEVER
+   DEFINED: `iso-bb` and `mix-∪` exist in the history only inside the
+   `Used by:` comments that cite them (headers added by a454184 and
+   17cc491) — those two have been wrong since the day they were written.
+   Either way the fix is DOCUMENTATION, not a re-search: each
+   header now names its real readers (`minDiff⊎-lb?`/`-rb?` and `MinD` for
+   the `WindowDecide` bridges; `md-lower`/`md-cand`/`mgp-3f` and
+   `minDiff-ub-go` for the min-diff scan; `●-goM`, `KnownM-go`,
+   `KnownD-go`, `sp-●-resid-go`, `lp-●-go` for the MinGap probes;
+   `sp-lp`/`cat-desc`/`below-go`/`minDiff-ub-go` for `≤-pred′`;
+   `win-lb?`/`win-rb?` and the `KnownM-go` dispatch for `MaxLen`), and a
+   header whose dead name carried a RESULT keeps that result as dated text
+   with the deletion number beside it (`sp-●-full`/`lp-●-full`: the
+   completeness claims stand, the probes are gone, the live route is
+   `mgpSF?`/`mgpZ-go` and `residLP-●-go`). Two claims I could NOT confirm
+   and did not invent a successor for: `iso-bb` in `Iso` resolves nowhere
+   in the current file OR in git history, so `pos-long-wins`'s header now
+   says so instead of pointing. `mix-∪` was never a definition either: the
+   live chain is `mix-union-go` → `mix-side` → `mix2`, and `mix2` does
+   read `bnd-side`, so that header now names it; what IS dead code is the
+   `Maybe`-side wrapper `bnd-go`, which has no caller — its header says so
+   rather than claiming a reader.
+   After this pass, re-running the audit leaves no unresolved name: the
+   only matches are two English words (`chain`, `lines`) split out of
+   prose inside the §8 log, which is a limitation of the scanner, not a
+   pointer. All 56 successor names written into these headers were checked
+   back against the live definitions.
+     VERIFIED: `WindowDecide`, `MinGap`, `Semilinear`, `StarBound`,
+   `StarFreeDecide`, `Iso`, `SumCompose`, `SumDriver`, `test/SumBattery`
+   and the full chain type-check.
 
    (162) The last two, in the measurement layer (stage 6 of (156)):
    `test/SumBattery` `per?` → `per-go` and `minNrp?` → `minNrp-go` —

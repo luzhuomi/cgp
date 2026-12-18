@@ -552,7 +552,9 @@ mgp★ m nε loc with rp? m
 --   gap 0 is trivially minimal. When the body has NO derivation (bodies
 --   ε, $, and ● over such) the minimum is minLen via star-cons-nil
 --   (lift-min). So the star MGP is COMPUTED for every body.
--- Used by: sp-●-full (starful left), the §6 checks.
+-- Used by: KnownM-go (SumCompose §4, the star-root clause), the §6
+--   checks. The `sp-●-full` probe that used to call this was deleted
+--   by (134).
 mgpZ-go : ( l : RE ) → Maybe ( MGP l )
 mgpZ-go ε = nothing
 mgpZ-go ( $ c ` loc ) = nothing
@@ -653,7 +655,8 @@ resid-no {l} {s} {j} {i} u₁ v₁ best mj mi hge
 --   the achieved extremes (or bigTree); the no side puts minimality
 --   against max-diff≤. The coupled difference-set question of
 --   IsoCheck §4 item 1 is thus closed at this shape by ONE number.
--- Used by: the §5 checks and sp-●-full (§6).
+-- Used by: sp-●-resid-go (SumDriver §6.5, the ● short-residual leg),
+--   the §5 checks. The `sp-●-full` probe was deleted by (134).
 resid-●? : ∀ { l s : RE }
   → ( mgp : MGP l )
   → ( bs : Unbounded s
@@ -775,13 +778,14 @@ dnpD r sf u v with U≟ r sf u v | dec-ᵍ r sf u v
 ... | no ¬e | no ¬d = yes ( ¬e , ¬d )
 
 -- Purpose: the gap of a DNP pair in the LONG orientation: |v| ∸ |u|.
--- Used by: DGP, dgp-go, lp-●-full.
+-- Used by: DGP, dgp-go, residLP-●-go, lp-●-go (SumDriver §6.5).
 dgapP : (r : RE) → (U r × U r) → ℕ
 dgapP r ( u , v ) = length (proj₁ (flat {r} v)) ∸ length (proj₁ (flat {r} u))
 
 -- Purpose: the DNP pair of MINIMAL long-gap: the one number the ●
 --   LongPair residual needs from a star-free left factor.
--- Used by: dgp-go, lp-●-full.
+-- Used by: dgp-go, dgpZ-go, and through them the ● LongPair residual
+--   legs (`residLP-●-go`, `lp-●-go`).
 DGP : RE → Set
 DGP r = Σ[ p ∈ DNP r ]
   ( (q : DNP r) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
@@ -798,7 +802,7 @@ dgpSR r sf = srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
 
 -- Purpose: compute the min-diff DGP of a star-free regex with the §3
 --   search (P := DNPP, key := dgapP); none IS the no-verdict.
--- Used by: lp-●-full, the §6 checks.
+-- Used by: residLP-●-go / lp-●-go (SumDriver §6.5), the §6 checks.
 dgp-go : ( r : RE ) → ( sf : StarFree r ) → Maybe ( DGP r )
 dgp-go r sf with dgpSR r sf
 ... | none noq = nothing
@@ -969,7 +973,9 @@ dgpZ-★ m nε loc (yes sf) with dgpSR m sf
 --   (dnp-go is complete at stars: dnp-★ of StarBound §9). Over a
 --   STAR-FREE body without one it is minLen (lift-dmin, the ¬ DNP
 --   evidence read off the same search).
--- Used by: lp-●-full (star root left), the §6 checks.
+-- Used by: lp-●-go (below, the star-root clause), KnownD-go
+--   (SumCompose §4), the §6 checks. The `lp-●-full` probe was deleted
+--   by (134).
 dgpZ-go : ( l : RE ) → Maybe ( DGP l )
 dgpZ-go ε = nothing
 dgpZ-go ( $ c ` loc ) = nothing
@@ -1208,7 +1214,8 @@ inv-NRP-●ˢ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} le e₁₂ d₂
 -- Purpose: the MGP of a concatenation whose LEFT factor has no
 --   related pair (rp? is complete at ●): exactly the seq₂-lift of
 --   the MGP of the right factor, padded by anyTree.
--- Used by: mgpAny?, the checks below (m2 = b2b ● b2b★).
+-- Used by: ●-goM (SumCompose §6, the derivation-free-left clause),
+--   the checks below (m2 = b2b ● b2b★).
 mgp-●ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ RP l ) → ( p : MGP s ) → MGP ( l ● s ` loc )
 mgp-●ʳ {l} {s} {loc} ¬rl ( p , best )
@@ -2447,17 +2454,20 @@ Closed here:
   for EVERY `s` (bounded: min gap versus `maxLen ∸ minLen`; unbounded:
   always realisable). The coupled difference-set question of IsoCheck
   §4 item 1 is reduced, at this shape, to the single number `minGapᵍ`;
-* `sp-●-full`: the ● fallback search is COMPLETE for star-free left
-  factors (computed witness at the §5 demonstration; `nothing` exact)
-  and for left factors that are STAR roots (the next bullet; the §6
-  demonstrations `XS` and `star-★-mb2` show the sampled `sp-●-right`
-  missing real witnesses at both);
+* the ● fallback search was proved COMPLETE at star-free left factors by
+  the probe `sp-●-full` (computed witness; `nothing` exact) and at
+  STAR-root left factors by the bullet below. `sp-●-full` itself was
+  DELETED by (134) as a dead chain: the live route at `●` is `●-goM`
+  (SumCompose) with `mgpSF?`/`mgpZ-go` here. What the §6 demonstrations
+  `XS` and `star-★-mb2` show still stands — the sampled `sp-●-right`
+  misses real witnesses at both shapes;
 * the DUAL: `DGP r` (min-diff DNP pair) is COMPUTED for star-free `r`
   by the SAME search (`dgp-go`: `srch` with `P := DNPP` decided by
-  `U≟`/`dec-ᵍ`, key flipped), and `lp-●-full` decides the ● LongPair
-  residual completely for star-free left factors — the §6 demo shows
-  the sampled `lp-●-right` missing a real LongPair that `lp-●-full`
-  computes;
+  `U≟`/`dec-ᵍ`, key flipped). The ● LongPair residual was decided
+  completely at star-free left factors by the probe `lp-●-full`, DELETED
+  by (134); the live route is `residLP-●-go` (next bullet) and `lp-●-go`.
+  The §6 demo still stands — the sampled `lp-●-right` misses a real
+  LongPair the full search computes;
 * `residLP-●-go`: the DUAL of `resid-●?`. Given `DGP l`, the residual
   `LongResid● l s` is DECIDED for every `s`: the record's long-gap
   `δ` is compared with the span `maxLen s ∸ minLen s`, and AT or
@@ -2534,10 +2544,11 @@ Closed here:
   `LeftU≢RightU`) and at `★` (the empty forest against a one-tree
   forest, `ListU-≢`); for star-free `r` one has `¬ RP r → Uniq r`, so
   the NO cases are exactly the star-containing lefts. `uniq-b2b`
-  remains the direct proof at `b2b`. `mgpAny?` computes the
-  MGP for every regex of the COMPOSED shape (star roots via `mgpZ-go`;
-  `●` over an `rp? = no` left, recursively) — its `nothing` is a
-  don't-know, NOT the exact no-verdict of `mgpSF?`. The flagged case
+  remains the direct proof at `b2b`. The one-pass COMPOSED-shape
+  computation, `mgpAny?`, is GONE — (134) deleted it as a dead chain; that
+  route is now the DRIVER's: `●-goM` composes child records at `●`,
+  `mgpZ-go` answers at star roots, and `mgpSF?` decides EXACTLY at
+  star-free regexes (its no-verdict is proved, not a don't-know). The flagged case
   `m2 = b2b ● b2b★` is settled here: the gap and long-gap are both
   `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-resid-go`/`lp-●-go` run
   the ● residuals COMPLETELY on that data (realised at the unbounded
@@ -2655,8 +2666,9 @@ Open:
    `Semilinear` §9 `sd-★-pmp`, `win-★-pmp`), and a body that is a
    MIXED UNION (one branch bounded, one pumped) has heads bounded by
    the SAME two-moduli computation at the LARGER branch bound
-   `u ⊔ (hbA + addP p pA)` (`Semilinear` §7 `hb-mon-∪`, `hb-mon-∪ᵖ`:
-   a summand above that bound cannot come from the bounded branch; read
+   `u ⊔ (hbA + addP p pA)` (`Semilinear` §7 `hb-mon-∪`, ∪ case: the
+   mirrored `hb-mon-∪ᵖ` was folded into it by (133); a summand above that
+   bound cannot come from the bounded branch; read
    back as `Semilinear` §9 `sd-∪ᵇᵖ`, `sd-∪ᵖᵇ`), and ANY deeper union
    spine by the SPINE VIEW at the largest leaf cap (`Semilinear` §7
    `spine-of-go`, `hb-mon-∪ⁿ`: the descent follows whichever pumped leaf
@@ -2813,8 +2825,8 @@ Open:
    factor has related pairs. Star-free children need no such
    machinery (finite enumeration, §3).
 2. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
-   `sp-●-full`/`lp-●-full` at `●` and `dec-Iso` (StarFreeDecide §5) at
-   star-free roots — item 1(a) is CLOSED for descriptions with
+   the ● residual legs `sp-●-resid-go`/`lp-●-go` (SumDriver §6.5) at `●`
+   and `dec-Iso` (StarFreeDecide §5) at star-free roots — item 1(a) is CLOSED for descriptions with
    computable sides, and item 1(b) is closed whenever one child of the
    `●` is settled at a ZERO minimum, or the exact-distance search finds
    a balance, or the right factor is single-valued with no related pair
@@ -2831,6 +2843,8 @@ Open:
    no longer a blocker — it is complete at computable sides, at any
    union nesting
    (`Semilinear` §8, `dist-ub` and the union-cross scan, closed at
-   nested unions by `dist-ub-∪ⁿ`) and the side
+   nested unions by the SPINE DESCENT — `sp-desc`/`sp-desc≤` at the
+   merged cap `sp-cap v (sp-per v)`, (133)'s replacement of
+   `dist-ub-∪ⁿ`) and the side
    data now reaches a `mon` over a PUMPED body too (`Semilinear` §7
    `hb-mon-pmp`).

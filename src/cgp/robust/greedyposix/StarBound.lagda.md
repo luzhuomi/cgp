@@ -784,7 +784,9 @@ exactly why this layer sits ABOVE the star normalization.
 ```agda
 -- Purpose: constructive upper bound on word lengths, computable for
 --   star-free regexes; NO case for _*_ (unbounded there).
--- Used by: len-MaxLen, short-★-bounded, long-★-bounded, the example.
+-- Used by: len-MaxLen (below), the bounded-side scans `win-lb?`/`win-rb?`
+--   (WindowDecide), the `KnownM-go` dispatch (SumCompose §4). The
+--   `short-★-bounded`/`long-★-bounded` probes were deleted by (134).
 -- Proof idea: N/A (evidence type).
 data MaxLen : RE → ℕ → Set where
   ml-ε : MaxLen ε zero
@@ -795,7 +797,8 @@ data MaxLen : RE → ℕ → Set where
       → MaxLen ( l + r ` loc ) (i Nat.⊔ j)
 
 -- Purpose: every parse tree of r has flat length ≤ the evidenced bound.
--- Used by: short-★-bounded, long-★-bounded, §5 example.
+-- Used by: the bounded-side scans `win-lb?`/`win-rb?` (WindowDecide),
+--   the §5 example. The two probes named here were deleted by (134).
 -- Proof idea: induction on the evidence; the §1 flat-transport lemmas
 --   convert the recursive bounds; sums/maxima are monotone.
 len-MaxLen : ∀ { r : RE } { k : ℕ } → MaxLen r k → (u : U r)

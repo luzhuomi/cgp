@@ -2549,7 +2549,8 @@ sp-●-right-min {l} {s} {loc} = sp-●-right {l} {s} {loc} (minNrp-go l)
 --   the side data of a concatenation: the left's pump value with the common
 --   multiple of the periods added, and that value alone. `nothing` says one
 --   component offers no pumpable member, which is exactly arm (b)'s failure.
--- Used by: amb-cat3, SumTests §7 (41).
+-- Used by: g41-amb1/g41-amb2 (SumTests §7 (41)). The `amb-cat3` node
+--   was removed with the (133) split.
 amb-splits : ( A₁ A₂ : SL ) → ( s₁ : Side A₁ ) → ( s₂ : Side A₂ )
            → Maybe ( ℕ × ℕ )
 amb-splits A₁ A₂ s₁ s₂ with handle-go A₁ s₁ | handle-go A₂ s₂

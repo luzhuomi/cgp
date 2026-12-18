@@ -16,7 +16,9 @@ Contents:
    star-free regex (`inner-ᵖ` carries the equal-length branch);
 4. `dec∀` + `dec-Iso` — aggregate the pointwise decisions (the tree set
    is finite exactly when the regex is star-free) into `Dec (Iso r)`,
-   and the `Bool` wrapper `check-Iso?`;
+   and the aggregated decision `dec-Iso-all` (the `Bool` wrapper
+   `check-Iso?` was deleted by (134); `dec-Iso-all` is the one the tests
+   evaluate);
 5. Calibration: the IsoCheck §2/§3 examples compute to their known
    answers — `aa`, `maskC` → `false`; `b₁`, `b+b` → `true`.
 
@@ -440,7 +442,7 @@ case-Iso {r = r} (no ¬f) = no ¬¬iso
     ¬¬iso (iso f) = ¬f f
 
 -- Purpose: the static criterion for star-free regexes: Dec (Iso r).
--- Used by: check-Iso?, §6 calibration.
+-- Used by: pred-agg and dec-Iso-all (this module), the §6 calibration.
 -- Proof idea: pointwise agreement via dec-ᵍ/dec-ᵖ, aggregated by dec∀.
 -- the aggregated agreement predicate over all pairs (the type dec∀
 --   can't always infer from a bare predicate lambda in an argument).
@@ -495,7 +497,10 @@ the checker and the certificates never disagree on these regexes.
 -- Purpose: is this regex star-free? A pure SYNTAX walk: every node
 --   type except _*_ inherits from its children; the star node has no
 --   StarFree constructor at a neutral index, so its branch is absurd.
--- Used by: MinGap §6 (sp-●-full chooses the exact search per left factor).
+-- Used by: MinGap §6 (`mgpSF?` decides exactly at star-free regexes,
+--   `mgpZ-go`/`dgp-go` answer at the other shapes) and the driver's
+--   `KnownM-go`/`KnownD-go` dispatch (SumCompose §4). The
+--   `sp-●-full`/`lp-●-full` pair of probes was deleted by (134).
 sf? : ( r : RE ) → Dec ( StarFree r )
 sf? ε = yes sf-ε
 sf? ( $ c ` loc ) = yes sf-$

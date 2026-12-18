@@ -652,7 +652,8 @@ closed-⊕ʳ A B p clB m ( a , ( b , ( pa , ( pb , eq ) ) ) )
   eq′ = trans (sym (+-assoc a b p)) (cong (λ z → z + p) eq)
 
 -- helper: the product of two positive numbers is positive.
--- Used by: Sem-pump (the ∪ case), dist-ub-∪ⁿ.
+-- Used by: Sem-pump (the ∪ case), ∪-merge, ⊕-merge, shrink, cat-desc,
+--   shrink-cat, desc-cls.
 0<*′ : ( a b : ℕ ) → zero < a → zero < b → zero < a * b
 0<*′ a (suc b) a+ b+
   = subst (zero <_) (sym (*-suc a b)) (<-≤-trans a+ (m≤m+n a (a * b)))
@@ -1196,7 +1197,7 @@ S-bd u []       []           = z≤n
 S-bd u (y ∷ ys) (p ∷ ap)     = +-mono-≤ p (S-bd u ys ap)
 
 -- helper: no number is strictly below itself.
--- Used by: len≥p, shrink-at-∪, shrink-at-∪ᵖ, sp-desc, sp-lp≡, sp-lp≤.
+-- Used by: len≥p, shrink-at-∪, sp-desc, sp-lp≤.
 ¬<→⊥ : { n : ℕ } → n < n → ⊥
 ¬<→⊥ {zero}    ()
 ¬<→⊥ {suc n}   (s≤s le) = ¬<→⊥ {n} le
@@ -1769,7 +1770,7 @@ pred-of A pA hbA hA c ch lt
 
 -- helper: `addP p k` is k copies of p, so WHICH period the copies are
 --   counted in does not matter.
--- Used by: hb-mon-pmp, shrink-at, dist-ub-∪ⁿ.
+-- Used by: addP-comm, hb-mon-pmp, cbnd, cat-desc, shrink-cat.
 addP-*-eq : ( p k : ℕ ) → addP p k ≡ p * k
 addP-*-eq p zero    = sym (*-zeroʳ p)
 addP-*-eq p (suc k) = trans (cong (p +_) (addP-*-eq p k))
@@ -1809,7 +1810,7 @@ pred-below pA k hbA y s lt eq
 -- helper: k descents at the body's period: a value more than k copies
 --   of pA above the body's head bound is STILL a body value, k copies
 --   down.
--- Used by: shrink-at, shrink-at-∪, shrink-at-∪ᵖ, sp-desc.
+-- Used by: shrink-at, shrink-at-∪, sp-desc.
 desc-pmp : ( A : SL ) → ( pA hbA : ℕ ) → ( hA : head-bdd A pA hbA )
   → ( k : ℕ ) → ( y : ℕ ) → ( yh : Sem A y )
   → ( hbA + addP pA k < y )
@@ -1940,8 +1941,10 @@ hb-mon-pmp A p p+ hp pA hbA pA+ hA c ( xs , ( ap , tot ) ) ¬pre
 --   a member of the bounded branch (it exceeds that branch's bound,
 --   which sits inside the merged one), so it IS a member of the pumped
 --   branch and descends `p` steps at its period. `shrink-at-∪` has the
---   bounded branch on the LEFT, `shrink-at-∪ᵖ` on the RIGHT.
--- Used by: hb-mon-∪, hb-mon-∪ᵖ.
+--   bounded branch on the LEFT; the mirrored cut at a RIGHT bounded
+--   branch is `⊕-merge`/`∪-merge`'s own arm (the (133) `shrink-at-∪ᵖ`
+--   variant was dropped then).
+-- Used by: hb-mon-∪ (the `hb-mon-pmp` chain).
 shrink-at-∪ : ( A₁ A₂ : SL ) → ( p pA hbA u : ℕ )
   → ( ( n : ℕ ) → Sem A₁ n → n ≤ u )
   → ( hA : head-bdd A₂ pA hbA )
@@ -2063,7 +2066,7 @@ sp-cap ( sp-∪ v₁ v₂ )        p = sp-cap v₁ p ⊔ sp-cap v₂ p
 -- helper: a membership at a spine whose value is above the cap lands
 --   in a bounded leaf (contradiction from its own bound) or descends
 --   `p` steps at the period of the pumped leaf it lives in.
--- Used by: sp-cut, sp-lp, dist-ub-∪ⁿ.
+-- Used by: sp-cut, sp-lp.
 sp-desc : ( A : SL ) → ( v : Spine A ) → ( p cap : ℕ )
   → ( lc : sp-cap v p ≤ cap )
   → ( y : ℕ ) → ( m : Sem A y ) → ( lt : cap < y )
@@ -2190,7 +2193,8 @@ spine-of-go A ( sdd-cat A₁ A₂ sa sb ) = nothing
 -- helper: the LARGEST leaf period (1 if all bounded): stepping both
 --   coordinates of a pair by another leaf's period is always legal
 --   at it, which is what makes a common descent possible.
--- Used by: sp-lp≤, sp-desc≤, dist-ub-∪ⁿ.
+-- Used by: sp-lp≤, sp-desc≤ and the union-spine arm of `Dist-go`
+--   (the scan at the merged cap).
 sp-per : ∀ {A} → ( v : Spine A ) → ℕ
 sp-per ( sp-bdd _ _ )      = 1
 sp-per ( sp-pmp pA _ _ _ ) = pA
@@ -2199,8 +2203,10 @@ sp-per ( sp-∪ v₁ v₂ )      = sp-per v₁ ⊔ sp-per v₂
 
 -- accessor: the LEAF PERIOD that the descent walk `sp-desc` reports
 --   for a membership (it depends only on where the membership lives,
---   see `sp-lp≡`; the step parameter and bound witnesses are inert).
--- Used by: sp-lp≡, sp-lp≤, dist-ub-∪ⁿ.
+--   the (133) spine rewrite dropped the separate `sp-lp≡` lemma: `sp-lp`
+--   reads the spine and the membership directly, the step parameter and
+--   the bound witnesses are inert).
+-- Used by: sp-lp≤ (and through it sp-desc≤, cat-desc, shrink-cat).
 sp-lp : ( A : SL ) → ( v : Spine A ) → ( p cap : ℕ )
   → ( lc : sp-cap v p ≤ cap )
   → ( y : ℕ ) → ( m : Sem A y ) → ( lt : cap < y ) → ℕ
@@ -2209,7 +2215,8 @@ sp-lp A v p cap lc y m lt = proj₁ (proj₂ (sp-desc A v p cap lc y m lt))
 
 -- Lemma: every reported leaf period is at most sp-per — which is
 --   what makes the descent caps of `sp-cap≤` apply at that period.
--- Used by: dist-ub-∪ⁿ.
+-- Used by: sp-desc (its `sp-lp` projection), and through them the
+--   union-spine arm of `Dist-go`.
 sp-lp≤ : ( A : SL ) → ( v : Spine A ) → ( p cap : ℕ )
   → ( lc : sp-cap v p ≤ cap )
   → ( y : ℕ ) → ( m : Sem A y ) → ( lt : cap < y )
@@ -2242,7 +2249,7 @@ sp-desc≤ A v p cap lc y m lt
                            , ( y′ , ( mem′ , eqy ) ) ) ) )
 
 -- helper: step down a strict successor bound.
--- Used by: dist-ub-∪ⁿ.
+-- Used by: sp-lp, cat-desc, below-go, minDiff-ub-go.
 ≤-pred′ : { a b : ℕ } → suc a ≤ suc b → a ≤ b
 ≤-pred′ (s≤s le) = le
 
@@ -3966,7 +3973,9 @@ swp4 a b c d = trans (+-assoc a b (c + d))
 --   the search is COMPLETE, so a `nothing` there is a REAL NO: the
 --   bounded scan, the scan at `hb` (complete by `dist-ub`), and the
 --   crosses of a union — bounded, pumped, or ANY nested union spine
---   (the scan at the merged spine cap, complete by `dist-ub-∪ⁿ`). AT A
+--   (the scan at the merged spine cap `sp-cap v (sp-per v)`, complete by
+--   the spine descent `sp-desc`/`sp-desc≤` — (133)'s replacement of the
+--   `dist-ub-∪ⁿ` argument). AT A
 --   CONCATENATION the new arm LIFTS a pair of one component through a
 --   member of the other, so a `nothing` there is a DON'T-KNOW and not a
 --   NO: a pair that changes BOTH components is still not reached (the
@@ -4129,7 +4138,8 @@ Dist-go A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing | _ | _ = nothing
 --   the two branches LITERALLY, so a pump at the union is not enough. The
 --   right factor is a BARE STAR — with padding, a `subst` in front of
 --   `flat` stops every length from computing, so none is attempted. This is
---   the shape of §7 (40)/(41) and `amb-cat3`, not an unrestricted statement.
+--   the shape of §7 (40)/(41) (`g41-amb1`/`g41-amb2`), not an unrestricted
+--   statement.
 --   The two trees are DISTINCT — their left halves have different lengths
 --   (`n` and the balance length), and equal trees would have equal halves —
 --   so this is a genuine split ambiguity, not the diagonal; that fact is
@@ -5126,10 +5136,10 @@ Closed here:
    `p₁` steps, and both totals are the same number; the two members of
    `Sem (A₁ ⊕ A₂)` at that length have DIFFERENT left lengths, since the
    common multiple is positive (cancelling `v₁ + L ≡ v₁` gives `L ≡ zero`).
-   `amb-splits` reads the two split points off side data as numbers;
-   `amb-cat3-is` pins `just ( 12 , zero )` at the shape of `dist-x-*`
-   (periods 4 and 3, minima 0), and `SumTests §7 (41)` pins the same at a
-   regex-level cat (periods 4 and 5). NOTE what this is: a DUPLICATE
+   `amb-splits` reads the two split points off side data as numbers, and
+   the §7 (41) nodes `g41-amb1`/`g41-amb2` pin the pair at the `dist-x-*`
+   shape (periods 4 and 3, minima 0) and at a regex-level cat (periods 4
+   and 5); `g41-ambc?` counts the resulting splits. NOTE what this is: a DUPLICATE
    LENGTH of the concatenation's language — at an `⊕` the split point IS a
    word length, and `realize` makes each member a tree. By itself the
    lemma does NOT give a related pair: nothing in ITS construction joins
@@ -5805,10 +5815,10 @@ Open (what is honestly NOT decided):
   now COMPLETE at every computable side
   (bounded scan; a single pump by the `dist-ub` descent to the head
   bound; union crosses by the full union scan — at ANY nesting:
-  `dist-ub-∪ⁿ` descends a pair at a SPINE to the merged cap
-  `sp-cap v (sp-per v)`, each coordinate dropping copies of the
+  the spine descent `sp-desc`/`sp-desc≤` takes a pair at a SPINE to the
+  merged cap `sp-cap v (sp-per v)`, each coordinate dropping copies of the
   OTHER leaf's period — the two drops coincide (`addP-comm`) and the
-  walks agree with the descent steps (`sp-lp≡`, `sp-lp≤`). Checked:
+  walks agree with the descent steps (`sp-lp`, `sp-lp≤`). Checked:
   `dist-nst`, a hand-assembled nested side — `(b●b) + (b●b)★` unioned
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: Inv-●.)
   with `((b●b)●b)★` at distance 1: neither half realizes 1, the cross

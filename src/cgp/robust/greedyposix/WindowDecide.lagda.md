@@ -130,7 +130,9 @@ win-step′ {r₁} {r₂} {k} ( a , ( b , ( A₁ , ( A₂ , ( b≤a , a<bk ) ) )
            (<-≤-trans a<bk (n≤1+n (b Nat.+ k)))
 
 -- k ≤ k′ lifting: iterate the step (k + (k′ ∸ k) ≡ k′ when k ≤ k′).
--- Used by: Pair₂? (a pair's own window lifted to the scan bound).
+-- Used by: minDiff-ub-go (Semilinear §8 — a pair's own window lifted to
+--   the scan bound). The wrapper `Pair₂?` that called this here was
+--   deleted by (134) as a dead chain.
 win-↑ⁿ : ∀ { r₁ r₂ k k′ } → k Nat.≤ k′ → Window r₁ r₂ k → Window r₁ r₂ k′
 win-↑ⁿ {r₁} {r₂} {k} {k′} k≤k′ w
   = subst (Window r₁ r₂) (m+[n∸m]≡n k≤k′) (win-↑ⁿ-iterate (k′ Nat.∸ k) w)
@@ -154,7 +156,10 @@ gapped {r₁} {r₂} ( u , ( v , _ ) ) = lenU {r₁} u Nat.∸ lenU {r₂} v
 
 -- bridge: every pair is a window at its own gap (the a < b + suc ∸
 --   step is the m+[n∸m]≡n cancellation, valid because b ≤ a).
--- Used by: md-lb?, md-rb? (minimality transfer to pairs).
+-- Used by: minDiff⊎? (both verdicts, this module) and minDiff-ub-go
+--   (Semilinear §8, the form the `+` composition of MGP reads). The
+--   wrappers `md-lb?`/`md-rb?` once named here were deleted by (134);
+--   the bounded-side wrappers of this scan are `minDiff⊎-lb?`/`-rb?`.
 win-of-pair : ∀ { r₁ r₂ } → ( p : Pair₂ r₁ r₂ )
   → Window r₁ r₂ ( suc ( gapped p ) )
 win-of-pair {r₁} {r₂} ( u , ( v , le ) )
@@ -184,7 +189,8 @@ outer-lb? r₁ r₂ k a = dec-× (at-dec r₁ a) (sr→dec (srch-list (upto a) i
   inner b = dec-× (at-dec r₂ b) (a <? (b Nat.+ k))
 
 -- Purpose: the window decided, given a MaxLen bound on the LEFT side.
--- Used by: minDiff-lb?, the + composition of MGP (next module).
+-- Used by: minDiff⊎-lb? (this module), whose result the `+` composition
+--   of MGP reads through SumCompose.
 win-lb? : ∀ { r₁ r₂ k jl } → ( m₁ : MaxLen r₁ jl ) → Dec ( Window r₁ r₂ k )
 win-lb? {r₁} {r₂} {k} {jl} m₁ with srch-list (upto jl) (outer-lb? r₁ r₂ k)
 ... | found {i = a} a∈ ( A₁ , ( b , ( b∈ , ( A₂ , lt ) ) ) )
@@ -209,7 +215,8 @@ outer-rb? r₁ r₂ k js a =
 
 -- Purpose: the window decided, given a MaxLen bound on the RIGHT side
 --   (the scan of a stops at js + k: the window gives the rest).
--- Used by: minDiff-rb? (§4), the ● residual at unbounded left sides.
+-- Used by: minDiff⊎-rb? (§4) and MinD; through them the compositions in
+--   SumCompose. The wrapper `minDiff-rb?` was deleted by (134).
 win-rb? : ∀ { r₁ r₂ k js } → ( m₂ : MaxLen r₂ js ) → Dec ( Window r₁ r₂ k )
 win-rb? {r₁} {r₂} {k} {js} m₂ with srch-list (upto (js Nat.+ k)) (outer-rb? r₁ r₂ k js)
 ... | found {i = a} a∈ ( A₁ , ( b , ( b∈ , ( b≤a , ( A₂ , lt ) ) ) ) )
@@ -224,7 +231,8 @@ win-rb? {r₁} {r₂} {k} {js} m₂ with srch-list (upto (js Nat.+ k)) (outer-rb
 -- bridge in the other direction: a window at suc j yields a valid
 --   cross pair whose gap is at most j (the At components supply the
 --   trees; the length side comes from b ≤ a transported).
--- Used by: Pair₂?, the min-diff scan (§4).
+-- Used by: the min-diff scan (§4) and md-cand (SumCompose §6). The
+--   wrapper `Pair₂?` was deleted by (134).
 pair-of-win : ∀ { r₁ r₂ j } → Window r₁ r₂ (suc j)
   → Σ[ p ∈ Pair₂ r₁ r₂ ] gapped p Nat.≤ j
 pair-of-win {r₁} {r₂} {j} ( a , ( b , ( A₁ , ( A₂ , ( b≤a , lt ) ) ) ) )
@@ -272,7 +280,8 @@ claimed for gaps within K.
 -- Purpose: the minimum-gap datum over pairs of r₁,r₂: a gap bound g
 --   realised by a window at suc g, minimal among all PAIRS whose gap
 --   is within the scan range.
--- Used by: minDiff?, the + composition of MGP (next module).
+-- Used by: minDiff⊎?/minDiff⊎-lb?/minDiff⊎-rb? (this module),
+--   md-lower/md-cand/mgp-3f (SumCompose), minDiff-ub-go (Semilinear).
 MinD : ( r₁ r₂ : RE ) → ( K : ℕ ) → Set
 MinD r₁ r₂ K = Σ[ g ∈ ℕ ]
   ( g Nat.≤ K
@@ -281,7 +290,7 @@ MinD r₁ r₂ K = Σ[ g ∈ ℕ ]
 
 -- MinGap's SR carries minimality over MinGap's own _∈l_ (same shape
 --   as LenSearch's, different datatype): two structural casts.
--- Used by: minDiff?.
+-- Used by: minDiff⊎? (its `found` branch).
 ∈l-cast# : ∀ { i : ℕ } { xs : List ℕ } → i MinGap.∈l xs → i ∈l xs
 ∈l-cast# MinGap.∈l-ˡ = ∈l-ˡ
 ∈l-cast# (MinGap.∈l-ʳ m) = ∈l-ʳ (∈l-cast# m)
@@ -310,7 +319,7 @@ minDiff⊎? {r₁} {r₂} w? K with srch ℕ (λ d → d) (λ d → Window r₁ 
 ... | MinGap.none noq
     = inj₂ (λ p p≤K → noq (gapped p) (∈l-cast (∈-upto p≤K)) (win-of-pair p))
 
--- the bounded-side wrappers, as for minDiff?.
+-- the bounded-side wrappers of the same scan.
 -- Used by: SumCompose.
 minDiff⊎-lb? : ∀ { r₁ r₂ jl } → ( m₁ : MaxLen r₁ jl )
   → MinD r₁ r₂ jl
@@ -389,13 +398,15 @@ Closed here:
   via the bridges `win-of-pair` / `pair-of-win`;
 * `Pair₂ r₁ r₂` — the `choice-lr` cross pairs of a `+` node after
   erasing the (unguarded) derivation field — is DECIDED at a bounded
-  left side (`Pair₂?`);
+  left side, through `win-lb?` and `win-of-pair` (every pair is a window
+  at its own gap) — the wrapper `Pair₂?` that used to state this was
+  deleted by (134) as a dead chain;
 * the MINIMUM GAP over the pair set is decided at a bounded left side
-  (`minDiff-lb?`): every gap is at most `jl` (`m∸n≤m`), so the scan
+  (`minDiff⊎-lb?`): every gap is at most `jl` (`m∸n≤m`), so the scan
   range `upto jl` is the full answer, and the minimality comes from
   MinGap's `srch` (its `found` carries the minimality function)
   transported to pairs through `win-of-pair`. At a right bound the
-  bound `K` must be stated (`minDiff-rb?`), since left gaps are then
+  bound `K` must be stated (`minDiff⊎-rb?`), since left gaps are then
   unbounded;
 * §5 evaluates all of this against hand-verified verdicts on
   `b2b` × `b2b★#` (gap 0 exists: the b2b tree beside a one-body star
@@ -422,7 +433,7 @@ Open (the remaining piece of MinGap §7 item 1):
   that works for EVERY window (the semilinear length sets: a star body
   generates the whole additive monoid of its word lengths, one pump
   progression is only a subset of it);
-* consuming these decisions: `Pair₂?` and `minDiff-lb?` feed the
+* consuming these decisions: `minDiff⊎-lb?`/`minDiff⊎-rb?` feed the
   `choice-lr` cross families of `+` directly (the derivation there is
   free), and the `seq₂` families of `●` after re-labelling, but the
   COMPOSITION — comparing cross minima against the children's own

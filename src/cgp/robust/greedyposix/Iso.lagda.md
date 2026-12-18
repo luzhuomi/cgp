@@ -162,7 +162,8 @@ pos-long-wins n = PosixOrder.len-> n
 
 -- Meta-fact 3: the greedy order NEVER relates a right-branch tree above a
 --   left-branch tree at a choice node (greedy has no choice-rl rule).
--- Used by: noniso₂-aa, iso-bb.
+-- Used by: noniso₂-aa, noniso₂-star (the two NonIso₂ witnesses). No
+--   check named `iso-bb` exists in this file, and none did in git history.
 -- Proof idea: the single top constructor sub; every inner rule whose
 --   conclusion is RightU > LeftU requires a choice node, and the only
 --   such conclusion is choice-rl, absent from the greedy order — all
@@ -907,8 +908,10 @@ Consequences for the static criterion (updating §4):
   finite skeletons — list arguments force no recursion — each skeleton
   fixes its length pair, character choice is irrelevant), and
   `dec-Iso r sf : Dec (Iso r)` aggregates the pointwise decisions.
-  `check-Iso?` recomputes the §2/§3 answers by `refl`
-  (`aa`, `maskC` → `false`; `b₁`, `b+b` → `true`).
+  `dec-Iso-all` states the aggregated verdict, and the §6/§7 batteries
+  evaluate it at the §2/§3 examples (`aa`, `maskC` → `no`; `b₁`, `b+b` →
+  `yes`). The `Bool` wrapper `check-Iso?` that used to do this by `refl`
+  was deleted by (134).
 - With stars the per-skeleton length pairs range over unbounded sums
   (`ListU` lists of arbitrary length), so the questions become
   Presburger-style emptiness problems over semilinear length sets. Two

@@ -5298,7 +5298,9 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
 --   bound on every realised length, if it has one. The `sdd-cat` arm
 --   declines: the component bounds would add, but no instance needs
 --   that sum yet, so it stays unimplemented (§8 audit).
--- Used by: mix-side, mix-∪.
+-- Used by: mix2 (the mixed-side decision below reads the bounded side
+--   here). The `Maybe`-side wrapper `bnd-go` under it has NO caller: the
+--   (163) audit checked it, and that wrapper's own header records it.
 bnd-side : ( A : SL ) → ( sd : Side A )
   → Maybe ( Σ[ u ∈ ℕ ] ( ( n : ℕ ) → Sem A n → n Nat.≤ u ) )
 bnd-side A (sdd-bdd u b)     = just ( u , b )
@@ -5307,7 +5309,10 @@ bnd-side A (sdd-sum _ _ _ _) = nothing
 bnd-side A (sdd-cat _ _ _ _) = nothing
 
 -- the same on a MAYBE side (the `Sem-side` result).
--- Used by: mix-∪.
+-- NO CALLER (the (163) audit checked every module): the mixed-union scan
+--   is `mix-union-go`/`●-min-pair-∪`, and it reaches `bnd-side` through
+--   `mix2`, not through this wrapper. Kept as the `Maybe`-side form of
+--   `bnd-side`; nothing reads it.
 bnd-go : ( A : SL ) → ( sd : Maybe ( Side A ) )
   → Maybe ( Σ[ u ∈ ℕ ] ( ( n : ℕ ) → Sem A n → n Nat.≤ u ) )
 bnd-go A (just sd) = bnd-side A sd

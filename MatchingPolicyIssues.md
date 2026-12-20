@@ -1278,7 +1278,7 @@ parseAllU r [a] = app buildU pdU[ r . a ]
        
 
 
-## Update on 18 Dec 2026
+## Update on 18 Dec 2026 
 
 1. Our robustness-related definitions.
    1. Maximality. 
@@ -1304,7 +1304,8 @@ parseAllU r [a] = app buildU pdU[ r . a ]
 	   In other words, the orders agree.
 	   
 	   
-   6. Lemma (proven) `r` is unambiguous implies `r` is greedy-posix isomorphic. (Same for greedy-lne isomorphic)
+   6. A false claim (disproved) `r` is unambiguous implies `r` is greedy-posix isomorphic.  
+	  ( a counter example exists, let r = a + a●a, r is unambiguous, but r is not isomorphic ) 
    
    7. Lemma (proven) `r` is greedy-posix isomorphic implies `r` is greedy-posix robust. (Same for greedy-lne isomorphic => robust)
    
@@ -1313,3 +1314,26 @@ parseAllU r [a] = app buildU pdU[ r . a ]
       (Similar idea exists for greedy-lne)
 	  
    9. Conjecture (not yet proven) greedy-posix-robust is **decidable**.
+
+
+## Update on 20 Dec 2026 
+
+
+1. Stability is different from Isomorphism
+
+	1. Stability Let `r` be a non problematic regular expression. 
+	    We say `r` is greedy-posix isomorphic iff 
+		  forall `u : U r` , `v : U r`, `|u|=|v|` we have `r ⊢ u >ᵍ v iff  r ⊢ u >ᵖ v`.
+	   In other words, the orders among parse trees with the same flattened word agree.
+	   
+
+   2. Lemma (proven) `r` is unambiguous implies `r` is greedy-posix stable. 
+
+   3. Lemma (proven) `r` is greedy-posix isomorphic implies  is greedy-posix stable. 
+
+   4. Lemma (proven) `r` is greedy-posix stable implies `r` is greedy-posix robust.
+   
+   5. Disproved, `r` is unambiguous implies `r` is greedy-posix isomorphic. 
+	  ( a counter example exists, let r = a + a●a, r is unambiguous, but r is not isomorphic )  
+	  
+

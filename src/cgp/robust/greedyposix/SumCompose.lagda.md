@@ -24,7 +24,7 @@ against the `minTree` of `l` (0 when `s` is unbounded). Hence
 `DGP (l + s)` exists UNCONDITIONALLY once both child statuses are
 known.
 
-`nothing` from `KnownM?`/`KnownD?` below is a DON'T-KNOW; it is never
+`nothing` from `KnownM-go`/`KnownD-go` below is a DON'T-KNOW; it is never
 claimed to be the exact no-verdict — and NO constructed shape reaches
 one any more: the last pinned instance (§7 (25), a `+` of two
 UNBOUNDED sides described as concatenation sides, window at the PAIR
@@ -123,8 +123,8 @@ open StarFreeDecide using ( StarFree; sf? ; dec-ᵍ
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
-        ; dnp-+; dnp-●?; dnp-★?
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp-go; nrp-go
+        ; dnp-+; dnp-●-go; dnp-★-go
         ; sp-●-right
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
@@ -138,7 +138,7 @@ open Descend
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
-  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
+  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ-go; dgpZ-go
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
         ; nrp-●ʳ-pad; gap-●-pad
         ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
@@ -147,9 +147,9 @@ open MinGap
         ; Uniq; uniq-ε; uniq-$; uniq-●; dnp-●ˡ-pad
         ; lb-DNP-●-pairR; ∸-ext
         ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
-        ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
+        ; flatVal; flatVal-go; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●?; residLP-fit?)
+        ; resid-●?; residLP-●-go; residLP-fit?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -161,15 +161,15 @@ open LenSearch using (lenU; at-dec; ≤-sep)
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
-  using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
-        ; minDiff-ub?-just; posVal; posVal-lenSL-known
+  using ( lenSL; Sem; Sem-side; WindowSide-go; pair₂-ub; minDiff-ub-go
+        ; minDiff-ub-go-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
-        ; Dist?; realize; realize-Tot; Sem-dec; minVal
+        ; Dist-go; realize; realize-Tot; Sem-dec; minVal
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
-        ; cat-zero-pmp?; zero-MGP)
+        ; cat-zero-pmp-go; zero-MGP)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -222,14 +222,15 @@ open Unit using (⊤; tt)
 -- Purpose: the KNOWN status of one child factor for the MGP-side
 --   composition: a minimal-gap ordered pair, or the exact statement
 --   that no ordered pair exists.
--- Used by: mgp-3f, mgp-noL, mgp-noR, KnownM?.
+-- Used by: mgp-3f, mgp-noL, mgp-noR, KnownM-go.
 KGap : RE → Set
 KGap r = MGP r ⊎ ( ¬ NRP r )
 
 -- the DGP-side dual (both verdicts are computable for star-free
---   regexes, MinGap §7; every star HAS a DGP pair, so the no-case
---   only arises star-free).
--- Used by: dgp-+, KnownD?.
+--   regexes — MinGap's `dgpSF?` decides exactly this shape at a supplied
+--   star-free evidence; every star HAS a DGP pair, so the no-case only
+--   arises star-free).
+-- Used by: dgp-+, KnownD-go.
 KLong : RE → Set
 KLong r = DGP r ⊎ ( ¬ DNP r )
 
@@ -376,7 +377,7 @@ nat-step {k} {b} {q} ¬q≤k b≤k
 --   exceeds K, and b ≤ K. No case split on the gap value itself: a
 --   `tri`/`<?`/`≤?` whose scrutinee reduces gets cut-rewritten with
 --   a spurious suc (nat-step decides on the rigid b instead).
--- Used by: the + case of KnownM?.
+-- Used by: the + case of KnownM-go.
 x≤-below : ∀ { r₁ r₂ : RE } { K : ℕ }
   → ( P : ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ K → ⊥ )
   → ( b : ℕ ) → b Nat.≤ K
@@ -387,7 +388,7 @@ x≤-below P b b≤K p = nat-step (P p) b≤K
 --   the bound (the first projection is bounded), so the scan no-side
 --   is a CONTRADICTION and anything follows. (m∸n≤m is indexed: n is
 --   supplied explicitly, m inferred from the goal spine.)
--- Used by: the + case of KnownM? (left-bounded no-verdict).
+-- Used by: the + case of KnownM-go (left-bounded no-verdict).
 x≤-empty : ∀ { r₁ r₂ : RE } { jl : ℕ }
   → ( m : MaxLen r₁ jl )
   → ( P : ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ jl → ⊥ )
@@ -495,7 +496,7 @@ md-cand {l} {s} {loc} md = nrp-+× {l} {s} {loc} p× , ( g , eq )
 --   record at any bound K): the fold of the three family candidates;
 --   minimality by the head-shape case analysis of the winner q (cross
 --   pairs beyond the scan bound lose through the winner ≤ g ≤ K chain).
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 mgp-3f : ∀ { l s : RE } { loc : ℕ } { K : ℕ }
   → ( kl : KGap l ) → ( ks : KGap s ) → ( md : MinD l s K )
   → MGP ( l + s ` loc )
@@ -598,7 +599,7 @@ mgp-3f {l} {s} {loc} kl ks md =
 --   of the LEFT factor's minimum: the x≤ hypothesis puts every cross
 --   gap at or above that minimum, so the fold of the two SUMMAND
 --   families bounds every family.
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 mgp-noL : ∀ { l s : RE } { loc : ℕ }
   → ( pL : MGP l ) → ( ks : KGap s )
   → ( x≤ : ( p : Pair₂ l s ) → keyN {l} (proj₁ pL) Nat.≤ gapped p )
@@ -666,7 +667,7 @@ mgp-noL {l} {s} {loc} pL ks x≤ =
                        (flat-RightU-len {l} {s} {loc} {u₂}) le ) ) ))
 
 -- the mirror, anchored at the RIGHT factor's minimum.
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 mgp-noR : ∀ { l s : RE } { loc : ℕ }
   → ( kl : KGap l ) → ( pS : MGP s )
   → ( x≤ : ( p : Pair₂ l s ) → keyN {s} (proj₁ pS) Nat.≤ gapped p )
@@ -849,7 +850,7 @@ rl-cand {l} {s} {loc} with bounds s | minTree l
 -- Purpose: DGP at (l + s), ONCE BOTH child statuses are known: the
 --   fold of the two lift-families over the (always realized) RL
 --   candidate. The DGP of a sum EXISTS unconditionally.
--- Used by: KnownD?.
+-- Used by: KnownD-go.
 dgp-+ : ∀ { l s : RE } { loc : ℕ } → ( kl : KLong l ) → ( ks : KLong s )
   → DGP ( l + s ` loc )
 dgp-+ {l} {s} {loc} kl ks =
@@ -1009,15 +1010,15 @@ dgp-+ {l} {s} {loc} kl ks =
 
 -- the two-UNBOUNDED-sides scan: there is no `MaxLen` to anchor a
 --   WindowDecide scan, so the window decision comes from the LENGTH
---   DESCRIPTIONS (Semilinear §8: `Sem-side` and `WindowSide?`) and
+--   DESCRIPTIONS (Semilinear §8: `Sem-side` and `WindowSide-go`) and
 --   the scan bound from the pair `pair₂-ub` constructs — its gap
---   bounds the minimum, so the scan of `minDiff-ub?` covers it. The
+--   bounds the minimum, so the scan of `minDiff-ub-go` covers it. The
 --   no-side is unreachable (the constructed pair IS a pair at that
 --   bound). A `nothing` is the honest gap: a side that is not
 --   computable ONLY — the WINDOW question is never declined on sides
---   in hand (`minDiff-ub?-just`: `WindowS?` answers on EVERY pair of
---   sides, `WindowS?-just`, and the scan is complete by
---   `below?-just`, Semilinear §8/§9). After the
+--   in hand (`minDiff-ub-go-just`: `WindowS-go` answers on EVERY pair of
+--   sides, `WindowS-go-just`, and the scan is complete by
+--   `below-go-just`, Semilinear §8/§9). After the
 --   Semilinear §8 closures (bounded bodies by the Apéry head bound,
 --   pumped bodies by the two-moduli bound, union spines of any depth —
 --   mixed included — by the spine view at the largest leaf cap, and
@@ -1030,9 +1031,9 @@ dgp-+ {l} {s} {loc} kl ks =
 --   side carries a descent datum (`desc-cls`) and `win-cc` decides
 --   the window round at the PRODUCT of the two periods (Semilinear
 --   §8); and the whole window leaf is now a THEOREM, not an audit:
---   `WindowS?` answers on every pair of sides (`WindowS?-just`) and
---   `minDiff-ub?` never declines at published sides
---   (`WindowSide?-just`, `below?-just`, `minDiff-ub?-just`,
+--   `WindowS-go` answers on every pair of sides (`WindowS-go-just`) and
+--   `minDiff-ub-go` never declines at published sides
+--   (`WindowSide-go-just`, `below-go-just`, `minDiff-ub-go-just`,
 --   Semilinear §9). No constructed shape reaches a `nothing` at this node: §7
 --   (24) publishes (window answered componentwise) and so does the
 --   pair of those shapes, §7 (25) — both sides published as
@@ -1047,7 +1048,7 @@ dgp-+ {l} {s} {loc} kl ks =
 ...   | nothing | _ = nothing
 ...   | just sl | nothing = nothing
 ...   | just sl | just ss
-    with minDiff-ub? {r₁ = l} {r₂ = s} hl hs (WindowSide? l s sl ss)
+    with minDiff-ub-go {r₁ = l} {r₂ = s} hl hs (WindowSide-go l s sl ss)
 ...     | nothing           = nothing
 ...     | just (inj₁ md)    = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
 ...     | just (inj₂ P)     = ⊥-elim (P (pair₂-ub l s hl hs) ≤-refl)
@@ -1055,7 +1056,7 @@ dgp-+ {l} {s} {loc} kl ks =
 -- the + dispatch: left-bounded anchors the scan at the max; else the
 --   right-bounded scan anchors at a KNOWN child minimum; two
 --   unbounded sides go through the description engine (`+-ub`).
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 +-go : ∀ { l s : RE } { loc : ℕ }
   → ( kl : KGap l ) → ( ks : KGap s )
   → Maybe ( KGap ( l + s ` loc ) )
@@ -1127,16 +1128,34 @@ gap-●-padˡ {l} {s} {loc} {w} ( u , ( v , _ ) )
           (+-distrib-∸ʳ (length (proj₁ (flat {l} u)))
              (length (proj₁ (flat {l} v))) (length (proj₁ (flat {s} w))))
 
+-- NAMING of the certificate searchers of this module (`zeroMin-go`,
+--   `zeroDMin-go`, `CT-go`, `bnd-go`, `mix-union-go`,
+--   `●-min-pair-∪-go`): `-go`, never `?` — their result is `Maybe` of a
+--   RECORD, so `nothing` means "no certificate in hand", which the
+--   engines read as "try the next rule". Three different reasons, and
+--   each header carries its own:
+--     VERDICT  `zeroMin-go`/`zeroDMin-go` are handed a PUBLISHED status
+--       and test a COMPUTED number (`keyN ≤? zero`): at an `inj₁` whose
+--       minimum is positive there is no pair at 0, and at `inj₂` there is
+--       no pair at all — so `nothing` is the negative case, and the
+--       honest form is a `Dec`. Recorded for the retyping unit.
+--     DOMAIN  `CT-go` answers `nothing` EXACTLY at the star-free regexes
+--       (structural induction over its own search).
+--     CONSERVATIVE  `bnd-go` declines on a side the description engine
+--       never published, has no bound to report for a PUMP, and does not
+--       look inside `⊎`/`⊕` sides; `mix-union-go` and
+--       `●-min-pair-∪-go` answer at the flat and one-nested mixed shapes
+--       only. None of these refutes the record.
 -- helper: does a KNOWN status carry a minimum of gap ZERO? The key of
 --   a pair is a COMPUTED number, so this is a test, not a hypothesis
 --   (a number ≤ 0 is 0).
 -- Used by: +-goM, ●-goM.
-zeroMin? : ∀ { r : RE } → KGap r
+zeroMin-go : ∀ { r : RE } → KGap r
   → Maybe ( Σ[ q ∈ NRP r ] ( keyN {r} q ≡ zero ) )
-zeroMin? {r} (inj₁ ( p , _ )) with keyN {r} p ≤? zero
+zeroMin-go {r} (inj₁ ( p , _ )) with keyN {r} p ≤? zero
 ... | yes p0 = just ( p , ≤-antisym p0 z≤n )
 ... | no ¬p0 = nothing
-zeroMin? (inj₂ _) = nothing
+zeroMin-go (inj₂ _) = nothing
 
 -- Purpose: a `+` node whose sides BOTH have an ε-tree: the cross pair
 --   of the two length-0 trees is related (choice-lr is unguarded) and
@@ -1195,18 +1214,18 @@ mgp-●-0ʳ {l} {s} {loc} q eq
              z≤n)
 
 -- helper: does a KNOWN status carry a minimum at LONG-GAP ZERO? The
---   long side of `zeroMin?`: the long-gap of a pair is a COMPUTED
+--   long side of `zeroMin-go`: the long-gap of a pair is a COMPUTED
 --   number (`dgapP`), so this too is a test, not a hypothesis.
 -- Used by: ●-goD-0ʳ.
-zeroDMin? : ∀ { r : RE } → Maybe ( KLong r )
+zeroDMin-go : ∀ { r : RE } → Maybe ( KLong r )
   → Maybe ( Σ[ q ∈ DNP r ]
             ( dgapP r ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero ) )
-zeroDMin? {r} (just (inj₁ ( p , _ )))
+zeroDMin-go {r} (just (inj₁ ( p , _ )))
     with dgapP r ( proj₁ p , proj₁ (proj₂ p) ) Nat.≟ zero
 ... | yes eq = just ( p , eq )
 ... | no ¬nz = nothing
-zeroDMin? (just (inj₂ _)) = nothing
-zeroDMin? nothing = nothing
+zeroDMin-go (just (inj₂ _)) = nothing
+zeroDMin-go nothing = nothing
 
 -- Purpose: the DGP twin of `mgp-●-0ʳ` — a zero minimum of the RIGHT
 --   factor settles the node's DGP at 0 and asks NOTHING of the left:
@@ -1248,7 +1267,7 @@ dgp-●-0ʳ {l} {s} {loc} q eq
 -- EQUAL is an ordered pair of the node with gap `m ∸ m ≡ 0`, hence a
 -- MINIMUM. This is the balance equation of §6.1 read as a SEARCH:
 -- `●-pad-sem` asks the pair-distance decision over the right
--- factor's LENGTH DESCRIPTION (Semilinear §8 `Dist?`) and realizes
+-- factor's LENGTH DESCRIPTION (Semilinear §8 `Dist-go`) and realizes
 -- the witnesses as trees; `●-pad-up`/`●-pad-dn` are the fallback
 -- anchors (fix one right tree at `minTree s`, ask the complete tree
 -- test `at-dec` for the other at the compensating length).
@@ -1314,7 +1333,7 @@ min-rp _ = nothing
 ●-or nothing  q = q
 
 -- helper: the PAIR-DISTANCE search over the right factor's length
---   DESCRIPTION (Semilinear §8 `Dist?`): when the side data realises
+--   DESCRIPTION (Semilinear §8 `Dist-go`): when the side data realises
 --   the pair (n, n + g), `realize` returns trees of exactly those
 --   lengths and ●-bal runs on them. This subsumes the fixed anchors
 --   whenever the right factor's side data is computable (bounded or
@@ -1324,7 +1343,7 @@ min-rp _ = nothing
   → ( q : RP l ) → ( g : ℕ ) → Maybe ( MGP ( l ● s ` loc ) )
 ●-pad-sem {l} {s} {loc} q g with Sem-side (lenSL s)
 ... | nothing = nothing
-... | just sA with Dist? (lenSL s) g sA
+... | just sA with Dist-go (lenSL s) g sA
 ...   | nothing = nothing
 ...   | just ( n , ( m₁ , m₂ ) )
       = let ( w , _ ) = realize s n m₁
@@ -1375,7 +1394,7 @@ min-rp _ = nothing
 --   construction — the search either FINDS the minimum or proves that
 --   no pair of the (complete) tree list passes the predicate, and that
 --   proof IS the `inj₂` verdict (`¬nrp`). There is no don't-know here.
--- Used by: KnownM?, KnownD? (also through the fallback sfM-go/sfD-go).
+-- Used by: KnownM-go, KnownD-go (also through the fallback sfM-go/sfD-go).
 sfM : ( r : RE ) → ( sf : StarFree r ) → KGap r
 sfM r sf with mgpSR r sf
 ... | MinGap.none noq = inj₂ ( ¬nrp r sf noq )
@@ -1402,9 +1421,9 @@ sfD r sf with dgpSR r sf
 -- Purpose: the exact star-free searches as a FALLBACK: whenever a
 --   structural dispatch declines, the node is still decided EXACTLY
 --   when `sf?` says it is star-free. `●-go`, `●-goD`, `●-goD-flat`,
---   `●-goM-d` and the `+` clauses of KnownM?/KnownD? run it as their
+--   `●-goM-d` and the `+` clauses of KnownM-go/KnownD-go run it as their
 --   last case, so a star-free regex never ends in a don't-know.
--- Used by: ●-go, ●-goD, ●-goD-flat, ●-goM-d, KnownM?, KnownD?.
+-- Used by: ●-go, ●-goD, ●-goD-flat, ●-goM-d, KnownM-go, KnownD-go.
 sfM-go : ( r : RE ) → Maybe ( KGap r )
 sfM-go r with sf? r
 ... | yes sf = just ( sfM r sf )
@@ -1420,12 +1439,12 @@ sfD-go r with sf? r
 --   two ε-trees, then the propagation of a child minimum of 0 — both
 --   settle the node WITHOUT any window question; the general case is
 --   the window fold `+-go`.
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 +-goM : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( KGap l ) → Maybe ( KGap s )
   → Maybe ( KGap ( l + s ` loc ) )
 +-goM {l} {s} {loc} (just kl) (just ks)
-    with at-dec l zero | at-dec s zero | zeroMin? kl | zeroMin? ks
+    with at-dec l zero | at-dec s zero | zeroMin-go kl | zeroMin-go ks
 ... | yes u₀ | yes v₀ | _ | _
     = just ( inj₁ ( mgp-+-0 {l} {s} {loc} u₀ v₀ ) )
 ... | _ | _ | just ( q , eq ) | _
@@ -1459,7 +1478,7 @@ sfD-go r with sf? r
 --   only remaining don't-know here is an unknown right status; at a
 --   NON-unique left the exact star-free search answers instead (the
 --   `no ¬ul` case), which settles every star-free node.
--- Used by: KnownD?.
+-- Used by: KnownD-go.
 ●-goD-go : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ ( RP l ) ) → ( ul : MinGap.Uniq l )
   → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
@@ -1474,7 +1493,7 @@ sfD-go r with sf? r
 --   node has that minimum seq₂-lifted past ANY left tree
 --   (`dgp-●-0ʳ`) — the padding cancels in the long-gap and 0 is the
 --   least long-gap a pair can have. The test reads a COMPUTED number
---   (`zeroDMin?`), so it is a decision, not a hypothesis; §7 (11)
+--   (`zeroDMin-go`), so it is a decision, not a hypothesis; §7 (11)
 --   ablates it at a factor whose minimum is POSITIVE. The rules below
 --   cannot reach these shapes: `dgp-●ʳ` asks `Uniq l` as well as
 --   `¬ RP l` — every STAR-containing left is non-unique (a forest
@@ -1483,13 +1502,13 @@ sfD-go r with sf? r
 --   a star-containing node does not have. The left factor's zero
 --   minimum needs no separate rule: it is the trivial case of the FIT
 --   rule (`●-goD-fit`), which the same dispatch runs.
--- Used by: KnownD? (the `yes rp` branch of the `●` clause — the branch
+-- Used by: KnownD-go (the `yes rp` branch of the `●` clause — the branch
 --   a star-containing left ALWAYS arrives at: every star root carries
---   an ordered pair (`mgpZ?`/`dgpZ?`, MinGap) and the `●`/`+` lifts
+--   an ordered pair (`mgpZ-go`/`dgpZ-go`, MinGap) and the `●`/`+` lifts
 --   carry it outward, so `rp?` says yes wherever a star occurs).
 ●-goD-0ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
-●-goD-0ʳ {l} {s} {loc} ks with zeroDMin? ks
+●-goD-0ʳ {l} {s} {loc} ks with zeroDMin-go ks
 ... | just ( q , eq ) = just ( inj₁ ( dgp-●-0ʳ {l} {s} {loc} q eq ) )
 ... | nothing = nothing
 
@@ -1501,9 +1520,9 @@ sfD-go r with sf? r
 ... | no ¬ul = sfD-go ( l ● s ` loc )
 
 -- Purpose: the DGP-side companion of `●-goM-flat`: `●` over a
---   SINGLE-VALUED right factor (`flatVal? s` — every tree of `s` has
+--   SINGLE-VALUED right factor (`flatVal-go s` — every tree of `s` has
 --   one flat length). Two disjoint cases, both exact:
---   * the right factor HAS a DNP pair (`dnp? s`): the node's DGP is
+--   * the right factor HAS a DNP pair (`dnp-go s`): the node's DGP is
 --     `zero` — that pair, padded by the same left tree, is a DNP pair
 --     of the node and its long-gap is n ∸ n = 0, the least possible
 --     (`dgp-●ˡ-flat0`); no min-gap scan, no window;
@@ -1515,7 +1534,7 @@ sfD-go r with sf? r
 --   star-free search (the last clause). A single-valued one whose two
 --   tests decline goes through `●-goD-uniq`, and that is enough for a
 --   STAR-FREE node: a star-free `s` with more than one tree HAS a DNP
---   pair (`dnp?` is complete there), with at most one tree `uniq? s`
+--   pair (`dnp-go` is complete there), with at most one tree `uniq? s`
 --   answers, and a star-free left always carries a status.
 -- the second case of ●-goD-flat (the right factor is single-tree); the
 --   first case is in ●-goD-flat. Used by: ●-goD-flat.
@@ -1528,12 +1547,12 @@ sfD-go r with sf? r
 ...   | nothing        = nothing
 ●-goD-uniq {l} {s} {loc} kl | no ¬uq = nothing
 
--- Used by: KnownD?.
+-- Used by: KnownD-go.
 ●-goD-flat : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KLong l ) )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
   → Maybe ( KLong ( l ● s ` loc ) )
-●-goD-flat {l} {s} {loc} kl (just ( n , fv )) with dnp? s
+●-goD-flat {l} {s} {loc} kl (just ( n , fv )) with dnp-go s
 ... | just p = just ( inj₁ ( dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p ) )
 ... | nothing = ●-goD-uniq {l} {s} {loc} kl
 ●-goD-flat {l} {s} {loc} kl nothing = sfD-go ( l ● s ` loc )
@@ -1621,7 +1640,7 @@ absorb-tree {l} {s} q h wl
 --   cannot (`Uniq l`: no star is unique) and `●-goD-flat` cannot
 --   (SINGLE-VALUED right). The left record contributes ONLY its PAIR,
 --   so a factor whose status is known at all is enough.
--- Used by: KnownD? (both `●` clauses, after the zero test and the
+-- Used by: KnownD-go (both `●` clauses, after the zero test and the
 --   single-valued-right dispatch, which is also where the exact
 --   star-free search runs — so the search is never skipped for a
 --   star-free node).
@@ -1792,18 +1811,18 @@ dgp-●-pairRˡ {l} {s} {loc} {M} {m} pL pS mlen nlen wM eM wm em bigger
                       wM eM wm em bigger ) )
 ●-goD-pairR _ _ _ _ = nothing
 
--- Purpose: the tail BOTH `●` clauses of `KnownD?` share once their own
+-- Purpose: the tail BOTH `●` clauses of `KnownD-go` share once their own
 --   dispatch has declined: the single-valued-right rule (which is also
 --   where the exact star-free search runs), then the FIT rule, then the
---   MIN rule. The two records are read from the SAME `KnownD?` calls
+--   MIN rule. The two records are read from the SAME `KnownD-go` calls
 --   the clauses already evaluate for their own dispatch. The order is:
 --   single-valued, FIT, MIN, then PAIR (which only fires where MIN
 --   declined). The three COMPUTED inputs of the right factor
---   (`flatVal? s`, `bounds s`, `minTree s`, MinGap/StarBound) are
+--   (`flatVal-go s`, `bounds s`, `minTree s`, MinGap/StarBound) are
 --   PARAMETERS, each passed to every rule that reads it — the rules
 --   never recompute them, so the whole tail reads each number of the
 --   right factor at most once.
--- Used by: KnownD?.
+-- Used by: KnownD-go.
 ●-goD-tail : ∀ { l s : RE } { loc : ℕ }
   → Maybe ( KLong l ) → Maybe ( KLong s )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
@@ -1854,7 +1873,7 @@ rp-★-list {m} {nε} {loc} (x List.∷ xs)
 --   (|u|+|t| ∸ |v|+|t| ≡ |u| ∸ |v|). This carries a star's witnesses
 --   through a right-hand factor of the LEFT, which is where the
 --   differences of the star are still available.
--- Used by: CT?.
+-- Used by: CT-go.
 rp-●-pad : ∀ { l r loc } → ( t : U r ) → ( mq : Maybe ( RP l ) )
   → Maybe ( RP ( l ● r ` loc ) )
 rp-●-pad {l} {r} {loc} t (just ( u , ( v , d ) ))
@@ -1868,7 +1887,7 @@ rp-●-pad {l} {r} {loc} t nothing = nothing
 --   single tree of it pads both sides and cancels in the difference.
 --   This carries a star's witnesses out of a TRAILING position
 --   `X ● (m ★)` (the `●-min-★tail` shape on the spectrum side).
--- Used by: CT?.
+-- Used by: CT-go.
 rp-●-padˡ : ∀ { r l loc } → ( t : U r ) → ( mq : Maybe ( RP l ) )
   → Maybe ( RP ( r ● l ` loc ) )
 rp-●-padˡ {r} {l} {loc} t (just ( u , ( v , d ) ))
@@ -1881,7 +1900,7 @@ rp-●-padˡ {r} {l} {loc} t nothing = nothing
 -- the lifts through a SUM branch (`choice-ll`/`choice-rr`): a pair of
 --   one branch is a pair of the sum, the injection adds nothing to the
 --   lengths, so the difference is EXACTLY preserved.
--- Used by: CT?.
+-- Used by: CT-go.
 rp-+ˡ : ∀ { l s loc } → ( mq : Maybe ( RP l ) ) → Maybe ( RP ( l + s ` loc ) )
 rp-+ˡ {l} {s} {loc} (just ( u , ( v , d ) ))
   = just ( LeftU {l} {s} {loc} u
@@ -1889,7 +1908,7 @@ rp-+ˡ {l} {s} {loc} (just ( u , ( v , d ) ))
            , GreedyOrder.sub (GreedyOrder.choice-ll {l} {s} {loc} {u} {v} d) ) )
 rp-+ˡ {l} {s} {loc} nothing = nothing
 
--- Used by: CT?.
+-- Used by: CT-go.
 rp-+ʳ : ∀ { l s loc } → ( mq : Maybe ( RP s ) ) → Maybe ( RP ( l + s ` loc ) )
 rp-+ʳ {l} {s} {loc} (just ( u , ( v , d ) ))
   = just ( RightU {l} {s} {loc} u
@@ -1910,30 +1929,30 @@ rp-+ʳ {l} {s} {loc} nothing = nothing
 --   exactly for the STAR-FREE regexes (structural induction: the
 --   `●`/`+` clauses recurse into both factors before declining).
 -- Used by: ●-goM-★.
-CT? : ( l : RE ) → Maybe ( Σ[ m ∈ RE ] Σ[ nε ∈ ε∉ m ] Σ[ loc₂ ∈ ℕ ]
+CT-go : ( l : RE ) → Maybe ( Σ[ m ∈ RE ] Σ[ nε ∈ ε∉ m ] Σ[ loc₂ ∈ ℕ ]
         ( Maybe ( RP ( m * nε ` loc₂ ) ) → Maybe ( RP l ) ) )
-CT? ( m * nε ` loc₂ ) = just ( m , ( nε , ( loc₂ , λ mq → mq ) ) )
-CT? ( l₁ ● r₁ ` loc₃ ) with CT? l₁
+CT-go ( m * nε ` loc₂ ) = just ( m , ( nε , ( loc₂ , λ mq → mq ) ) )
+CT-go ( l₁ ● r₁ ` loc₃ ) with CT-go l₁
 ... | just ( m , ( nε , ( loc₂ , up ) ) )
     = just ( m , ( nε , ( loc₂
       , λ mq → rp-●-pad {l = l₁} {r₁} {loc₃} (anyTree r₁) (up mq) ) ) )
-... | nothing with CT? r₁
+... | nothing with CT-go r₁
 ...   | just ( m , ( nε , ( loc₂ , up ) ) )
           = just ( m , ( nε , ( loc₂
             , λ mq → rp-●-padˡ {r = l₁} {l = r₁} {loc = loc₃}
                        (anyTree l₁) (up mq) ) ) )
 ...   | nothing = nothing
-CT? ( l₁ + r₁ ` loc₃ ) with CT? l₁
+CT-go ( l₁ + r₁ ` loc₃ ) with CT-go l₁
 ... | just ( m , ( nε , ( loc₂ , up ) ) )
     = just ( m , ( nε , ( loc₂
       , λ mq → rp-+ˡ {l = l₁} {s = r₁} {loc = loc₃} (up mq) ) ) )
-... | nothing with CT? r₁
+... | nothing with CT-go r₁
 ...   | just ( m , ( nε , ( loc₂ , up ) ) )
           = just ( m , ( nε , ( loc₂
             , λ mq → rp-+ʳ {l = l₁} {s = r₁} {loc = loc₃} (up mq) ) ) )
 ...   | nothing = nothing
-CT? RE.ε              = nothing
-CT? ( $ c ` loc₂ )    = nothing
+CT-go RE.ε              = nothing
+CT-go ( $ c ` loc₂ )    = nothing
 
 
 
@@ -1945,7 +1964,7 @@ CT? ( $ c ` loc₂ )    = nothing
 
 -- Purpose: the SPECTRUM scan at a `●` node whose LEFT reaches a star
 --   `m ★` through any spine of `●`s and `+`s (the core and transport
---   come from `CT?` — see `up` and `●-goM-★`): the differences the
+--   come from `CT-go` — see `up` and `●-goM-★`): the differences the
 --   balance equation
 --   (§6.1) could use are length DIFFERENCES of related pairs of the
 --   left, and a related pair of the star that reaches the EMPTY forest
@@ -1963,11 +1982,11 @@ CT? ( $ c ` loc₂ )    = nothing
 --     DECIDED;
 --   * a PUMPED right side (period `q`): `q` copies of the SHORTEST
 --     body tree — a star length `addP q b₀` which IS a multiple of
---     `q` — as a related pair against the empty forest; `Dist?`'s
+--     `q` — as a related pair against the empty forest; `Dist-go`'s
 --     iteration branch realises the distance, no scan;
 --   * a UNION side: scanned component-wise.
 -- `up` transports the star witness into the actual LEFT — it comes
---   from the core search `CT?`, which walks the left's `●`/`+` spine
+--   from the core search `CT-go`, which walks the left's `●`/`+` spine
 --   to the star: the identity at the bare star, `rp-●-pad`/`rp-●-padˡ`
 --   through a `●` factor (equal padding, the difference cancels),
 --   `rp-+ˡ`/`rp-+ʳ` through a sum branch (injection, the difference
@@ -1976,7 +1995,7 @@ CT? ( $ c ` loc₂ )    = nothing
 --   ity). SCOPE, and it is WIDER than it looks: `star-head` puts NO
 --   condition on the tails, so if the BODY has a related pair `( u >ᵍ
 --   v )` then `( u ∷ v ∷ [] ) >ᵍ ( v ∷ u ∷ [] )` is a gap-0 pair of
---   the star (`lift-swap`, MinGap §3, published by `mgpZ?`) and the
+--   the star (`lift-swap`, MinGap §3, published by `mgpZ-go`) and the
 --   node is settled at 0 by the zero rules before this scan runs (§7
 --   `mgap-●-bodypair`). The scan therefore matters precisely when the
 --   BODY has NO related pair — and there MinGap's `★-min-bound` (the
@@ -2036,7 +2055,7 @@ CT? ( $ c ` loc₂ )    = nothing
 
 -- the `●` dispatch arm that runs the spectrum scan: it applies when the
 --   LEFT reaches a star through ANY spine of `●`s and `+`s — the core
---   search `CT?` returns the core and its transport (padding through a
+--   search `CT-go` returns the core and its transport (padding through a
 --   `●` with one sibling tree, injection through a `+`; every step
 --   preserves the pair difference), and the scan runs at that core.
 --   This subsumes the former three hardcoded shapes (bare star, star
@@ -2044,7 +2063,7 @@ CT? ( $ c ` loc₂ )    = nothing
 -- Used by: ●-goM-d.
 ●-goM-★ : ∀ { s : RE } { loc : ℕ } → ( l : RE )
   → Maybe ( MGP ( l ● s ` loc ) )
-●-goM-★ {s} {loc} l with CT? l | Sem-side (lenSL s)
+●-goM-★ {s} {loc} l with CT-go l | Sem-side (lenSL s)
 ... | just ( m , ( nε , ( loc₂ , up ) ) ) | just sA
     = ●-mult {m} {nε} {loc₂} {s} {loc₁ = loc} {L = l} up (lenSL s) sA
 ... | _ | _ = nothing
@@ -5280,7 +5299,9 @@ pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) 
 --   bound on every realised length, if it has one. The `sdd-cat` arm
 --   declines: the component bounds would add, but no instance needs
 --   that sum yet, so it stays unimplemented (§8 audit).
--- Used by: mix-side, mix-∪.
+-- Used by: mix2 (the mixed-side decision below reads the bounded side
+--   here). The `Maybe`-side wrapper `bnd-go` under it has NO caller: the
+--   (163) audit checked it, and that wrapper's own header records it.
 bnd-side : ( A : SL ) → ( sd : Side A )
   → Maybe ( Σ[ u ∈ ℕ ] ( ( n : ℕ ) → Sem A n → n Nat.≤ u ) )
 bnd-side A (sdd-bdd u b)     = just ( u , b )
@@ -5289,14 +5310,17 @@ bnd-side A (sdd-sum _ _ _ _) = nothing
 bnd-side A (sdd-cat _ _ _ _) = nothing
 
 -- the same on a MAYBE side (the `Sem-side` result).
--- Used by: mix-∪.
-bnd? : ( A : SL ) → ( sd : Maybe ( Side A ) )
+-- NO CALLER (the (163) audit checked every module): the mixed-union scan
+--   is `mix-union-go`/`●-min-pair-∪`, and it reaches `bnd-side` through
+--   `mix2`, not through this wrapper. Kept as the `Maybe`-side form of
+--   `bnd-side`; nothing reads it.
+bnd-go : ( A : SL ) → ( sd : Maybe ( Side A ) )
   → Maybe ( Σ[ u ∈ ℕ ] ( ( n : ℕ ) → Sem A n → n Nat.≤ u ) )
-bnd? A (just sd) = bnd-side A sd
-bnd? A nothing   = nothing
+bnd-go A (just sd) = bnd-side A sd
+bnd-go A nothing   = nothing
 
 -- the PUMP data of a description, the shape `pmp-side` computes.
--- Used by: mix-side, mix-union?, ●-min-pair-∪.
+-- Used by: mix-side, mix-union-go, ●-min-pair-∪.
 PMPD : SL → Set
 PMPD A = Σ[ p ∈ ℕ ] Σ[ hb ∈ ℕ ] ( zero < p × Closed A p × head-bdd A p hb )
 
@@ -5307,7 +5331,7 @@ PMPD A = Σ[ p ∈ ℕ ] Σ[ hb ∈ ℕ ] ( zero < p × Closed A p × head-bdd A
 --   mixed union side (`sdd-sum` from two computable sides) is exactly
 --   this shape. The `mi-pb`/`mi-bp` injection marks which branch is
 --   pumped.
--- Used by: mix-side, mix-union? (the flat case).
+-- Used by: mix-side, mix-union-go (the flat case).
 data MixD : ( A₁ A₂ : SL ) → Set where
   mi-pb : ∀ { A₁ A₂ } → ( pd : PMPD A₁ ) → ( ub : ℕ )
     → ( ( n : ℕ ) → Sem A₂ n → n Nat.≤ ub ) → MixD A₁ A₂
@@ -5318,7 +5342,7 @@ data MixD : ( A₁ A₂ : SL ) → Set where
 -- the MIXED-side decision on two computed sides (pumped + bounded,
 --   either way round); nothing for two bounds, two pumps (merged
 --   already by `Sem-side`) or a side that is itself a union.
--- Used by: mix-union? (the flat case).
+-- Used by: mix-union-go (the flat case).
 mix2 : ( A₁ A₂ : SL ) → ( sd₁ : Side A₁ ) → ( sd₂ : Side A₂ )
      → Maybe ( MixD A₁ A₂ )
 mix2 A₁ A₂ sd₁ sd₂ with pmp-side A₁ sd₁ | pmp-side A₂ sd₂
@@ -5339,7 +5363,7 @@ mix-side A₁ A₂ _          nothing   = nothing
 --   — the trees `atT` are built from those. `brk∪`/`brk∪swap` are the
 --   two flat orientations, `nest∪ˡ`/`nest∪ʳ` below glue a branch's
 --   view into the larger union.
--- Used by: ●-min-pair-∪ (its branch parameter), mix-union?.
+-- Used by: ●-min-pair-∪ (its branch parameter), mix-union-go.
 record SplitOf ( s : RE ) : Set₁ where
   field
     A    : SL
@@ -5369,7 +5393,7 @@ brk∪swap s₁ s₂ loc = record
 --   branch and the whole complement — the other branch plus the inner
 --   bounded one. `brk` composes the inner case split with the
 --   injection.
--- Used by: mix-union?.
+-- Used by: mix-union-go.
 brk-∪ˡ : ( t s₂ : RE ) → ( loc : ℕ ) → ( tv : SplitOf t )
   → ( n : ℕ ) → Sem (lenSL ( t + s₂ ` loc )) n
   → Sem (SplitOf.A tv) n ⊎ Sem (SplitOf.B tv ∪ lenSL s₂) n
@@ -5412,9 +5436,9 @@ nest∪ʳ s₁ t loc tv = record
 --   merges two bounds and two pumps at a node whose two sides merge,
 --   so a side that is a `sdd-sum` of computable branches and is
 --   neither ONE pump nor ONE bound has exactly this shape: exactly one
---   pumped leaf. `MixD` is the flat case; `mix-union?` walks the `+`
+--   pumped leaf. `MixD` is the flat case; `mix-union-go` walks the `+`
 --   spine and glues the nested views with `nest∪ˡ`/`nest∪ʳ`.
--- Used by: mix-union?, ●-min-pair-∪?.
+-- Used by: mix-union-go, ●-min-pair-∪-go.
 data MixN : ( s : RE ) → Set₁ where
   mn : ∀ { s : RE } → ( sp : SplitOf s ) → ( pd : PMPD (SplitOf.A sp) )
     → ( ub : ℕ ) → ( ( n : ℕ ) → Sem (SplitOf.B sp) n → n Nat.≤ ub )
@@ -5422,18 +5446,18 @@ data MixN : ( s : RE ) → Set₁ where
 
 -- the pump-bounded decision along the `+` spine: the FLAT mixed shape
 --   (`mix-side` of the two branch sides) or ONE side NESTED
---   (`mix-union?` of that branch) beside the other side BOUNDED
---   (`bnd?`) — the views glue along the spine, the bounds merge by
+--   (`mix-union-go` of that branch) beside the other side BOUNDED
+--   (`bnd-go`) — the views glue along the spine, the bounds merge by
 --   `⊔`. A nested branch that is not mixed is bounded already
 --   (`Sem-side` merged its bounded branches into one bound); any
 --   other regex shape has none.
--- Used by: ●-min-pair-∪?.
-mix-union? : ( s : RE ) → Maybe ( MixN s )
-mix-union? ( s₁ + s₂ ` loc )
+-- Used by: ●-min-pair-∪-go.
+mix-union-go : ( s : RE ) → Maybe ( MixN s )
+mix-union-go ( s₁ + s₂ ` loc )
     with mix-side (lenSL s₁) (lenSL s₂)
            (Sem-side (lenSL s₁)) (Sem-side (lenSL s₂))
-     | mix-union? s₁ | bnd? (lenSL s₂) (Sem-side (lenSL s₂))
-     | mix-union? s₂ | bnd? (lenSL s₁) (Sem-side (lenSL s₁))
+     | mix-union-go s₁ | bnd-go (lenSL s₂) (Sem-side (lenSL s₂))
+     | mix-union-go s₂ | bnd-go (lenSL s₁) (Sem-side (lenSL s₁))
 ...   | just (mi-pb pd ub bB) | _ | _ | _ | _
       = just ( mn (brk∪ s₁ s₂ loc) pd ub bB )
 ...   | just (mi-bp ub bB pd) | _ | _ | _ | _
@@ -5447,7 +5471,7 @@ mix-union? ( s₁ + s₂ ` loc )
           λ { n (inj₁ k) → ≤-trans (bnd₁ n k) (m≤m⊔n ub₁ ub)
             ; n (inj₂ m) → ≤-trans (bB n m) (m≤n⊔m ub₁ ub) } )
 ...   | _ | _ | _ | _ | _ = nothing
-mix-union? _ = nothing
+mix-union-go _ = nothing
 
 -- Purpose: the exact positive minimum at `l ● s` over a STAR-FREE left
 --   and a right factor carrying a PUMP-BOUNDED view (`MixN`: one
@@ -5460,7 +5484,7 @@ mix-union? _ = nothing
 --   BRANCH, and split across the branches by the bounded side's own
 --   bound (which sits inside the scan) or, for a deficit pair, by the
 --   record at the top pump distance (`fam-X`).
--- Used by: ●-min-pair (the union clause, through ●-min-pair-∪?).
+-- Used by: ●-min-pair (the union clause, through ●-min-pair-∪-go).
 ●-min-pair-∪ : (l s : RE) → (sf : StarFree l) → (loc : ℕ)
   → (rpW : RP l) → (ks : KGap s) → (j : ℕ) → (mj : MaxLen l j)
   → ( sp : SplitOf s )
@@ -6406,11 +6430,11 @@ mix-union? _ = nothing
 --   side already merged to ONE pump (or one bound) is decided by
 --   `●-min-pair` itself.
 -- Used by: ●-min-pair (the union clause).
-●-min-pair-∪? : ( l s : RE ) → ( loc : ℕ )
+●-min-pair-∪-go : ( l s : RE ) → ( loc : ℕ )
   → ( sf : StarFree l ) → ( rpW : RP l )
   → ( ks : KGap s ) → ( j : ℕ ) → ( mj : MaxLen l j )
   → Maybe ( MGP ( l ● s ` loc ) )
-●-min-pair-∪? l s loc sf rpW ks j mj with mix-union? s
+●-min-pair-∪-go l s loc sf rpW ks j mj with mix-union-go s
 ...   | just ( mn sp pd ub bB ) = ●-min-pair-∪ l s sf loc rpW ks j mj
                                     sp pd ub bB
 ...   | nothing = nothing
@@ -6422,7 +6446,7 @@ mix-union? _ = nothing
 --   — one pumped branch beside a bounded one, or one pumped LEAF
 --   anywhere in a NESTED `+` spine with the other branches bounded —
 --   hands the same search to
---   `●-min-pair-∪` through the `●-min-pair-∪?` dispatch, at the
+--   `●-min-pair-∪` through the `●-min-pair-∪-go` dispatch, at the
 --   LARGER of the branch bounds. `nothing` when the right's side has
 --   neither shape (no computable description at all, or TWO pumped
 --   leaves — immaterial there: the right's own status is 0 and the
@@ -6440,7 +6464,7 @@ mix-union? _ = nothing
 ...   | just sd | inj₂ ( j , ( _ , ( mj , _ ) ) )
       with s | pmp-side (lenSL s) sd
 ...     | s@ ( _ + _ ` _ ) | nothing
-          = ●-min-pair-∪? l s loc sf rpW ks j mj
+          = ●-min-pair-∪-go l s loc sf rpW ks j mj
 ...     | _ | nothing = nothing
 ...     | s | just ( per , ( hb , ( p+ , ( cl , hA ) ) ) )
           = just ( buildP (srch RecP recP-val recP-P recP-P? poolP) )
@@ -7087,7 +7111,7 @@ mix-union? _ = nothing
 ...     | just k = just k
 ...     | nothing = nothing
 
--- the exact lift at a SINGLE-VALUED right factor (flatVal?, MinGap):
+-- the exact lift at a SINGLE-VALUED right factor (flatVal-go, MinGap):
 -- when every tree of `s` has one flat length and `s` has NO related
 -- pair (the complete `rp?`), the node's ordered pairs are exactly the
 -- seq₁-lifts of the left's (inv-●-der + the cancelling padding):
@@ -7113,12 +7137,12 @@ mix-union? _ = nothing
 -- THE ZERO AT A PAIR-FREE STAR LEFT OVER ANY DESCRIPTOR-DESCRIBED,
 --   PERIODIC RIGHT — THE (63) CRITERION AS A SEARCH RULE. The rule
 --   list above reads a zero only through a PUBLISHED CHILD RECORD
---   (`zeroMin? kl/ks`) or through a shape-specific scan; this one
+--   (`zeroMin-go kl/ks`) or through a shape-specific scan; this one
 --   CONSTRUCTS the node's zero pair from data: the RIGHT's `Sem-side`
 --   descriptor (a period anywhere in its tree — `side-form?`), the
 --   star body's pair-freeness (the negative answer of `rp?`), and the
 --   engine's `len≥1` for the members-≥-1 bound. `Semilinear
---   cat-zero-pmp?` builds the pair (the (63) meet at `p · d`), and
+--   cat-zero-pmp-go` builds the pair (the (63) meet at `p · d`), and
 --   `zero-MGP` settles the record: a gap-0 pair is AUTOMATICALLY
 --   minimal, so a criterion zero IS a published minimum — the first
 --   search rule whose datum is the criterion's own construction.
@@ -7128,7 +7152,7 @@ mix-union? _ = nothing
 -- Used by: ●-goM-r0.
 ●-min-★meet-go : ∀ { s : RE } { loc : ℕ }
   → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
-●-min-★meet-go {s} {loc} ( m * nε ` loc₂ ) ks with cat-zero-pmp? m nε loc₂ loc s
+●-min-★meet-go {s} {loc} ( m * nε ` loc₂ ) ks with cat-zero-pmp-go m nε loc₂ loc s
 ...   | just ( q , eq ) = just ( zero-MGP q eq )
 ...   | nothing         = nothing
 ●-min-★meet-go {s} {loc} l ks = nothing
@@ -7147,7 +7171,7 @@ mix-union? _ = nothing
 ●-goM-r0 : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
   → Maybe ( KGap ( l ● s ` loc ) )
-●-goM-r0 {l} {s} {loc} kl (just ks) p with zeroMin? ks
+●-goM-r0 {l} {s} {loc} kl (just ks) p with zeroMin-go ks
 ... | just ( q , eq ) = just ( inj₁ ( mgp-●-0ʳ {l} {s} {loc} q eq ) )
 ... | nothing with ●-goM-d {l} {s} {loc} kl p
 ...   | just k = just k
@@ -7172,7 +7196,7 @@ mix-union? _ = nothing
 ●-goM-r : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
   → Maybe ( KGap ( l ● s ` loc ) )
-●-goM-r {l} {s} {loc} kl ks p with rp? s | flatVal? s
+●-goM-r {l} {s} {loc} kl ks p with rp? s | flatVal-go s
 ...   | no ¬rs | just ( n , fv )
     with ●-goM-flat {l} {s} {loc} {n} kl ¬rs fv
 ...     | just k = just k
@@ -7186,13 +7210,13 @@ mix-union? _ = nothing
 -- right factor — all without a window and without the enumeration,
 -- because a gap-0 pair is automatically minimal; otherwise the exact
 -- star-free search answers the node when it is star-free. The child
--- statuses and the `rp?` witness are passed in (KnownM? is not yet in
+-- statuses and the `rp?` witness are passed in (KnownM-go is not yet in
 -- scope here).
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 ●-goM : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
   → Maybe ( KGap ( l ● s ` loc ) )
-●-goM {l} {s} {loc} (just kl) ks p with zeroMin? kl
+●-goM {l} {s} {loc} (just kl) ks p with zeroMin-go kl
 ... | just ( q , eq ) = just ( inj₁ ( mgp-●-0 {l} {s} {loc} q eq ) )
 ... | nothing = ●-goM-r {l} {s} {loc} (just kl) ks p
 ●-goM {l} {s} {loc} nothing ks p = ●-goM-r {l} {s} {loc} nothing ks p
@@ -7220,7 +7244,7 @@ mix-union? _ = nothing
 --   the rule repeats work the oracle's chain already did (with a
 --   weaker left status): it adds nothing there, the base clause
 --   exists for the recursion.
--- Used by: KnownM?.
+-- Used by: KnownM-go.
 ●-min-★rn-go : ∀ { s : RE } { loc : ℕ }
   → ( l : RE ) → ( ks : Maybe ( KGap s ) ) → Maybe ( KGap ( l ● s ` loc ) )
 ●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) ks with ●-min-★rn-go {s} {loc} y ks
@@ -7258,7 +7282,18 @@ mix-union? _ = nothing
 --   impossible: it can live at exactly ONE row, the RELATED-left `●`
 --   clause — every other case is CLOSED, see END OF NOTE.
 --
---   ★   `mgpZ?`: a star root ALWAYS has the star minimum (MinGap §6);
+--   WHY THIS IS CALLED `KnownM-go` AND RETURNS `Maybe ( KGap r )`: it is
+--     the DISPATCH, and its `Maybe` is an OBSERVATION, not a result
+--     carrier — §7 evaluates the engine and reads `nothing` as "the rule
+--     chain STOPPED HERE" (a `yes` but declining scrutinee at this node),
+--     a question no `Dec` answer can express. By the naming rule of this
+--     repository a `?` suffix means a DECIDABLE result (`Dec`/sum-of-
+--     verdicts, never `Maybe`), so the `Maybe` dispatch keeps the house
+--     `-go` suffix (like `●-go`/`+-go`/`sfM-go`). The TOTAL read of the
+--     same record is `IsoCheck` `knownM?`; its totality is `KnownM-known`
+--     (star-free rows by `KnownM-go-sf`, star rows by `●-row★-reduce`).
+--
+--   ★   `mgpZ-go`: a star root ALWAYS has the star minimum (MinGap §6);
 --       the clause never declines (`★-knownM`, TOTALITY-M).
 --   ●   no ordered pair on the LEFT (`rp? l` says no): `●-go` composes
 --       the two child statuses in BOTH right directions.
@@ -7290,7 +7325,7 @@ mix-union? _ = nothing
 --       EVERY one of its ordered pairs, LENGTH-ORDERED or DEFICIT —
 --       against an UNBOUNDED right whose side is a PUMP, or a MIXED
 --       UNION: one pumped leaf beside bounded branches, possibly nested
---       in the `+` spine, walked by `mix-union?`. The scan is against
+--       in the `+` spine, walked by `mix-union-go`. The scan is against
 --       right trees up to `hb + per · suc (maxLen l)` at a single
 --       pump, `(hb ⊔ ub) + per · suc (maxLen l)` at a mixed union (`ub`
 --       the merged bound of the bounded branches) — complete by
@@ -7300,7 +7335,7 @@ mix-union? _ = nothing
 --       whenever one is in reach (`mgp-+-0`: the ε-cross pair of two
 --       ε-trees; `mgp-+ˡ0`/`mgp-+ʳ0`: lifting a child's zero). The
 --       both-UNBOUNDED cross window is DECIDED too: `+-ub` runs the
---       window through the description engine (`WindowSide?`, scan
+--       window through the description engine (`WindowSide-go`, scan
 --       bound `pair₂-ub` — Semilinear's wiring for two unbounded
 --       sides), and at a PAIR of CONCATENATION sides `win-cc` decides
 --       it from the sides' DESCENT DATA (`desc-cls`, Semilinear §8).
@@ -7314,7 +7349,7 @@ mix-union? _ = nothing
 --   the derivation-free-left `●` row, the star-free fallback, and the
 --   `+` row — the blanket theorem `+-row` (`+-rowM` is its weakening):
 --   the `+-ub` window leaf is total at EVERY pair of published sides
---   (`WindowS?-just` → `minDiff-ub?-just`, Semilinear §8/§9), and a
+--   (`WindowS-go-just` → `minDiff-ub-go-just`, Semilinear §8/§9), and a
 --   DECLINED-side child never reaches that leaf (the no-side theorem:
 --   a declined side forces a star below, the star's swap pair reads
 --   key 0, and the zero arms pre-empt the scan). The last pinned
@@ -7335,7 +7370,7 @@ mix-union? _ = nothing
 --       found NO pair of right trees at the needed distance, AND the
 --       pair-set spectrum scan (`●-mult`, §6.1) found none either —
 --       the scan RUNS at every left that syntactically reaches a star
---       (the core search `CT?`) and answers UNCONDITIONALLY at a PUMPED
+--       (the core search `CT-go`) and answers UNCONDITIONALLY at a PUMPED
 --       side, so a refutation there needs a BOUNDED right;
 --     · the node is not star-free, or the right status is UNKNOWN at a
 --       `●` where no balance rule fires.
@@ -7356,7 +7391,7 @@ mix-union? _ = nothing
 --       forests);
 --     · §6.3 needs a star-free left and a right whose side is a PUMP
 --       or a MIXED UNION with EXACTLY ONE pumped leaf per branch —
---       branches nested in a `+` spine are walked by `mix-union?`.
+--       branches nested in a `+` spine are walked by `mix-union-go`.
 --       A star at the HEAD of the right's `●`-spine (`m★ ● r`) is
 --       FLATTENED to a PUMP by `Sem-side` (`mon-side`), so it is
 --       COVERED (§7 `KnownM-●-monright` reads the POSITIVE minimum `1`
@@ -7375,7 +7410,7 @@ mix-union? _ = nothing
 --       both publish with POSITIVE minima, answers through the
 --       re-association/distribution bridge at FOUR taggings — the row
 --       is SUPPLIED by `cgp.robust.greedyposix.SumRow`. MEASURED at
---       six nodes of that right shape, §7 (44): `mix-union?`
+--       six nodes of that right shape, §7 (44): `mix-union-go`
 --       recognises the union at TOP level and declines the identical
 --       one `●` deep (`g44-mu-is ≡ 4`), the scan follows suit
 --       (`g44-pair-is ≡ 4`, the top-level control publishing where the
@@ -7385,7 +7420,7 @@ mix-union? _ = nothing
 --       ones as well (`g44-rn-is ≡ 7`), and the residual conjunction
 --       is false everywhere (`g44-resid-is ≡ 0`);
 --     · a `●` over a right factor that is SINGLE-VALUED (every tree
---       has ONE FLAT LENGTH, `flatVal?`) and has NO related pair never
+--       has ONE FLAT LENGTH, `flatVal-go`) and has NO related pair never
 --       fails this way: the node's ordered pairs are EXACTLY the
 --       seq₁-lifts of the left's, so the left status transports
 --       WHOLESALE (`●-goM-flat`) — unknown left status or not.
@@ -7393,22 +7428,22 @@ mix-union? _ = nothing
 --   (`●-go`, `●-goM` through `●-goM-d`, the `+` clause) falls through
 --   to the exact star-free search `sfM-go`, so a star-free regex
 --   ALWAYS gets a verdict — the EMPTY-family one when no pair of its
---   (complete) tree list passes `nrp?` (§7 `KnownM-sum₄?`,
+--   (complete) tree list passes `nrp-go` (§7 `KnownM-sum₄?`,
 --   `KnownM-chain`).
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
-KnownM? : ( r : RE ) → Maybe ( KGap r )
-KnownM? ( m * nε ` loc ) with mgpZ? ( m * nε ` loc )
+KnownM-go : ( r : RE ) → Maybe ( KGap r )
+KnownM-go ( m * nε ` loc ) with mgpZ-go ( m * nε ` loc )
 ... | just p = just ( inj₁ p )
 ... | nothing = nothing
-KnownM? ( l ● s ` loc ) with rp? l | KnownM? l | KnownM? s
+KnownM-go ( l ● s ` loc ) with rp? l | KnownM-go l | KnownM-go s
 ... | no ¬rl | _ | ks = ●-go {l} {s} {loc} ¬rl ks
 ... | yes rp | kl | ks with ●-goM {l} {s} {loc} kl ks rp
 ...   | just k  = just k
 ...   | nothing = ●-min-★rn-go {s} {loc} l ks
-KnownM? ( l + s ` loc ) with +-goM (KnownM? l) (KnownM? s)
+KnownM-go ( l + s ` loc ) with +-goM (KnownM-go l) (KnownM-go s)
 ... | just k  = just k
 ... | nothing = sfM-go ( l + s ` loc )
-KnownM? r with sf? r
+KnownM-go r with sf? r
 ... | yes sf = just ( sfM r sf )
 ... | no ¬sf = nothing
 
@@ -7422,8 +7457,18 @@ KnownM? r with sf? r
 --   `nothing` would mean "cannot answer". It NEVER happens — the
 --   TOTALITY argument is at the END OF THIS NOTE.
 --
+--   WHY THIS IS CALLED `KnownD-go` AND RETURNS `Maybe ( KLong r )` even
+--     though `nothing` never happens: the `Maybe` shape is what makes the
+--     dispatch OBSERVABLE — the §7 D batteries evaluate the engine at a
+--     node and attribute a verdict to the arm that fires FIRST, and the
+--     D-side twin `KnownD-known` is a LITERAL COPY of this case tree, one
+--     with-level per level; changing the shape would move those
+--     measurements. Same naming rule as the M side: `?` = decidable, so
+--     the `Maybe` dispatch is `-go`-named. The TOTAL read of this record
+--     is `IsoCheck` `knownD?`.
+--
 --   ★   a star root always has a DGP: the body's pair or the star's
---       own (`dgpZ?`, MinGap §6).
+--       own (`dgpZ-go`, MinGap §6).
 --   +   if both children's statuses are known, compose them
 --       UNCONDITIONALLY (`dgp-+`); otherwise the exact star-free search
 --       answers instead (`sfD-go`).
@@ -7440,7 +7485,7 @@ KnownM? r with sf? r
 --       the TAIL below.
 --   The TAIL (`●-goD-tail`) runs four probes on the RIGHT factor,
 --   computed from `bounds` / `minTree` / `bigTree`, first hit wins:
---     FLAT   the right factor has ONE FLAT LENGTH (`flatVal?`: every
+--     FLAT   the right factor has ONE FLAT LENGTH (`flatVal-go`: every
 --            tree flattens to the same n). Its DNP pair then settles
 --            the node AT 0 (`dgp-●ˡ-flat0`); if it has no pair and
 --            only ONE TREE, the left verdict TRANSPORTS as it stands
@@ -7492,11 +7537,11 @@ KnownM? r with sf? r
 --   STAR-FREE regex always gets a verdict: a DGP record or the proved
 --   "no DNP pair" (§7 `dgap-chain-+`, `dgap-chain`). FIT and MIN run
 --   only where that search has ALREADY been ruled out: a single-valued
---   right whose `dnp?`/`uniq?` tests declined carries an UNKNOWN left
+--   right whose `dnp-go`/`uniq?` tests declined carries an UNKNOWN left
 --   status — hence a star.
 --
 -- END OF NOTE — why `nothing` never happens: `KnownD-known` (the
---   TOTALITY block of §6) proves `KnownD? r ≡ nothing → ⊥` for EVERY
+--   TOTALITY block of §6) proves `KnownD-go r ≡ nothing → ⊥` for EVERY
 --   regex. Every clause publishes given that its CHILDREN publish, and
 --   every answer of every test is covered: an EMPTY (`inj₂`) record is
 --   a record like any other — the rules that read a left without a
@@ -7509,23 +7554,23 @@ KnownM? r with sf? r
 --   EXACTLY "the EMPTY record was published — this node has NO DNP
 --   pair", never "the record is missing".
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
-KnownD? : ( r : RE ) → Maybe ( KLong r )
-KnownD? ( m * nε ` loc ) with dgpZ? ( m * nε ` loc )
+KnownD-go : ( r : RE ) → Maybe ( KLong r )
+KnownD-go ( m * nε ` loc ) with dgpZ-go ( m * nε ` loc )
 ... | just p = just ( inj₁ p )
 ... | nothing = nothing
-KnownD? ( l + s ` loc ) with KnownD? l | KnownD? s
+KnownD-go ( l + s ` loc ) with KnownD-go l | KnownD-go s
 ... | just kl | just ks = just ( inj₁ ( dgp-+ {l} {s} {loc} kl ks ) )
 ... | _ | _ = sfD-go ( l + s ` loc )
-KnownD? ( l ● s ` loc ) with rp? l | KnownD? l | KnownD? s
+KnownD-go ( l ● s ` loc ) with rp? l | KnownD-go l | KnownD-go s
 ... | no ¬rl | kl | ks with ●-goD {l} {s} {loc} ¬rl ks
 ...   | just k = just k
-...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal? s) (bounds s)
+...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal-go s) (bounds s)
                                         (minTree s)
-KnownD? ( l ● s ` loc ) | yes rp | kl | ks with ●-goD-0ʳ {l} {s} {loc} ks
+KnownD-go ( l ● s ` loc ) | yes rp | kl | ks with ●-goD-0ʳ {l} {s} {loc} ks
 ...   | just k  = just k
-...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal? s) (bounds s)
+...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal-go s) (bounds s)
                                         (minTree s)
-KnownD? r with sf? r
+KnownD-go r with sf? r
 ... | yes sf = just ( sfD r sf )
 ... | no ¬sf = nothing
 
@@ -7562,7 +7607,7 @@ SEARCHES for the witnesses — for both left witnesses (the published
 minimum when known, and the structural `rp?` witness, which may be a
 deficit pair), for each signed difference `g`: FIRST the pair-distance
 decision over the right factor's LENGTH DESCRIPTION (`●-pad-sem` →
-Semilinear §8 `Dist?` + `realize`), then the fixed-anchor fallback
+Semilinear §8 `Dist-go` + `realize`), then the fixed-anchor fallback
 (one right tree at `minTree s`, the other sought by the complete
 tree-existence test `at-dec`). The zero-minimum rules of §6
 (`mgp-●-0` through `seq₁`, `mgp-●-0ʳ` through `seq₂`) are the `g = 0`
@@ -7588,7 +7633,7 @@ it contains, and an enumeration of THOSE reduces the question to the
 decidable one above. One such enumeration is implemented below.
 
 One shape skips the enumeration entirely. If `s` is SINGLE-VALUED
-(`flatVal?`: one flat length `n` for EVERY tree of `s` — decided for
+(`flatVal-go`: one flat length `n` for EVERY tree of `s` — decided for
 ε, letters, same-value sums and products; declined for a sum whose
 branches disagree; NEVER for a star, whose empty forest and one-tree
 forest differ) and has NO related pair (`rp? s = no`), then the
@@ -7604,7 +7649,7 @@ starful: `(b●b)★ ● b` has minimum exactly the star's `2`
 (`mgap-●-lift`), which in turn settles the sum
 `(b●b)★ ● b + (b + b●b)★` at `0` (`mgap-+-noε`). Its scope is
 narrow by construction — a star right factor is never single-valued,
-and `flatVal?` declines a sum whose branches disagree on length —
+and `flatVal-go` declines a sum whose branches disagree on length —
 but it decides concatenations over a one-length right factor, the
 shape §7's `mgap-+-noε` needs.
 
@@ -7626,20 +7671,20 @@ of a `flatVal` body, and it is gone. At a BOUNDED
 side (`sdd-bdd u`) a realised distance is at most `u`, so trying all
 `ℓ ≤ u` DECIDES the balance question; at a PUMPED side (period `q`)
 `q` copies of the SHORTEST body tree is a star length and a multiple
-of `q`, so `Dist?`'s iteration branch realises it with no scan; a
+of `q`, so `Dist-go`'s iteration branch realises it with no scan; a
 UNION side is scanned component-wise. For the padded left
 (`(m ★) ● r`) `rp-●-pad` transports the star's witnesses into the
 node: both sides are padded with the SAME tree (`anyTree r`),
 `seq₁` puts no condition on it, and the padding cancels in the
 difference, so the star's differences stay available at the node.
-For any deeper left the CORE SEARCH `CT?` generalizes the transports:
+For any deeper left the CORE SEARCH `CT-go` generalizes the transports:
 it walks the left's `●`/`+` spine to a star (left-most), returns the
 core, and builds the witness transport step by step — `rp-●-pad` or
 `rp-●-padˡ` through a `●` factor (one `anyTree` of the sibling pads
 BOTH sides, `seq₁`/`seq₂` put NO condition on it, the padding cancels
 in the difference), `rp-+ˡ`/`rp-+ʳ` through a sum branch (injection,
 the difference is untouched). Nothing of any factor on the path is
-asked — no pair, no star-freeness — so `CT? l ≡ nothing` exactly when
+asked — no pair, no star-freeness — so `CT-go l ≡ nothing` exactly when
 `l` is STAR-FREE (structural induction: the `●`/`+` clauses recurse
 into BOTH factors before declining). The PUMP branch of the scan needs
 no finite tree list, so a star-reaching left over an UNBOUNDED right
@@ -7680,7 +7725,7 @@ implemented. The other two star rules do NOT add a family of
 differences to enumerate, and this is worth stating exactly.
 `star-head` requires only a body derivation `v₁ >ᵍ v₂` and puts NO
 condition on the tails, so `v₁ ∷ v₂ ∷ [] >ᵍ v₂ ∷ v₁ ∷ []` — a gap-`0`
-pair (`lift-swap`, MinGap §3, published by `mgpZ?`): a star whose BODY
+pair (`lift-swap`, MinGap §3, published by `mgpZ-go`): a star whose BODY
 has a related pair is settled at `0`, and so is any `●` over it
 (`mgap-●-bodypair`). When the body has NO related pair, the star
 inversion `★-min-bound` says every star derivation is a `star-tail`
@@ -7698,19 +7743,19 @@ The `●` residual of the witness search (Descend §7, `sp-●-right`)
 consumes an `NRP` pair of the LEFT factor as fuel and asks whether the
 right factor's length range absorbs the head pair's gap: the bounded
 test is `len u + minLen s < len v + maxLen s`. That test is MONOTONE
-in the fuel's gap, but `Descend.nrp?` returns the FIRST pair its
+in the fuel's gap, but `Descend.nrp-go` returns the FIRST pair its
 structural rules reach — a sum's inner pair before any outer cross
 pair — so a large-gap pair can FAIL the test while another pair of
 the same left factor would witness the node. The min-gap status
-publishes exactly the better fuel: `KnownM? l = just (inj₁ mgp)`
+publishes exactly the better fuel: `KnownM-go l = just (inj₁ mgp)`
 carries a pair MINIMIZING the gap at `l`, and the test on IT is the
 test on every pair (if the minimum pair fails, all fail; and an
-`inj₂` status is a COMPLETE refutation — no fuel exists). `minNrp?`
+`inj₂` status is a COMPLETE refutation — no fuel exists). `minNrp-go`
 serves the search that fuel, falling back to the structural search
 only where the status is unknown; `sp-●-right-min` is the residual
 leg using it. Scope: the leg, not the whole search — Descend cannot
 import this module (the min-gap machinery imports Descend), so
-re-wiring `sp?`/`find-witness?` behind this fuel stays open. The §7
+re-wiring `sp-go`/`find-witness-go` behind this fuel stays open. The §7
 checks exhibit the gap: at `lM = (d³ + d²) ● (e + e²)` the published
 minimum is `0` (a `●-dist` balance, `mgap-lM`), the structural pair
 has gap `1` and FAILS the bounds test at `rM = c + ε` (range `1`),
@@ -7722,4 +7767,4 @@ and the minimum pair passes it (`resid-lM-new` vs. `resid-lM-old`).
 
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: sp-●-right-min.)
--- (MOVED to cgp.robust.greedyposix.test.SumBattery: minNrp?.)
+-- (MOVED to cgp.robust.greedyposix.test.SumBattery: minNrp-go.)

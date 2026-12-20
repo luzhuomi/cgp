@@ -20,8 +20,8 @@ zero arm of the chain can fire.
 
 What the measurement says:
 
-* the §6.3 union arm is NOT reached at this right: `mix-union?` reads
-  the right as a `+` REGEX (`mix-union? ( s₁ + s₂ ` loc )`) and here
+* the §6.3 union arm is NOT reached at this right: `mix-union-go` reads
+  the right as a `+` REGEX (`mix-union-go ( s₁ + s₂ ` loc )`) and here
   the mixed union sits under a `●`. Read from the SIDE the descriptor
   already computes, that arm would cover it;
 * the node is answered anyway, through the re-association /
@@ -158,20 +158,20 @@ rB-L-min = refl
 rB-R2-min : mgapSC rB-R2 ≡ just 1
 rB-R2-min = refl
 
-rB-R2-just : is-just (KnownM? rB-R2) ≡ true
+rB-R2-just : is-just (KnownM-go rB-R2) ≡ true
 rB-R2-just = refl
 
 -- THE ARM THAT IS NOT REACHED: the §6.3 union dispatch reads the right
 --   as a `+` regex, and this right is a `●`.
-rA-mix : mix-union? rA-R2 ≡ nothing
+rA-mix : mix-union-go rA-R2 ≡ nothing
 rA-mix = refl
 
-rB-mix : mix-union? rB-R2 ≡ nothing
+rB-mix : mix-union-go rB-R2 ≡ nothing
 rB-mix = refl
 
 -- THE ARM THAT ANSWERS INSTEAD: the re-association/distribution bridge
 --   at the node (its record then comes back through `mgp-ldist`).
-rB-rn : is-just (●-min-★rn-go {rB-R2} {9920} rB-L (KnownM? rB-R2))
+rB-rn : is-just (●-min-★rn-go {rB-R2} {9920} rB-L (KnownM-go rB-R2))
           ≡ true
 rB-rn = refl
 
@@ -193,15 +193,15 @@ rD-N-min = refl
 
 -- and the verdicts are not tag-dependent: the same value at the two
 --   mixed taggings is the point of the two claims above.
-rA-N-just : is-just (KnownM? rA-N) ≡ true
+rA-N-just : is-just (KnownM-go rA-N) ≡ true
 rA-N-just = refl
 
-rB-N-just : is-just (KnownM? rB-N) ≡ true
+rB-N-just : is-just (KnownM-go rB-N) ≡ true
 rB-N-just = refl
 
-rC-N-just : is-just (KnownM? rC-N) ≡ true
+rC-N-just : is-just (KnownM-go rC-N) ≡ true
 rC-N-just = refl
 
-rD-N-just : is-just (KnownM? rD-N) ≡ true
+rD-N-just : is-just (KnownM-go rD-N) ≡ true
 rD-N-just = refl
 ```

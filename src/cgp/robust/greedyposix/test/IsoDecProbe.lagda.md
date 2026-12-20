@@ -10,7 +10,7 @@ picture sweeps, and `dec-MGP` as a decision of its own. The
 `dec-Long?`, and those partial tests no longer exist — there is nothing
 left to compare a total decision against. The ENGINE-layer families that
 were here — the
-`●-goM`/`●-min-★rn-go`/`KnownM?` publications, the bare-`+` residual
+`●-goM`/`●-min-★rn-go`/`KnownM-go` publications, the bare-`+` residual
 surveys and the bridge-law readings — are GONE: those are engine
 measurements, and engine measurements belong to the engine's own
 document and battery. Numbered `(n)` references in
@@ -63,14 +63,14 @@ open StarFreeDecide using ( StarFree; sf?; is-yes?; sf-$)
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( rp?; RP; dnp?; nrp?; dnp-●?; dnp-★?; sp-+←×; lp-+←×; crossShort?
+  using ( rp?; RP; dnp-go; nrp-go; dnp-●-go; dnp-★-go; sp-+←×; lp-+←×; crossShort?
         ; no-RP-$; RP-●¬)
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
-  using ( MGP; ¬nrp; ¬dnp; mgpZ?; dgpZ?; allTrees∈; allPairs∈; ★-min-bound
+  using ( MGP; ¬nrp; ¬dnp; mgpZ-go; dgpZ-go; allTrees∈; allPairs∈; ★-min-bound
         ; ★-der-diff; none; ∈l-ˡ; ∈l-ʳ; ∈l-map; uniq?; uniq-$; ∸-ext
-        ; flatVal?; resid-●?; residLP-●?; residLP-fit?)
+        ; flatVal-go; resid-●?; residLP-●-go; residLP-fit?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -78,12 +78,12 @@ open WindowDecide
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
-  using ( Sem; WindowSide?; minDiff-ub?; minDiff-ub?-just; exact-∀; Dist?
-        ; handle?; len∈; _∪_; _⊕_; d≤p*d; ★-pair-at; ∪-pairˡ
+  using ( Sem; WindowSide-go; minDiff-ub-go; minDiff-ub-go-just; exact-∀; Dist-go
+        ; handle-go; len∈; _∪_; _⊕_; d≤p*d; ★-pair-at; ∪-pairˡ
         ; two∪-zero-pair; two∪-min-zero; ★-pair-len; two∪-MGP; ●ˡ; ●ʳ; +ˡ
         ; +ʳ; noPair-$; flatLen-$; ★-mix-zero; ★-neq-len; ★-nozero
         ; ★-★-zero; ★-zero-if; ★-zero-cases; ★-gap-sem; ★-zero-none
-        ; cat-zero-bdd?; side-form?; cat-zero-side?; cat-zero-pmp?)
+        ; cat-zero-bdd?; side-form?; cat-zero-side?; cat-zero-pmp-go)
 
 import Data.Bool as Bool
 open Bool using ( Bool; true)
@@ -138,7 +138,7 @@ open Empty using (⊥; ⊥-elim)
 --   where the SAME verdict is COMPUTED by `dec-Iso` on the no-`Maybe`
 --   legs, and the hand-built term is the CHECK that the computation
 --   agrees with. (146): this section's ENGINE readings — the
---   `●-goM`/`●-min-★rn-go`/`KnownM?` publications and the `dec-Iso?`
+--   `●-goM`/`●-min-★rn-go`/`KnownM-go` publications and the `dec-Iso?`
 --   don't-know checks — were removed. This file is the DECISION probe;
 --   at this node the publication is a THEOREM (`Row★-core-all`, the
 --   shape dispatch), not a measurement.
@@ -184,7 +184,7 @@ g119-¬isoL = noniso₁→¬iso (short→noniso₁ g119-shortL)
 -- (121) THE BARE-`+` LEFTS, KEPT AS INPUTS. ` l8 = ($a + ($c ● $d)) `
 --   is the (75) merge shape used as a ROW left, and ` l10 ` puts a
 --   `★` in its right `+` leg. Their engine-layer readings — the
---   `●-goM` scan, the `●-min-★rn-go` free chain, the `KnownM?`
+--   `●-goM` scan, the `●-min-★rn-go` free chain, the `KnownM-go`
 --   publication and the `dec-Iso?` verdicts — were removed by (146):
 --   the free chain at a `+` left whose legs are pair-free over a
 --   record right is a THEOREM now (`●-rn-never-sum-nsf`), not a
@@ -310,7 +310,7 @@ g125-picN-is : g125-picN ≡ 0
 g125-picN-is = refl
 
 -- `MGP r` AS ITS OWN DECISION (`dec-MGP` of `IsoCheck`): the status
---   record publishes (`inj₁` of `knownM`), and `¬ NRP` refutes the
+--   record publishes (`inj₁` of `knownM?`), and `¬ NRP` refutes the
 --   question outright — NO at a single-tree regex, YES at a star root.
 mgpD-b2b : Nullary.isNo (dec-MGP b2b) ≡ true
 mgpD-b2b = refl

@@ -45,6 +45,10 @@ open Nullary using (¬_)
 
 import Data.Empty as Empty
 open Empty using (⊥-elim)
+
+
+import cgp.ambig.AmbigCheck as AmbigCheck
+open AmbigCheck using (UnAmbig)
 ```
 
 ## 0. What is assessed here
@@ -162,7 +166,8 @@ pos-long-wins n = PosixOrder.len-> n
 
 -- Meta-fact 3: the greedy order NEVER relates a right-branch tree above a
 --   left-branch tree at a choice node (greedy has no choice-rl rule).
--- Used by: noniso₂-aa, iso-bb.
+-- Used by: noniso₂-aa, noniso₂-star (the two NonIso₂ witnesses). No
+--   check named `iso-bb` exists in this file, and none did in git history.
 -- Proof idea: the single top constructor sub; every inner rule whose
 --   conclusion is RightU > LeftU requires a choice node, and the only
 --   such conclusion is choice-rl, absent from the greedy order — all
@@ -885,6 +890,33 @@ long-starC : LongPair starC
 long-starC = noniso₂→long noniso₂-star
 ```
 
+
+Does unambiguity imply `Iso`? No. `UnAmbig` only identifies trees that read
+the same word, whereas `Iso` compares every pair of trees, including trees
+reading different words. The family-B regex `aa = a + a●a` is unambiguous
+because its two branches read words of different lengths, but `¬iso-aa`
+already shows that it is not `Iso`.
+
+```agda
+unambig-aa : UnAmbig aa
+unambig-aa (LeftU (LetterU 'a')) (LeftU (LetterU 'a')) _ = refl
+unambig-aa (LeftU (LetterU 'a'))
+  (RightU (PairU (LetterU 'a') (LetterU 'a'))) ()
+unambig-aa (RightU (PairU (LetterU 'a') (LetterU 'a')))
+  (LeftU (LetterU 'a')) ()
+unambig-aa (RightU (PairU (LetterU 'a') (LetterU 'a')))
+  (RightU (PairU (LetterU 'a') (LetterU 'a'))) _ = refl
+
+unambig↛iso : ¬ (∀ { r : RE } → UnAmbig r → Iso r)
+unambig↛iso f = ¬iso-aa (f unambig-aa)
+
+
+iso↛unambig : ¬ (∀ { r : RE } → Iso r → UnAmbig r)
+iso↛unambig f =
+  ParseTree.LeftU≢RightU (LetterU 'b') (LetterU 'b')
+    (f iso-b+b (LeftU (LetterU 'b')) (RightU (LetterU 'b')) refl)
+```
+
 Consequences for the static criterion (updating §4):
 
 - §4 open item 2 (the descent/completeness half) is CLOSED as a
@@ -907,8 +939,10 @@ Consequences for the static criterion (updating §4):
   finite skeletons — list arguments force no recursion — each skeleton
   fixes its length pair, character choice is irrelevant), and
   `dec-Iso r sf : Dec (Iso r)` aggregates the pointwise decisions.
-  `check-Iso?` recomputes the §2/§3 answers by `refl`
-  (`aa`, `maskC` → `false`; `b₁`, `b+b` → `true`).
+  `dec-Iso-all` states the aggregated verdict, and the §6/§7 batteries
+  evaluate it at the §2/§3 examples (`aa`, `maskC` → `no`; `b₁`, `b+b` →
+  `yes`). The `Bool` wrapper `check-Iso?` that used to do this by `refl`
+  was deleted by (134).
 - With stars the per-skeleton length pairs range over unbounded sums
   (`ListU` lists of arbitrary length), so the questions become
   Presburger-style emptiness problems over semilinear length sets. Two

@@ -784,7 +784,9 @@ exactly why this layer sits ABOVE the star normalization.
 ```agda
 -- Purpose: constructive upper bound on word lengths, computable for
 --   star-free regexes; NO case for _*_ (unbounded there).
--- Used by: len-MaxLen, short-★-bounded, long-★-bounded, the example.
+-- Used by: len-MaxLen (below), the bounded-side scans `win-lb?`/`win-rb?`
+--   (WindowDecide), the `KnownM-go` dispatch (SumCompose §4). The
+--   `short-★-bounded`/`long-★-bounded` probes were deleted by (134).
 -- Proof idea: N/A (evidence type).
 data MaxLen : RE → ℕ → Set where
   ml-ε : MaxLen ε zero
@@ -795,7 +797,8 @@ data MaxLen : RE → ℕ → Set where
       → MaxLen ( l + r ` loc ) (i Nat.⊔ j)
 
 -- Purpose: every parse tree of r has flat length ≤ the evidenced bound.
--- Used by: short-★-bounded, long-★-bounded, §5 example.
+-- Used by: the bounded-side scans `win-lb?`/`win-rb?` (WindowDecide),
+--   the §5 example. The two probes named here were deleted by (134).
 -- Proof idea: induction on the evidence; the §1 flat-transport lemmas
 --   convert the recursive bounds; sums/maxima are monotone.
 len-MaxLen : ∀ { r : RE } { k : ℕ } → MaxLen r k → (u : U r)
@@ -1175,7 +1178,7 @@ of `mk-norm` / `mk-normL` / `mk-normL0` with a REPLICATED tail forest
 --   (the winner at least as long as the loser). The star-head branch
 --   of head-case (§4) always carries one; it is also the left factor
 --   of the ● residual ShortResid● (Descend §4).
--- Used by: sp-★-←nrp (here), Descend §7 (nrp?, sp? at stars and ●).
+-- Used by: sp-★-←nrp (here), Descend §7 (nrp-go, sp-go at stars and ●).
 NRP : RE → Set
 NRP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ]
           ( ( r ⊢ u >ᵍ v )
@@ -1183,7 +1186,7 @@ NRP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ]
 
 -- Purpose: two DIFFERENT trees with NO derivation between them: the
 --   exact hypothesis of the star LongPair normal form (¬der-★, §7).
--- Used by: lp-★-←dnp (here), Descend §7 (dnp?, lp? at stars and ●).
+-- Used by: lp-★-←dnp (here), Descend §7 (dnp-go, lp-go at stars and ●).
 DNP : RE → Set
 DNP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ] ( ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v ) )
 
@@ -1191,7 +1194,7 @@ DNP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ] ( ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v 
 --   forest with the head repeated. They differ (different lengths); no
 --   derivation relates them (¬der-★-rep, §3). So the star case of the
 --   DNP search is never a dead end.
--- Used by: Descend §7 (dnp-★?, the complete star case).
+-- Used by: Descend §7 (dnp-★-go, the complete star case).
 dnp-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } → DNP ( m * nε ` loc )
 dnp-★ {m} {nε} {loc} = let w = anyTree m
   in ListU {m} {nε} {loc} (w ∷ []) , ( ListU {m} {nε} {loc} (w ∷ w ∷ [])
@@ -1244,7 +1247,7 @@ norm-short-nrp {m} {nε} {loc} ( w₁ , ( w₂ , ( d₀ , lte ) ) )
 -- Purpose: a real ShortPair at the star from NRP data (a NormShort is
 --   a forest pair at the star; only the derivation and the raw length
 --   inequality are needed).
--- Used by: Descend §7 (sp? at a star — the second disjunct of the
+-- Used by: Descend §7 (sp-go at a star — the second disjunct of the
 --   star normalization is realized, not just bounded).
 sp-★-←nrp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → NRP m → ShortPair ( m * nε ` loc )
@@ -1291,7 +1294,7 @@ dnp→¬ᵍ : ∀ { r : RE } (dnp : DNP r) → ¬ ( r ⊢ proj₁ dnp >ᵍ proj�
 dnp→¬ᵍ dnp = proj₂ (proj₂ (proj₂ dnp))
 
 -- Purpose: a real LongPair at the star from DNP data.
--- Used by: Descend §7 (lp? at a star).
+-- Used by: Descend §7 (lp-go at a star).
 lp-★-←dnp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → DNP m → LongPair ( m * nε ` loc )
 lp-★-←dnp {m} {nε} {loc} dnp

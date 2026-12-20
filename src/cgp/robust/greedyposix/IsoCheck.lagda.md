@@ -10,16 +10,26 @@ The layout:
   `long→noniso₂`); this module RE-EXPORTS those names, so every old
   `IsoMod` import still works;
 * `cgp.robust.greedyposix.SumDriver` — the ENGINE: the oracles
-  `KnownM?`/`KnownD?`, the residual tests `sp-●-resid?`/`lp-●-resid?`,
+  `KnownM-go`/`KnownD-go`, the residual tests `sp-●-resid-go`/`lp-●-resid-go`,
   the certificate construction `ᵍ→ᵖ`/`ᵖ→ᵍ`, and the row machinery
   `●-Row★`/`Row★-core`/`Row★-core-all`;
 * THIS module — the decision layer that consumes them, and it is TOTAL
   throughout: the two LEGS
   `short?`/`long?` — each pair question assembled with NO
-  `Maybe` at the instantiated status oracles (`knownM`, `knownD`) — and
+  `Maybe` at the instantiated status oracles (`knownM?`, `knownD?`) — and
   THE HEADLINE AS A TOTAL DECISION: `dec-Iso : ( r : RE ) → Dec (Iso r)`;
 * `cgp.robust.greedyposix.test.IsoDecProbe` — the machine checks: verdict
   probes, `¬ Iso` counterexamples, and the picture sweeps.
+
+NAMING, and why no `Maybe` reaches a consumer here. A `?` suffix in this
+repository means a DECIDABLE result — `Dec`, or a sum of verdicts like
+`KGap`/`KLong` — never `Maybe`; `short?`, `long?`, `dec-Iso`, `dec-MGP`
+and the two status oracles `knownM?`/`knownD?` follow it. The engines
+these wrap are named `-go` (`KnownM-go`, `KnownD-go`, SumCompose §4):
+their `Maybe` is the OBSERVABLE shape of a rule chain — §7 reads
+`nothing` as "the chain stopped AT THIS NODE", a question a `Dec` cannot
+ask. The refutation lemmas (`KnownM-known`, `KnownD-known`) close that
+`Maybe` BEFORE a value is read, so no `Maybe` pattern survives below.
 
 (148) WHAT THIS MODULE NO LONGER HAS. The `Maybe`-valued partial tests
 `dec-Short?`/`dec-Long?` and their composition `dec-Iso?` are GONE, and
@@ -30,9 +40,9 @@ per-clause decline lemmas `dec-Short?{+,●,★}-ok`/`dec-Long?{+-ok,
 headline's gap as ONE hypothesis. Nothing here is partial any more, so
 there is no decline left to refute: `short?`/`long?` answer at
 every regex by construction, and `dec-Iso` is `Dec (Iso r)`. The two
-refutations that the LEGS themselves consume stay — `sp-●-resid?-known`
+refutations that the LEGS themselves consume stay — `sp-●-resid-go-known`
 (an unknown left status is the only way its residual test declines) and
-`lp-●-go-¬LP`/`lp-●-resid?-¬LP` (the same for the long leg, using the
+`lp-●-go-¬LP`/`lp-●-resid-go-¬LP` (the same for the long leg, using the
 left child's own `no` witness) — they are what makes the legs total.
 
 The import direction is one-way: `Iso → SumDriver → (everything the
@@ -73,7 +83,7 @@ open StarBound using ( bounds; sp-★-←nrp; lp-★-←dnp )
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( dnp?
+  using ( dnp-go
         ; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; crossShort?
@@ -82,7 +92,7 @@ open Descend
         ; sp-★-←ˡ; lp-★-←ˡ; no-RP-ε; no-RP-$ )
 
 import cgp.robust.greedyposix.MinGap as MinGap
-open MinGap using ( DGP; MGP; ¬nrp; ¬dnp; residLP-●?; residLP-●?-ok )
+open MinGap using ( DGP; MGP; ¬nrp; ¬dnp; residLP-●-go; residLP-●-go-ok )
 
 
 
@@ -134,7 +144,7 @@ import cgp.robust.greedyposix.SumDriver as SumDriver
 open SumDriver
   using ( KnownD-known; KnownM-known-sf
         ; Row★-core-all; ●-row★-reduce
-        ; sp-●-resid?; lp-●-resid?; lp-●-go
+        ; sp-●-resid-go; lp-●-resid-go; lp-●-go
         ; sp-+-no; sp-●-no; sp-★-no
         ; lp-+-no; lp-●-no; lp-★-no
         ; just≢nothing; ¬<-refl-ℕ; ᵍ→ᵖ; ᵖ→ᵍ)
@@ -142,41 +152,43 @@ open SumDriver
 -- The `Maybe` LAYER, ELIMINATED: a value whose DECLINE is refuted. The
 --   `nothing` branch is that refutation, so no `Maybe` pattern survives
 --   in the two definitions below.
--- Used by: KnownM-known, knownM (this module).
+-- Used by: KnownM-known, knownM? (this module).
 from-just : {A : Set} → ( d : Maybe A ) → ( ( d ≡ nothing ) → ⊥ ) → A
 from-just (just x) ¬n = x
 from-just nothing ¬n = ⊥-elim (¬n refl)
 
 -- THE M-STATUS DRIVER, INSTANCED. `KnownM-known-sf` is the structural
 --   driver (ε/$ by the dispatch's absurd patterns, `+` by the closed
---   `+-row`, `●` by `KnownM?-sf` at a star-free node and by its row
+--   `+-row`, `●` by `KnownM-go-sf` at a star-free node and by its row
 --   hypothesis at a star-containing one, `★` by `★-knownM`); the row
 --   hypothesis is `●-Row★`, and the (124) shape dispatch PROVES it
 --   (`●-row★-reduce Row★-core-all`). So this is the un-star-restricted
---   totality the TOTALITY-M note describes: `KnownM?` NEVER declines.
--- Used by: knownM, short? (this module).
-KnownM-known : ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
+--   totality the TOTALITY-M note describes: `KnownM-go` NEVER declines.
+-- Used by: knownM?, short? (this module).
+KnownM-known : ( r : RE ) → ( e : KnownM-go r ≡ nothing ) → ⊥
 KnownM-known = KnownM-known-sf (●-row★-reduce Row★-core-all)
 
--- THE STATUS ORACLE AS A VALUE: the record the decision reads, with no
---   `Maybe` around it. This is the fact the retired `mgpZ?2` stub was
---   asking for, stated at the level where the composition theses live.
+-- THE M-STATUS ORACLE, DECIDED AT EVERY REGEX (`?` = decidable result,
+--   see NAMING above): the record the decision reads, with no `Maybe`
+--   around it. This is the fact the retired `mgpZ-go2` stub (the (144)
+--   name, retired by (149)) was asking for, stated at the level where the
+--   composition theses live.
 -- Used by: dec-MGP, short? (this module).
-knownM : ( r : RE ) → KGap r
-knownM r = from-just (KnownM? r) (KnownM-known r)
+knownM? : ( r : RE ) → KGap r
+knownM? r = from-just (KnownM-go r) (KnownM-known r)
 
 -- THE D-STATUS AS A VALUE — and here NO row is needed: `KnownD-known`
 --   closes every regex OUTRIGHT (the D chain is one shared numeric
 --   chain, `●-tail-pair`/`●-tail-noR`, `SumDriver` §3).
 -- Used by: long? (this module).
-knownD : ( r : RE ) → KLong r
-knownD r = from-just (KnownD? r) (KnownD-known r)
+knownD? : ( r : RE ) → KLong r
+knownD? r = from-just (KnownD-go r) (KnownD-known r)
 
 -- `MGP r` DECIDED AT EVERY REGEX: the status publishes the record
 --   (`inj₁`), and `¬ NRP r` refutes it outright — no pair, no minimum.
 -- Used by: the `mgpD-*` probes of `test.IsoDecProbe`.
 dec-MGP : ( r : RE ) → Dec ( MGP r )
-dec-MGP r with knownM r
+dec-MGP r with knownM? r
 ... | inj₁ mgp = yes mgp
 ... | inj₂ ¬np = no ( λ { ( p , _ ) → ¬np p } )
 
@@ -187,26 +199,26 @@ dec-MGP r with knownM r
 --   thing: the left factor's status is unknown.
 -- Used by: the `●` clause of the SHORT LEG below (its residual test
 --   is read through `from-just`).
-sp-●-resid?-known : ∀ { l s : RE }
-  → ( km : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( e : sp-●-resid? {l} {s} ≡ nothing ) → ⊥
-sp-●-resid?-known {l} {s} km e with KnownM? l
+sp-●-resid-go-known : ∀ { l s : RE }
+  → ( km : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( e : sp-●-resid-go {l} {s} ≡ nothing ) → ⊥
+sp-●-resid-go-known {l} {s} km e with KnownM-go l
 ... | just (inj₁ mgp)  = just≢nothing e
 ... | just (inj₂ ¬nrp) = just≢nothing e
 ... | nothing          = km refl
 
 
 shortResid●? : ( l s : RE ) →  Dec (Descend.ShortResid● l s)
-shortResid●? l s =   from-just (sp-●-resid? {l} {s}) (sp-●-resid?-known {l} {s} (KnownM-known l)) 
+shortResid●? l s =   from-just (sp-●-resid-go {l} {s}) (sp-●-resid-go-known {l} {s} (KnownM-known l)) 
 
 
 -- THE SHORT LEG WITH NO `Maybe` LAYER. It sits HERE because it consumes
 --   the refutation above. THE SHORT LEG, TOTAL: the same recursion as the
---   oracle: the `★` clause reads `knownM m` — an `inj₁` record publishes
+--   oracle: the `★` clause reads `knownM? m` — an `inj₁` record publishes
 --   the star witness outright (its pair IS the fuel), an `inj₂` status
 --   REDUCES the question to the body, which is the normal form's fuel
 --   clause, so the body's own answer decides it — and the `●` clause's
---   residual test is `sp-●-resid?` through `from-just`, its decline
+--   residual test is `sp-●-resid-go` through `from-just`, its decline
 --   being exactly an unknown left status, impossible at `KnownM-known`.
 --   NO `nothing` arm and no `⊥-elim` anywhere: the verdict is CONSTRUCTED,
 --   never read through a don't-know.
@@ -222,13 +234,13 @@ short? ( l + s ` loc ) with short? l | short? s | crossShort? {l} {s}
 ... | _ | _ | yes cx = yes (sp-+←× {l} {s} {loc} cx)
 ... | no ¬l | no ¬s | no ¬cx = no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx)
 short? ( l ● s ` loc ) with short? l | short? s
-      -- | from-just (sp-●-resid? {l} {s}) (sp-●-resid?-known {l} {s} (KnownM-known l))
+      -- | from-just (sp-●-resid-go {l} {s}) (sp-●-resid-go-known {l} {s} (KnownM-known l))
       | shortResid●? l s 
 ... | yes w | _ | _ = yes (sp-●-←ˡ {l} {s} {loc} w)
 ... | _ | yes w | _ = yes (sp-●-←ʳ {l} {s} {loc} w)
 ... | _ | _ | yes ts = yes (sp-●-←resid {l} {s} {loc} ts)
 ... | no ¬l | no ¬s | no ¬ts = no (sp-●-no ¬l ¬s ¬ts)
-short? ( m * nε ` loc ) with short? m | knownM m
+short? ( m * nε ` loc ) with short? m | knownM? m
 ... | _ | inj₁ mgp = yes (sp-★-←nrp {m} {nε} {loc} (proj₁ mgp))
 ... | yes w | inj₂ ¬np = yes (sp-★-←ˡ {m} {nε} {loc} w)
 ... | no ¬m | inj₂ ¬np = no (sp-★-no {m} {nε} {loc} ¬m ¬np)
@@ -239,11 +251,11 @@ short? ( m * nε ` loc ) with short? m | knownM m
 --   NAMED A SECOND HYPOTHESIS here — `LP-Row`, "at a star-containing
 --   left the LP clause never declines" — and stated the headline as
 --   total under it. THAT HYPOTHESIS IS FALSE: §7 (31) forces
---   `lp-●-resid?` to answer the DON'T-KNOW at six star-containing
+--   `lp-●-resid-go` to answer the DON'T-KNOW at six star-containing
 --   lefts. What had the direction backwards is the stall itself. The
 --   exact dual test declines exactly when the record's minimal pair is
 --   LONGER (|v₁| < |u₁|) — and a DNP pair of that shape IS a
---   `LongPair` of the left factor: MinGap `residLP-●?-ok` shows the
+--   `LongPair` of the left factor: MinGap `residLP-●-go-ok` shows the
 --   decline can happen ONLY at a left that HAS such a pair (its proof
 --   builds `u₁ , v₁ , ¬d , gt` in the branch the decline forces). The
 --   driver consults the clause
@@ -251,19 +263,19 @@ short? ( m * nε ` loc ) with short? m | knownM m
 --   for `LongPair`, and that answer excludes the shape. So the long leg
 --   is TOTAL, with no hypothesis and no star-free proviso. (The FIT
 --   record `residLP-fit?` is what the ENGINE runs at a star-free left;
---   the totality argument does not need it, and `residLP-●?`'s own
+--   the totality argument does not need it, and `residLP-●-go`'s own
 --   stall is unchanged.)
--- Used by: lp-●-resid?-¬LP.
+-- Used by: lp-●-resid-go-¬LP.
 lp-●-go-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l ) → ( dgp : DGP l )
   → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
-lp-●-go-¬LP {l} {s} ¬l dgp e with residLP-●? {l} {s} dgp (bounds s) in rl
+lp-●-go-¬LP {l} {s} ¬l dgp e with residLP-●-go {l} {s} dgp (bounds s) in rl
 ... | just d  = just≢nothing e
-... | nothing = residLP-●?-ok dgp ¬l (bounds s) rl
+... | nothing = residLP-●-go-ok dgp ¬l (bounds s) rl
 
 -- Used by: the `●` clause of the LONG LEG below.
-lp-●-resid?-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l )
-  → ( e : lp-●-resid? {l} {s} ≡ nothing ) → ⊥
-lp-●-resid?-¬LP {l} {s} ¬l e with KnownD? l in kdeq
+lp-●-resid-go-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l )
+  → ( e : lp-●-resid-go {l} {s} ≡ nothing ) → ⊥
+lp-●-resid-go-¬LP {l} {s} ¬l e with KnownD-go l in kdeq
 ... | just (inj₂ ¬dnp) = just≢nothing e
 ... | nothing          = KnownD-known l kdeq
 ... | just (inj₁ dgp) with lp-●-go {l} {s} dgp in go
@@ -272,18 +284,18 @@ lp-●-resid?-¬LP {l} {s} ¬l e with KnownD? l in kdeq
 
 
 ¬Long-l→longResid●? : ( l s : RE ) →  ( ¬l : ¬ LongPair l ) → Dec (Descend.LongResid● l s)
-¬Long-l→longResid●? l s ¬l =  from-just (lp-●-resid? {l} {s}) (lp-●-resid?-¬LP {l} {s} ¬l)
+¬Long-l→longResid●? l s ¬l =  from-just (lp-●-resid-go {l} {s}) (lp-●-resid-go-¬LP {l} {s} ¬l)
 
 -- THE LONG LEG WITH NO `Maybe` LAYER — and it needs a HYPOTHESIS the
 --   short leg did not, which is why it sits HERE, at the refutation it
---   consumes. `knownD` is TOTAL with no row at all (`KnownD-known`), so
+--   consumes. `knownD?` is TOTAL with no row at all (`KnownD-known`), so
 --   the `★` clause reduces exactly as the short one does: an `inj₁`
 --   D-record IS the fuel (the min-diff probe only ever serves `proj₁` of
 --   it), an
 --   `inj₂ ¬dnp` status settles the node through the body. The `●`
---   clause is the asymmetric one: `lp-●-resid?` CAN decline at a
+--   clause is the asymmetric one: `lp-●-resid-go` CAN decline at a
 --   star-containing left whose minimal pair lacks the residual's shape
---   — the (31) stall — and the refutation `lp-●-resid?-¬LP` asks for
+--   — the (31) stall — and the refutation `lp-●-resid-go-¬LP` asks for
 --   the LEFT CHILD'S OWN `no` witness. That witness is in scope precisely
 --   in the branch where the residual is consulted (the clause's own
 --   `no ¬l` pattern), so the clause
@@ -310,12 +322,12 @@ long? ( l + s ` loc ) with long? l | long? s | crossShort? {l} {s}
 long? ( l ● s ` loc ) with long? l
 ... | yes w = yes (lp-●-←ˡ {l} {s} {loc} w)
 ... | no ¬l with long? s
-        -- | from-just (lp-●-resid? {l} {s}) (lp-●-resid?-¬LP {l} {s} ¬l)
+        -- | from-just (lp-●-resid-go {l} {s}) (lp-●-resid-go-¬LP {l} {s} ¬l)
         | ¬Long-l→longResid●? l s ¬l 
 ...   | yes w | _ = yes (lp-●-←ʳ {l} {s} {loc} w)
 ...   | _ | yes tl = yes (lp-●-←resid {l} {s} {loc} tl)
 ...   | no ¬s | no ¬tl = no (lp-●-no ¬l ¬s ¬tl)
-long? ( m * nε ` loc ) with knownD m | long? m
+long? ( m * nε ` loc ) with knownD? m | long? m
 ... | inj₁ dgp | _ = yes (lp-★-←dnp {m} {nε} {loc} (proj₁ dgp))
 ... | inj₂ ¬dnp | yes w = yes (lp-★-←ˡ {m} {nε} {loc} w)
 ... | inj₂ ¬dnp | no ¬m = no (lp-★-no {m} {nε} {loc} ¬m ¬dnp)

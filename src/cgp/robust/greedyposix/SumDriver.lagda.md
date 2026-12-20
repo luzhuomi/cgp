@@ -29,11 +29,11 @@ import cgp.robust.greedyposix.SumCompose as SumCompose
 --   itself). Do not trim this list without re-running that scan: it is
 --   the ONLY route from the base to those four files.
 open SumCompose public
-  using ( +-go; +-goM; +-lb; +-rb; +-ub; CT?; KGap; KLong
-        ; KnownD?; KnownM?; absorb-tree; fit-test?; gap-+ʳ; gap-+ˡ
+  using ( +-go; +-goM; +-lb; +-rb; +-ub; CT-go; KGap; KLong
+        ; KnownD-go; KnownM-go; absorb-tree; fit-test?; gap-+ʳ; gap-+ˡ
         ; gap-●-padˡ; keyD; keyN; mgp-inv-assoc; mgp-●-0ʳ; min-rp
-        ; mix-union?; nrp-+×; nrp-●-padˡ; rp-★-list; sfD-go; sfM
-        ; sfM-go; zeroMin?
+        ; mix-union-go; nrp-+×; nrp-●-padˡ; rp-★-list; sfD-go; sfM
+        ; sfM-go; zeroMin-go
         ; ●-dist; ●-go; ●-goD-0ʳ; ●-goD-tail; ●-goM; ●-goM-d
         ; ●-goM-flat; ●-goM-r; ●-goM-r0; ●-goM-★; ●-min-pair
         ; ●-min-pair-go; ●-min-★; ●-min-★-go; ●-min-★meet-go
@@ -73,8 +73,8 @@ open StarFreeDecide using ( StarFree; sf? ; is-yes?
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp?; nrp?
-        ; dnp-+; dnp-●?; dnp-★?
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp-go; nrp-go
+        ; dnp-+; dnp-●-go; dnp-★-go
         ; sp-●-right
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
@@ -88,7 +88,7 @@ open Descend
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
-  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ?; dgpZ?
+  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ-go; dgpZ-go
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
         ; nrp-●ʳ-pad; gap-●-pad; nrp-●ˡ-pad
         ; nrp-●ˡ-fit; gap-●ˡ-fit
@@ -98,9 +98,9 @@ open MinGap
         ; Uniq; uniq-ε; uniq-$; uniq-●; dnp-●ˡ-pad
         ; lb-DNP-●-pairR; ∸-ext
         ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
-        ; flatVal; flatVal?; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
+        ; flatVal; flatVal-go; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
         ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●?; residLP-●?-ok; residLP-fit?)
+        ; resid-●?; residLP-●-go; residLP-●-go-ok; residLP-fit?)
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide
@@ -112,15 +112,15 @@ open LenSearch using ( at-dec; lenU)
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
 open Semilinear
-  using ( lenSL; Sem; Sem-side; WindowSide?; pair₂-ub; minDiff-ub?
-        ; minDiff-ub?-just; posVal; posVal-lenSL-known
+  using ( lenSL; Sem; Sem-side; WindowSide-go; pair₂-ub; minDiff-ub-go
+        ; minDiff-ub-go-just; posVal; posVal-lenSL-known
         ; exact-∀; ok; fail
-        ; Dist?; realize; realize-Tot; Sem-dec; minVal
+        ; Dist-go; realize; realize-Tot; Sem-dec; minVal
         ; repl; AllP-repl; Tot-repl
         ; len∈; Tot-unique; Tot-wlen
         ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
         ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
-        ; cat-zero-pmp?
+        ; cat-zero-pmp-go
         ; Side-pmp; Side-bdd; side-form?; meet-cat-pair; meet-pmp
         ; lb-minVal; ⊕-liftˡ; ⊕-liftʳ; ∪-liftˡ; ∪-liftʳ
         ; mon; pt; AllP; Tot; addP≡*; suc-*-≡)
@@ -171,7 +171,7 @@ import Data.Unit as Unit
 
 ## 6.5 The headline: a decision procedure (assembly)
 
-`Descend.find-witness?` BUILDS a counterexample when its search finds
+`Descend.find-witness-go` BUILDS a counterexample when its search finds
 one and never decides. `cgp.robust.greedyposix.IsoCheck` assembles the
 same recursion into a decision — TOTAL since (148), with no don't-know:
 
@@ -185,8 +185,8 @@ total is the ENGINE of this module: the M-driver `KnownM-known-sf` never
 declines because its one row hypothesis `●-Row★` is a theorem
 (`●-row★-reduce Row★-core-all`, (124)); the D-driver `KnownD-known`
 closes every regex outright (§3); and the two residual tests the legs
-read are read through the refutations `sp-●-resid?-known` and
-`lp-●-resid?-¬LP`, which say exactly why those tests cannot decline at
+read are read through the refutations `sp-●-resid-go-known` and
+`lp-●-resid-go-¬LP`, which say exactly why those tests cannot decline at
 the node where the leg consults them. Nothing about the decision is open.
 
 (148) UPDATE — THE PARTIAL LAYER IS GONE. `dec-Short?`/`dec-Long?`/
@@ -211,7 +211,7 @@ at `●-row★-reduce Row★-core-all` at EVERY regex, star-free or not: the
 star-free form is a weaker half of an unconditional statement, and its
 only reader (`SumTests` §7 (30)) is superseded there. What `★`-freeness
 still decides is in the ENGINE and stays untouched: `sf?`, `sfM`/`sfM-go`
-(the exact search `●-go`/`+-go` fall through to), `KnownM?-sf` (the
+(the exact search `●-go`/`+-go` fall through to), `KnownM-go-sf` (the
 `sf?`-yes arm of the driver) and `KnownM-known-sf` (the driver itself).
 
 (124) UPDATE: that ONE hypothesis is now a THEOREM too. The shape
@@ -225,7 +225,7 @@ procedure.
 
 (145) UPDATE — WHAT `dec-Iso` COMBINES TODAY. The two legs are
 `dec-Short?2`/`dec-Long?2` (143/144): the partial legs REBUILT at the
-instantiated status oracles (`knownM` at this row, `knownD` with no
+instantiated status oracles (`knownM?` at this row, `knownD?` with no
 hypothesis at all), so NO `Maybe` appears anywhere in the assembly. The
 the earlier wrappers `dec-Short`/`dec-Long` — `dec-Short?`/`dec-Long?` with
 the decline refuted at the sub-lemma — are RETIRED: the rebuilt legs
@@ -237,7 +237,7 @@ case and §7 read.
 
 The row is a THEOREM on the three shapes that `●` inspects BEFORE any
 scan rule, i.e. everything its dispatch reads off its two child records
-and the two engine tests `flatVal?`/`rp?`: a ZERO minimum published by
+and the two engine tests `flatVal-go`/`rp?`: a ZERO minimum published by
 either side (`●-row★-0ˡ`, `●-row★-0ʳ`) and a single-valued, pair-free
 right (`●-row★-flat`). What stays open is the shape those tests all
 decline: both records publishing a POSITIVE minimum, the right
@@ -260,7 +260,7 @@ finds it nowhere: at its fourteen nodes the bridge publishes at EVERY one
 (`r33-rn-is`), so that whole family is covered by a proof, and the row's
 hypothesis now means: an instance where NO record-level rule AND NOT the
 bridge fires. That IS a single conjunction: `●-goM` IS the whole
-record-level rule list, and `KnownM?`'s `●` clause runs the bridge
+record-level rule list, and `KnownM-go`'s `●` clause runs the bridge
 exactly when `●-goM` declines. §7 (34) asks a THIRD family — stars over
 `+` bodies, a star over a `+` of `●`-bodies, a star under `●` under a
 star — and all twenty of its nodes ARE row instances (related left,
@@ -338,20 +338,20 @@ rules at once, because the list's output is one subterm of the goal.
 where the block DECLINES, so the tail is what publishes there. The note
 after the second records the only hypothesis shape that works; what
 remains is the CONVERSE — and its FIRST STEP is now a theorem too: the
-star-core search `CT?` declines EXACTLY at a star-free regex
-(`CT?-decline`/`CT?-sf`, SumCompose; measured on the (37) grid in §7
+star-core search `CT-go` declines EXACTLY at a star-free regex
+(`CT-go-decline`/`CT-go-sf`, SumCompose; measured on the (37) grid in §7
 (38), where the decline mask lands on exactly its four star-free lefts).
 So at a node whose left contains a star the spectrum rule `●-goM-★` is
 never skipped for SHAPE reasons: whatever stays open there is the right
 factor's description (`Sem-side`) and the scan (`●-mult`) — not the
 search for the core. THE CONVERSE WAS ASKED OF THE MACHINE AND IT FAILED
 ONCE: §7 (39) pinned a row instance at which the whole rule list declined,
-the bridge declined and `KnownM?` published NOTHING (`g39-cex` and
+the bridge declined and `KnownM-go` published NOTHING (`g39-cex` and
 `g39-stall` were BOTH `9` = bits {0,3}) — the right is a `●` whose side IS
 computed, an `sdd-cat`, with a POSITIVE record (`g39-side-is ≡ 2100`,
 `g39-rec-is ≡ 66052`). The mask `g39-dist` (`54`) named the missing arm
 exactly: `●-dist` covered every control node and declined at the cat. THE
-ARM IS WRITTEN — `Semilinear §8 Dist?` now LIFTS a pair that lives INSIDE
+ARM IS WRITTEN — `Semilinear §8 Dist-go` now LIFTS a pair that lives INSIDE
 one component of a concatenation through any member of the other — and the
 same battery now measures `g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`,
 `g39-dist-is ≡ 63`: all six nodes publish, and with the TRUE minimum
@@ -382,7 +382,7 @@ the shape (Semilinear `cross-NRP`): two branch members at the balance length
 plus a pump of the right star give an `NRP` of the cat with `keyN ≡ zero`,
 via `seq₁` over the derivation-free `choice-lr`, the second tree ending in
 the empty forest. What stays open is the RECORD half — that such a cat's
-`KnownM?` publishes the zero, for every pair of pumpable components and any
+`KnownM-go` publishes the zero, for every pair of pumpable components and any
 left shape — and whether arm (b) is therefore never the leg that decides a
 row. The row half has now been measured as far as a sample measures
 anything (`SumTests §7 (42)`, `(43)`): four two-pump cats, their components
@@ -396,7 +396,7 @@ hypothesis holds wherever the arm's does, and no row is known where arm (b)
 decides. The LEG is a different matter and is measured: `g42-rul1-is ≡ 3`
 shows `●-dist` deciding one of these cats' own records, through the
 single-component lift (arm (a)) rather than the two-pump arm — the arm in
-question lives inside `Dist?` at a concatenation, one level below where that
+question lives inside `Dist-go` at a concatenation, one level below where that
 record is decided. PARTS OF THE GENERAL STATEMENT ARE THEOREMS NOW
 (`Semilinear cat-zeroˡ`/`★-pair-at`/`two★-zero-pair`/`cat-min-zero`/
 `two★-min-zero`, with `∪-pairˡ`/`two∪-zero-pair`/`two∪-min-zero` for unions):
@@ -410,7 +410,7 @@ hypothesis: an `NRP`'s own side condition makes every gap `≥ 0`, so a pair at
 `0` is minimal by `z≤n`, and `two★-MGP`/`two∪-MGP` supply `MGP` at those
 shapes (`MGP-uniq` fixes its number). The minimum of those regexes IS `0`,
 with no search in the statement. What no proof gives is still the same thing:
-that `KnownM? r` publishes — the `inj₂` no-pair verdict, by contrast, is now
+that `KnownM-go r` publishes — the `inj₂` no-pair verdict, by contrast, is now
 refuted at those regexes, since `MGP r → NRP r`. The shared gap itself
 is no longer a syntactic artifact either: `★-pair-len`/`two★-zero-at` take
 ANY value the length description realises (`Sem-dec` decides it, `SumTests
@@ -496,7 +496,7 @@ the zero always EXISTS (`cat-zero-pmp`); measured YES at fresh
 `( p q ) ★ ● ( g h ) ★` with the search at `just 0`, and (61)'s two
 nodes re-driven by the computed descriptor give the same NO/YES
 (`SumTests §7 (63)`). And THE CRITERION NOW RUNS WITH ALL DATA
-COMPUTED: `cat-zero-pmp?` needs NO hypotheses — the no-pair
+COMPUTED: `cat-zero-pmp-go` needs NO hypotheses — the no-pair
 certificate is the negative answer of the engine's `rp?` (`Descend RP`
 IS the Σ over `⊢ _ >ᵍ _`), the members-≥-1 bound is `StarBound
 len≥1` — and `SumCompose ●-min-★meet-go` runs it as a SEARCH RULE:
@@ -513,7 +513,7 @@ declines BY DESIGN and (62)'s decision, re-driven by the computed
 descriptor bound and the engine's `rp?`, says NO — agreeing with the
 `just 2` the star-scan publishes. The class where the new rule WOULD
 be the only route is named: a right `Sem-side` describes WITH A
-PERIOD while `Dist?` declines on it. AND IT IS FOUND (next
+PERIOD while `Dist-go` declines on it. AND IT IS FOUND (next
 increment, `SumTests §7 (65)`): by the SIDE theory — `∪-merge`
 merges two pumps into one `sdd-pmp`, `⊕-merge` passes a pump
 through a bounded factor, so the only described form `●-mult`'s own
@@ -524,18 +524,18 @@ bdd 3)`, its tree lengths {3,4} ∪ {3,9,15,…} make the left's
 balance 2 UNREALIZABLE (measured: `●-dist` declines), and the
 attribution mask is 510: EVERY rule declines EXCEPT `●-min-★meet-go`
 — which publishes `just 0` as the FIRST rule at the node; the
-disablement probe shows the node is otherwise `KnownM? ≡ nothing`.
+disablement probe shows the node is otherwise `KnownM-go ≡ nothing`.
 A don't-know, decided by the criterion's construction — with its
 SCOPE pinned by the next increment (`SumTests §7 (66)`): the
 headline at that very node published NO (a ShortPair
 deficit witness and a LongPair, both POSITIVE; `short→noniso₁`)
 and the SAME verdict stands with the rule disabled — the pair-form
 machinery reaches the node without the M record. What the rule
-extends is THE MINIMUM RECORD (`KnownM?`/`mgapSC`/`zeroMin?`): the
+extends is THE MINIMUM RECORD (`KnownM-go`/`mgapSC`/`zeroMin-go`): the
 record domain, exactly where the headline's partial procedure is
 blind. THE HEADLINE'S OWN GAP IS NOW ONE TYPE (two increments):
 `SumDriver Row★-core` + `●-row★-reduce : Row★-core → ●-Row★` unfold
-`KnownM?`'s `●` clause to a single residual case — related left,
+`KnownM-go`'s `●` clause to a single residual case — related left,
 published records both sides, `●-goM` AND the bridge declining — and
 that case is exactly the shape of every don't-know the batteries
 measured (the (65) node pre-rule, the (39) pair). THE CASE THEN
@@ -589,7 +589,7 @@ content moves entirely into PRODUCING the witness, and at these
 nodes that is computation, not law — the `+` clause still has no
 leg-level law. §7 (78) closes the RIGHT side of the row on a class, and
 the class is a TEST: right factors whose OWN record carries a gap-ZERO
-minimum (`zeroMin? ks`/`zm?`). At such a right the bridge never
+minimum (`zeroMin-go ks`/`zm?`). At such a right the bridge never
 declines — the proof recurses along the bridge's own clauses
 (`●-rn-go-0`), and the `+` arm goes through because the class is
 INVARIANT under that descent: the right factor is the same `s` in both
@@ -602,15 +602,15 @@ LANGUAGE carries an ordered pair at gap zero — padding carries the class
 across any factor (`ZeroGap-●ʳ` is `nrp-●ʳ-pad` plus `gap-●-pad`, and
 that equation IS key-preservation, so no shape computation is asked),
 and a record of such a language passes the test because its own
-minimality field bounds its minimum by that pair (`zeroMin?-yes`); the
-two forms agree in both directions (`zeroMin?-witness`). So the class
+minimality field bounds its minimum by that pair (`zeroMin-go-yes`); the
+two forms agree in both directions (`zeroMin-go-witness`). So the class
 theorem holds at EVERY left and the corollary retires all twenty §7
 (34) bits, and the residual of the row is now ONE kind: a right whose
 minimum is POSITIVE. (80) TURNS THAT INTO A CLASSIFICATION. A right
 factor's verdict is one of three kinds — `inj₂` (no related pair),
 `inj₁` at gap-ZERO minimum, `inj₁` at POSITIVE minimum — and §7 (80)
 computes it (`g80-kind`). The middle kind is (79); the first is settled
-by its OWN test and nothing else: `flatVal? s ≡ just` is a recursion
+by its OWN test and nothing else: `flatVal-go s ≡ just` is a recursion
 over the syntax with no star clause, so it builds star-freeness
 (`flat?-sf`), the star-free totality publishes the record
 (`flat?-known`), and `●-row★-flat-0` is the row at that class with the
@@ -641,16 +641,16 @@ At `+` the decompositions of Descend §2 are IFFs (`sp-+→`/
 decided by `crossShort?` — so a `+` node is DECIDED whenever both
 children are. At `●` the descents `descend-●`/`descendLP-●` are IFFs
 as well, and the residual is settled by the status of the LEFT factor:
-`KnownM? l = just (inj₁ mgp)` feeds MinGap `resid-●?`, exact at the
+`KnownM-go l = just (inj₁ mgp)` feeds MinGap `resid-●?`, exact at the
 MINIMAL pair (its no-side is `resid-no`), and `just (inj₂ ¬nrp)`
 refutes the residual because `ShortResid● l s` projects to an `NRP l`
-(`shortResid→nrp`); on the long side the SAME two legs run — `KnownD? l =
-just (inj₁ dgp)` feeds the exact DUAL test `residLP-●?` (MinGap §6)
+(`shortResid→nrp`); on the long side the SAME two legs run — `KnownD-go l =
+just (inj₁ dgp)` feeds the exact DUAL test `residLP-●-go` (MinGap §6)
 and `just (inj₂ ¬dnp)` refutes the residual through `longResid→dnp`. At `★`
 the normal forms reduce a witness to the body or to
 `NormShort`/`NormLong`, and BOTH normal forms carry their leg's fuel
-(`ns→fuel`, `nl→dnp`) — so a refutation of the fuel (`KnownM? m =
-just (inj₂ ¬nrp)`, `KnownD? m = just (inj₂ ¬dnp)`) refutes the
+(`ns→fuel`, `nl→dnp`) — so a refutation of the fuel (`KnownM-go m =
+just (inj₂ ¬nrp)`, `KnownD-go m = just (inj₂ ¬dnp)`) refutes the
 residual, and the fuel itself builds the witness (`sp-★-←nrp`,
 `lp-★-←dnp`).
 
@@ -661,7 +661,7 @@ through `sfM-go`/`sfD-go`. So a `nothing` below always sits above a
 STAR-CONTAINING node.
 
 `nothing` is a DON'T-KNOW and it occurs exactly where an input oracle
-stalls: at `●` on the SHORT side when `KnownM? l = nothing` (the §8
+stalls: at `●` on the SHORT side when `KnownM-go l = nothing` (the §8
 item 2 shapes); at `●` on the LONG side NEVER from a missing RECORD —
 the D records are TOTAL (`KnownD-known`, §6) — and NOT on any numeric
 window: with both records CARRYING A PAIR the FIT test or the PAIR rule
@@ -691,10 +691,10 @@ whenever `sf? l` says the left's pair list is enumerable (MinGap
 `residLP-fit?`, SumDriver `lp-●-go`). AT A STAR-CONTAINING LEFT the
 pair list cannot be enumerated, and the clause DOES decline there —
 §7 (31) forces six such lefts — but the decline is not a gap: a LONGER
-minimal pair IS a `LongPair` of the left (MinGap `residLP-●?-ok`), and
+minimal pair IS a `LongPair` of the left (MinGap `residLP-●-go-ok`), and
 `long?` reads the residual only in the branch where the left has
 answered `no`, which is exactly the hypothesis that rules the shape
-out — `lp-●-resid?-¬LP` is that refutation and the leg reads the test
+out — `lp-●-resid-go-¬LP` is that refutation and the leg reads the test
 through it. So the LONG LEG HAS NO DON'T-KNOW: `long?` answers at
 EVERY regex, with no row and no star-free
 proof; at `★` the body's status or fuel is likewise never needed
@@ -705,7 +705,7 @@ left's `MGP` status is what is missing (§8, TOTALITY-M); the row
 machinery of this section closed it. (148) names this paragraph used to
 give for the long leg — `dec-Long?`, `dec-Long?-total`, `minDnp?-rec` —
 were the partial leg, its decline refutation and one of its clause
-lemmas; they are removed, and what §7 (31) measures, `lp-●-resid?`
+lemmas; they are removed, and what §7 (31) measures, `lp-●-resid-go`
 declining at six star-containing lefts, is unchanged.
 
 The `yes` side of `dec-Iso?` is the constructive half of the
@@ -759,7 +759,7 @@ lp-no-★ {m} {nε} {loc} ¬w w = ¬w (lp-★-←ˡ {m} {nε} {loc} w)
 --   `ShortResid●` head pair IS an `NRP` of the left factor (its first
 --   three fields), a `LongResid●` head pair IS a `DNP` of it — so a
 --   refutation of the fuel refutes the residual.
--- Used by: sp-●-resid?, lp-●-resid?.
+-- Used by: sp-●-resid-go, lp-●-resid-go.
 shortResid→nrp : ∀ { l s : RE } → ShortResid● l s → NRP l
 shortResid→nrp ( u₁ , ( v₁ , ( d₁ , ( le , _ ) ) ) ) = u₁ , ( v₁ , ( d₁ , le ) )
 longResid→dnp : ∀ { l s : RE } → LongResid● l s → DNP l
@@ -881,7 +881,7 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   factor: the min-gap record feeds the exact residual test
 --   (`resid-●?`), an `inj₂` status refutes the residual through the
 --   projection of its record. On the long side the SAME two legs run
---   through the exact dual test `residLP-●?` (MinGap §6) — plus the
+--   through the exact dual test `residLP-●-go` (MinGap §6) — plus the
 --   `inj₂` refutation. Where THAT test stalls — the minimal pair's
 --   long-gap is BELOW the span of s, but the pair is itself LONGER
 --   (|v₁| < |u₁|), a LongPair of the left factor and not a residual
@@ -896,12 +896,18 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 --   `yes` witness, not through the residual (148 removed the partial leg
 --   `dec-Long?` and, with it, the `minDnp?` fuel probe it read at `★`,
 --   carries no proviso in either leg (MinGap `residLP-no`).
--- Used by: `sp-●-resid?-known`, and read through `from-just` by the
+-- NAMING (`-go`, not `?`, per the rule of `IsoCheck` §0): the INNER
+--   result IS a `Dec` — `resid-●?` decides the residual whenever the
+--   left's status is in hand — but this function asks for that status
+--   first, and `nothing` reports WHERE the question could not be formed:
+--   the left's `KnownM-go` declined. `sp-●-resid-go-known` proves that never
+--   happens, which is exactly why the caller reads it through `from-just`.
+-- Used by: `sp-●-resid-go-known`, and read through `from-just` by the
 --   SHORT LEG `short?` (`cgp.robust.greedyposix.IsoCheck`, 143). The
 --   partial leg `dec-Short?` and its `●` clause lemma read it too until
 --   (148) removed them.
-sp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( ShortResid● l s ) )
-sp-●-resid? {l} {s} with KnownM? l
+sp-●-resid-go : ∀ { l s : RE } → Maybe ( Dec ( ShortResid● l s ) )
+sp-●-resid-go {l} {s} with KnownM-go l
 ... | just (inj₁ mgp) = just (resid-●? {l} {s} mgp (bounds s))
 ... | just (inj₂ ¬nrp) = just (no (λ ts → ¬nrp (shortResid→nrp ts)))
 ... | nothing = nothing
@@ -910,14 +916,20 @@ sp-●-resid? {l} {s} with KnownM? l
 --   (a minimal pair WITHOUT the residual's shape) the FIT record at a
 --   star-free left (see the header above).
 lp-●-go : ∀ { l s : RE } → ( dgp : DGP l ) → Maybe ( Dec ( LongResid● l s ) )
-lp-●-go {l} {s} dgp with residLP-●? {l} {s} dgp (bounds s)
+lp-●-go {l} {s} dgp with residLP-●-go {l} {s} dgp (bounds s)
 ...   | just d = just d
 ...   | nothing with sf? l
 ...     | yes sf = just (residLP-fit? {l} {s} sf (bounds s))
 ...     | no ¬sf = nothing
 
-lp-●-resid? : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
-lp-●-resid? {l} {s} with KnownD? l
+-- the D-side TWIN of `sp-●-resid-go`: ask for the left's status, then
+--   decide the residual from the record (`lp-●-go`, which tries the exact
+--   test `residLP-●-go` and, where that stalls, the FIT one) or refute it
+--   from the `inj₂` proof. Same `-go` shape, same reason: `nothing` says
+--   `KnownD-go` declined, a position `KnownD-known` rules out.
+-- Used by: `lp-●-resid-go-¬LP` and the LONG LEG `long?` (IsoCheck).
+lp-●-resid-go : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
+lp-●-resid-go {l} {s} with KnownD-go l
 ... | just (inj₁ dgp) = lp-●-go dgp
 ... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (longResid→dnp tl)))
 ... | nothing = nothing
@@ -1081,9 +1093,9 @@ records and their totality proofs, the residual tests, the
 certificate construction `ᵍ→ᵖ`/`ᵖ→ᵍ`, and the row machinery
 `●-Row★`/`Row★-core`/`Row★-core-all`.
 
-### TOTALITY: every regex gets a D record (`KnownD? r ≢ nothing`)
+### TOTALITY: every regex gets a D record (`KnownD-go r ≢ nothing`)
 
-The §7 (15) audit asked whether `KnownD?` ever answers `nothing`. It
+The §7 (15) audit asked whether `KnownD-go` ever answers `nothing`. It
 never does — `KnownD-known` below proves it for EVERY regex, by
 structural induction through the dispatch: the `+` clause composes, the
 `★` clause publishes (`dgpZ-★`), and the `●` clauses publish through
@@ -1094,8 +1106,8 @@ APART:
 * a related pair of the left is always a DNP pair of a `●`-left
   (`RP→DNP`), so an EMPTY left verdict means a single-tree left
   (`¬DNP→Uniq`) — exactly the shape `●-goD`/`dgp-●ʳ` transports;
-* `dnp?` answers NOTHING only at a single-tree STAR-FREE regex
-  (`dnp?-chain`) — which is exactly what `●-goD-flat`'s `uniq?` test
+* `dnp-go` answers NOTHING only at a single-tree STAR-FREE regex
+  (`dnp-go-chain`) — which is exactly what `●-goD-flat`'s `uniq?` test
   then decides;
 * a factor with NO single flat length carries a DNP pair
   (`not-flat→dnp`) — so the tail's FIT/MIN/PAIR chain never faces a
@@ -1103,8 +1115,8 @@ APART:
   combination cannot happen, and `●-tail-noR` closes it directly.
 
 The tail lemmas take the right factor's THREE COMPUTED inputs
-(`flatVal? s`, `bounds s`, `minTree s`) as PARAMETERS — the same values
-`KnownD?` passes to `●-goD-tail`. This is not cosmetics: an Agda
+(`flatVal-go s`, `bounds s`, `minTree s`) as PARAMETERS — the same values
+`KnownD-go` passes to `●-goD-tail`. This is not cosmetics: an Agda
 with-clause refines only occurrences ALREADY EXPOSED in the goal —
 unfolding a call exposes its FIRST group's scrutinees, and a term
 inside a helper's selected clause BODY appears only after the group
@@ -1114,11 +1126,11 @@ that selects that body has been matched. So a proof driven through
 reappear unrefined at the second reading. With the values as
 parameters the proof splits them ONCE, in the defining clauses, and
 every rule then matches on a value the proof has already seen — and
-`●-known` below mirrors the `KnownD?` case tree literally: one
+`●-known` below mirrors the `KnownD-go` case tree literally: one
 with-level per dispatch level, matching only terms the previous
 patterns exposed (this is also why its clause heads are written in
 full: sibling groups sharing a count mis-associate under dot-syntax),
-and `KnownD? s` is matched only WHERE the rules ask for the record.
+and `KnownD-go s` is matched only WHERE the rules ask for the record.
 The records are taken apart the same way: the tail's tests read only
 the two PAIRS (`keyD` of the published pairs) and the three computed
 values — no test reads a record's minimality proof.
@@ -1146,7 +1158,7 @@ RP→DNP {r} ( u , ( v , u>v ) )
 --   (`tree-≟`); distinct trees with NO derivation are a DNP pair
 --   directly, and two derivations between the same pair contradict
 --   `>-asym`. The child verdicts are hypotheses, so this is plain
---   recursion — no equation about a stuck `dnp?` call is ever asked.
+--   recursion — no equation about a stuck `dnp-go` call is ever asked.
 -- Used by: ●-known (the `inj₂` left record at a derivation-free left).
 ¬DNP→Uniq : ( r : RE ) → ¬ DNP r → Uniq r
 ¬DNP→Uniq r ¬q u v with tree-≟ {r} u v
@@ -1158,61 +1170,61 @@ RP→DNP {r} ( u , ( v , u>v ) )
 ...     | yes d′ = ⊥-elim (GreedyOrder.>→¬≡ (GreedyOrder.>-trans d d′)
                                             refl)
 
--- Purpose: `dnp?` says NOTHING only at a single-tree STAR-FREE regex:
+-- Purpose: `dnp-go` says NOTHING only at a single-tree STAR-FREE regex:
 --   the `+` and `★` steps never answer nothing, at `●` a CHILD pair
---   lifts (`dnp-●?`), and two nothing verdicts compose (`uniq-●`,
+--   lifts (`dnp-●-go`), and two nothing verdicts compose (`uniq-●`,
 --   `sf-●`). The pair is what the `●` D tail needs at the right, so
 --   this closes the tail's `uniq?`-declined case (`huq`).
--- Used by: dnp?-chain-● (THIS module).
-dnp-●?-neverˡ : ∀ { l s : RE } { loc : ℕ } ( p : DNP l ) ( vs : Maybe (DNP s) )
-  → ¬ ( dnp-●? {l} {s} {loc} (just p) vs ≡ nothing )
-dnp-●?-neverˡ ( u , ( v , ( ¬e , ¬d ) ) ) vs ()
+-- Used by: dnp-go-chain-● (THIS module).
+dnp-●-go-neverˡ : ∀ { l s : RE } { loc : ℕ } ( p : DNP l ) ( vs : Maybe (DNP s) )
+  → ¬ ( dnp-●-go {l} {s} {loc} (just p) vs ≡ nothing )
+dnp-●-go-neverˡ ( u , ( v , ( ¬e , ¬d ) ) ) vs ()
 
-dnp-●?-neverʳ : ∀ { l s : RE } { loc : ℕ } ( q : DNP s )
-  → ¬ ( dnp-●? {l} {s} {loc} nothing (just q) ≡ nothing )
-dnp-●?-neverʳ ( u , ( v , ( ¬e , ¬d ) ) ) ()
+dnp-●-go-neverʳ : ∀ { l s : RE } { loc : ℕ } ( q : DNP s )
+  → ¬ ( dnp-●-go {l} {s} {loc} nothing (just q) ≡ nothing )
+dnp-●-go-neverʳ ( u , ( v , ( ¬e , ¬d ) ) ) ()
 
-dnp-★?-never : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : Maybe (DNP m) )
-  → ¬ ( dnp-★? {m} {nε} {loc} v ≡ nothing )
-dnp-★?-never (just p) ()
-dnp-★?-never nothing ()
+dnp-★-go-never : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : Maybe (DNP m) )
+  → ¬ ( dnp-★-go {m} {nε} {loc} v ≡ nothing )
+dnp-★-go-never (just p) ()
+dnp-★-go-never nothing ()
 
-dnp?-chain-● : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( dnp? l ≡ nothing ) → Uniq l × StarFree l )
-  → ( hs : ( dnp? s ≡ nothing ) → Uniq s × StarFree s )
-  → ( en : dnp? ( l ● s ` loc ) ≡ nothing )
+dnp-go-chain-● : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( dnp-go l ≡ nothing ) → Uniq l × StarFree l )
+  → ( hs : ( dnp-go s ≡ nothing ) → Uniq s × StarFree s )
+  → ( en : dnp-go ( l ● s ` loc ) ≡ nothing )
   → Uniq ( l ● s ` loc ) × StarFree ( l ● s ` loc )
-dnp?-chain-● {l} {s} {loc} hl hs en with dnp? l | dnp? s
-... | just p | _ = ⊥-elim (dnp-●?-neverˡ p (dnp? s) en)
-... | nothing | just q = ⊥-elim (dnp-●?-neverʳ q en)
+dnp-go-chain-● {l} {s} {loc} hl hs en with dnp-go l | dnp-go s
+... | just p | _ = ⊥-elim (dnp-●-go-neverˡ p (dnp-go s) en)
+... | nothing | just q = ⊥-elim (dnp-●-go-neverʳ q en)
 ... | nothing | nothing
     = ( uniq-● (proj₁ (hl refl)) (proj₁ (hs refl))
       , sf-● (proj₂ (hl refl)) (proj₂ (hs refl)) )
 
-dnp?-chain : ( r : RE ) → ( en : dnp? r ≡ nothing ) → Uniq r × StarFree r
-dnp?-chain ε _ = ( uniq-ε , sf-ε )
-dnp?-chain ( $ c ` loc ) _ = ( uniq-$ , sf-$ )
-dnp?-chain ( l + s ` loc ) en = ⊥-elim (just≢nothing en)
-dnp?-chain ( l ● s ` loc ) en = dnp?-chain-● (dnp?-chain l) (dnp?-chain s) en
-dnp?-chain ( m * nε ` loc ) en = ⊥-elim (dnp-★?-never (dnp? m) en)
+dnp-go-chain : ( r : RE ) → ( en : dnp-go r ≡ nothing ) → Uniq r × StarFree r
+dnp-go-chain ε _ = ( uniq-ε , sf-ε )
+dnp-go-chain ( $ c ` loc ) _ = ( uniq-$ , sf-$ )
+dnp-go-chain ( l + s ` loc ) en = ⊥-elim (just≢nothing en)
+dnp-go-chain ( l ● s ` loc ) en = dnp-go-chain-● (dnp-go-chain l) (dnp-go-chain s) en
+dnp-go-chain ( m * nε ` loc ) en = ⊥-elim (dnp-★-go-never (dnp-go m) en)
 
 -- Purpose: a factor WITHOUT one flat length carries a DNP pair: at `+`
 --   unconditionally (`dnp-+`), at `●` by padding either factor's pair
 --   (`dnp-●ˡ-pad`, `dnp-●ʳ-pad-self`), at `★` by the empty forest
---   against one tree (`dnp-★`). This is the EXACTNESS of `flatVal?`:
+--   against one tree (`dnp-★`). This is the EXACTNESS of `flatVal-go`:
 --   its `nothing` is evidence, not a shrug.
 -- Used by: not-flat→dnp (THIS module).
 not-flat→dnp-● : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( flatVal? l ≡ nothing ) → DNP l )
-  → ( hs : ( flatVal? s ≡ nothing ) → DNP s )
-  → ( en : flatVal? ( l ● s ` loc ) ≡ nothing )
+  → ( hl : ( flatVal-go l ≡ nothing ) → DNP l )
+  → ( hs : ( flatVal-go s ≡ nothing ) → DNP s )
+  → ( en : flatVal-go ( l ● s ` loc ) ≡ nothing )
   → DNP ( l ● s ` loc )
-not-flat→dnp-● {l} {s} {loc} hl hs en with flatVal? l | flatVal? s
+not-flat→dnp-● {l} {s} {loc} hl hs en with flatVal-go l | flatVal-go s
 ... | nothing | _ = dnp-●ˡ-pad {l} {s} {loc} {anyTree s} (hl refl)
 ... | just _ | nothing = dnp-●ʳ-pad-self {l} {s} {loc} {anyTree l} (hs refl)
 ... | just _ | just _ = ⊥-elim (just≢nothing en)
 
-not-flat→dnp : ( r : RE ) → ( en : flatVal? r ≡ nothing ) → DNP r
+not-flat→dnp : ( r : RE ) → ( en : flatVal-go r ≡ nothing ) → DNP r
 not-flat→dnp ε ()
 not-flat→dnp ( $ c ` loc ) ()
 not-flat→dnp ( l + s ` loc ) en = dnp-+ {l} {s} {loc}
@@ -1233,9 +1245,9 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 -- Purpose: the D tail PUBLISHES whenever the LEFT record carries a
 --   PAIR and the right record is an `inj₁`: every test the tail reads
 --   answers and every answer is covered — the single-valued rule takes
---   the pair of `dnp? s` or the YES of `uniq? s` (a single-valued
+--   the pair of `dnp-go s` or the YES of `uniq? s` (a single-valued
 --   right whose search found nothing is SINGLE-TREE, and `huq` says
---   its NO contradicts `dnp?-chain`); the star-free search takes the
+--   its NO contradicts `dnp-go-chain`); the star-free search takes the
 --   YES of `sf? (l ● s)`; the FIT rule takes the UNBOUNDED range (the
 --   `absorb-tree` exists) and the YES of `fit-test?`; the MIN rule
 --   takes the YES of `R ≤? L ∸ M`; and the PAIR rule publishes at
@@ -1245,7 +1257,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ●-tail-pair : ∀ { l s : RE } { loc : ℕ }
   → { pL : DNP l } → ( bL : MinRec l pL )
   → { pS : DNP s } → ( bS : MinRec s pS )
-  → ( huq : ( dnp? s ≡ nothing ) → Uniq s )
+  → ( huq : ( dnp-go s ≡ nothing ) → Uniq s )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
   → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
              ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
@@ -1255,7 +1267,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
                        (just (inj₁ ( pS , bS ))) fvs bs ms ≡ nothing )
   → ⊥
 ●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq (just ( n , fv )) bs ms e
-  with dnp? s
+  with dnp-go s
 ... | just _ = just≢nothing e
 ... | nothing with uniq? s
 ...   | yes _ = just≢nothing e
@@ -1305,7 +1317,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
   → ( ¬ns : ¬ DNP s )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
   → ( hnf : ( fvs ≡ nothing ) → DNP s )
-  → ( huq : ( dnp? s ≡ nothing ) → Uniq s )
+  → ( huq : ( dnp-go s ≡ nothing ) → Uniq s )
   → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
              ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
   → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
@@ -1314,7 +1326,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
                        (just (inj₂ ¬ns)) fvs bs ms ≡ nothing )
   → ⊥
 ●-tail-noR {l} {s} {loc} {pL} bL ¬ns (just ( n , fv )) hnf huq bs ms e
-  with dnp? s
+  with dnp-go s
 ... | just _ = just≢nothing e
 ... | nothing with uniq? s
 ...   | yes _ = just≢nothing e
@@ -1342,19 +1354,19 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 --   hypotheses: the induction is the structural recursion of
 --   `KnownD-known` itself.
 +-known : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownD? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownD? s ≡ nothing ) → ⊥ )
-  → ( e : KnownD? ( l + s ` loc ) ≡ nothing ) → ⊥
-+-known {l} {s} {loc} hl hs e with KnownD? l | KnownD? s
+  → ( hl : ( KnownD-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownD-go s ≡ nothing ) → ⊥ )
+  → ( e : KnownD-go ( l + s ` loc ) ≡ nothing ) → ⊥
++-known {l} {s} {loc} hl hs e with KnownD-go l | KnownD-go s
 ... | nothing | _ = hl refl
 ... | just _ | nothing = hs refl
 ... | just _ | just _ = just≢nothing e
 
 ★-known : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
-  → ( eh : ( dnp? m ≡ nothing ) → StarFree m )
-  → ( e : KnownD? ( m * nε ` loc ) ≡ nothing ) → ⊥
+  → ( eh : ( dnp-go m ≡ nothing ) → StarFree m )
+  → ( e : KnownD-go ( m * nε ` loc ) ≡ nothing ) → ⊥
 ★-known m nε loc eh e with sf? m
-★-known m nε loc eh e | no ¬sf with dnp? m
+★-known m nε loc eh e | no ¬sf with dnp-go m
 ★-known m nε loc eh e | no ¬sf | nothing = ¬sf (eh refl)
 ★-known m nε loc eh e | no ¬sf | just _  = just≢nothing e
 ★-known m nε loc eh e | yes sf with dgpSR m sf
@@ -1362,16 +1374,16 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ★-known m nε loc eh e | yes sf | none _ = just≢nothing e
 
 -- The case tree MIRRORS the dispatch level by level, matching only
---   terms the previous patterns have already EXPOSED: `KnownD? s` is
+--   terms the previous patterns have already EXPOSED: `KnownD-go s` is
 --   deliberately NOT matched with the children (its occurrences must
 --   stay visible for the tail, and its `nothing` answer is closed by
 --   `hs` exactly where the dispatch asks for the record).
 ●-known : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownD? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownD? s ≡ nothing ) → ⊥ )
-  → ( huq : ( dnp? s ≡ nothing ) → Uniq s )
-  → ( e : KnownD? ( l ● s ` loc ) ≡ nothing ) → ⊥
-●-known {l} {s} {loc} hl hs huq e with KnownD? l
+  → ( hl : ( KnownD-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownD-go s ≡ nothing ) → ⊥ )
+  → ( huq : ( dnp-go s ≡ nothing ) → Uniq s )
+  → ( e : KnownD-go ( l ● s ` loc ) ≡ nothing ) → ⊥
+●-known {l} {s} {loc} hl hs huq e with KnownD-go l
 ●-known {l} {s} {loc} hl hs huq e | nothing = hl refl
 ●-known {l} {s} {loc} hl hs huq e | just kl with rp? l
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl with kl
@@ -1382,19 +1394,19 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
     | just _ = just≢nothing e
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
-    | nothing with KnownD? s
+    | nothing with KnownD-go s
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
     | nothing | nothing = hs refl
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
     | nothing | just (inj₁ ( pS , bS ))
-  = ●-tail-pair {pL = pL} bL {pS = pS} bS huq (flatVal? s) (bounds s)
+  = ●-tail-pair {pL = pL} bL {pS = pS} bS huq (flatVal-go s) (bounds s)
                 (minTree s) e
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | no ¬ul
     | nothing | just (inj₂ ¬ns)
-  = ●-tail-noR {pL = pL} bL ¬ns (flatVal? s) (not-flat→dnp s) huq
+  = ●-tail-noR {pL = pL} bL ¬ns (flatVal-go s) (not-flat→dnp s) huq
                (bounds s) (minTree s) e
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | yes ul
-    with KnownD? s
+    with KnownD-go s
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | yes ul
     | nothing = hs refl
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₁ ( pL , bL ) | yes ul
@@ -1405,7 +1417,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | no ¬ul
   = ¬ul (¬DNP→Uniq l ¬ql)
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | yes ul
-    with KnownD? s
+    with KnownD-go s
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | yes ul
     | nothing = hs refl
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | yes ul
@@ -1416,26 +1428,26 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₂ ¬ql
   = ¬ql (RP→DNP rp)
 ●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL )
-    with ●-goD-0ʳ {l} {s} {loc} ( KnownD? s )
+    with ●-goD-0ʳ {l} {s} {loc} ( KnownD-go s )
 ●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | just _
   = just≢nothing e
 ●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | nothing
-    with KnownD? s
+    with KnownD-go s
 ●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | nothing
     | nothing = hs refl
 ●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | nothing
     | just (inj₁ ( pS , bS ))
-  = ●-tail-pair {pL = pL} bL {pS = pS} bS huq (flatVal? s) (bounds s)
+  = ●-tail-pair {pL = pL} bL {pS = pS} bS huq (flatVal-go s) (bounds s)
                 (minTree s) e
 ●-known {l} {s} {loc} hl hs huq e | just kl | yes rp | inj₁ ( pL , bL ) | nothing
     | just (inj₂ ¬ns)
-  = ●-tail-noR {pL = pL} bL ¬ns (flatVal? s) (not-flat→dnp s) huq
+  = ●-tail-noR {pL = pL} bL ¬ns (flatVal-go s) (not-flat→dnp s) huq
                (bounds s) (minTree s) e
 
--- Purpose: EVERY regex gets a D record: `KnownD? r ≡ nothing` is
+-- Purpose: EVERY regex gets a D record: `KnownD-go r ≡ nothing` is
 --   absurd for every `r`. This RETIRES the §7 (15) audit as a
 --   question — the audit's five shapes are instances (SumTests §7 (16)) — and
---   it says what the DON'T-KNOW paragraph of the `KnownD?` header used
+--   it says what the DON'T-KNOW paragraph of the `KnownD-go` header used
 --   to leave open: `nothing` is never the answer. A MISSING record
 --   never happens; the EMPTY (`inj₂`) record is carried by the rules
 --   that read it: at a UNIQUE left `●-goD-go` transports either right
@@ -1446,38 +1458,48 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 --   single-tree, `¬DNP→Uniq`). So `dgapSC r ≡ nothing` now means
 --   EXACTLY "the record is the EMPTY one" — the node has NO DNP
 --   pair — never a gap in the criterion.
--- Used by: `lp-●-resid?-¬LP` (the decision module,
+-- Used by: `lp-●-resid-go-¬LP` (the decision module,
 --   `cgp.robust.greedyposix.IsoCheck`) and THROUGH it the
---   LONG LEG `long?` there (144, via its `knownD`),
+--   LONG LEG `long?` there (144, via its `knownD?`),
 --   the SumTests §7 (16) checks
 --   and the §7 (31) `lp31-D*` anchors.
-KnownD-known : ( r : RE ) → ( e : KnownD? r ≡ nothing ) → ⊥
+KnownD-known : ( r : RE ) → ( e : KnownD-go r ≡ nothing ) → ⊥
 KnownD-known ε ()
 KnownD-known ( $ c ` loc ) ()
 KnownD-known ( l + s ` loc ) e = +-known (KnownD-known l) (KnownD-known s) e
 KnownD-known ( l ● s ` loc ) e = ●-known (KnownD-known l) (KnownD-known s)
-    ( λ en → proj₁ (dnp?-chain s en) ) e
+    ( λ en → proj₁ (dnp-go-chain s en) ) e
 KnownD-known ( m * nε ` loc ) e
-  = ★-known m nε loc ( λ en → proj₂ (dnp?-chain m en) ) e
+  = ★-known m nε loc ( λ en → proj₂ (dnp-go-chain m en) ) e
 ```
 
-### TOTALITY-M: the driver and the rows — the `+` row CLOSED outright (blanket `+-row`)
+### TOTALITY-M: the driver, the rows, and the row THEOREM (the capstone `Row★-core-all` closes the last row)
 
-The twin of `KnownD-known` is NOT yet proved outright — and this
-section says EXACTLY what stands between the two. The D tail was one
-shared numeric chain (`●-tail-pair`/`●-tail-noR`); the M `●` chain is
-longer (zero rules, the exact-distance search, the spectrum scan, five
-record scans, the pair-set scan), and its completeness is the open
-research step. What is closed here: the structural induction ITSELF,
-as a driver `KnownM-known` that takes two row lemmas as hypotheses —
-the `+` clause and the RELATED-left `●` clause never declining at
-KNOWN children — and closes everything else. THIS INCREMENT closes
-the first hypothesis outright (`+-row`, no hypothesis): instantiating
-the driver reduces to the `●-row` ALONE.
+The twin of `KnownD-known` IS proved outright: `KnownM-known` of
+`cgp.robust.greedyposix.IsoCheck` (143) is the driver `KnownM-known-sf`
+INSTANCED at `●-row★-reduce Row★-core-all`, and `Row★-core-all` — the
+capstone of this section, the (124) shape dispatch through the
+decidable `RowCover?` — is a THEOREM, not a hypothesis. So the M-status
+never declines at ANY regex, with no hypothesis stated, exactly as the
+module header's STATUS paragraph records. WHAT THIS SECTION PRESERVES
+is the construction, which is what stood between the two proofs: the D
+tail was one shared numeric chain (`●-tail-pair`/`●-tail-noR`), while
+the M `●` chain is longer (zero rules, the exact-distance search, the
+spectrum scan, five record scans, the pair-set scan) and its
+completeness was reached by an audit that ended in the capstone. The
+bullets below are the DATED steps of that build, in order: the
+structural induction set up as a driver with two row hypotheses; the
+rows closed outright (star, derivation-free left, star-free fallback);
+the first hypothesis closed (blanket `+-row`, no hypothesis) — the
+headline of THAT increment; the last row narrowed, measured, and closed
+by the shape-class dispatch below the capstone. READ THOSE BULLETS AS
+LOGS: their "NOT yet"/"sole open target" phrasings are dated to their
+increments; the current state is this paragraph, the STATUS note at the
+header, and the capstone.
 
 * ε and $ answer the star-free fallback (absurd patterns: the
   dispatch reduces to `just` there);
-* the STAR row is closed outright (`★-knownM`): `mgpZ?` computes the
+* the STAR row is closed outright (`★-knownM`): `mgpZ-go` computes the
   star minimum for EVERY body — `lift-swap` at a body with a
   derivation, `lift-min` at one without (MinGap §3);
 * the `●` row at a derivation-FREE left is closed outright
@@ -1496,7 +1518,7 @@ it closes every arm directly, and its two `nothing` leaves — both
 children answering the EMPTY verdict — are refuted by `nrp-of-¬sf`: a
 star-CONTAINING regex carries an ORDERED related pair (the star's own
 `star-cons-nil` pair — singleton forest over the EMPTY forest, the
-witness the core search `CT?` transports — lifted by
+witness the core search `CT-go` transports — lifted by
 `nrp-+ˡ`/`nrp-+ʳ`/`nrp-●-padˡ`/`nrp-●ʳ-pad`), so an EMPTY verdict is
 only ever a STAR-FREE fact, and two star-free children make the
 node's own with-tree reduce to a `just` (the fallback publishes). The
@@ -1522,12 +1544,12 @@ a theorem. The book-keeping:
   this increment: every side carries a descent datum (`desc-cls`) and
   `win-cc` descends a window round at the PRODUCT of the two sides'
   periods (Semilinear §8 PAIRED CONCATENATIONS). (The side machinery
-  itself is total on sides in hand: `spine-of?-known`,
+  itself is total on sides in hand: `spine-of-go-known`,
   `mon-side-known`.)
 * the WINDOW-LEAF TOTALITY: PROVED (Semilinear §8/§9):
-  `WindowS?-just` — every pair of sides in hand gets an answer —
-  lifting through `WindowSide?-just` to
-  `below?-just`/`minDiff-ub?-just`: `minDiff-ub?` never answers
+  `WindowS-go-just` — every pair of sides in hand gets an answer —
+  lifting through `WindowSide-go-just` to
+  `below-go-just`/`minDiff-ub-go-just`: `minDiff-ub-go` never answers
   `nothing` when both sides are published. The leaf that leaves
   the both-unbounded case NOT covered by that theorem — a child
   whose SIDE is DECLINED (`Sem-side` `nothing` — the
@@ -1554,7 +1576,7 @@ a theorem. The book-keeping:
   to that row restricted to nodes the engine's own `sf?` marks as
   star-containing.
 * THE STAR-FREE HALF OF THAT ROW IS CLOSED (this increment):
-  `KnownM?-sf` — `KnownM?` publishes at EVERY star-free regex, the
+  `KnownM-go-sf` — `KnownM-go` publishes at EVERY star-free regex, the
   docstring claim "a star-free regex ALWAYS gets a verdict" promoted to
   a theorem. It rests on the SHAPE of the related-left chain: it ENDS
   in the exact search, `●-goM` → `●-goM-r` → `●-goM-r0` → `●-goM-d` →
@@ -1584,7 +1606,7 @@ a theorem. The book-keeping:
   each side: disjoint branch lengths, no zero pair, no zero arm
   firing) — ANSWERS at every tagging tried: at 9900-9920, at
   1457-1470, and at both mixed taggings (one family's left, the
-  other's right). `mix-union?` does NOT see such a right (its dispatch
+  other's right). `mix-union-go` does NOT see such a right (its dispatch
   reads the right as a `+` regex), but the re-association/distribution
   bridge reaches it anyway: `●-min-★rn-go` answers at that node and the
   verdict comes back through `mgp-ldist`. So the row stands as the sole
@@ -1594,9 +1616,9 @@ a theorem. The book-keeping:
    rule — a ZERO minimum on the LEFT, a ZERO minimum on the RIGHT, and a
    single-valued, pair-free right — are THEOREMS with no row at all:
    `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat`, each a with-tree mirroring
-   `KnownM?`'s `●` clause level by level (as `●-norowM` and the `+-row`
+   `KnownM-go`'s `●` clause level by level (as `●-norowM` and the `+-row`
    tree do), the shape's PINNED POLARITY (a Boolean equation on `zm?`,
-   `flatVal?`, `rp?`) closing the arm the shape excludes. §7 (32)
+   `flatVal-go`, `rp?`) closing the arm the shape excludes. §7 (32)
    instantiates all three: a `+` of two equal-length pair branches as the
    ZERO LEFT, a star over a pair-carrying body as the ZERO RIGHT, and
    ` ( f ● f ) ` as a single-valued pair-free right under a
@@ -1621,7 +1643,7 @@ a theorem. The book-keeping:
    part of the row is the shape where NONE of them does.
  * THE BRIDGE IS A GATE, AND THE RESIDUAL SHAPE IS HUNTED (§7 (33)): `●-row★-rn` — the row's hypothesis is discharged
    at any node where `●-min-★rn-go` publishes, with no scan rule and no
-   `●-Row★` (the proof mirrors `KnownM?`'s `●` clause: at that branch the
+   `●-Row★` (the proof mirrors `KnownM-go`'s `●` clause: at that branch the
    node's value IS the bridge's, so a bridge publication is absurd
    against the decline). §7 (33) builds the shape the row has left: six
    lefts that are star-CONTAINING but match NONE of the four star-scan
@@ -1639,7 +1661,7 @@ a theorem. The book-keeping:
    instance of the residual shape.
  * THE ROW'S LEFTOVER SHAPE MEASURED DIRECTLY, AND IT IS EMPTY (this
    increment, §7 (34)): the leftover is now a SINGLE conjunction, because
-   `●-goM` IS the whole record-level rule list and `KnownM?`'s `●` clause
+   `●-goM` IS the whole record-level rule list and `KnownM-go`'s `●` clause
    runs the bridge exactly when `●-goM` declines — so the row asks only
    about a node where BOTH decline. `r34-resid?` computes exactly that.
    §7 (34) builds a third family no earlier battery touched: stars over
@@ -1658,7 +1680,7 @@ a theorem. The book-keeping:
    `r34-resid-is`, all `≡ 0`).
    `r34-digits-is ≡ 0` says the exact-distance rule `●-dist` answers
    FIRST at every one of the twenty, so no star scan is even reached and
-   this battery says nothing about `CT?` at a star-over-`+` left.
+   this battery says nothing about `CT-go` at a star-over-`+` left.
    `r34-rn-is ≡ 1048775` (all twenty bits) plus `r34-Trn` covers the
    family by the bridge gate. MEASURED CAVEAT: the identical battery at
    source locations 200-249 lower gives `1048575` — the bridge DECLINES
@@ -1669,7 +1691,7 @@ a theorem. The book-keeping:
  * THE CONJECTURE AS A MASK, AND IT IS ZERO EVERYWHERE (this increment):
    `r32-row✗?` (SumTests (32), shared by (33)) computes the row's
    COUNTEREXAMPLE predicate directly — related left, `sf?` declining at
-   the node, both records published, and BOTH branches of `KnownM?`'s
+   the node, both records published, and BOTH branches of `KnownM-go`'s
    `●` clause (`●-goM` and the bridge) declining. Its complement on the
    instance side is `r32-inst?`. Measured: `r32-inst-is ≡ 130623` (the
    same fourteen nodes `r32-cover-is` attributes to record-level rules —
@@ -1705,9 +1727,9 @@ a theorem. The book-keeping:
     `mgp-●-0ʳ` (seq₂). Both are engine-level strengthenings of
     `●-row★-0ˡ`/`●-row★-0ʳ` (which conclude about the ORACLE). WHAT MADE
     THE SECOND ONE HARD — and the note at §6.5 records it — is the shape
-    of the hypothesis: it must pin `zeroMin? ks` DIRECTLY (`goM-r0-0ʳ`),
+    of the hypothesis: it must pin `zeroMin-go ks` DIRECTLY (`goM-r0-0ʳ`),
     because the goal's normal form is stuck exactly at the
-    `with (zeroMin? ks)` of `●-goM-r0`, so only that subterm can be
+    `with (zeroMin-go ks)` of `●-goM-r0`, so only that subterm can be
     abstracted; a polarity pinned through `zm?` at the `Maybe` level
     hides the scrutinee inside another definition and no abstraction
     ever fires. §7 (35) instances both ZERO links: the LEFT at `r34-N01` and
@@ -1806,9 +1828,9 @@ a theorem. The book-keeping:
     SIXTY-SIX nodes probed across the five batteries, no counterexample.
     The converse is still open: this is evidence about the constructible
     space, not a proof.
-  * THE CONVERSE'S FIRST STEP, AS A THEOREM (this increment): `CT?` —
+  * THE CONVERSE'S FIRST STEP, AS A THEOREM (this increment): `CT-go` —
     the star-core search — declines EXACTLY at a star-free regex
-    (`CT?-sf`, `CT?-decline`, SumCompose), where the prose at `CT?` had
+    (`CT-go-sf`, `CT-go-decline`, SumCompose), where the prose at `CT-go` had
     only CLAIMED it. Consequence for the row: at a node whose left
     contains a star, `●-goM-★` is never skipped for SHAPE reasons, so
     the only things that can still leave that rule declining are the
@@ -1821,7 +1843,7 @@ a theorem. The book-keeping:
     (`( a ● b )`, `( a + b )`, `( ( a ● b ) ● c )`, `( ( a + b ) + d )`),
     and an answer at all six that carry a star. TWO OBSTACLES worth
     recording, both reproduced in a scratch model before the proof was
-    rewritten around them: (i) `CT? ( l₁ ● r₁ ` loc )` and `CT? r₁` live
+    rewritten around them: (i) `CT-go ( l₁ ● r₁ ` loc )` and `CT-go r₁` live
     in DIFFERENT TYPES — the search's last component is a transport into
     `RP l` — so no equation between them can even be STATED; (ii) casing
     on a subterm refines the GOAL but leaves a hypothesis holding the
@@ -1857,7 +1879,7 @@ a theorem. The book-keeping:
     built) — only a body that is itself a bare star has no `ε∉` witness.
   * THE CAT ARM OF THE DISTANCE SEARCH, AND THE GAP IT REMOVED (this
     increment): the missing piece (39) named is written at its source.
-    `Semilinear §8 Dist?` at an `sdd-cat` was a hard `nothing`; it now
+    `Semilinear §8 Dist-go` at an `sdd-cat` was a hard `nothing`; it now
     LIFTS a pair that lives INSIDE ONE component of the concatenation
     through ANY member of the other — the component pair's gap is
     unchanged by a fixed member, and `minVal` supplies that member. No
@@ -1866,7 +1888,7 @@ a theorem. The book-keeping:
     (SumCompose §6.1), so `●-dist` inherits the proof it had. What the arm
     does NOT reach is stated instead of assumed: a pair whose values sit in
     DIFFERENT components has no common descent step, so the header of
-    `Dist?` now says a `nothing` at a cat is a DON'T-KNOW and NOT a NO —
+    `Dist-go` now says a `nothing` at a cat is a DON'T-KNOW and NOT a NO —
     the completeness claim is narrowed where it is no longer true.
     PINNED TWICE: `dist-cat` names the pair `( 5 , 6 )` at distance 1 on
     (39)'s own right — the union's `( 4 , 5 )`, found by the cross scan,
@@ -1888,10 +1910,10 @@ a theorem. The book-keeping:
     one is closed under NO positive period. The right notion is therefore
     weaker than `Closed`: `Pump A` is one PUMPABLE MEMBER of the described
     set — a value, a member, a positive period, and the chain
-    `v + p · k` — and `handle?` reads it out of side data: a pump side at
+    `v + p · k` — and `handle-go` reads it out of side data: a pump side at
     its own minimum, a UNION side from either branch, injected (the
     branch, not the union, carries the period); a bounded side offers
-    nothing. The gap is then decided by `coins?` — is `g ≡ p₁ · k + p₂ · l`?
+    nothing. The gap is then decided by `coins-go` — is `g ≡ p₁ · k + p₂ · l`?
     — COMPLETE for that form: a solution with minimal `k` has `k ≤ p₂`
     (lower `k` by `p₂`, raise `l` by `p₁`), so a bounded scan decides it.
     Checked on ` ( ( a b c d )★ + x y ) ● ( ( p q r )★ + z ) `: the two
@@ -1954,7 +1976,7 @@ a theorem. The book-keeping:
     ( ` k ` and ` n o p q r s `, lengths 1 and 6) forces the row's
     exact-distance search to find a right pair at distance 5 or decline;
     and the second right `R2 = A₁ ● de` is the differential — same first
-    factor, second factor BOUNDED, so `handle?` has nothing to pump.
+    factor, second factor BOUNDED, so `handle-go` has nothing to pump.
     MEASURED (`SumTests §7 (40)`): `g40-dc-is ≡ 101` — the search at the
     four length sets (A₁ no pair, A₂ no pair, the CAT publishes the pair
     ( 0 , 5 ), the bounded variant no pair); `g40-hnd-is ≡ 7` — the arm's
@@ -1963,7 +1985,7 @@ a theorem. The book-keeping:
     `●-dist` publishes at ` L ● R1 ` and not at ` L ● R2 `, while
     `g40-spec-is` and `g40-pair-is` stay `0` at both nodes, so among the
     three record-level rules of (32) the exact-distance leg is the only
-    one that reaches this pair. Since `●-pad-sem` (which IS `Dist?`) runs
+    one that reaches this pair. Since `●-pad-sem` (which IS `Dist-go`) runs
     FIRST inside `●-dist`, and both cat arms other than the two-period one
     are ruled out by the component declines, that arm is the publisher.
     WHAT IT DOES NOT CHANGE, AND WHY — the point of the battery: the row
@@ -2000,7 +2022,8 @@ a theorem. The book-keeping:
     reached by TWO splits (the left chain walked `p₂` steps, or the right
     chain `p₁`), so `Sem (A₁ ⊕ A₂)` has two members at one length with
     different left lengths. `amb-splits` reads the split points off side
-    data; `amb-cat3-is` pins `just ( 12 , zero )` at the (39)-era shape.
+    data; the §7 (41) nodes `g41-amb1`/`g41-amb2` pin the two splits at the
+    (39)-era shape (`just ( 12 , zero )` at the semilinear one).
     A duplicate LENGTH is not yet a related pair, so this is not the
     theorem the item asked for.
     (ii) THE COLLISION READING IS WRONG: battery `SumTests §7 (41)` runs
@@ -2076,7 +2099,7 @@ a theorem. The book-keeping:
     branch member (`choice-lr` needs the branch shapes literally), and any
     padding on the right, which would put a `subst` in front of `flat` and
     stop every length from computing. The RECORD question — whether
-    `KnownM?` publishes such a zero — is NOT touched by the theorem and
+    `KnownM-go` publishes such a zero — is NOT touched by the theorem and
     stays open in general.
     COST NOTE, MEASURED, from building it: on Agda 2.9.0 with this library
     the built-in `_+_` computes ONLY on a literal in the first position
@@ -2108,7 +2131,7 @@ a theorem. The book-keeping:
     because the pre-emption it hinges on is a property of the record, not of
     the node. The `●` dispatch tries the right's zero arm (`●-goM-0ʳ`,
     MinGap `mgp-●-0ʳ`) BEFORE `●-goM-d` (`●-dist`, whose right-factor search
-    is `Dist?`), so arm (b) can decide a node only if the right factor
+    is `Dist-go`), so arm (b) can decide a node only if the right factor
     `S = A₁ ● A₂` (i) offers both pumps, (ii) keeps the target gap out of
     each component's OWN differences (else the single-component lift answers
     first), and (iii) carries no zero of its own — including the case where
@@ -2144,21 +2167,21 @@ a theorem. The book-keeping:
     single-component lift, arm (a), balancing the two factors' own minimum
     pairs (`2` and `2`, read from `g42-crec-is`). Arm (b) is the part never
     observed in that role, and §9 now states why structurally: it lives
-    inside `Dist?` at a concatenation, so it is consulted one level above —
+    inside `Dist-go` at a concatenation, so it is consulted one level above —
     at a node whose right is itself a two-pump cat — and there the right's
     record carries the zero the dispatch reads first.
     "Two pumpable components force a zero
     record" is still not a theorem (Semilinear §9 keeps it as the open
     statement); the row-level masks at these cats are still unrun, the (41)
     entry records their cost.
-    COST: the two batteries are description-level (`Sem-side`, `handle?`,
-    `Dist?`, `mgapSC`), and they are cheap — `SumTests` checks in ~19 s at
+    COST: the two batteries are description-level (`Sem-side`, `handle-go`,
+    `Dist-go`, `mgapSC`), and they are cheap — `SumTests` checks in ~19 s at
     a 14 GB heap tier and well inside the 6 GB tier. Nothing here approaches
     the row-level masks that made (41) stop.
   * THE UNION ARM'S UN-MEASURED SHAPE, MEASURED (this increment, §7 (44)).
     The audit has carried one entry about the §6.3 MIXED-UNION arm that was
     read off the CODE rather than measured: the dispatch is keyed to the
-    right BEING a `+` regex (`mix-union? ( s₁ + s₂ ` loc )`), so a right
+    right BEING a `+` regex (`mix-union-go ( s₁ + s₂ ` loc )`), so a right
     whose mixed union sits one `●` deeper — ` ((d●d)★ + eee) ● f ` — is not
     seen by it, "read from the SIDE the descriptor already computes it
     would be". Six nodes of that shape now say what happens instead. The
@@ -2185,8 +2208,8 @@ a theorem. The book-keeping:
     (the order is irreflexive) and the union's `choice-lr` pair puts the
     SHORTER tree first, which `NRP` refuses. Since `mgapSC ≡ nothing` is
     ambiguous — a don't-know or the EMPTY record — `g44-s2-pub` and
-    `g44-s2-empty` pin which: `KnownM?` publishes (star-free, as
-    `KnownM?-sf` says) and `mgapSC` says nothing, i.e. a PUBLISHED, EMPTY
+    `g44-s2-empty` pin which: `KnownM-go` publishes (star-free, as
+    `KnownM-go-sf` says) and `mgapSC` says nothing, i.e. a PUBLISHED, EMPTY
     status. Worth keeping in mind for any later reading of a `0` in a record
     field of these batteries.
     COST: six nodes of leg-attribution (`r34-rule`), bridge and residual
@@ -2223,7 +2246,7 @@ a theorem. The book-keeping:
     star copy of ` b●b `. The battery's point survives (a declined side,
     which no record leg can describe, and nodes that answer anyway), but
     the zero path would have been armed by the body alone.
-    COST: description-level throughout (`Sem-side`, `mgapSC`, `zeroMin?`,
+    COST: description-level throughout (`Sem-side`, `mgapSC`, `zeroMin-go`,
     one bridge and one residual probe): `SumTests` still checks in ~23 s.
   * THE TWO-PUMP ZERO IS PROVED FOR STARS (this increment, `Semilinear
     cat-zeroˡ`/`★-pair-at`/`two★-zero-pair`/`cat-min-zero`/`two★-min-zero`,
@@ -2358,7 +2381,7 @@ a theorem. The book-keeping:
     record and remains open only for the search.
     WHAT THAT CHANGES IN THE AUDIT, and what it does not: the `inj₂` (no
     ordered pair) branch of `KGap` is refuted at those regexes outright,
-    because `MGP r → NRP r`. `KnownM? r ≡ nothing` is still possible and is
+    because `MGP r → NRP r`. `KnownM-go r ≡ nothing` is still possible and is
     now clearly a failure to FIND rather than a statement about the record —
     which is exactly the gap `●-Row★` and the headline `dec-Iso?` still sit
     on.
@@ -2392,7 +2415,7 @@ a theorem. The book-keeping:
     WHAT REMAINS OPEN: a factor whose pump is not a star at all (the
     members-versus-derivations boundary, `Semilinear §9`), and the search's
     own publishing at any given node — `pump-cat-MGP` CONSTRUCTS `MGP`, it
-    does not say `KnownM?` finds it.
+    does not say `KnownM-go` finds it.
     COST: five new lemmas (`Ctx`, `fill`, `fill-len`, `lift`, two composed)
     and nine battery terms: `SumTests` 23–48 s across the increment (compile
     order; the extra instances are proof-relevant, the only evaluation added
@@ -2409,7 +2432,7 @@ a theorem. The book-keeping:
     MEASURED at the wrapped factors of (50): `g51-lmin-is`/`g51-rmin-is` —
     the wrapped factors publish records, the buried star's OWN period `2`
     and `3` (probed before writing); `g51-lcap-is`/`g51-rcap-is` —
-    `KnownM?`'s published pair, taken apart and run through the inversion,
+    `KnownM-go`'s published pair, taken apart and run through the inversion,
     lands on a pair of the star at the SAME gap; `g51-sem2`/`g51-sem3`/
     `g51-sem1` — those gaps are decided YES by `Sem-dec`, and `1` is
     decided NO. So engine, order and description coincide on the WHOLE
@@ -2730,7 +2753,7 @@ a theorem. The book-keeping:
     node; the search says `just 0` for the right AND the cat —
     agreement four times over). NOT YET OPENED: unbounded rights for
     the DECISION, and the right-half `rz?` as COMPUTATION rather than
-    hypothesis (that is the engine's `nrp?`, not this line's).
+    hypothesis (that is the engine's `nrp-go`, not this line's).
     COST: five new definitions, three thin wrappers, fourteen battery
     terms, two new searches (probed first, both `just 0`):
     `SumTests` ~26 s incremental, `Semilinear` ~28 s.
@@ -2789,7 +2812,7 @@ a theorem. The book-keeping:
     the error). `addP p q ≡ q * p` does NOT follow from `*-suc`
     directly — `suc-*-≡` ((58)'s lemma) is the right bridge.
   * THE CRITERION AS AN ENGINE RULE — MEASURED AS SHADOWED (this
-    increment, `Semilinear cat-zero-pmp?`/`lb-minVal`, SumCompose
+    increment, `Semilinear cat-zero-pmp-go`/`lb-minVal`, SumCompose
     `●-min-★meet-go`). The (63) decision runs with NO hypotheses:
     the no-pair certificate is the NEGATIVE ANSWER of the engine's
     `rp?` at the body (`Descend RP` is literally the Σ over
@@ -2816,7 +2839,7 @@ a theorem. The book-keeping:
     construction — while at EVERY node tried an earlier rule reaches
     the node first; the class where the new rule would be the ONLY
     route is named: a right `Sem-side` describes WITH A PERIOD while
-    `Dist?` declines on it. NOT YET OPENED: that class as a witness,
+    `Dist-go` declines on it. NOT YET OPENED: that class as a witness,
     the bounded-descriptor half as a search rule, and engine totality
     at cats (`●-Row★`, the headline).
     COST: two Semilinear definitions, one SumCompose rule + chain
@@ -2857,7 +2880,7 @@ a theorem. The book-keeping:
     `●-min-★meet-go`, and the node publishes `just 0` with a
     zero-minimum record. THE DISABLEMENT PROBE (measured during
     development, not pinned in the battery): with the rule's body
-    replaced by `nothing` the node reads `KnownM? ≡ nothing` — the
+    replaced by `nothing` the node reads `KnownM-go ≡ nothing` — the
     rule IS the difference at this node. THE BOUNDARY pinned too:
     the same shape with an `sdd-pmp` top side and DENSE right
     distances (` ( ( a b c ) + ( d e )★ ) ● ( f g ) `) — `●-dist`
@@ -2881,7 +2904,7 @@ a theorem. The book-keeping:
     UNCHANGED — the pair-form machinery reaches the node WITHOUT the
     M record (`KnownD-known` makes the D side total). So (65)'s
     "don't-know decided" is precisely about THE MINIMUM RECORD —
-    `KnownM?`/`mgapSC`/`zeroMin?` — which the criterion rule alone
+    `KnownM-go`/`mgapSC`/`zeroMin-go` — which the criterion rule alone
     produces (mask 510) and nothing else does at that node; the
     headline's Iso decision is NOT extended there. THE RECORD AND
     THE PAIR-FORMS COEXIST: minimum 0 alongside a ShortPair and a
@@ -2892,7 +2915,7 @@ a theorem. The book-keeping:
   * THE ROW REDUCED TO ONE NAMED RESIDUAL (this increment,
     `SumDriver Row★-core` + `●-row★-reduce`). The CONVERSE of (35)
     has been the stated open item as prose; it is now a TYPE.
-    Unfolding `KnownM?`'s `●` clause ONE with-level at a time (the
+    Unfolding `KnownM-go`'s `●` clause ONE with-level at a time (the
     shape of `●-row★-0ˡ`/`●-row★-rn`), the branches that need no
     completeness argument close as theorems: at an UNRELATED left the
     derivation-free `●-go` clause is TOTAL at a published right
@@ -2928,7 +2951,7 @@ a theorem. The book-keeping:
     of (67) asks for TWO declines; the second one already contains the
     first in its record-free form. Reading the chain arm by arm, the
     left's record `kl` reaches `●-goM` through exactly three places —
-    the left zero arm `zeroMin? kl` (the shape `●-row★-0ˡ` proves),
+    the left zero arm `zeroMin-go kl` (the shape `●-row★-0ˡ` proves),
     the single-valued-right lift `●-goM-flat` (the shape
     `●-row★-flat` proves), and `●-dist`'s PAIR POOL, where `min-rp kl`
     puts the record's minimal pair IN FRONT of the pair the `RP` proof
@@ -2958,7 +2981,7 @@ a theorem. The book-keeping:
     TOOLCHAIN NOTE (a real one, keep): a `with`-abstraction rewrites
     occurrences of its scrutinee in the goal and in context types ONLY
     for terms that match SYNTACTICALLY — a scrutinee with an implicit
-    argument (`zeroMin? {l} kl`) stops being rewritten once the proof
+    argument (`zeroMin-go {l} kl`) stops being rewritten once the proof
     nests deeper, so a Boolean test about it cannot be closed by `refl`
     at depth 2+ even though its value is known. Pin implicits, or move
     the test to its own shallow proof. Probing this on a 20-line
@@ -3002,7 +3025,7 @@ a theorem. The book-keeping:
     reaches SYNTACTIC occurrences only, and a generated
     with-application argument is not one (five attempts, all
     `UnequalTerms`). What DOES work: (i) an equation HYPOTHESIS about a
-    decision term (`zeroMin? ks ≡ just (q , eq)`) is refined by the
+    decision term (`zeroMin-go ks ≡ just (q , eq)`) is refined by the
     split, so its opposite branch closes by absurdity — that is how both
     general lemmas above are written; (ii) a CONCRETE regex makes the
     arm's internal `with (bounds s)` compute, so `refl` proves the rule
@@ -3131,7 +3154,7 @@ a theorem. The book-keeping:
 ```agda
 -- helper: the exact star-free search declines ONLY at a
 --   star-containing regex.
--- Used by: `●-go-known`, `KnownM?-sf`, `●-rn-never-sum-sf`,
+-- Used by: `●-go-known`, `KnownM-go-sf`, `●-rn-never-sum-sf`,
 --   `●-row★-core-sum-sf` (THIS module).
 sfM-go-nothing : ( r : RE ) → ( e : sfM-go r ≡ nothing ) → ¬ StarFree r
 sfM-go-nothing r e with sf? r
@@ -3142,13 +3165,13 @@ sfM-go-nothing r e with sf? r
 --   PAIR (NRP). At a STAR the pair is the canonical one — the star
 --   derivation `star-cons-nil` relates a singleton forest to the
 --   EMPTY forest (the ε-tree of the star), and the length side is
---   `z≤n` (the same witness `rp?`/`nrp?` hardcode). It travels up
---   the spine through the transports the core search `CT?` runs: at
+--   `z≤n` (the same witness `rp?`/`nrp-go` hardcode). It travels up
+--   the spine through the transports the core search `CT-go` runs: at
 --   a `+` an injection (`nrp-+ˡ`/`nrp-+ʳ`), at a `●` a padding with
 --   one tree of the sibling (`nrp-●-padˡ`/`nrp-●ʳ-pad`, no property
 --   of that tree needed). The recursion follows the regex; at a
 --   `+`/`●` the `sf?` split picks the star-containing factor (both
---   factors star-free is absurd). This is the `CT?` witness, stated
+--   factors star-free is absurd). This is the `CT-go` witness, stated
 --   as a theorem: the EMPTY verdict `inj₂` is IMPOSSIBLE at a
 --   star-containing regex.
 -- Used by: `+-row`, `noSide-zeroPair`, `●-rn-never-NoRel` (THIS module).
@@ -3175,7 +3198,7 @@ nrp-of-¬sf ( l ● s ` loc ) ¬sf with sf? l | sf? s
 -- ===== THE NO-SIDE THEOREM: THE DECLINED SIDE STILL FORCES ZERO =====
 
 -- The `+-ub` window leaf is TOTAL on published sides
---   (`minDiff-ub?-just`, Semilinear §8/§9); the ONE configuration it
+--   (`minDiff-ub-go-just`, Semilinear §8/§9); the ONE configuration it
 --   does not cover is a child whose SIDE `Sem-side` declines.
 --   Semilinear §8 pins that shape (a star over a body whose side is
 --   a concatenation — `mon-side` declines `sdd-cat`; §7
@@ -3310,13 +3333,13 @@ noSide-zeroPair ( m * nε ` loc ) ns | yes sf | just ( p , ( hp , p+ ) ) | just 
 -- Theorem (the no-side pre-emption, promoted): a no-side regex with
 --   a KNOWN status publishes its ZERO minimum — the key-0 pair
 --   bounds the MINIMUM to `0` by the minimality field, and
---   `zeroMin?` reads that number as a test. At the `+` dispatch the
+--   `zeroMin-go` reads that number as a test. At the `+` dispatch the
 --   zero arm (`mgp-+ˡ0`/`mgp-+ʳ0`) therefore fires before `+-ub` is
 --   consulted: a DECLINED child side never declines the node.
 -- Used by: the `+-row` clauses and `noSide-⊥` (THIS module); the
 --   `noSide-node-min` anchor of §7 (27) of `SumTests`.
 noSide-zeroMin : ∀ { r : RE } → ( kr : KGap r )
-  → ( Sem-side (lenSL r) ≡ nothing ) → is-just (zeroMin? kr) ≡ true
+  → ( Sem-side (lenSL r) ≡ nothing ) → is-just (zeroMin-go kr) ≡ true
 noSide-zeroMin {r} (inj₂ ¬nr) ns
   = ⊥-elim (¬nr (proj₁ (noSide-zeroPair r ns)))
 noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
@@ -3327,27 +3350,27 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 -- The BLANKET `+` row: the dispatch NEVER declines at KNOWN children
 --   — no hypothesis at all. The case tree is `+-rowM`'s verbatim with
 --   `nub` dropped; its chain binds the zero-minimum tests with `in`
---   (`zeroMin? kl in gₗ | zeroMin? ks in gₛ`), and the four `nub`
+--   (`zeroMin-go kl in gₗ | zeroMin-go ks in gₛ`), and the four `nub`
 --   leaves become the scan leaf read TOTAL: at two PUBLISHED sides
---   `minDiff-ub?` answers (`minDiff-ub?-just` — the window oracle
---   `WindowSide?` is total on sides, Semilinear §8/§9), and a
+--   `minDiff-ub-go` answers (`minDiff-ub-go-just` — the window oracle
+--   `WindowSide-go` is total on sides, Semilinear §8/§9), and a
 --   DECLINED side contradicts the child's own KNOWN status through
 --   the no-side theorem (`noSide-zeroMin`: the declined side FORCES
---   a zero minimum — its `is-just (zeroMin? kl) ≡ true` transports
+--   a zero minimum — its `is-just (zeroMin-go kl) ≡ true` transports
 --   along the chain equation `gₗ` to `false ≡ true`) — the §7 (26)
 --   pre-emption, promoted. With this row the `KnownM-known` driver
 --   needs ONLY the `●-row`.
 -- Used by: `KnownM-known-sf` (the star half of the row bridge, THIS module).
 -- Cited by: the TOTALITY-M discussion.
 +-row : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-  → ( e : KnownM? ( l + s ` loc ) ≡ nothing ) → ⊥
-+-row {l} {s} {loc} hl hs e with KnownM? l | KnownM? s
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
+  → ( e : KnownM-go ( l + s ` loc ) ≡ nothing ) → ⊥
++-row {l} {s} {loc} hl hs e with KnownM-go l | KnownM-go s
 +-row {l} {s} {loc} hl hs e | nothing | _ = hl refl
 +-row {l} {s} {loc} hl hs e | _ | nothing = hs refl
 +-row {l} {s} {loc} hl hs e | just kl | just ks
-    with at-dec l zero | at-dec s zero | zeroMin? kl in gₗ | zeroMin? ks in gₛ
+    with at-dec l zero | at-dec s zero | zeroMin-go kl in gₗ | zeroMin-go ks in gₛ
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | yes _ | yes _ | just _  | just _  = just≢nothing e
 +-row {l} {s} {loc} hl hs e | just kl | just ks
@@ -3441,8 +3464,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
-    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
-           | minDiff-ub?-just hlu hsu sl ss
+    | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hlu hsu (WindowSide-go l s sl ss)
+           | minDiff-ub-go-just hlu hsu sl ss
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | yes _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
@@ -3542,8 +3565,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
-    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
-           | minDiff-ub?-just hlu hsu sl ss
+    | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hlu hsu (WindowSide-go l s sl ss)
+           | minDiff-ub-go-just hlu hsu sl ss
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | yes _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
@@ -3643,8 +3666,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
-    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
-           | minDiff-ub?-just hlu hsu sl ss
+    | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hlu hsu (WindowSide-go l s sl ss)
+           | minDiff-ub-go-just hlu hsu sl ss
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | no _ | yes _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
@@ -3744,8 +3767,8 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | nothing | h | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
-    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hlu hsu (WindowSide? l s sl ss)
-           | minDiff-ub?-just hlu hsu sl ss
+    | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hlu hsu (WindowSide-go l s sl ss)
+           | minDiff-ub-go-just hlu hsu sl ss
 +-row {l} {s} {loc} hl hs e | just kl | just ks
     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | nothing | ()
 +-row {l} {s} {loc} hl hs e | just kl | just ks
@@ -3754,13 +3777,13 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₂ P) | _ = ⊥-elim (P (pair₂-ub l s hlu hsu) ≤-refl)
 
 -- the STAR row of the M oracle: at a STAR the status is NEVER
---   missing — `mgpZ?` answers at every body (MinGap §3). The case
---   tree mirrors `mgpZ?`'s single test (its two branches both
+--   missing — `mgpZ-go` answers at every body (MinGap §3). The case
+--   tree mirrors `mgpZ-go`'s single test (its two branches both
 --   publish).
--- Used by: `KnownM-known-sf` (THIS module); the `KnownM?-★*` battery
+-- Used by: `KnownM-known-sf` (THIS module); the `KnownM-go-★*` battery
 --   lemmas (test.SumBattery, read by the §7 (29)/(31) chains).
 ★-knownM : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
-  → ( e : KnownM? ( m * nε ` loc ) ≡ nothing ) → ⊥
+  → ( e : KnownM-go ( m * nε ` loc ) ≡ nothing ) → ⊥
 ★-knownM m nε loc e with rp? m
 ... | yes _ = just≢nothing e
 ... | no  _ = just≢nothing e
@@ -3778,15 +3801,15 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- THREE SHAPES ON WHICH THE ROW IS A THEOREM. `●-Row★` is a hypothesis;
 --   on these three it needs none, and they are exactly the shapes the
---   `●` clause of `KnownM?` reads off its TWO records plus the engine
---   tests `flatVal?`/`rp?`:
+--   `●` clause of `KnownM-go` reads off its TWO records plus the engine
+--   tests `flatVal-go`/`rp?`:
 --   * the LEFT publishes a ZERO minimum — `mgp-●-0` propagates it
 --     through seq₁, the first arm of `●-goM`;
 --   * the RIGHT publishes a ZERO minimum — `mgp-●-0ʳ` propagates it
 --     through seq₂, the first arm of `●-goM-r0` (a clause reached only
---     past the `rp? s`/`flatVal?` short-circuit of `●-goM-r`, which the
+--     past the `rp? s`/`flatVal-go` short-circuit of `●-goM-r`, which the
 --     proof mirrors);
---   * the RIGHT is SINGLE-VALUED (`flatVal?` publishes) and carries NO
+--   * the RIGHT is SINGLE-VALUED (`flatVal-go` publishes) and carries NO
 --     related pair — `mgp-●-flat` lifts the left's verdict, either
 --     polarity.
 --   Each proof runs the dispatch one with-level at a time, as `●-norowM`
@@ -3834,10 +3857,10 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   row itself will run into:
 --
 --   the arm lives INSIDE `●-goM-r0`, whose first action is
---   `with (zeroMin? ks)`. For the `with` in the PROOF to refine the
---   goal, the scrutinee `zeroMin? ks` must occur in the goal's normal
+--   `with (zeroMin-go ks)`. For the `with` in the PROOF to refine the
+--   goal, the scrutinee `zeroMin-go ks` must occur in the goal's normal
 --   form — and it does, since `●-goM-r0` applied to a record is stuck
---   exactly there. So a hypothesis pinning `is-just (zeroMin? ks)`
+--   exactly there. So a hypothesis pinning `is-just (zeroMin-go ks)`
 --   DIRECTLY works, while one pinned through `zm?` at the `Maybe` level
 --   does NOT (the scrutinee is then hidden inside another definition and
 --   no abstraction fires). The helper below is the arm, isolated;
@@ -3848,9 +3871,9 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 -- ===== THE BRIDGE, NOT JUST THE DISPATCH — §7 (78) + (79) =====
 
 -- THE CLASS IS A TEST, NOT A HYPOTHESIS. A right RECORD whose minimum
---   sits at LONG-GAP ZERO (`zeroMin? ks ≡ just _`, `zm?` at the `Maybe`
+--   sits at LONG-GAP ZERO (`zeroMin-go ks ≡ just _`, `zm?` at the `Maybe`
 --   level) is decidable data, in the same style as `rp?`/`uniq?`/
---   `flatVal?`. (35) proved the class settles the RECORD-LEVEL
+--   `flatVal-go`. (35) proved the class settles the RECORD-LEVEL
 --   dispatch (`goM-r0-0ʳ`, `●-goM-0ʳ`: the zero arm of `●-goM-r0` is
 --   its first action). What was NOT known is the one rule the open row
 --   still asks about — `Row★-core-free`'s hypothesis is a DECLINE OF
@@ -3878,9 +3901,9 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   (`ZeroGap-●ʳ`: `nrp-●ʳ-pad` builds the pair, `gap-●-pad` says the
 --   padding CANCELS, so no shape computation is asked), and a RECORD of
 --   such a language passes the engine's test because the minimality
---   field bounds the record's own minimum by that pair (`zeroMin?-yes`);
+--   field bounds the record's own minimum by that pair (`zeroMin-go-yes`);
 --   an `inj₂` verdict at such a language is absurd on the spot. The two
---   forms agree in both directions (`zeroMin?-witness`), so the test IS
+--   forms agree in both directions (`zeroMin-go-witness`), so the test IS
 --   the class — and the left-shape restriction (78) had to state the
 --   theorem under (a left with no top-level `●`), its predicate, and
 --   the closure-consuming lemma are all discharged and GONE.
@@ -3903,13 +3926,13 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 -- Cited by: the §6.5 audit (the row's residual, a single kind now).
 
 -- THE CLASS SEMANTICALLY: the LANGUAGE carries an ordered pair at
---   long-gap zero. This is what the test decides — `zeroMin?-witness`
---   reads the witness out of a POSITIVE answer, `zeroMin?-yes` turns the
+--   long-gap zero. This is what the test decides — `zeroMin-go-witness`
+--   reads the witness out of a POSITIVE answer, `zeroMin-go-yes` turns the
 --   class back into the test — and it is the form that COMPOSES.
 -- Used by: `ZeroGap-●ʳ`, `ZeroGap-●ˡ`, `ZeroGap-+ˡ`, `ZeroGap-+ʳ`,
 --   `ZeroGap-★rel`, `noSide-ZeroGap`, `RelPos-zeroGap`,
---   `●-row★-core-0ˡ-cls` (THIS module); `zeroMin?-witness`,
---   `zeroMin?-no*`, `zm?-class`, `zm?-no`, the `ZeroGap-★*` battery
+--   `●-row★-core-0ˡ-cls` (THIS module); `zeroMin-go-witness`,
+--   `zeroMin-go-no*`, `zm?-class`, `zm?-no`, the `ZeroGap-★*` battery
 --   lemmas (test.SumBattery); the §7 (79)-(85)/(107)/(110)/(112) probes.
 ZeroGap : RE → Set
 ZeroGap r = Σ[ q ∈ NRP r ] ( keyN { r } q ≡ zero )
@@ -3931,11 +3954,11 @@ ZeroGap-●ʳ {l} {s} {loc} ( q , eq )
 --   answers YES. (The `no` arm is that bound refuted, the same shape as
 --   `noSide-zeroMin`.)
 -- Used by: `●-row★-core-0ˡ-cls`, `Dich-pf` (THIS module);
---   `●-rn-go-0-closure`, `zm?-class`, `zeroMin?-no`, `ZeroGap→Dich`,
+--   `●-rn-go-0-closure`, `zm?-class`, `zeroMin-go-no`, `ZeroGap→Dich`,
 --   `Dich-β-pf` (test.SumBattery).
-zeroMin?-yes : ∀ { r : RE } ( p : MGP r ) → ZeroGap r
-  → is-just (zeroMin? (inj₁ p)) ≡ true
-zeroMin?-yes {r} ( q₀ , minp ) ( q , eq ) with keyN { r } q₀ ≤? zero
+zeroMin-go-yes : ∀ { r : RE } ( p : MGP r ) → ZeroGap r
+  → is-just (zeroMin-go (inj₁ p)) ≡ true
+zeroMin-go-yes {r} ( q₀ , minp ) ( q , eq ) with keyN { r } q₀ ≤? zero
 ... | yes p₀  = refl
 ... | no ¬p₀  = ⊥-elim (¬p₀ (subst (keyN { r } q₀ Nat.≤_) eq (minp q)))
 
@@ -3963,7 +3986,7 @@ zeroMin?-yes {r} ( q₀ , minp ) ( q , eq ) with keyN { r } q₀ ≤? zero
 --   against the row hypothesis `e` (whose type the with-abstraction
 --   rewrites), and `in eq` names an intermediate result only where a
 --   lemma below needs it as a hypothesis.
--- Used by: ●-goM-r0-sf (the next lemma), then ●-goM-sf; KnownM?-sf.
+-- Used by: ●-goM-r0-sf (the next lemma), then ●-goM-sf; KnownM-go-sf.
 ●-goM-d-sf : ∀ { l s : RE } { loc : ℕ }
   → ( kl : Maybe ( KGap l ) ) → ( p : RP l )
   → ( e : ●-goM-d {l} {s} {loc} kl p ≡ nothing )
@@ -3982,7 +4005,7 @@ zeroMin?-yes {r} ( q₀ , minp ) ( q , eq ) with keyN { r } q₀ ≤? zero
   → sfM-go ( l ● s ` loc ) ≡ nothing
 ●-goM-r0-sf {l} {s} {loc} kl ks p e with ks
 ... | nothing = ●-goM-d-sf {l} {s} {loc} kl p e
-... | just k₁ with zeroMin? k₁
+... | just k₁ with zeroMin-go k₁
 ...   | just q  = ⊥-elim (just≢nothing e)
 ...   | nothing with ●-goM-d {l} {s} {loc} kl p in d
 ...     | just k = ⊥-elim (just≢nothing e)
@@ -3992,18 +4015,18 @@ zeroMin?-yes {r} ( q₀ , minp ) ( q , eq ) with keyN { r } q₀ ≤? zero
   → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
   → ( e : ●-goM-r {l} {s} {loc} kl ks p ≡ nothing )
   → sfM-go ( l ● s ` loc ) ≡ nothing
-●-goM-r-sf {l} {s} {loc} nothing ks p e with rp? s | flatVal? s
+●-goM-r-sf {l} {s} {loc} nothing ks p e with rp? s | flatVal-go s
 ...   | no ¬rs | just ( n , fv ) = ●-goM-r0-sf {l} {s} {loc} nothing ks p e
 ...   | yes rp | _               = ●-goM-r0-sf {l} {s} {loc} nothing ks p e
 ...   | no ¬rs | nothing         = ●-goM-r0-sf {l} {s} {loc} nothing ks p e
-●-goM-r-sf {l} {s} {loc} (just (inj₁ q)) ks p e with rp? s | flatVal? s
+●-goM-r-sf {l} {s} {loc} (just (inj₁ q)) ks p e with rp? s | flatVal-go s
 ...   | no ¬rs | just ( n , fv )
     = ⊥-elim (just≢nothing e)
 ...   | yes rp | _
     = ●-goM-r0-sf {l} {s} {loc} (just (inj₁ q)) ks p e
 ...   | no ¬rs | nothing
     = ●-goM-r0-sf {l} {s} {loc} (just (inj₁ q)) ks p e
-●-goM-r-sf {l} {s} {loc} (just (inj₂ ¬ns)) ks p e with rp? s | flatVal? s
+●-goM-r-sf {l} {s} {loc} (just (inj₂ ¬ns)) ks p e with rp? s | flatVal-go s
 ...   | no ¬rs | just ( n , fv )
     = ⊥-elim (just≢nothing e)
 ...   | yes rp | _
@@ -4017,11 +4040,11 @@ zeroMin?-yes {r} ( q₀ , minp ) ( q , eq ) with keyN { r } q₀ ≤? zero
   → sfM-go ( l ● s ` loc ) ≡ nothing
 ●-goM-sf {l} {s} {loc} kl ks p e with kl
 ... | nothing   = ●-goM-r-sf {l} {s} {loc} nothing ks p e
-... | just k₁ with zeroMin? k₁
+... | just k₁ with zeroMin-go k₁
 ...   | just q  = ⊥-elim (just≢nothing e)
 ...   | nothing = ●-goM-r-sf {l} {s} {loc} (just k₁) ks p e
 
--- THE STAR-FREE TOTALITY: `KnownM?` publishes at EVERY star-free
+-- THE STAR-FREE TOTALITY: `KnownM-go` publishes at EVERY star-free
 --   regex. This promotes the docstring claim "a star-free regex
 --   ALWAYS gets a verdict" to a theorem, and it is the STAR-FREE HALF
 --   OF THE `●` ROW: at a node whose two factors are star-free the row
@@ -4042,7 +4065,7 @@ zeroMin?-yes {r} ( q₀ , minp ) ( q , eq ) with keyN { r } q₀ ≤? zero
 --   RECURSIVE results, so any statement about it has to carry those
 --   results as patterns. Dropped as unnecessary, not as false.) The
 --   star constructor carries no star-free proof.
--- Used by: `KnownM?-sf` (THIS module).
+-- Used by: `KnownM-go-sf` (THIS module).
 
 -- the same reading of the derivation-FREE-left clause of `●`: the
 --   exact search is its last arm, so a don't-know there is exactly a
@@ -4058,22 +4081,22 @@ zeroMin?-yes {r} ( q₀ , minp ) ( q , eq ) with keyN { r } q₀ ≤? zero
 ... | just (inj₂ _) = ⊥-elim (just≢nothing e)
 ... | nothing       = sfM-go-nothing ( l ● s ` loc ) e sf
 
-KnownM?-sf : ( r : RE ) → ( sf : StarFree r )
-  → ( e : KnownM? r ≡ nothing ) → ⊥
-KnownM?-sf ε sf ()
-KnownM?-sf ( $ c ` loc ) sf ()
-KnownM?-sf ( l + s ` loc ) (sf-+ sf-l sf-s) e
-    with +-goM {l} {s} {loc} (KnownM? l) (KnownM? s)
+KnownM-go-sf : ( r : RE ) → ( sf : StarFree r )
+  → ( e : KnownM-go r ≡ nothing ) → ⊥
+KnownM-go-sf ε sf ()
+KnownM-go-sf ( $ c ` loc ) sf ()
+KnownM-go-sf ( l + s ` loc ) (sf-+ sf-l sf-s) e
+    with +-goM {l} {s} {loc} (KnownM-go l) (KnownM-go s)
 ...   | just k  = ⊥-elim (just≢nothing e)
 ...   | nothing = sfM-go-nothing ( l + s ` loc ) e (sf-+ sf-l sf-s)
-KnownM?-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
-    with rp? l | KnownM? l | KnownM? s
+KnownM-go-sf ( l ● s ` loc ) (sf-● sf-l sf-s) e
+    with rp? l | KnownM-go l | KnownM-go s
 ...   | no ¬rl | _ | ks = ●-go-known ¬rl ks e (sf-● sf-l sf-s)
 ...   | yes rp | kl | ks with ●-goM {l} {s} {loc} kl ks rp in goM
 ...     | just k  = ⊥-elim (just≢nothing e)
 ...     | nothing = sfM-go-nothing ( l ● s ` loc )
                       (●-goM-sf {l} {s} {loc} kl ks rp goM) (sf-● sf-l sf-s)
-KnownM?-sf ( m * nε ` loc ) ()
+KnownM-go-sf ( m * nε ` loc ) ()
 
 -- ===== THE OTHER RIGHT-FACTOR CLASS: A PAIR-FREE, SINGLE-VALUED =====
 -- ===== RIGHT, AND ITS RECORD HYPOTHESIS DISCHARGED — §7 (80) ========
@@ -4082,13 +4105,13 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   minimum — a TEST on the record, so it says NOTHING about a right
 --   whose verdict is the OTHER one, `inj₂ ¬ NRP s`: no related pair at
 --   all. `●-row★-flat` already reaches such rights (SINGLE-VALUED:
---   `flatVal? s ≡ just n`, and PAIR-FREE: `rp? s ≡ no`), but it asks
+--   `flatVal-go s ≡ just n`, and PAIR-FREE: `rp? s ≡ no`), but it asks
 --   for that right's record as a hypothesis (`hs`). Here the hypothesis
 --   is DISCHARGED: the class test itself builds a `StarFree` witness —
---   `flatVal?` answers `just` only at `ε`, a letter, a `+` of two flat
+--   `flatVal-go` answers `just` only at `ε`, a letter, a `+` of two flat
 --   parts or a `●` of two flat parts, and its star clause is a plain
 --   `nothing`, i.e. exactly the star-free shapes (`flat?-sf`) — and the
---   star-free totality (`KnownM?-sf`) then publishes the record
+--   star-free totality (`KnownM-go-sf`) then publishes the record
 --   (`flat?-known`). So at this class the right-side content of the row
 --   IS the test and nothing else.
 --   WHAT REMAINS, AND WHY IT IS STRUCTURAL: the left's record (`hl`),
@@ -4132,9 +4155,9 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   of the criterion, and it is what a search rule cannot give: the
 --   rule `●-min-★meet-go` publishes a record at the node, while this
 --   says the node is a gap-zero language, which (79)'s `ZeroGap-●ʳ`
---   then pads through ANY spine above it and `zeroMin?-yes` turns back
+--   then pads through ANY spine above it and `zeroMin-go-yes` turns back
 --   into the engine's test (`zm?-class`).
---   THE CLASS IS DECIDABLE AND IT IS THE ENGINE'S OWN: `per?` packages
+--   THE CLASS IS DECIDABLE AND IT IS THE ENGINE'S OWN: `per-go` packages
 --   the two calls the rule reads. Its boundary is measured, and it is
 --   DISJOINT from (69)'s class: a bounded right has no period, and a
 --   class right is unbounded by meaning — so at a star left the two
@@ -4159,9 +4182,9 @@ KnownM?-sf ( m * nε ` loc ) ()
 -- ===== THE CLASS IS CLOSED, AND IT IS CREATED AT A STAR — THE ======
 -- ===== RIGHTS THAT HAVE NO SIDE (Semilinear §9) — §7 (82) ==========
 
--- (81) introduced `Periodic` together with the test `per?`, and every
+-- (81) introduced `Periodic` together with the test `per-go`, and every
 --   §7 (81) instance went through that test. That emphasis was WRONG,
---   and (82) measures why: `per?` is PARTIAL. `Sem-side` declines a
+--   and (82) measures why: `per-go` is PARTIAL. `Sem-side` declines a
 --   `mon` whose body's own side was declined (Semilinear §9, recorded
 --   by its own `mc2-none`), and such a regex is not bounded either —
 --   §7 (82)'s second table computes the pair of engine bits for every
@@ -4195,8 +4218,8 @@ KnownM?-sf ( m * nε ` loc ) ()
 --   `ZeroGap-●ʳ` one way with no hypothesis, `ZeroGap-●-inv` the other.
 --   CONSEQUENCE, and it is the honest answer about the residual cell:
 --   a kind-(iii) right has NO zero pair at all — its test is false, and
---   the test is false exactly when no zero pair exists (`zeroMin?-no`
---   below, the negative of (79)'s `zeroMin?-yes`) — so at a pair-free
+--   the test is false exactly when no zero pair exists (`zeroMin-go-no`
+--   below, the negative of (79)'s `zeroMin-go-yes`) — so at a pair-free
 --   left such a node is NOT in (79)'s class, and its engine test is
 --   provably false (`zm?-no`). The arm's decline at those nodes is the
 --   truth about the language, not a gap in the criterion: no extension
@@ -4208,7 +4231,7 @@ KnownM?-sf ( m * nε ` loc ) ()
 
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- The reduction, SHARPENED: one hypothesis, and it is asked ONLY AT A
---   `●` NODE THAT CONTAINS A STAR. `KnownM?-sf` closes every
+--   `●` NODE THAT CONTAINS A STAR. `KnownM-go-sf` closes every
 --   star-free regex, `sf?` decides star-freeness, and the `+` row is
 --   the theorem `+-row` — so the induction needs the related-left row
 --   only where `sf? ( l ● s ` loc ) ≡ no ¬sf`. Read against the
@@ -4224,17 +4247,17 @@ KnownM-known-sf :
       → ( ¬sf : ¬ StarFree ( l ● s ` loc ) )
       → ( rl : Dec ( RP l ) ) → ( kl : Maybe ( KGap l ) )
       → ( ks : Maybe ( KGap s ) )
-      → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-      → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-      → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥ )
-  → ( r : RE ) → ( e : KnownM? r ≡ nothing ) → ⊥
+      → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+      → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
+      → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥ )
+  → ( r : RE ) → ( e : KnownM-go r ≡ nothing ) → ⊥
 KnownM-known-sf ●-row★ ε ()
 KnownM-known-sf ●-row★ ( $ c ` loc ) ()
 KnownM-known-sf ●-row★ ( l + s ` loc ) e
   = +-row (KnownM-known-sf ●-row★ l) (KnownM-known-sf ●-row★ s) e
 KnownM-known-sf ●-row★ ( l ● s ` loc ) e with sf? ( l ● s ` loc )
-... | yes sf = KnownM?-sf ( l ● s ` loc ) sf e
-... | no ¬sf = ●-row★ ¬sf (rp? l) (KnownM? l) (KnownM? s)
+... | yes sf = KnownM-go-sf ( l ● s ` loc ) sf e
+... | no ¬sf = ●-row★ ¬sf (rp? l) (KnownM-go l) (KnownM-go s)
                  (KnownM-known-sf ●-row★ l) (KnownM-known-sf ●-row★ s) e
 KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 
@@ -4250,10 +4273,10 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   applied to `●-row★-reduce Row★-core-all`.
 --   FOUR INSTANCES OF THIS TYPE ARE THEOREMS and need no argument:
 --   `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat` above, one per shape the
---   `●` clause reads off `kl`/`ks` and the tests `flatVal?`/`rp?`
+--   `●` clause reads off `kl`/`ks` and the tests `flatVal-go`/`rp?`
 --   before any scan rule, and `●-row★-rn` for the re-association
 --   bridge. What is left is ONE conjunction: `●-goM` IS the whole
---   record-level rule list and `KnownM?`'s `●` clause runs the bridge
+--   record-level rule list and `KnownM-go`'s `●` clause runs the bridge
 --   exactly when `●-goM` declines, so the row asks only about a node
 --   where BOTH decline. §7 (32), (33) and (34) probe fifty-two nodes
 --   across three shape families; forty-eight of them are row instances
@@ -4271,19 +4294,19 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   consumed the row directly (`dec-Short?-known`/`dec-Iso?-known`) was
 --   removed in (148).
 -- Used by: `●-row★-reduce` (THIS module) and, through it,
---   `KnownM-known`/`knownM`/`short?`
+--   `KnownM-known`/`knownM?`/`short?`
 --   (`cgp.robust.greedyposix.IsoCheck`, 143).
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
   → ( ¬sf : ¬ StarFree ( l ● s ` loc ) )
   → ( rl : Dec ( RP l ) ) → ( kl : Maybe ( KGap l ) )
   → ( ks : Maybe ( KGap s ) )
-  → ( hl : ( KnownM? l ≡ nothing ) → ⊥ )
-  → ( hs : ( KnownM? s ≡ nothing ) → ⊥ )
-  → ( e : KnownM? ( l ● s ` loc ) ≡ nothing ) → ⊥
+  → ( hl : ( KnownM-go l ≡ nothing ) → ⊥ )
+  → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
+  → ( e : KnownM-go ( l ● s ` loc ) ≡ nothing ) → ⊥
 
 -- THE ROW REDUCED TO ONE NAMED RESIDUAL (this increment). Unfolding
---   `KnownM?`'s `●` clause ONE with-level at a time (the shape of
+--   `KnownM-go`'s `●` clause ONE with-level at a time (the shape of
 --   `●-row★-0ˡ`/`-rn`), everything the dispatch does BEFORE any scan
 --   rule is a theorem, not a residual: at an UNRELATED left the
 --   derivation-free `●-go` clause is TOTAL at a published right
@@ -4328,7 +4351,7 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   item's own open strengthening, NOT YET OPENED.
 ●-row★-reduce : Row★-core → ●-Row★
 ●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
-    with rp? l | KnownM? l | KnownM? s
+    with rp? l | KnownM-go l | KnownM-go s
 ●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
     | no ¬rl | _ | nothing = hs refl
 ●-row★-reduce core {l} {s} {loc} ¬sf rl kl ks hl hs e
@@ -4448,7 +4471,7 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   is `●-min-★rn-sum` below: publishing legs plus a publishing
 --   fold — ONE hypothesis more than the spine law, and reading the
 --   fold's verdict is still computation, but at the FOLD's own
---   decisions (`zeroMin?` of the leg records — measured publishing
+--   decisions (`zeroMin-go` of the leg records — measured publishing
 --   at (73)'s nodes). The DESCENT DIRECTION is now real: §7 (73)
 --   runs a derivation tree — leaf theorems (`●-go-publish`), the
 --   spine law for the legs, the `+` law at the node — no evaluation
@@ -4481,8 +4504,8 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   the fold's `+-goM-pubˡ`/`+-goM-pubʳ`/`+-goM-pub⊎`: a leg record
 --   that is `inj₁` anchors the scan at `keyN` of its own minimum and
 --   the fold publishes; the `+-ub` leaves close by the `+-row`
---   closures (`noSide-zeroMin`, `minDiff-ub?-just`) read back as a
---   theorem, using the two `zeroMin? ≡ nothing` equations the fold's
+--   closures (`noSide-zeroMin`, `minDiff-ub-go-just`) read back as a
+--   theorem, using the two `zeroMin-go ≡ nothing` equations the fold's
 --   own fourth arm states. So `hfold` is derived data whenever a leg
 --   carries a minimum, and `●-min-★rn-sum-pub` is the `+` law with
 --   that record hypothesis in place of `hfold`. What is NOT derivable,
@@ -4490,7 +4513,7 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   EMPTY verdict, and no cross pair (`Pair₂` empty) — `+-lb`'s "all
 --   three families empty" `nothing` answers and no law about records
 --   removes it. It is an ANCHOR gap, not an unknown truth: the node's
---   own verdict there is the empty one (`KnownM?` = `just (inj₂ …)`).
+--   own verdict there is the empty one (`KnownM-go` = `just (inj₂ …)`).
 --   Mechanism, correcting (74): a with-PATTERN supplies no equation
 --   for a term written INSIDE the clause body, only context
 --   hypotheses are refined; `with … in e` names the equation.
@@ -4518,7 +4541,7 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   mechanism, measured (and it corrects the (73) probes): the (69)
 --   one-scrutinee form works only when the engine's case tree
 --   LEADS with that test — the bridge's chain does (at a bare star
---   the first thing it asks is `zeroMin?` of the right), the fold
+--   the first thing it asks is `zeroMin-go` of the right), the fold
 --   does NOT: its zero arms sit BEHIND the `at-dec` pair, and a
 --   with-application never unsticks behind a split it did not make.
 --   So these laws mirror the fold's LEADING tests; the refutable
@@ -4536,15 +4559,15 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   hypothesis of the `+` law is NOT derivable from "both legs known".
 --   It is a BOUNDS gap, not an unknown truth: at that shape the
 --   node's OWN verdict is the empty one (§7 (75) measures
---   `KnownM? (a + c●d)` = `just (inj₂ …)`) — the engine answers, only
+--   `KnownM-go (a + c●d)` = `just (inj₂ …)`) — the engine answers, only
 --   the record composition does not.
 --   What DOES publish the scan is a record carrying a minimum: the
 --   `+-lb`/`+-rb` scans anchor at `keyN` of that minimum (`+-rbL`,
 --   `+-rbR` answer on every window verdict), and `+-ub` needs the
---   ZERO arms to have declined — both `zeroMin?`s `nothing`, which is
+--   ZERO arms to have declined — both `zeroMin-go`s `nothing`, which is
 --   exactly what the fold's fourth arm says — after which its no-side
 --   leaf contradicts `noSide-zeroMin` and its window leaf
---   `minDiff-ub?-just` (the `+-row` closures, read back as a theorem).
+--   `minDiff-ub-go-just` (the `+-row` closures, read back as a theorem).
 --   MECHANISM, correcting the (74) note: a with-PATTERN supplies no
 --   equation for a term written INSIDE the clause body — only the
 --   context hypotheses are refined (the `km refl` idiom works because
@@ -4555,30 +4578,30 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   after a nested block is read as a missing case.
 -- Used by: `+-ub-pub` (THIS module).
 
-minDiff-ub?-⊥ : ∀ { l s : RE } → ( hl : Unbounded l ) → ( hs : Unbounded s )
+minDiff-ub-go-⊥ : ∀ { l s : RE } → ( hl : Unbounded l ) → ( hs : Unbounded s )
   → ( sl : Side ( lenSL l ) ) → ( ss : Side ( lenSL s ) )
-  → ( minDiff-ub? { r₁ = l } { r₂ = s } hl hs (WindowSide? l s sl ss)
+  → ( minDiff-ub-go { r₁ = l } { r₂ = s } hl hs (WindowSide-go l s sl ss)
         ≡ nothing )
   → ⊥
-minDiff-ub?-⊥ {l} {s} hl hs sl ss e
-  = ¬f≡t (trans (sym (cong is-just e)) (minDiff-ub?-just hl hs sl ss))
+minDiff-ub-go-⊥ {l} {s} hl hs sl ss e
+  = ¬f≡t (trans (sym (cong is-just e)) (minDiff-ub-go-just hl hs sl ss))
 
 noSide-⊥ : ∀ { r : RE } → ( kr : KGap r )
-  → ( zeroMin? { r } kr ≡ nothing ) → ( Sem-side ( lenSL r ) ≡ nothing )
+  → ( zeroMin-go { r } kr ≡ nothing ) → ( Sem-side ( lenSL r ) ≡ nothing )
   → ⊥
 noSide-⊥ {r} kr hn ns
   = ¬f≡t (trans (sym (cong is-just hn)) (noSide-zeroMin kr ns))
 
 +-ub-pub : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) ( ks : KGap s )
   → ( hl : Unbounded l ) → ( hs : Unbounded s )
-  → ( hn : zeroMin? { l } kl ≡ nothing )
-  → ( hz : zeroMin? { s } ks ≡ nothing )
+  → ( hn : zeroMin-go { l } kl ≡ nothing )
+  → ( hz : zeroMin-go { s } ks ≡ nothing )
   → is-just (+-ub { l } { s } { loc } kl ks hl hs) ≡ true
 +-ub-pub {l} {s} {loc} kl ks hl hs hn hz with Sem-side (lenSL l) in e₁ | Sem-side (lenSL s) in e₂
 ... | nothing | _ = ⊥-elim (noSide-⊥ kl hn e₁)
 ... | just sl | nothing = ⊥-elim (noSide-⊥ ks hz e₂)
-+-ub-pub {l} {s} {loc} kl ks hl hs hn hz | just sl | just ss with minDiff-ub? {r₁ = l} {r₂ = s} hl hs (WindowSide? l s sl ss) in em
-... | nothing = ⊥-elim (minDiff-ub?-⊥ hl hs sl ss em)
++-ub-pub {l} {s} {loc} kl ks hl hs hn hz | just sl | just ss with minDiff-ub-go {r₁ = l} {r₂ = s} hl hs (WindowSide-go l s sl ss) in em
+... | nothing = ⊥-elim (minDiff-ub-go-⊥ hl hs sl ss em)
 ... | just (inj₁ md) = refl
 ... | just (inj₂ P) = ⊥-elim (P (pair₂-ub l s hl hs) ≤-refl)
 
@@ -4617,8 +4640,8 @@ noSide-⊥ {r} kr hn ns
 +-rb-pubʳ {l} {s} {loc} {js} {pS} kl m₂ | inj₂ ¬nl | inj₂ P = refl
 
 +-go-pubˡ : ∀ { l s : RE } { loc : ℕ } { pL : MGP l } ( ks : KGap s )
-  → ( hn : zeroMin? { l } (inj₁ pL) ≡ nothing )
-  → ( hz : zeroMin? { s } ks ≡ nothing )
+  → ( hn : zeroMin-go { l } (inj₁ pL) ≡ nothing )
+  → ( hz : zeroMin-go { s } ks ≡ nothing )
   → is-just (+-go { l } { s } { loc } (inj₁ pL) ks) ≡ true
 +-go-pubˡ {l} {s} {loc} {pL} ks hn hz with bounds l
 ... | inj₂ ( jl , ( u , ( m₁ , _ ) ) ) = +-lb-pubˡ {jl = jl} ks m₁
@@ -4627,8 +4650,8 @@ noSide-⊥ {r} kr hn ns
 ... | inj₁ hs = +-ub-pub (inj₁ pL) ks hl hs hn hz
 
 +-go-pubʳ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) { pS : MGP s }
-  → ( hn : zeroMin? { l } kl ≡ nothing )
-  → ( hz : zeroMin? { s } (inj₁ pS) ≡ nothing )
+  → ( hn : zeroMin-go { l } kl ≡ nothing )
+  → ( hz : zeroMin-go { s } (inj₁ pS) ≡ nothing )
   → is-just (+-go { l } { s } { loc } kl (inj₁ pS)) ≡ true
 +-go-pubʳ {l} {s} {loc} kl {pS} hn hz with bounds l
 ... | inj₂ ( jl , ( u , ( m₁ , _ ) ) ) = +-lb-pubʳ {jl = jl} kl m₁
@@ -4639,10 +4662,10 @@ noSide-⊥ {r} kr hn ns
 -- THE FOLD'S `+` SCAN, AS A THEOREM: one leg record that carries a
 --   minimum publishes the fold. The zero arms are the fold's own
 --   first three clauses (`refl`), and the fourth arm hands the two
---   `zeroMin? ≡ nothing` equations to the scan (`with … in hn/hz`).
+--   `zeroMin-go ≡ nothing` equations to the scan (`with … in hn/hz`).
 +-goM-pubˡ : ∀ { l s : RE } { loc : ℕ } { pL : MGP l } ( ks : KGap s )
   → is-just (+-goM { l } { s } { loc } (just (inj₁ pL)) (just ks)) ≡ true
-+-goM-pubˡ {l} {s} {loc} {pL} ks with at-dec l zero | at-dec s zero | zeroMin? { l } (inj₁ pL) in hn | zeroMin? { s } ks in hz
++-goM-pubˡ {l} {s} {loc} {pL} ks with at-dec l zero | at-dec s zero | zeroMin-go { l } (inj₁ pL) in hn | zeroMin-go { s } ks in hz
 ... | yes u₀ | yes v₀ | _ | _ = refl
 ... | yes u₀ | no ¬v | just ( q , eq ) | _ = refl
 ... | no ¬u | yes v₀ | just ( q , eq ) | _ = refl
@@ -4656,7 +4679,7 @@ noSide-⊥ {r} kr hn ns
 
 +-goM-pubʳ : ∀ { l s : RE } { loc : ℕ } ( kl : KGap l ) { pS : MGP s }
   → is-just (+-goM { l } { s } { loc } (just kl) (just (inj₁ pS))) ≡ true
-+-goM-pubʳ {l} {s} {loc} kl {pS} with at-dec l zero | at-dec s zero | zeroMin? { l } kl in hn | zeroMin? { s } (inj₁ pS) in hz
++-goM-pubʳ {l} {s} {loc} kl {pS} with at-dec l zero | at-dec s zero | zeroMin-go { l } kl in hn | zeroMin-go { s } (inj₁ pS) in hz
 ... | yes u₀ | yes v₀ | _ | _ = refl
 ... | yes u₀ | no ¬v | just ( q , eq ) | _ = refl
 ... | no ¬u | yes v₀ | just ( q , eq ) | _ = refl
@@ -4684,9 +4707,9 @@ noSide-⊥ {r} kr hn ns
 -- helper (§7 (90)): star body ORDER data swapped to a star pair of
 --   key ZERO — `star-zeroPair` at an `RP` argument: the swap needs NO
 --   length slack (its two sides have EQUAL lengths by construction),
---   exactly the data the `mgpZ?` `lift-swap` arm consumes.
+--   exactly the data the `mgpZ-go` `lift-swap` arm consumes.
 -- Used by: `●-goM-pub★`, `ZeroGap-★rel` (THIS module);
---   `zeroMin?≢no-★rel` (test.SumBattery).
+--   `zeroMin-go≢no-★rel` (test.SumBattery).
 star-zeroPair-RP : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → ( q : RP m ) → Σ[ q ∈ NRP ( m * nε ` loc ) ]
       ( keyN {m * nε ` loc} q ≡ zero )
@@ -4718,12 +4741,12 @@ star-zeroPair-RP {m} {nε} {loc} ( u , ( v , d ) )
 -- helper (§7 (90)): a record that bounds a ZERO pair PASSES its own
 --   zero test: the minimality field transports the pair's equation to
 --   `keyN ≤ zero`, and a YES test is a publication.
--- Used by: `●-goM-pub★` (THIS module); `zeroMin?≢no-★rel`
+-- Used by: `●-goM-pub★` (THIS module); `zeroMin-go≢no-★rel`
 --   (test.SumBattery).
-zeroMin?-min : ∀ { r : RE } ( p : MGP r ) → ( q : NRP r )
+zeroMin-go-min : ∀ { r : RE } ( p : MGP r ) → ( q : NRP r )
   → ( keyN {r} q ≡ zero )
-  → is-just (zeroMin? { r } (inj₁ p)) ≡ true
-zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
+  → is-just (zeroMin-go { r } (inj₁ p)) ≡ true
+zeroMin-go-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 ... | yes p0 = refl
 ... | no ¬p0
     = ⊥-elim (¬p0 (subst (λ w → keyN { r } p Nat.≤ w) q0 (minp q)))
@@ -4747,12 +4770,12 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
             , ( ListU {m} {nε} {loc₂} [] , ( GreedyOrder.sub
                 (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {anyTree m} {[]})
                 , z≤n ) ) ))
-... | inj₁ q with zeroMin? (inj₁ q) in z
+... | inj₁ q with zeroMin-go (inj₁ q) in z
 ...   | just ( q₀ , eq ) = refl
 ...   | nothing with star-zeroPair-RP {m} {nε} {loc₂} rp
 ...     | ( qz , z0 )
           = ⊥-elim (¬f≡t (subst (λ w → is-just w ≡ true) z
-                     (zeroMin?-min q qz z0)))
+                     (zeroMin-go-min q qz z0)))
 
 -- THE COROLLARY: the STAR case of `Row★-core` CLOSES — at such a
 --   left the two hypotheses cannot both hold, whatever the bridge
@@ -4827,7 +4850,7 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
   → ( e : ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) r★
           ≡ nothing )
   → ⊥
-●-rn-★¬rp-core {s} {loc} m nε loc₂ r★ ¬rm ks ¬Us e with zeroMin? ks
+●-rn-★¬rp-core {s} {loc} m nε loc₂ r★ ¬rm ks ¬Us e with zeroMin-go ks
 ...   | just ( q , eq ) = just≢nothing e
 ...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
                           nothing r★ ) in qd
@@ -4867,17 +4890,17 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 ●-rn-★0ʳ-core : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( r★ : RP ( m * nε ` loc₂ ) )
   → ( ks : KGap s )
-  → ( zb : is-just (zeroMin? ks) ≡ true )
+  → ( zb : is-just (zeroMin-go ks) ≡ true )
   → ( e : ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) r★
           ≡ nothing )
   → ⊥
-●-rn-★0ʳ-core {s} {loc} m nε loc₂ r★ ks zb e with zeroMin? ks
+●-rn-★0ʳ-core {s} {loc} m nε loc₂ r★ ks zb e with zeroMin-go ks
 ...   | just ( q , eq ) = just≢nothing e
 ...   | nothing = ⊥-elim (¬f≡t zb)
 
 ●-rn-★0ʳ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( ks : KGap s )
-  → ( zb : is-just (zeroMin? ks) ≡ true )
+  → ( zb : is-just (zeroMin-go ks) ≡ true )
   → ( e : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
           ≡ nothing )
   → ⊥
@@ -4897,7 +4920,7 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 --   the right BOUNDED; its gap was the UNBOUNDED right whose
 --   record is POSITIVE — ` d2★ ● d2★ `, answered only by the
 --   meet arm `●-min-★meet-go`, whose single decision
---   `cat-zero-pmp?` (Semilinear: PUMP DESCRIPTOR of the right +
+--   `cat-zero-pmp-go` (Semilinear: PUMP DESCRIPTOR of the right +
 --   PAIR-FREE body of the left ⟹ the cat's zero pair, built).
 --   The law takes that decision as the hypothesis; the right's
 --   boundedness, its body, even its OWN zero status are NOT
@@ -4905,7 +4928,7 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 --   UNBOUNDED branch the chain AUTO-REDUCES through the star arm
 --   (engine declines under `inj₁`) and the three shape-failing
 --   padding arms — no splits for them; only the neutral
---   `cat-zero-pmp?` needs splitting (bit refutes its `nothing`;
+--   `cat-zero-pmp-go` needs splitting (bit refutes its `nothing`;
 --   its `just` makes the meet arm a CONSTRUCTOR). The bounded
 --   branch keeps (96)'s forced star arm — and returning to it
 --   after the nested chain needs (91)'s EXPLICIT full-LHS clause
@@ -4919,11 +4942,11 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
   → ( r★ : RP ( m * nε ` loc₂ ) )
   → ( ¬rm : ¬ RP m )
   → ( ks : KGap s )
-  → ( p0 : is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true )
+  → ( p0 : is-just ( cat-zero-pmp-go m nε loc₂ loc s ) ≡ true )
   → ( e : ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) r★
           ≡ nothing )
   → ⊥
-●-rn-★pmp-core {s} {loc} m nε loc₂ r★ ¬rm ks p0 e with zeroMin? ks
+●-rn-★pmp-core {s} {loc} m nε loc₂ r★ ¬rm ks p0 e with zeroMin-go ks
 ...   | just ( q , eq ) = just≢nothing e
 ...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
                           nothing r★ )
@@ -4931,7 +4954,7 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 ...     | nothing with rp? m
 ...       | yes rm = ⊥-elim (¬rm rm)
 ...       | no ¬rp with bounds s
-...         | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...         | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
 ...           | nothing = ⊥-elim (¬f≡t p0)
 ...           | just ( p , peq ) with ( ●-min-★meet-go {s} {loc}
                                           ( m * nε ` loc₂ ) ks )
@@ -4946,7 +4969,7 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
 ●-rn-★pmp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( ¬rm : ¬ RP m )
   → ( ks : KGap s )
-  → ( p0 : is-just ( cat-zero-pmp? m nε loc₂ loc s ) ≡ true )
+  → ( p0 : is-just ( cat-zero-pmp-go m nε loc₂ loc s ) ≡ true )
   → ( e : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
           ≡ nothing )
   → ⊥
@@ -4987,9 +5010,9 @@ zeroMin?-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
               (just kl) (just ks) rp★ ≡ nothing )
   → ( h : ●-min-★rn-go {s} {loc} ( m * nε ` loc₂ ) (just ks)
           ≡ nothing )
-  → ( cls : ( is-just ( zeroMin? {r = s} ks ) ≡ true )
+  → ( cls : ( is-just ( zeroMin-go {r = s} ks ) ≡ true )
           Sum.⊎ ( ( Unbounded s → ⊥ )
-                  Sum.⊎ ( is-just ( cat-zero-pmp? m nε loc₂ loc s )
+                  Sum.⊎ ( is-just ( cat-zero-pmp-go m nε loc₂ loc s )
                           ≡ true ) ) )
   → ⊥
 ●-row★-core-★-cls {s} {loc} m nε loc₂ rp★ kl ks g h cls with rp? m
@@ -5043,14 +5066,14 @@ ZeroGap-+ʳ {l} {s} {loc} ( q , eq )
 --   side twin of the (105) router, and it needs NO case map on the
 --   right: at a left in (79)'s class that OWNS a published record,
 --   the record's zero test cannot decline — the argument is (79)'s
---   `zeroMin?-yes` at the `inj₁` verdict and the class's pair
+--   `zeroMin-go-yes` at the `inj₁` verdict and the class's pair
 --   refuting the `inj₂` verdict on the spot — and a PASSED left
 --   zero test fires the list's FIRST arm, mirroring the (104)
 --   case walk. ORDER MATTERS, measured: match `kl` by CONSTRUCTOR
 --   pattern in the clause left-hand side (its occurrences in `g`
---   refine), THEN split the engine's own scrutinee `zeroMin?
+--   refine), THEN split the engine's own scrutinee `zeroMin-go
 --   (inj₁ p)` at the refined argument, so the `●-goM` clause
---   under `g` fires; the combined-group form `with zeroMin? kl
+--   under `g` fires; the combined-group form `with zeroMin-go kl
 --   in z₀ | kl` left that clause FROZEN as a with-application
 --   (`UnequalTerms`). The class is passed AS DATA (a Σ) and
 --   consumed at the two refutation branches; `h` is never read.
@@ -5067,11 +5090,11 @@ ZeroGap-+ʳ {l} {s} {loc} ( q , eq )
   → ( zc : ZeroGap l )
   → ⊥
 ●-row★-core-0ˡ-cls {s} {loc} l rp (inj₁ p) ks g h zc
-    with zeroMin? {r = l} (inj₁ p) in z₀
+    with zeroMin-go {r = l} (inj₁ p) in z₀
 ... | just w  = just≢nothing g
 ... | nothing = ⊥-elim
                   (¬f≡t (subst (λ x → is-just x ≡ true) z₀
-                               (zeroMin?-yes p zc)))
+                               (zeroMin-go-yes p zc)))
 ●-row★-core-0ˡ-cls {s} {loc} l rp (inj₂ ¬nrp) ks g h zc
     = ⊥-elim (¬nrp (proj₁ zc))
 
@@ -5225,8 +5248,8 @@ sd-bdd-¬ub {s} ( u , bA ) hl with bigTree s hl u
 Dich : ( m : RE ) ( nε : ε∉ m ) ( loc₂ loc : ℕ ) ( s : RE )
   → ( ks : KGap s ) → Set
 Dich m nε loc₂ loc s ks = ( hl : Unbounded s )
-  → ( eq : cat-zero-pmp? m nε loc₂ loc s ≡ nothing )
-  → zeroMin? {r = s} ks ≡ nothing → ⊥
+  → ( eq : cat-zero-pmp-go m nε loc₂ loc s ≡ nothing )
+  → zeroMin-go {r = s} ks ≡ nothing → ⊥
 
 -- THE CLAIM, DISCHARGED BY A CLASS. (110): a right whose
 --   related-pair class CONTAINS a zero pair refutes zero-freeness
@@ -5236,7 +5259,7 @@ Dich m nε loc₂ loc s ks = ( hl : Unbounded s )
 --   calculus was hand-carried at measured records; this makes the
 --   discharge a LAW from a constructed pair. The `inj₁` form
 --   needs ONE bridge, measured: the claim's third argument is a
---   `Maybe` equation (`zeroMin? ks ≡ nothing`) while the (83)
+--   `Maybe` equation (`zeroMin-go ks ≡ nothing`) while the (83)
 --   pair of lemmas answers in `Bool` bits (`is-just … ≡ true`);
 --   the two polarities meet through the head of `just`
 --   (`Maybe-polarity` below, one `rewrite`). The `inj₂` form is
@@ -5360,7 +5383,7 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p
 Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | yes rp | _
     = ⊥-elim (¬rm rp)
 Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | no ¬rm′ | nothing
-    = Maybe-polarity (zeroMin?-yes p (noSide-ZeroGap s sa)) z₀
+    = Maybe-polarity (zeroMin-go-yes p (noSide-ZeroGap s sa)) z₀
 Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | no ¬rm′ | just sd
     with side-form? sd
 Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₁ p | no ¬rm′ | just sd
@@ -5427,11 +5450,11 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
         (inj₂ (inj₁ (¬ub-of-ml mk)))
 ...   | inj₁ hl | yes rp
       = ●-row★-core-★ {s} {loc} m nε loc₂ rp rp★ kl ks g h
-...   | inj₁ hl | no ¬rm with cat-zero-pmp? m nε loc₂ loc s in p0
+...   | inj₁ hl | no ¬rm with cat-zero-pmp-go m nε loc₂ loc s in p0
 ...     | just w₂ = ●-row★-core-★-cls m nε loc₂ rp★ kl ks g h
                     (inj₂ (inj₂ (subst (λ x → is-just x ≡ true)
                                        (sym p0) refl)))
-...     | nothing with zeroMin? {r = s} ks
+...     | nothing with zeroMin-go {r = s} ks
 ...       | just w  = ⊥-elim (just≢nothing h)
 ...       | nothing = ⊥-elim (dich hl refl refl)
 
@@ -5461,28 +5484,28 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 
 -- WHY NO SPLIT-FREE ORACLE-SIDE ASSEMBLY EXISTS (measured THIS
 --   increment, twice): assembling ONE law over the right modes by
---   splitting `bounds`/`cat-zero-pmp?`/`KnownM? s` INSIDE the
+--   splitting `bounds`/`cat-zero-pmp-go`/`KnownM-go s` INSIDE the
 --   proof fails for TWO independent toolchain reasons. (A) THE
 --   CASE BITS: at variable level a `refl` for a split bit is
 --   accepted only where the occurrence sits in a CONTEXT type (the
 --   (113) ★-cls-Dich pattern works that way); against a CALLEE
 --   signature occurrence the term is never rewritten — `refl`
---   checked at `is-just (cat-zero-pmp? m nε loc₂ loc s) ≡ true` read
---   the δ-unfolded stuck term `cat-zero-pmp? … | Sem-side (lenSL s)`
+--   checked at `is-just (cat-zero-pmp-go m nε loc₂ loc s) ≡ true` read
+--   the δ-unfolded stuck term `cat-zero-pmp-go … | Sem-side (lenSL s)`
 --   and failed. That is exactly why every star-leg theorem of
 --   (96)–(98) takes its cell bits as EXPLICIT hypotheses. (B) THE
---   Δ-TREE of `KnownM? ( m★ ● s )` CONTAINS `rp? m` (through
---   `mgpZ?` at a star) and `KnownM? s`: splitting either rewrites
---   the δ-unfoldings of the hypothesis `e : KnownM? (…) ≡ nothing`
+--   Δ-TREE of `KnownM-go ( m★ ● s )` CONTAINS `rp? m` (through
+--   `mgpZ-go` at a star) and `KnownM-go s`: splitting either rewrites
+--   the δ-unfoldings of the hypothesis `e : KnownM-go (…) ≡ nothing`
 --   in the context, and the legs expect `e` UNREWRITTEN — a split
 --   of `rp? m` up front to reach the (91) leg failed exactly
 --   there (`UnequalTerms`, two half-evaluated ●-goM spines
 --   shown). So the case sum over the BODY pair cannot live inside
 --   any law whose hypotheses are oracle-shaped: the related-body
---   branch stays its own theorem (`KnownM?-★rel`, (91)), the
+--   branch stays its own theorem (`KnownM-go-★rel`, (91)), the
 --   pair-free branches theirs ((96)–(98) + `Dich-pf`, (112)), and
 --   the TOTALITY of the row runs through the CORE claim — whose
---   hypotheses are ENGINE-shaped (no `KnownM?` anywhere) — where
+--   hypotheses are ENGINE-shaped (no `KnownM-go` anywhere) — where
 --   ●-row★-core-★-closed above IS the star case, unconditional.
 --   ●-row★-reduce cannot be fed a shape-restricted core either
 --   (it quantifies the left over ALL regexes; the attempt read
@@ -5491,7 +5514,7 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 -- THE (105) OPEN SENTENCE — "star lefts over non-descriptor rights
 --   (measured-empty, (106))" — IS CLOSED BY LAW: every star-left
 --   node answers by ●-row★-core-★-closed (engine side) and
---   `KnownM?-★rel` / (96)–(98) + `Dich-pf` (oracle side); at a
+--   `KnownM-go-★rel` / (96)–(98) + `Dich-pf` (oracle side); at a
 --   non-descriptor right the (112) core `noSide-ZeroGap` supplies
 --   the zero pair and the (109) router reads the rest, with NO
 --   claim parameter in sight.
@@ -5510,7 +5533,7 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 --   clause), and the bottom cell — unbounded right, declined
 --   meet, zero-free record — is refuted by APPLYING the (112)
 --   `Dich-pf` AS DATA: `dich` is a CONTEXT value, its codomain's
---   occurrences of `cat-zero-pmp?`/`zeroMin?` ARE rewritten by the
+--   occurrences of `cat-zero-pmp-go`/`zeroMin-go` ARE rewritten by the
 --   walk's own splits (the (113) `★-cls-Dich` idiom), so the two
 --   bits arrive as `refl` — the wall of (115) was only against
 --   CALLEE-signature occurrences. The related-body mode needs NO
@@ -5528,7 +5551,7 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
   → ( e : ●-goM-r0 {l = ( m * nε ` loc₂ )} {s} {loc} nothing (just ks) r★
           ≡ nothing )
   → ⊥
-●-rn-★-pf-core {s} {loc} m nε loc₂ r★ ¬rm ks dich e with zeroMin? ks
+●-rn-★-pf-core {s} {loc} m nε loc₂ r★ ¬rm ks dich e with zeroMin-go ks
 ...   | just ( q , eq ) = just≢nothing e
 ...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
                           nothing r★ )
@@ -5536,7 +5559,7 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 ...     | nothing with rp? m
 ...       | yes rm = ⊥-elim (¬rm rm)
 ...       | no ¬rp with bounds s
-...         | inj₁ hl with ( cat-zero-pmp? m nε loc₂ loc s )
+...         | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
 ...           | nothing = ⊥-elim (dich hl refl refl)
 ...           | just ( p , peq ) with ( ●-min-★meet-go {s} {loc}
                                           ( m * nε ` loc₂ ) ks )
@@ -5616,7 +5639,7 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 --   The ONLY position where the equation refines is `sfM-go-nothing`'s
 --   OWN parameter `e` (its first-line `with sf? r` is the same shape
 --   as the engine's, so its split rewrites `e`'s type — (75)'s
---   mechanism, already machine-checked through `KnownM?-sf`, which
+--   mechanism, already machine-checked through `KnownM-go-sf`, which
 --   passes `●-goM-sf`'s output exactly this way). So every star-free
 --   refutation routes THROUGH `sfM-go-nothing`: the decline gives
 --   `sfM-go row ≡ nothing` (`●-goM-r0-sf`), and `sfM-go-nothing`
@@ -5932,7 +5955,7 @@ Row★-core-all {l} rp kl ks g h
 --   hypothesis — the scan's NO side is `¬ Pair₂` at that bound
 --   (`gapped≤MaxLen`) — so it could return `just (inj₂ …)` instead.
 --   Nothing at the bridge waits for it: the node is reached today by
---   `KnownM?'s` star-free fallback and by the `●` chain's own routes
+--   `KnownM-go's` star-free fallback and by the `●` chain's own routes
 --   (both measured §7 (77)).
 -- Used by: SumTests §7 (77).
 
@@ -5971,7 +5994,7 @@ DECISION alone needs:
 `SumCompose` → the engine files → THIS file → `IsoCheck`. The
 research record of the pre-(100) era — every "Closed here" item, the
 (1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(154). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
+spans (124)–(156). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
 row theorem and its capstone — and the subject-gone entries (129),
 (130), (137) were REMOVED by (146): their code and their open questions
 are settled in the definitions themselves, and the records are in the
@@ -5981,6 +6004,308 @@ keep their numbers and remain the citable index of the measurements. The
 headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
 (`Row★-core-all`) — and its named lemmas resolve through the
 `IsoCheck` module.
+
+   (164) RETYPING, first unit: `dgp-go` → `dgpSF? : ( r : RE ) →
+   ( sf : StarFree r ) → Dec ( DGP r )`. This is the type change the (160)
+   note deferred, not a rename: the function's `nothing` was never a stall.
+   `dgpSR` is the COMPLETE enumeration of `allPairs (allTrees r sf)`, and
+   its `none` branch arrives with the evidence `noq` that no listed pair
+   passes `DNPP` — the header of `dgpSR` already said that evidence IS
+   `¬ DNP r`. So `Maybe (DGP r)` threw away a PROOF the caller could have
+   read, and the MGP-side twin `mgpSF?` (142) had the `Dec` shape all
+   along: this unit closes that asymmetry, one function at a time.
+     The no-side is one line because `¬dnp` already existed (MinGap §7):
+   `no ( λ { ( q , _ ) → ¬dnp r sf noq q } )` — the pair inside ANY
+   `DGP r` record is listed, so `noq` refutes it. `¬dnp` was MOVED up to
+   sit under `dgpSR` (Agda needs it before its user); no other code
+   moved, and `dgpSR` itself is unchanged — `dgpZ-★` and SumCompose's
+   `sfD` still read the SR value directly.
+     The verdict shape is the one SumCompose already composes with:
+   `KLong r = DGP r ⊎ ¬ DNP r` (§1). MinGap sits BELOW that name, so the
+   header now says the two are the same verdict and `KLong`'s header
+   points down at `dgpSF?`. The `?` spelling returns: (160) renamed
+   `dgp?` → `dgp-go` while the result was a `Maybe`, and `dgpSF?` mirrors
+   `mgpSF?` — the `SF` marks the SUPPLIED star-free evidence, which is
+   what makes the `Dec` possible at all.
+     WHAT DID NOT CHANGE, and why that is honest: `lp-●-go` still answers
+   `nothing` on the `no` side. A proved `¬ DNP l` is not a refutation of a
+   `LongPair ( l ● s )` — that leg BUILDS a witness from a DNP pair — so
+   the chain keeps its `-go` name and its header now states which side it
+   can read. `dgpZ-go`/`dgpZ-★` also stay `Maybe` (domain declines at
+   non-star nodes, §6 taxonomy).
+     READINGS, the twin of the (142) set: `test.SumBattery` `dgpSF-no-b2b`
+   (`b2b` has ONE tree, so no DNP pair exists: the NO is the enumeration's
+   own verdict), `dgpSF-yes-Xl`, and the record it yields, `dgp-Xl` with
+   `dgp-Xl-gap` pinning the winner's long-gap at 0 — the FLIP of the
+   ordered cross pair that `mgp-Xl-gap` reads in the other orientation.
+   Both branches of the decision are now pinned by evaluation.
+     STILL in the VERDICT class of the (160) taxonomy, awaiting the same
+   treatment: `LP-fit-go` (runs `tri`), `zeroMin-go`, `zeroDMin-go`,
+   `mult-go`, `coins-go`.
+     VERIFIED: `MinGap`, `SumCompose`, `SumDriver`, `test/SumBattery`
+   (4045) and the full chain type-check.
+
+   (163) The pointer audit (158) promised, as its own unit. Every
+   `Used by:`/`Cited by:` header in the package is parsed, each name it
+   lists is resolved against the live definitions (a name resolves if a
+   signature, `record`, `data`, `field` or `open ... using` clause in a
+   non-archive module defines it), and every name that resolves NOWHERE is
+   repointed to code that actually reads the definition. Method: the same
+   three-pass check as (139), widened to all modules and to the
+   continuation lines of a header; run against the pre-edit tree it found
+   15 unresolved names — the nine of (158) plus `md-rb?`, `Pair₂?`,
+   `sp-●-full`, `lp-●-full`, `minDiff-rb?`, `short-★-bounded`,
+   `long-★-bounded`, `hb-mon-∪ᵖ`, `shrink-at-∪ᵖ`, `sp-lp≡`,
+   `dist-ub-∪ⁿ` and the `amb-cat3*` pair, most of them cited more than
+   once (50 sites). READING THE HISTORY for each one, `git log -S"NAME"`,
+   shows that all but two were removed by the (133) split (5ee84bb) or the
+   (134) dead-chain deletions (6148ae3), and none of those is a live
+   definition under another spelling. The two exceptions were NEVER
+   DEFINED: `iso-bb` and `mix-∪` exist in the history only inside the
+   `Used by:` comments that cite them (headers added by a454184 and
+   17cc491) — those two have been wrong since the day they were written.
+   Either way the fix is DOCUMENTATION, not a re-search: each
+   header now names its real readers (`minDiff⊎-lb?`/`-rb?` and `MinD` for
+   the `WindowDecide` bridges; `md-lower`/`md-cand`/`mgp-3f` and
+   `minDiff-ub-go` for the min-diff scan; `●-goM`, `KnownM-go`,
+   `KnownD-go`, `sp-●-resid-go`, `lp-●-go` for the MinGap probes;
+   `sp-lp`/`cat-desc`/`below-go`/`minDiff-ub-go` for `≤-pred′`;
+   `win-lb?`/`win-rb?` and the `KnownM-go` dispatch for `MaxLen`), and a
+   header whose dead name carried a RESULT keeps that result as dated text
+   with the deletion number beside it (`sp-●-full`/`lp-●-full`: the
+   completeness claims stand, the probes are gone, the live route is
+   `mgpSF?`/`mgpZ-go` and `residLP-●-go`). Two claims I could NOT confirm
+   and did not invent a successor for: `iso-bb` in `Iso` resolves nowhere
+   in the current file OR in git history, so `pos-long-wins`'s header now
+   says so instead of pointing. `mix-∪` was never a definition either: the
+   live chain is `mix-union-go` → `mix-side` → `mix2`, and `mix2` does
+   read `bnd-side`, so that header now names it; what IS dead code is the
+   `Maybe`-side wrapper `bnd-go`, which has no caller — its header says so
+   rather than claiming a reader.
+   After this pass, re-running the audit leaves no unresolved name: the
+   only matches are two English words (`chain`, `lines`) split out of
+   prose inside the §8 log, which is a limitation of the scanner, not a
+   pointer. All 56 successor names written into these headers were checked
+   back against the live definitions.
+     VERIFIED: `WindowDecide`, `MinGap`, `Semilinear`, `StarBound`,
+   `StarFreeDecide`, `Iso`, `SumCompose`, `SumDriver`, `test/SumBattery`
+   and the full chain type-check.
+
+   (162) The last two, in the measurement layer (stage 6 of (156)):
+   `test/SumBattery` `per?` → `per-go` and `minNrp?` → `minNrp-go` —
+   55 sites (`SumBattery` 20, `SumTests` 31), plus the references in this
+   module (3, live text), `SumCompose` (2) and `Descend` (1). Same class
+   as (159): both return `Maybe` of a RECORD, so `nothing` is "the search
+   exhibited nothing", never a refutation. `minNrp-go` is the fuel probe
+   the (150) note declined to delete: it is a TEST-ONLY probe, kept by
+   the §7 batteries, and the engine never had one.
+     AFTER THIS, THE RULE HOLDS ACROSS THE PACKAGE: a scan of every
+   signature whose RESULT is `Maybe` finds no `?`-named function at all,
+   and every `-go` name resolves to a chain, a search, or a certificate
+   finder. The exceptions a reader should expect are the deliberate ones:
+   Bool probes (`zm?`, `dec-yes?`, the `r3x-*`/`g6x-*` measurement bits)
+   and the `Dec`-valued parameters of the total searches (`minDiff⊎?`'s
+   binder) keep `?`; `test/StatusArchive.md` and the §8 entries above keep
+   the old spellings as dated records.
+     VERIFIED: `test/SumBattery` (4025), `test/SumTests`, `SumCompose`,
+   `SumDriver` (6874), `SumRow`, `IsoCheck` all type-check.
+
+   (161) The semilinear certificates take `-go` (stage 5b of (156)).
+   `Semilinear`: `spine-of?` → `spine-of-go`, `handle?` → `handle-go`,
+   `mult?` → `mult-go`, `coins?` → `coins-go`, `Dist?` → `Dist-go`,
+   `cat-zero-pmp?` → `cat-zero-pmp-go` — 217 sites (`Semilinear` 86, the
+   test batteries 84, this module 32 in the live text, `SumCompose` 10,
+   `MinGap` 2, `IsoDecProbe` 3). No substring hazard this time: no
+   identifier embeds any of the six tokens, and no new name collided —
+   checked before the sweep, as in (160).
+     SAME TAXONOMY AS (160), and two more `Dec`-shaped cases: `mult-go`
+   and `coins-go` are COMPLETE by their own arguments (the scan of
+   `k = p₂ … 0` decides, minimal-`k` reduction; the residual test is
+   exact), so their `nothing` IS the no-solution verdict — add them to
+   the retyping list of (160) (`Dec (Σ k , p · k ≡ g)`,
+   `Dec (Σ k l , p₁·k + p₂·l ≡ g)`). `spine-of-go`/`handle-go` decline
+   at a `sdd-cat`, which has no single spine view by construction, and
+   `cat-zero-pmp-go` at a BOUNDED descriptor, where the (62) decision is
+   trusted: those are shape/domain declines. `Dist-go` is the honest
+   DON'T-KNOW — its header already says a pair that changes BOTH
+   components is not reached, so `nothing` is not a NO.
+     VERIFIED: `Semilinear` (5855), `MinGap`, `SumCompose`, `SumDriver`
+   (6852), `SumRow`, `IsoCheck` and the three test modules type-check.
+
+   (160) The certificate searchers take `-go` (stage 5a of (156)).
+   `MinGap`: `mgpZ?` → `mgpZ-go`, `dgpZ?` → `dgpZ-go`, `dgp?` →
+   `dgp-go`, `flatVal?` → `flatVal-go`, `LP-fit?` → `LP-fit-go`.
+   `SumCompose`: `zeroMin?` → `zeroMin-go`, `zeroDMin?` →
+   `zeroDMin-go`, `CT?` → `CT-go`, `bnd?` → `bnd-go`, `mix-union?` →
+   `mix-union-go`, `●-min-pair-∪?` → `●-min-pair-∪-go`. 518 sites across
+   `MinGap` (59), `SumCompose` (87), this module (128, live region),
+   `SumRow`, `IsoCheck`, the three test modules (237).
+     THE SUBSTRING HAZARDS, found by scanning for identifiers that CONTAIN
+   these tokens before renaming: `residLP-fit?` ENDS in `LP-fit?` but
+   returns a plain `Dec` (it is the total closer of (157)) — protected, so
+   it keeps `?`; `g69-bnd?`/`g82-bnd?` in the test batteries END in
+   `bnd?` but scrutinee on `bounds`, not on the bound certificate — also
+   protected. A blind replace would have changed both.
+     WHAT THE DOCUMENTATION FOUND, and it is not a naming matter. Reading
+   the headers to write the family notes (now at `MinGap` §6 and
+   `SumCompose` §4) forced the question "what does THIS `nothing` report",
+   and the answer falls into three classes:
+       DOMAIN        `mgpZ-go`/`dgpZ-go` are node tests: `nothing` at a
+                     non-star means "not my node".
+       CONSERVATIVE  `flatVal-go` (disagreeing OR unknown factors),
+                     `bnd-go` (unpublished side, PUMP, `⊎`/`⊕` sides),
+                     `mix-union-go`, `●-min-pair-∪-go` (only the flat
+                     and one-nested mixed shapes) — `nothing` is NOT a
+                     refutation.
+       VERDICT       `dgp-go` at a SUPPLIED star-free evidence searches a
+                     COMPLETE list ("none IS the no-verdict"), `LP-fit-go`
+                     runs `tri`, and `zeroMin-go`/`zeroDMin-go` test a
+                     COMPUTED key on a PUBLISHED status: their `nothing`
+--                   IS the negative case. Four of the eleven renamed here
+--                   are therefore `Dec`-shaped in disguise, and the rule
+--                   of (156) is not satisfied by renaming them — they
+--                   should be RETYPED (`Dec (DGP r)`, `Dec (|u| ≤ |v|)`,
+--                   `Dec (Σ q , keyN q ≡ 0)`). That is its own unit: the
+--                   pattern clauses and the §7 `*-is` measurements that
+--                   read `nothing`/`just` move with it. `CT-go`'s
+--                   negative is already DECIDED elsewhere — `sf?` says
+--                   star-free — so a retyped `CT` need not carry it.
+     VERIFIED: `MinGap` (2836), `SumCompose` (7763), `SumDriver` (6811),
+   `SumRow`, `IsoCheck` and the three test modules all type-check.
+
+   (159) The witness searchers take `-go` (stage 4 of (156)). In
+   `Descend`: `nrp-●?` → `nrp-●-go`, `nrp?` → `nrp-go`, `dnp-●?` →
+   `dnp-●-go`, `dnp-★?` → `dnp-★-go`, `dnp?` → `dnp-go`, `sp?` →
+   `sp-go`, `lp?` → `lp-go`, `find-witness?` → `find-witness-go`;
+   renamed through `StarBound` (7), `MinGap` (11), `SumCompose` (12),
+   `IsoCheck`, `test/` (15) and this module (56 sites in the live text).
+   The family note at the head of `Descend` §6 says why the suffix is
+   `-go` and NOT `?`: these return `Maybe` of a RECORD, so `nothing`
+   means "this search cannot EXHIBIT a witness here", which is a
+   different statement from the one a `Dec` refutation makes: `nrp-go r ≡
+   nothing` is NOT a proof that `NRP r` fails, and whether the record can
+   hold at a shape the search leaves unexhibited is the OPEN question
+   recorded at `Descend` §6 (the `a2 ● mb2` residuals, `IsoCheck` §5
+   item 3). Naming it `?` would claim a decision the module does not have.
+   KEPT AT `?` in the same file:
+   `rp?`, `crossShort?`, and in `Descend` §7 the Dec-shaped bits — they
+   answer the question, they do not search for a witness.
+     WHY THIS IS NOT A RETYPING: a total `Dec (NRP r)` exists (`StarBound`
+   §5 totality for `+`/`★`/ε, `Descend` `rp?` for the related-pair test),
+   but the record these searches carry is the WITNESS the engines consume
+   (`sp-★-←nrp`, the `●` residual legs), and at `●` the witness search is
+   partial for a REASON the header records — no related left pair and a
+   bounded right. Making it total would either throw the witness away or
+   re-derive it by search at every call. The decision layer already has
+   its total route: the refutations close the `nothing` branch before a
+   value is read (`KnownD-known`, `sp-●-resid-go-known`).
+     VERIFIED: `Descend` (1244), `StarBound`, `MinGap`, `SumCompose`,
+   `SumDriver` (6781), `SumRow`, `IsoCheck` and the three test modules
+   all type-check.
+
+   (158) The window family takes `-go`; and one DEAD pointer is found
+   (stage 3 of (156)). Renamed in `Semilinear` §8: `WindowS?` →
+   `WindowS-go`, `WindowSide?` → `WindowSide-go`, `below?` → `below-go`,
+   `minDiff-ub?` → `minDiff-ub-go`, with their totality companions
+   (`WindowS-go-just`, `WindowSide-go-just`, `below-go-just`,
+   `minDiff-ub-go-just`) and the `Maybe`-valued BINDER `w?` → `w-go`
+   they pass around. Kept at `?`, because their result is a VERDICT SUM:
+   `WindowDecide` `minDiff⊎?`, `minDiff⊎-lb?`, `minDiff⊎-rb?`
+   (`MinD … ⊎ ¬…`) — and the `Dec`-valued binder `minDiff⊎?` takes keeps
+   its `?` for the same reason. THE RULE IS APPLIED TO THE RESULT TYPE:
+   a `Maybe` in an ARGUMENT says nothing about the caller, and a
+   `Maybe`-typed binder is `-go`-named like a function. `below-go`'s
+   header now says what its `nothing` is: an answer missing at some
+   queried `k`, a property of the oracle it is handed, not of `Window`.
+     AMENDMENT TO (157): the D-side twin of `sp-●-go` is `lp-●-resid?`,
+   not `lp-●-go` (the latter is the helper that takes the record as an
+   argument and was named that way in (143)). The pair is now
+   `sp-●-resid-go`/`lp-●-resid-go`, and the twin's header distinguishes
+   it from `lp-●-go`, which is what tries `residLP-●-go` and then
+   `residLP-fit?`.
+     DEAD POINTER, found by the user reading `Semilinear`: six places
+   claimed `Used by: Window-dec`. That function existed (0a62487) as
+   `Window-dec : ( r₁ r₂ : RE ) → ( k : ℕ ) → Maybe ( Dec (Window r₁ r₂ k) )`
+   and was REMOVED by (133) (5ee84bb), which pushed the side computation
+   out to the caller: `WindowSide-go` takes the two sides as ARGUMENTS.
+   All six mentions repointed (the §0 map, the §8 summary, `Sem-side`,
+   `WindowS-go`, `win→`), and `Sem-side`'s `Used by:` now names the code
+   that actually reads it (`●-min-pair`, `●-min-★spine`, `●-goM-★`,
+   `●-pad-sem`, `nest∪ʳ` in `SumCompose`; `sfSide-bdd`, the `noSide-*`
+   family, `Dich-pf` in `SumDriver`; `lb-minVal` here). NOTE: (139)
+   machine-checked the `Used by:` pointers of THIS module only, and the
+   same audit over the other modules finds nine more names that resolve
+   nowhere (`check-Iso?`, `md-lb?`, `minDiff-lb?`, `minDiff?`,
+   `mgpAny?`, `mix-∪`, `dist-ub-∪ⁿ`, `iso-bb`, `amb-cat3`) — a
+   documentation defect of the same kind, listed here so it can be
+   checked and repointed as its own unit.
+     VERIFIED: `Semilinear` (5839), `SumCompose`, `SumDriver` (6742),
+   `SumRow`, `IsoCheck` and the three test modules all type-check.
+
+   (157) The residual probes follow the same rule (stage 2 of (156)).
+   `sp-●-resid?` → `sp-●-go`, named after its D-side twin `lp-●-go`,
+   which already carried the suffix from (143); `residLP-●?` →
+   `residLP-●-go` (and its lemma `residLP-●-go-ok`). Renamed through
+   `MinGap` (30 sites), `SumCompose`, `IsoCheck` (17), the three test
+   modules. NOT renamed: `resid-●?` and `residLP-fit?` — both return a
+   plain `Dec`, so the `?` is honest; `lp-●-go` needed nothing. The two
+   headers say WHY the shape is what it is: `sp-●-go`'s `Maybe` reports
+   "the left's `KnownM-go` declined", a position `sp-●-go-known` proves
+   unreachable; `residLP-●-go`'s `Maybe` is a REAL gap — it sees only
+   the minimal pair — which is why the total closer next to it keeps `?`.
+   Two stale name references in `MinGap` §6.4 (`sp-●-goM`, `lp-●-dgp`,
+   the (141)-era names for these probes) were repointed at the current
+   ones; `test/StatusArchive.md` and the entries above keep the old names
+   as dated records.
+     INVENTORY FOR THE REMAINING STAGES, classified by the RESULT type
+   (a `Maybe` sitting in an ARGUMENT does not make a probe partial):
+   stage 3, `Maybe (Dec …)` / `Maybe (verdict sum)` — `WindowS?` and
+   `WindowSide?` (Semilinear §8), `minDiff-ub?` (Semilinear §8, its
+   result is `Maybe (MinD … ⊎ ¬…)`) and the `w?` binder it takes;
+   stage 4, the pair records in `Descend` — `nrp-●?` `nrp?` `dnp-●?`
+   `dnp-★?` `dnp?` `sp?` `lp?` `find-witness?`; stage 5, the
+   certificates — `MinGap`: `mgpZ?` `dgp?` `dgpZ?` `flatVal?` `LP-fit?`;
+   `Semilinear`: `spine-of?` `mult?` `coins?` `handle?` `Dist?`
+   `cat-zero-pmp?`; `SumCompose`: `zeroMin?` `zeroDMin?` `CT?` `bnd?`
+   `mix-union?` `●-min-pair-∪?`; stage 6, test-only: `per?` `minNrp?`.
+   Correctly `?` and left alone: `resid-●?`, `residLP-fit?`, `below?`,
+   `dec-yes?`/`dec-no?`/`zm?` (Bool), and every `Dec`-valued probe.
+     VERIFIED: `MinGap` (2818), `SumCompose`, `SumDriver`, `SumRow`,
+   `IsoCheck` and the three test modules all type-check.
+
+   (156) WHY THE DISPATCHES ARE `-go` AND THE ORACLES ARE `?` (names
+   and documentation; ZERO rules or types changed). The repository
+   convention is now explicit: a `?` suffix marks a DECIDABLE result —
+   `Dec`, or a sum of verdicts — and NEVER `Maybe`; a rule chain that
+   may stop carries the house `-go` suffix. Applied: `SumCompose`
+   `KnownM?`/`KnownD?` → `KnownM-go`/`KnownD-go` (results
+   `Maybe ( KGap r )`/`Maybe ( KLong r )`), and `IsoCheck`
+   `knownM`/`knownD` → `knownM?`/`knownD?` (results `KGap r`/`KLong r`,
+   verdict sums with no `Maybe`). Renamed mechanically through `MinGap`,
+   `Semilinear`, `SumRow` and the test modules (139/363/4 tokens).
+     WHY THE DISPATCH KEEPS `Maybe` INSTEAD OF RETURNING A `Dec`: three
+   measured reasons, not taste. (a) Its `Maybe` is the OBSERVABLE shape
+   of the rule chain — §7 EVALUATES it: `r32-goM✗?` is "this `with`-
+   level returned `nothing`", `r33-digits-is`/`r34-resid?` attribute a
+   verdict to the arm that fires FIRST; a `Dec` cannot answer "WHERE did
+   it stall". (b) The LEVEL STRUCTURE is load-bearing: `KnownD-known` is
+   a literal copy of its dispatch (one with-level per level),
+   `KnownM-known-sf`/`+-row`/`●-known` and the `KnownM-go-★rel` family
+   mirror the same levels, and (142) MEASURED the cost of adding one —
+   routing `mgpZ?` through `mgp★` left `zeroMin?`'s scrutinee
+   unmatchable (`UnequalTerms`), and that merge was REJECTED. (c) The
+   M-side totality needs a row, and `Row★-core-all` lives in `SumRow`,
+   DOWNSTREAM: a total `Dec (MGP r)` cannot live where `KnownM-go` lives
+   (the (142) note in `MinGap` says so outright). The merge the naming
+   rule asks for therefore already exists where the capstone CAN be
+   instantiated — `IsoCheck` `knownM?` = `from-just` + the refutation —
+   and `dec-Iso` reads only that.
+     NOT renamed: `KnownD-known`, `KnownM-known`, `KnownM-known-sf`,
+   `★-knownM`, `●-known`, `+-known` — they PROVE facts, they decide
+   nothing, so a `?` on them would lie. The entries above keep the old
+   names as dated records.
+     VERIFIED: `SumCompose` (7742 lines), `SumDriver`, `SumRow`,
+   `IsoCheck` and the three test modules all type-check.
 
    (124) THE HEADLINE AS A DECISION PROCEDURE (`RelPos→RP`/
    `shape-class`/`RowCover?`/`Row★-core-all`/`dec-Iso`,
@@ -6635,4 +6960,21 @@ headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
   row — same shape of note, honest about the asymmetry. Every rule
   name, §7 reference, numeric witness and bound formula is carried
   over.
+  Verified: CHAIN-OK.
+
+(155) DOC CORRECTION (user-found): THE TOTALITY-M LEAD NO LONGER
+  CLAIMS THE TWIN IS OPEN. §6.5's TOTALITY-M lead said "The twin of
+  `KnownD-known` is NOT yet proved outright" and called the row's
+  completeness "the open research step" — a sentence that was true at
+  its increment and was NEVER rewritten when (143) defined
+  `KnownM-known` (in `IsoCheck`) as `KnownM-known-sf` instanced at
+  `●-row★-reduce Row★-core-all`, the row lemma PROVED outright by the
+  capstone dispatch `Row★-core-all`/`RowCover?`. The lead now states
+  the CURRENT fact (the twin is a theorem, no hypothesis — matching the
+  module header's STATUS paragraph), names what the section preserves
+  (the dated construction steps of the audit), and tells the reader to
+  read the bullets below AS LOGS: their "NOT yet" phrasings belong to
+  their increments. The section header was retitled to match. No
+  definition or proof changed; the dated bullets were left exactly as
+  written, per the record policy.
   Verified: CHAIN-OK.

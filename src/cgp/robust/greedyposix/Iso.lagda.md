@@ -909,6 +909,12 @@ unambig-aa (RightU (PairU (LetterU 'a') (LetterU 'a')))
 
 unambig↛iso : ¬ (∀ { r : RE } → UnAmbig r → Iso r)
 unambig↛iso f = ¬iso-aa (f unambig-aa)
+
+
+iso↛unambig : ¬ (∀ { r : RE } → Iso r → UnAmbig r)
+iso↛unambig f =
+  ParseTree.LeftU≢RightU (LetterU 'b') (LetterU 'b')
+    (f iso-b+b (LeftU (LetterU 'b')) (RightU (LetterU 'b')) refl)
 ```
 
 Consequences for the static criterion (updating §4):

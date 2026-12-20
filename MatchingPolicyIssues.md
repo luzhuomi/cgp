@@ -1333,7 +1333,10 @@ parseAllU r [a] = app buildU pdU[ r . a ]
 
    4. Lemma (proven) `r` is greedy-posix stable implies `r` is greedy-posix robust.
    
-   5. Disproved, `r` is unambiguous implies `r` is greedy-posix isomorphic. 
+   5. Disproved, a false claim: "`r` is unambiguous implies `r` is greedy-posix isomorphic." 
 	  ( a counter example exists, let r = a + a●a, r is unambiguous, but r is not isomorphic )  
+	  
+   6. Disproved. a flase claim "`r`  greedy-posix isomorphic implies `r` is unambiguous" .
+	  ( a counter example: let r = b + b, r is isomoprhic, but it is also ambiguous ). 
 	  
 

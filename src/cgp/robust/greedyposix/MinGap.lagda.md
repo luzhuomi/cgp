@@ -530,7 +530,7 @@ mgp★ m nε loc with rp? m
 ... | yes ( u , ( v , d ) ) = lift-swap m nε loc u v d
 
 -- NAMING of the searches in this section (`mgpZ-go`, `dgpZ-go`,
---   `flatVal-go`, `LP-fit-go`): `-go`, never `?` — they return
+--   `flatVal-go`): `-go`, never `?` — they return
 --   `Maybe` of a RECORD or of a PROOF. What `nothing` REPORTS differs per
 --   function, and the header of each says which; the taxonomy:
 --     DOMAIN  `mgp-go`-shaped node tests: `mgpZ-go`/`dgpZ-go` answer at
@@ -539,14 +539,13 @@ mgp★ m nε loc with rp? m
 --     CONSERVATIVE  `flatVal-go` answers `nothing` when two factors
 --       DISAGREE *or* when either factor is unknown — it does NOT refute
 --       the non-existence of a single flat length.
---     VERDICT  `LP-fit-go` runs `tri` and cannot fail to answer: its
---       `nothing` IS the negative case, so its shape is a `Dec` wearing a
---       `Maybe` — the honest move is a RETYPING, kept for its own unit.
---       The one that had this shape and now does NOT is `dgpSF?`: (164)
---       retyped the old `dgp-go` from `Maybe (DGP r)` to `Dec (DGP r)`,
---       because its `nothing` was the search's own `¬ DNP` evidence.
---   The decidable ones keep `?`: `mgpSF?` (142) and `dgpSF?` (164) —
---   both a star-free evidence, both with the no-side PROVED — `uniq?`,
+--     VERDICT  none left in this section. The two that had it are
+--       RETYPED: `dgpSF?` (164, from `Maybe (DGP r)` to `Dec (DGP r)`,
+--       the `nothing` was the search's own `¬ DNP` evidence) and
+--       `LP-fit?` (165, from `Maybe (|u₁| ≤ |v₁|)` to that inequality
+--       ⊎ its strict failure, the `nothing` was `tri`'s own third case).
+--   The decidable ones keep `?`: `mgpSF?` (142), `dgpSF?` (164),
+--   `LP-fit?` (165) — each with its negative side PROVED — `uniq?`,
 --   `resid-●?`, `residLP-fit?`.
 -- Purpose: MGP of a STAR whose body carries ANY derivation (rp? m,
 --   decided COMPLETELY in Descend §7): the swap-tail pair is gap-0 and
@@ -2161,26 +2160,32 @@ residLP-no {l} {s} {j} {i} u₁ v₁ best mj mi hge
         B = ≤-trans (subst (λ g → lu Nat.+ lu₂ Nat.≤ g) eq B₁) B₂
     in ⊥-elim (<-irrefl refl (<-≤-trans hraw B))
 
--- helper: does the pair carry the residual's LENGTH SHAPE — is it
---   short enough to be a ● LongPair head pair (|u₁| ≤ |v₁|)? `nothing`
---   exactly when it is LONGER (|v₁| < |u₁|): then the pair is a
---   LongPair of l ITSELF, the residual's own FIRST disjunct, and a
---   minimal-gap record says nothing about the OTHER pairs of l.
--- Used by: residLP-●-go (both clauses).
-LP-fit-go : ( l : RE ) ( u v : U l )
-  → Maybe ( length (proj₁ (flat {l} u)) Nat.≤
-            length (proj₁ (flat {l} v)) )
-LP-fit-go l u v with tri (length (proj₁ (flat {l} u)))
+-- helper: the pair-level LENGTH test — does the pair carry the
+--   residual's LENGTH SHAPE, is it short enough to be a ● LongPair head
+--   pair (|u₁| ≤ |v₁|)? VERDICT SUM, not `Maybe` (165): the other branch
+--   is the strict proof |v₁| < |u₁|. `tri` never fails to answer, so the
+--   old `nothing` was that proof being thrown away — and with the
+--   record's own `¬d` that proof IS a `LongPair` of l, the residual's
+--   FIRST disjunct. Whether ANOTHER pair of l carries the residual is a
+--   different question: see "THE STALL, READ" below.
+-- Used by: residLP-●-go (both clauses), residLP-yes. NOT the same thing
+--   as `residLP-fit?` (the fit-record decider, further down): this is the
+--   test ON ONE PAIR, that one decides the residual.
+LP-fit? : ( l : RE ) ( u v : U l )
+  → ( length (proj₁ (flat {l} u)) Nat.≤ length (proj₁ (flat {l} v)) )
+    ⊎ ( length (proj₁ (flat {l} v)) Nat.< length (proj₁ (flat {l} u)) )
+LP-fit? l u v with tri (length (proj₁ (flat {l} u)))
                        (length (proj₁ (flat {l} v)))
-... | inj₁ lt       = just (<⇒≤ lt)
+... | inj₁ lt        = inj₁ (<⇒≤ lt)
 ... | inj₂ (inj₁ eq)
-    = just (subst (λ z → length (proj₁ (flat {l} u)) Nat.≤ z) eq ≤-refl)
-... | inj₂ (inj₂ _) = nothing
+    = inj₁ (subst (λ z → length (proj₁ (flat {l} u)) Nat.≤ z) eq ≤-refl)
+... | inj₂ (inj₂ gt) = inj₂ gt
 
 -- helper: the YES side of the bounded decision. Below the span of s
 --   the record's own pair IS the residual head pair — provided it
---   carries the residual's length shape (LP-fit-go); without that shape
---   this record builds no witness and says nothing.
+--   carries the residual's length shape (LP-fit?); on the other side it
+--   holds the strict proof |v₁| < |u₁|, and this record builds no witness
+--   and says nothing about the rest of l.
 -- Used by: residLP-●-go.
 residLP-yes : ∀ { l s : RE } { j i : ℕ }
   → ( u₁ v₁ : U l )
@@ -2188,20 +2193,20 @@ residLP-yes : ∀ { l s : RE } { j i : ℕ }
   → MaxLen s j → ( vbig : U s ) → length (proj₁ (flat {s} vbig)) ≡ j
   → MinLen s i → ( vmin : U s ) → length (proj₁ (flat {s} vmin)) ≡ i
   → dgapP l ( u₁ , v₁ ) Nat.< j Nat.∸ i
-  → Maybe ( length (proj₁ (flat {l} u₁)) Nat.≤
-            length (proj₁ (flat {l} v₁)) )
+  → ( length (proj₁ (flat {l} u₁)) Nat.≤ length (proj₁ (flat {l} v₁)) )
+    ⊎ ( length (proj₁ (flat {l} v₁)) Nat.< length (proj₁ (flat {l} u₁)) )
   → Maybe ( Dec ( LongResid● l s ) )
-residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl (just le)
+residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl (inj₁ le)
   = just (yes (below-witnessLP {l} {s} {j} {i} u₁ v₁ ¬e ¬d le
                 mj vbig ev mi vmin ei dl))
-residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl nothing
+residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl (inj₂ gt)
   = nothing
 
 -- Purpose: THE LONG RESIDUAL, DECIDED — the dual of resid-●?. Given
 --   the DNP pair of MINIMAL long-gap at l and the bounds of s:
 --   LongResid● l s is realized exactly when the minimal pair's long-gap
 --   is below the right side's maximum difference AND the minimal pair
---   itself has the residual's length shape (|u₁| ≤ |v₁|, LP-fit-go),
+--   itself has the residual's length shape (|u₁| ≤ |v₁|, LP-fit?),
 --   which is exactly the shape a residual head pair must have; at or
 --   above the span it is REFUTED, with no proviso on the record's
 --   lengths (resid-no's mirror). At an unbounded right: realized, as
@@ -2229,9 +2234,9 @@ residLP-●-go : ∀ { l s : RE }
                ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
   → Maybe ( Dec ( LongResid● l s ) )
 residLP-●-go {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best ) (inj₁ uS)
-  with LP-fit-go l u₁ v₁
-... | just fit = just (yes (unbounded-witnessLP {l} {s} u₁ v₁ ¬e ¬d fit uS))
-... | nothing  = nothing
+  with LP-fit? l u₁ v₁
+... | inj₁ fit = just (yes (unbounded-witnessLP {l} {s} u₁ v₁ ¬e ¬d fit uS))
+... | inj₂ gt  = nothing
 residLP-●-go {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
   (inj₂ ( j , ( vbig , ( mj , ev ) ) ))
   with minTree s
@@ -2239,7 +2244,7 @@ residLP-●-go {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
     with tri (dgapP l ( u₁ , v₁ )) (j Nat.∸ i)
 ...   | inj₁ dl
       = residLP-yes {l} {s} {j} {i} u₁ v₁ ¬e ¬d mj vbig ev mi vmin ei dl
-                    (LP-fit-go l u₁ v₁)
+                    (LP-fit? l u₁ v₁)
 ...   | inj₂ (inj₁ eq)
       = just (no (λ p → ⊥-elim (residLP-no {l} {s} {j} {i} u₁ v₁
               (λ u v ¬e₂ ¬d₂ _ → best ( u , ( v , ( ¬e₂ , ¬d₂ ) ) ))
@@ -2257,8 +2262,11 @@ just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
 just≢nothing ()
 
 -- THE DECLINE, READ. Every `nothing` out of the exact dual test runs
---   through `LP-fit-go l u₁ v₁`, which answers `nothing` exactly when the
---   record's pair is LONGER (|v₁| < |u₁|). The record already carries
+--   through `LP-fit? l u₁ v₁`, whose `inj₂` IS the proof that the record's
+--   pair is LONGER (|v₁| < |u₁|) — since (165) that proof is IN SCOPE at
+--   both decline sites, and with the record's `¬d` it literally is a
+--   `LongPair l`; what the record still cannot do is produce a DIFFERENT
+--   pair of l, which is why the decline stays. The record still carries
 --   the pair's two negative facts, so a DNP pair of THAT shape is a
 --   `LongPair` of the left factor — the proof below literally builds
 --   `u₁ , v₁ , ¬d , gt` in its `gt` arms, and hands it to `¬l`. So the
@@ -2492,7 +2500,8 @@ Closed here:
   no-side is exact for EVERY minimal record (unlike the short case,
   whose no-branches need the record to fit). BELOW the span the
   record's own pair IS the head pair, so the YES side needs the
-  residual's length shape `|u₁| ≤ |v₁|` (`LP-fit-go`); at an unbounded
+  residual's length shape `|u₁| ≤ |v₁|` (`LP-fit?`, whose other side is
+  the strict `|v₁| < |u₁|`); at an unbounded
   `s` the pump supplies the winner and the shape is the only proviso.
   The one documented stall: below the span with a minimal pair that is
   LONGER (`|v₁| < |u₁|` — then it is a `LongPair` of `l` itself, the

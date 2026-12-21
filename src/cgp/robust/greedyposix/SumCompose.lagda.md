@@ -1134,11 +1134,18 @@ gap-●-padˡ {l} {s} {loc} {w} ( u , ( v , _ ) )
 --   RECORD, so `nothing` means "no certificate in hand", which the
 --   engines read as "try the next rule". Three different reasons, and
 --   each header carries its own:
---     VERDICT  `zeroMin-go`/`zeroDMin-go` are handed a PUBLISHED status
---       and test a COMPUTED number (`keyN ≤? zero`): at an `inj₁` whose
---       minimum is positive there is no pair at 0, and at `inj₂` there is
---       no pair at all — so `nothing` is the negative case, and the
---       honest form is a `Dec`. Recorded for the retyping unit.
+--     DECIDED-BEHIND-A-WRAPPER  `zeroMin-go`/`zeroDMin-go` test a
+--       COMPUTED number (`keyN ≤? zero`, `dgapP ≟ zero`) on a PUBLISHED
+--       status, and (166) split them: the DECISION is total and lives in
+--       `zeroMin?`/`zeroDMin?` (no-side discharged by the record's own
+--       minimality field, then by `¬ NRP`/`¬ DNP` at the `inj₂` verdict),
+--       the `-go` names are one-line wrappers that keep the `Maybe` shape
+--       the dispatches read. `zeroDMin-go` is the ONE case where a wrapper
+--       cannot be retired: its input is `Maybe (KLong r)`, the
+--       observation shape of the D-side chain, so one of its clauses
+--       inherits uncertainty instead of refuting. Same split as `sfM`/
+--       `sfM-go` and `sfD`/`sfD-go`: total decision above, observable
+--       shape below.
 --     DOMAIN  `CT-go` answers `nothing` EXACTLY at the star-free regexes
 --       (structural induction over its own search).
 --     CONSERVATIVE  `bnd-go` declines on a side the description engine
@@ -1148,14 +1155,30 @@ gap-●-padˡ {l} {s} {loc} {w} ( u , ( v , _ ) )
 --       only. None of these refutes the record.
 -- helper: does a KNOWN status carry a minimum of gap ZERO? The key of
 --   a pair is a COMPUTED number, so this is a test, not a hypothesis
---   (a number ≤ 0 is 0).
+--   (a number ≤ 0 is 0). DECIDED, not `Maybe` (166): the record's OWN
+--   minimality field discharges the no-side — at `inj₁ ( p , minp )`, a
+--   hypothetical zero pair `q` would give `keyN p ≤ keyN q ≡ 0`, refuting
+--   the `no` of `keyN p ≤? zero`; at `inj₂` there is no pair at all. The
+--   record is `ZeroGap` (SumDriver §6.7), spelled out here because that
+--   name lives one level UP.
+-- Used by: zeroMin-go (the observable wrapper the engines call).
+zeroMin? : ∀ { r : RE } → ( k : KGap r )
+  → Dec ( Σ[ q ∈ NRP r ] ( keyN {r} q ≡ zero ) )
+zeroMin? {r} (inj₁ ( p , minp )) with keyN {r} p ≤? zero
+... | yes p0 = yes ( p , ≤-antisym p0 z≤n )
+... | no ¬p0 = no ( λ { ( q , eq ) → ¬p0 (subst (keyN {r} p Nat.≤_) eq (minp q)) } )
+zeroMin? {r} (inj₂ ¬nrp) = no ( λ { ( q , _ ) → ¬nrp q } )
+
+-- the same test on the OBSERVABLE status, which is what the dispatch
+--   reads: `just` is the certificate, and `nothing` is EXACTLY the `no`
+--   side of `zeroMin?` — never a stall, never a decline. The name keeps
+--   `-go` because the shape the chain reads is `Maybe`.
 -- Used by: +-goM, ●-goM.
 zeroMin-go : ∀ { r : RE } → KGap r
   → Maybe ( Σ[ q ∈ NRP r ] ( keyN {r} q ≡ zero ) )
-zeroMin-go {r} (inj₁ ( p , _ )) with keyN {r} p ≤? zero
-... | yes p0 = just ( p , ≤-antisym p0 z≤n )
-... | no ¬p0 = nothing
-zeroMin-go (inj₂ _) = nothing
+zeroMin-go {r} k with zeroMin? {r} k
+... | yes q = just q
+... | no ¬q = nothing
 
 -- Purpose: a `+` node whose sides BOTH have an ε-tree: the cross pair
 --   of the two length-0 trees is related (choice-lr is unguarded) and
@@ -1214,17 +1237,38 @@ mgp-●-0ʳ {l} {s} {loc} q eq
              z≤n)
 
 -- helper: does a KNOWN status carry a minimum at LONG-GAP ZERO? The
---   long side of `zeroMin-go`: the long-gap of a pair is a COMPUTED
---   number (`dgapP`), so this too is a test, not a hypothesis.
+--   long side of `zeroMin?`: the long-gap of a pair is a COMPUTED number
+--   (`dgapP`), so this too is a test, not a hypothesis. DECIDED for the
+--   same reason — the record's minimality field bounds its own long-gap by
+--   the zero pair, and `inj₂` of `KLong` is `¬ DNP`, no pair at all.
+-- Used by: zeroDMin-go (the observable wrapper).
+zeroDMin? : ∀ { r : RE } → ( k : KLong r )
+  → Dec ( Σ[ q ∈ DNP r ]
+          ( dgapP r ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero ) )
+zeroDMin? {r} (inj₁ ( p , minp ))
+    with dgapP r ( proj₁ p , proj₁ (proj₂ p) ) Nat.≟ zero
+... | yes eq = yes ( p , eq )
+... | no ¬nz = no ( λ { ( q , eq ) → ¬nz (≤-antisym
+                  (subst (λ z → dgapP r ( proj₁ p , proj₁ (proj₂ p) ) Nat.≤ z)
+                         eq (minp q)) z≤n) } )
+zeroDMin? {r} (inj₂ ¬dnp) = no ( λ { ( q , _ ) → ¬dnp q } )
+
+-- the observable wrapper, and here the taxonomy matters: TWO reasons give
+--   `nothing`, and only ONE is a verdict. On a status that IS supplied,
+--   `nothing` is the `no` side of `zeroDMin?` — exact. On a MISSING status
+--   it is INHERITED uncertainty: the D-side dispatch threads
+--   `Maybe (KLong …)` as its observation shape (§7 reads that `nothing` as
+--   "the chain stopped here"), so this wrapper cannot be better than its
+--   input. In the engine the second case never occurs — `KnownD-known`
+--   proves `KnownD-go r ≡ nothing → ⊥` — but this function does not know
+--   that, so it stays `-go` and its input stays `Maybe`.
 -- Used by: ●-goD-0ʳ.
 zeroDMin-go : ∀ { r : RE } → Maybe ( KLong r )
   → Maybe ( Σ[ q ∈ DNP r ]
             ( dgapP r ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero ) )
-zeroDMin-go {r} (just (inj₁ ( p , _ )))
-    with dgapP r ( proj₁ p , proj₁ (proj₂ p) ) Nat.≟ zero
-... | yes eq = just ( p , eq )
-... | no ¬nz = nothing
-zeroDMin-go (just (inj₂ _)) = nothing
+zeroDMin-go {r} (just k) with zeroDMin? {r} k
+... | yes q = just q
+... | no ¬q = nothing
 zeroDMin-go nothing = nothing
 
 -- Purpose: the DGP twin of `mgp-●-0ʳ` — a zero minimum of the RIGHT
@@ -1493,7 +1537,8 @@ sfD-go r with sf? r
 --   node has that minimum seq₂-lifted past ANY left tree
 --   (`dgp-●-0ʳ`) — the padding cancels in the long-gap and 0 is the
 --   least long-gap a pair can have. The test reads a COMPUTED number
---   (`zeroDMin-go`), so it is a decision, not a hypothesis; §7 (11)
+--   (`zeroDMin-go`, which is the wrapper of the decision `zeroDMin?`), so
+--   it is a decision, not a hypothesis; §7 (11)
 --   ablates it at a factor whose minimum is POSITIVE. The rules below
 --   cannot reach these shapes: `dgp-●ʳ` asks `Uniq l` as well as
 --   `¬ RP l` — every STAR-containing left is non-unique (a forest

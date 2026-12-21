@@ -59,6 +59,11 @@ open Eq using (_≡_; refl; trans; sym)
 import cgp.robust.greedyposix.IsoCheck as IsoCheck
 open IsoCheck using (Iso; iso)
 
+
+import cgp.robust.greedyposix.Stable as Stable
+open Stable using (Stable; stable)
+
+
 import cgp.ambig.AmbigCheck as AmbigCheck
 open AmbigCheck using (  UnAmbig) 
 
@@ -106,7 +111,35 @@ iso→robust r (iso iso-ev) = robust {r} ev
             ... | inj₁ v'>ᵖu = inj₁ (proj₂ (iso-ev v' u) v'>ᵖu)
             ... | inj₂ v'≡u = inj₂ v'≡u
 
+stable→robust : ∀ ( r : RE )
+  → Stable r
+  → Robust r
+stable→robust r (stable stable-ev) = robust {r} ev
+  where
+    ev : ( w : List Char ) → ( v : U r )
+      → ( ≥-Maxᵍ {r} w v → ≥-Maxᵖ {r} w v )
+      × ( ≥-Maxᵖ {r} w v → ≥-Maxᵍ {r} w v )
+    ev w v = to-ev , from-ev
+      where
+        to-ev : ≥-Maxᵍ {r} w v → ≥-Maxᵖ {r} w v
+        to-ev (GreedyMax.≥-max w' v' flat-v'≡w' max-v') =
+          PosixMax.≥-max w' v' flat-v'≡w' max-vᵖ
+          where
+            max-vᵖ : ( u : U r ) → proj₁ (flat u) ≡ w' → PosixMax._⊢_≥_ r v' u
+            max-vᵖ u flat-u≡w' with max-v' u flat-u≡w'
+            ... | inj₁ v'>ᵍu = inj₁
+                  (proj₁ (stable-ev v' u (trans flat-v'≡w' (sym flat-u≡w'))) v'>ᵍu)
+            ... | inj₂ v'≡u = inj₂ v'≡u
 
+        from-ev : ≥-Maxᵖ {r} w v → ≥-Maxᵍ {r} w v
+        from-ev (PosixMax.≥-max w' v' flat-v'≡w' max-v') =
+          GreedyMax.≥-max w' v' flat-v'≡w' max-vᵍ
+          where
+            max-vᵍ : ( u : U r ) → proj₁ (flat u) ≡ w' → GreedyMax._⊢_≥_ r v' u
+            max-vᵍ u flat-u≡w' with max-v' u flat-u≡w'
+            ... | inj₁ v'>ᵖu = inj₁
+                  (proj₂ (stable-ev v' u (trans flat-v'≡w' (sym flat-u≡w'))) v'>ᵖu)
+            ... | inj₂ v'≡u = inj₂ v'≡u
 
 unambig→robust : ∀ { r : RE }
   → UnAmbig r

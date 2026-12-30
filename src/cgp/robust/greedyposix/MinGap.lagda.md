@@ -61,9 +61,10 @@ open Iso using ( ShortPair; LongPair; tri)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
-  using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
+  using ( MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
         ; bounds; minTree; bigTree; anyTree; len-ListU; wlen
-        ; inv-★-der; no-ᵍ-nilL; mb2; b2b; star-★-mb2; nε-mb2
+        ; inv-★-der; inv-●-der; no-ᵍ-self; no-ᵍ-nilL
+        ; mb2; b2b; star-★-mb2; nε-mb2
         ; flat-PairU-len; flat-LeftU-len; flat-RightU-len; tree-≟ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
@@ -73,7 +74,7 @@ open StarFreeDecide
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
   using ( ShortResid●; sp-●-←resid; dec-Iso★; sp-●-right; nrp-go
-        ; lp-●-right; dnp-go; rp?; RP; inv-●-der; LongResid●; no-ᵍ-self)
+        ; lp-●-right; dnp-go; rp?; RP; NRP; DNP; LongResid●)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)

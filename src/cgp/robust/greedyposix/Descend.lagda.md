@@ -37,7 +37,7 @@ tree-equality data) is the open half.
 §7 assembles everything into a top-down SEARCH (`dec-Iso★`): it
 CONSTRUCTS a `ShortPair`/`LongPair` witness whenever the decompositions
 here plus StarBound's regex-computed data (`bounds`, `minTree`,
-`bigTree`, the `NRP`/`DNP` builders of StarBound §9) supply one —
+`bigTree`, the `NRP`/`DNP` builders of `Nrp` and `Dnp`) supply one —
 stars included — and answers `nothing` only at the open residual
 question at `●`.
 
@@ -61,9 +61,15 @@ import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
   using ( minTree; bounds; bigTree; anyTree; Unbounded
         ; len-MaxLen; len-MinLen; which-⊎; tree-≟; len-ListU
-        ; inv-★-der; NRP; sp-★-←nrp; DNP; lp-★-←dnp; dnp-★; ¬der-★; len≥1
+        ; inv-★-der; inv-●-der; no-ᵍ-self; ¬der-★; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; mb2; b2b; L-★; R-★; ¬1<1 ; no-sp-mb2; star-★-mb2 )
+
+import cgp.robust.greedyposix.Nrp as Nrp
+open Nrp public
+
+import cgp.robust.greedyposix.Dnp as Dnp
+open Dnp public
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -300,20 +306,6 @@ crossShort? {l} {s} with bounds s | minTree l
 ## 4. The concatenation node: what DOES and what does NOT descend
 
 ```agda
--- Purpose: invert a derivation at (l ● s ` loc) (PairU/PairU heads):
---   seq₁ (left derivation, right components free) or seq₂ (equal left
---   trees + right derivation).
--- Used by: descend-●.
--- Proof idea: the outer order is sub of the inner one; the only inner
---   rules at a ● index are seq₁ and seq₂.
-inv-●-der : ∀ { l s : RE } { loc : ℕ } { u₁ v₁ : U l } { u₂ v₂ : U s }
-  → ( ( l ● s ` loc ) ⊢ PairU u₁ u₂ >ᵍ PairU v₁ v₂ )
-  → ( l ⊢ u₁ >ᵍ v₁ ) ⊎ ( ( u₁ ≡ v₁ ) × ( s ⊢ u₂ >ᵍ v₂ ) )
-inv-●-der (GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d))
-  = inj₁ d
-inv-●-der (GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} e d))
-  = inj₂ (e , d)
-
 -- Purpose: ShortPair DOES lift from either summand through ● (seq₁
 --   pads the right component arbitrarily; seq₂ pads the left with the
 --   SAME tree).
@@ -478,30 +470,6 @@ ITSELF — the `>→¬≡` lemma of `cgp.greedy.Order` gives it in one line —
 which kills the `seq₂` premise on a same-tree padding.
 
 ```agda
--- helper: no tree is greedy-related to itself (via >→¬≡, the greedy
---   order relates only DISTINCT trees).
--- Used by: lp-●-←ˡ, lp-●-←ʳ.
-no-ᵍ-self : ∀ { r : RE } (u : U r) → ¬ ( r ⊢ u >ᵍ u )
-no-ᵍ-self u d = GreedyOrder.>→¬≡ d refl
-
--- helper: non-derivability of same-tree-padded pairs: seq₁ dies on the
---   left non-derivation, seq₂ on self-irreflexivity of the padding.
-lp-●-padL¬ : ∀ { l s : RE } { loc : ℕ } { u v : U l } { w : U s }
-  → ¬ ( l ⊢ u >ᵍ v ) → ¬ ( s ⊢ w >ᵍ w )
-  → ¬ ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} u w >ᵍ PairU {l} {s} {loc} v w )
-lp-●-padL¬ {l} {s} {loc} {u} {v} {w} ¬d ¬w d
-  with inv-●-der {l} {s} {loc} {u} {v} {w} {w} d
-... | inj₁ d₁ = ¬d d₁
-... | inj₂ (e , d₂) = ¬w d₂
-
-lp-●-padR¬ : ∀ { l s : RE } { loc : ℕ } { w : U l } { u v : U s }
-  → ¬ ( s ⊢ u >ᵍ v ) → ¬ ( l ⊢ w >ᵍ w )
-  → ¬ ( ( l ● s ` loc ) ⊢ PairU {l} {s} {loc} w u >ᵍ PairU {l} {s} {loc} w v )
-lp-●-padR¬ {l} {s} {loc} {w} {u} {v} ¬d ¬w d
-  with inv-●-der {l} {s} {loc} {w} {w} {u} {v} d
-... | inj₁ d₁ = ¬w d₁
-... | inj₂ (e , d₂) = ¬d d₂
-
 -- Purpose: LongPair lifts from either summand through ● (same padding
 --   on the free side; non-derivability by the pad lemma; the deficit
 --   is padded by the shared tree).
@@ -692,9 +660,6 @@ a2 = ( $ 'a' ` 1 ) + ( $ 'a' ` 2 ) ` 3
 -- UNRELATED (no choice-rl) and equal-length; the deficit 2 < 3 is
 -- carried by (L-★, R-★) in mb2 — and no self-derivation of the letter
 -- would be needed since the heads are different trees:
-RightU≢LeftU : ∀ { l s : RE } { loc : ℕ } { u : U s } { v : U l }
-  → ¬ ( RightU {l} {s} {loc} u ≡ LeftU {l} {s} {loc} v )
-RightU≢LeftU ()
 
 -- (all constructors below are fully pinned: the `a2` defined name does
 --  not unfold for pattern unification, so index inference must not be
@@ -724,260 +689,18 @@ lb = $ 'b' ` 99
 
 The layers assembled so far decide the two bounded-witness predicates
 top-down EXCEPT at the two open residuals (the left factors of
-`ShortResid●`/`LongResid●`). The search below is the honest shape of the
-current decision procedure: it CONSTRUCTS a `ShortPair` or `LongPair`
+`ShortResid●`/`LongResid●`). The RP/NRP and DNP search APIs are defined
+in `Nrp` and `Dnp`; the surrounding decomposition is the honest shape of
+the current decision procedure: it CONSTRUCTS a `ShortPair` or `LongPair`
 witness whenever the decompositions plus the regex-computed data of
-StarBound (`bounds`, `minTree`, `bigTree`, the `NRP`/`DNP` builders of
-StarBound §9) supply one — stars included — and answers `nothing` only
-at the open residual questions. `dec-Iso★ r` is `false` exactly when
-the search constructed a witness (r is NOT robust); at the nodes where
-every step is COMPLETE (ε, $, `+`, a star once the body questions are
-answered, and the ● dead branches) `true` is a sound verdict.
+StarBound (`bounds`, `minTree`, `bigTree`) supply one — stars included —
+and answers `nothing` only at the open residual questions. `dec-Iso★ r`
+is `false` exactly when the search constructed a witness (r is NOT
+robust); at the nodes where every step is COMPLETE (ε, $, `+`, a star
+once the body questions are answered, and the ● dead branches) `true` is
+a sound verdict.
 
-```agda
--- Purpose: a related PAIR at r (any lengths). Its non-existence kills
---   the seq₁/seq₂ branches of the ● analysis outright, and unlike the
---   length-constrained variants it is FULLY decidable.
--- Used by: nrp-●-go (the dead branch).
-RP : RE → Set
-RP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ] ( r ⊢ u >ᵍ v )
 
-no-RP-ε : (u v : U ε) → ¬ ( ε ⊢ u >ᵍ v )
-no-RP-ε EmptyU EmptyU (GreedyOrder.sub ())
-
-no-RP-$ : ∀ { c loc } (u v : U ( $ c ` loc ))
-  → ¬ ( ( $ c ` loc ) ⊢ u >ᵍ v )
-no-RP-$ (LetterU c) (LetterU .c) (GreedyOrder.sub ())
-
--- helper: the ● no-branch (the inversion of §4 feeds both hypotheses).
-RP-●¬ : ∀ { l s : RE } { loc : ℕ }
-  → ( p : RP ( l ● s ` loc ) ) → ¬ RP l → ¬ RP s → ⊥
-RP-●¬ {l} {s} {loc} ( u , ( v , d ) ) ¬rl ¬rs with u | v
-... | PairU u₁ u₂ | PairU v₁ v₂
-    with inv-●-der {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d
-...   | inj₁ d₁ = ¬rl ( u₁ , ( v₁ , d₁ ) )
-...   | inj₂ ( e , d₂ ) = ¬rs ( u₂ , ( v₂ , d₂ ) )
-
--- helpers: the ● yes-branches (pad the free component with anyTree).
-rp-●ˡ : ∀ { l s : RE } { loc : ℕ } → RP l → RP ( l ● s ` loc )
-rp-●ˡ {l} {s} {loc} ( u , ( v , d ) )
-  = PairU {l} {s} {loc} u (anyTree s) , ( PairU {l} {s} {loc} v (anyTree s)
-    , GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u} {v}
-                         {anyTree s} {anyTree s} d) )
-
-rp-●ʳ : ∀ { l s : RE } { loc : ℕ } → RP s → RP ( l ● s ` loc )
-rp-●ʳ {l} {s} {loc} ( u , ( v , d ) )
-  = PairU {l} {s} {loc} (anyTree l) u , ( PairU {l} {s} {loc} (anyTree l) v
-    , GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc}
-                         {anyTree l} {anyTree l} {u} {v} refl d) )
-
--- helper: the ● case, by the two sub-decisions (COMPLETE).
-rp-●? : ∀ { l s : RE } { loc : ℕ }
-  → Dec (RP l) → Dec (RP s) → Dec (RP ( l ● s ` loc ))
-rp-●? (yes p) _ = yes (rp-●ˡ p)
-rp-●? (no ¬rl) (yes p) = yes (rp-●ʳ p)
-rp-●? (no ¬rl) (no ¬rs) = no (λ p → RP-●¬ p ¬rl ¬rs)
-
--- Purpose: related-pair existence is decidable (COMPLETE at every
---   node): a sum always has one (choice-lr is unguarded); a
---   concatenation exactly when a side has one; a star always
---   (star-cons-nil relates a singleton forest to the empty forest);
---   ε and letters never (no inner rule at those indices).
--- Used by: nrp-●-go.
-rp? : (r : RE) → Dec (RP r)
-rp? ε = no (λ ( u , ( v , d ) ) → no-RP-ε u v d)
-rp? ( $ c ` loc ) = no (λ ( u , ( v , d ) ) → no-RP-$ u v d)
-rp? ( l + s ` loc )
-  = yes ( LeftU (anyTree l) , ( RightU (anyTree s) , GreedyOrder.sub
-          (GreedyOrder.choice-lr {l} {s} {loc} {anyTree l} {anyTree s}) ) )
-rp? ( l ● s ` loc ) = rp-●? {l} {s} {loc} (rp? l) (rp? s)
-rp? ( m * nε ` loc )
-  = yes ( ListU {m} {nε} {loc} (anyTree m ∷ []) , ( ListU {m} {nε} {loc} []
-      , GreedyOrder.sub
-          (GreedyOrder.star-cons-nil {m} {loc} {nε} {anyTree m} {[]}) ) )
-```
-
-```agda
--- helpers: NRP transport through the sum constructors (padding keeps
---   the slack; choice-ll/rr carry the derivation).
-nrp-+ˡ : ∀ { l s : RE } { loc : ℕ } → NRP l → NRP ( l + s ` loc )
-nrp-+ˡ {l} {s} {loc} ( u , ( v , ( d , le ) ) )
-  = LeftU u , ( LeftU v , ( GreedyOrder.sub
-          (GreedyOrder.choice-ll {l} {s} {loc} {u} {v} d)
-      , subst₂ _≤_ (sym (flat-LeftU-len {l} {s} {loc} {v}))
-                   (sym (flat-LeftU-len {l} {s} {loc} {u})) le ) )
-
-nrp-+ʳ : ∀ { l s : RE } { loc : ℕ } → NRP s → NRP ( l + s ` loc )
-nrp-+ʳ {l} {s} {loc} ( u , ( v , ( d , le ) ) )
-  = RightU u , ( RightU v , ( GreedyOrder.sub
-          (GreedyOrder.choice-rr {l} {s} {loc} {u} {v} d)
-      , subst₂ _≤_ (sym (flat-RightU-len {l} {s} {loc} {v}))
-                   (sym (flat-RightU-len {l} {s} {loc} {u})) le ) ) 
-
--- helper: the raw length fact for the unbounded cross search (the
---   achieved minimum of s loses to any bigTree of l; the subst₂
---   transport chain kept separate — it is the error-prone part).
--- Used by: nrp-+×.
-nrp-×-ub : ∀ { l s : RE } { loc : ℕ } { v : U l } { u : U s } { i : ℕ }
-  → suc i Nat.≤ length (proj₁ (flat {l} v))
-  → length (proj₁ (flat {s} u)) ≡ i
-  → length (proj₁ (flat (RightU {l} {s} {loc} u)))
-      Nat.≤ length (proj₁ (flat (LeftU {l} {s} {loc} v)))
-nrp-×-ub {l} {s} {loc} {v} {u} {i} v≥ eu
-  = subst₂ _≤_ (trans (sym eu) (sym (flat-RightU-len {l} {s} {loc} {u})))
-      (sym (flat-LeftU-len {l} {s} {loc} {v}))
-      (≤-trans (n≤1+n i) v≥)
-
--- helper: the CROSS search at a sum node: the achieved max of l (or
---   an unbounded l — bigTree outranks any fixed minimum) against the
---   achieved minimum of s. nothing only when max l < min s, where no
---   cross pair can carry the slack (len-MinLen/len-MaxLen chain).
--- Used by: nrp-go at +.
-nrp-+× : ∀ { l s : RE } { loc : ℕ } → Maybe (NRP ( l + s ` loc ))
-nrp-+× {l} {s} {loc} with bounds l | minTree s
-... | inj₁ ul | i , ( u , ( mi , eu ) )
-    = let v , v≥ = bigTree l ul i
-      in just ( LeftU v , ( RightU u , ( GreedyOrder.sub
-                (GreedyOrder.choice-lr {l} {s} {loc} {v} {u})
-              , nrp-×-ub {l} {s} {loc} v≥ eu ) ) ) 
-... | inj₂ ( i , ( u , ( mi , eu ) ) ) | j , ( v , ( mj , ev ) )
-    with tri i j
-...   | inj₁ lt = nothing                        -- max l < min s
-...   | inj₂ (inj₁ eq)
-      = just ( LeftU u , ( RightU v , ( GreedyOrder.sub
-                (GreedyOrder.choice-lr {l} {s} {loc} {u} {v})
-              , subst₂ _≤_
-                  (trans (sym ev) (sym (flat-RightU-len {l} {s} {loc} {v})))
-                  (trans (sym eu) (sym (flat-LeftU-len {l} {s} {loc} {u})))
-                  (subst (j Nat.≤_) (sym eq) ≤-refl) ) ) ) 
-...   | inj₂ (inj₂ lt)
-      = just ( LeftU u , ( RightU v , ( GreedyOrder.sub
-                (GreedyOrder.choice-lr {l} {s} {loc} {u} {v})
-              , subst₂ _≤_
-                  (trans (sym ev) (sym (flat-RightU-len {l} {s} {loc} {v})))
-                  (trans (sym eu) (sym (flat-LeftU-len {l} {s} {loc} {u})))
-                  (<⇒≤ lt) ) ) ) 
-
--- NAMING of this whole family (`nrp-●-go`, `nrp-go`, `dnp-●-go`,
---   `dnp-★-go`, `dnp-go`, `sp-go`, `lp-go`, `find-witness-go`): `-go`,
---   never `?`. These are WITNESS SEARCHERS: the result is `Maybe` of a
---   RECORD, so `nothing` means "this search cannot EXHIBIT a witness at
---   this shape", not "the record does not hold". The Dec-shaped
---   questions in this file keep `?` (`rp?`, `crossShort?`), and the pair
---   questions are decided upstream in `IsoCheck`, which reads the
---   witnesses these searches DO exhibit. A `nothing` here is never read
---   as a refutation — `nrp-go r ≡ nothing` says nothing about `NRP r`,
---   and §6 records the open case where the two could differ.
--- helper: the ● case of the NRP search: a slack-carrying pair on the
---   left extends by seq₁ with equal padding; on the right by seq₂. If
---   neither: a merely RELATED left pair still extends through seq₁ as
---   soon as the right side is UNBOUNDED (bigTree outranks any fixed
---   pair of lengths). With no related left pair at all the seq₁ branch
---   is dead and the seq₂ branch needs an NRP at s (unknown ⇒ nothing).
--- Used by: nrp-go at ●.
-nrp-●-go : ∀ { l s : RE } { loc : ℕ }
-  → Maybe (NRP l) → Maybe (NRP s) → Dec (RP l)
-  → Maybe (NRP ( l ● s ` loc ))
-nrp-●-go {l} {s} {loc} (just ( u , ( v , ( d , le ) ) ) ) _ _
-  = just ( PairU {l} {s} {loc} u (anyTree s) , ( PairU {l} {s} {loc} v (anyTree s)
-      , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u} {v}
-                             {anyTree s} {anyTree s} d)
-        , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {v} {anyTree s}))
-                     (sym (flat-PairU-len {l} {s} {loc} {u} {anyTree s}))
-                     (+-mono-≤ le ≤-refl) ) ) )
-nrp-●-go {l} {s} {loc} nothing (just ( u , ( v , ( d , le ) ) ) ) _
-  = just ( PairU {l} {s} {loc} (anyTree l) u , ( PairU {l} {s} {loc} (anyTree l) v
-      , ( GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc}
-              {anyTree l} {anyTree l} {u} {v} refl d)
-        , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {anyTree l} {v}))
-                     (sym (flat-PairU-len {l} {s} {loc} {anyTree l} {u}))
-                     (+-mono-≤ ≤-refl le) ) ) )
-nrp-●-go {l} {s} {loc} nothing nothing (no ¬rl) = nothing
-nrp-●-go {l} {s} {loc} nothing nothing (yes ( u , ( v , d ) )) with bounds s
-... | inj₁ us
-    = let w = anyTree s
-          sum = length (proj₁ (flat {l} v)) Nat.+ length (proj₁ (flat {s} w))
-          big , b≥ = bigTree s us sum
-      in just ( PairU {l} {s} {loc} u big , ( PairU {l} {s} {loc} v w
-          , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u} {v}
-                                 {big} {w} d)
-            , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {v} {w}))
-                (sym (flat-PairU-len {l} {s} {loc} {u} {big}))
-                (≤-trans (n≤1+n sum) (≤-trans b≥
-                  (m≤n+m (length (proj₁ (flat {s} big)))
-                         (length (proj₁ (flat {l} u)))))) ) ) ) 
-... | inj₂ _ = nothing
-```
-
-```agda
--- Purpose: the search for a related pair carrying a length slack
---   (NRP: the fuel of sp-★-←nrp and of the ● ShortPair residual).
---   COMPLETE at ε, $, + and ★ (stars always succeed: star-cons-nil
---   relates a singleton forest to the empty forest, which carries any
---   slack); partial at ● exactly as in nrp-●-go.
--- Used by: sp-go, the ● residual legs.
-nrp-go : (r : RE) → Maybe (NRP r)
-nrp-go ε = nothing
-nrp-go ( $ c ` loc ) = nothing
-nrp-go ( l + s ` loc ) with nrp-go l
-... | just w = just (nrp-+ˡ {l} {s} {loc} w)
-... | nothing with nrp-go s
-...   | just w = just (nrp-+ʳ {l} {s} {loc} w)
-...   | nothing = nrp-+× {l} {s} {loc}
-nrp-go ( l ● s ` loc ) = nrp-●-go {l} {s} {loc} (nrp-go l) (nrp-go s) (rp? l)
-nrp-go ( m * nε ` loc )
-  = just ( ListU {m} {nε} {loc} (anyTree m ∷ []) , ( ListU {m} {nε} {loc} []
-      , ( GreedyOrder.sub
-            (GreedyOrder.star-cons-nil {m} {loc} {nε} {anyTree m} {[]})
-      , z≤n ) ) )
-
--- helpers: DNP through the constructors (the ● legs reuse the pad
---   lemmas of §4; the star leg inverts via ¬der-★ and ParseTree
---   injectivity).
-dnp-+ : ∀ { l s : RE } { loc : ℕ } → DNP ( l + s ` loc )
-dnp-+ {l} {s} {loc}
-  = RightU (anyTree s) , ( LeftU (anyTree l) , ( ( λ e →
-        RightU≢LeftU {l} {s} {loc} {anyTree s} {anyTree l} e )
-      , no-ᵍ-rl {l} {s} {loc} {anyTree l} {anyTree s} ) )
-
-dnp-●-go : ∀ { l s : RE } { loc : ℕ }
-  → Maybe (DNP l) → Maybe (DNP s) → Maybe (DNP ( l ● s ` loc ))
-dnp-●-go {l} {s} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) ) _
-  = let w = anyTree s
-    in just ( PairU {l} {s} {loc} u w , ( PairU {l} {s} {loc} v w
-      , ( ( λ eq → ¬e (proj₁ (ParseTree.inv-pairU {l} {s} {loc} u w v w eq)) )
-      , lp-●-padL¬ {l} {s} {loc} {u} {v} {w} ¬d (no-ᵍ-self w) ) ) )
-dnp-●-go {l} {s} {loc} nothing (just ( u , ( v , ( ¬e , ¬d ) ) ) )
-  = let w = anyTree l
-    in just ( PairU {l} {s} {loc} w u , ( PairU {l} {s} {loc} w v
-      , ( ( λ eq → ¬e (proj₂ (ParseTree.inv-pairU {l} {s} {loc} w u w v eq)) )
-      , lp-●-padR¬ {l} {s} {loc} {w} {u} {v} ¬d (no-ᵍ-self w) ) ) )
-dnp-●-go nothing nothing = nothing
-
-dnp-★-go : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
-  → Maybe (DNP m) → Maybe (DNP ( m * nε ` loc ))
-dnp-★-go {m} {nε} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
-  = just ( ListU {m} {nε} {loc} (u ∷ []) , ( ListU {m} {nε} {loc} (v ∷ [])
-      , ( ( λ eq → ¬e (proj₁ (ParseTree.inv-listU {m} {nε} {loc} u [] v [] eq)) )
-      , ¬der-★ {m} {nε} {loc} {u} {v} {[]} ¬d ¬e ) ) )
-dnp-★-go {m} {nε} {loc} nothing = just (dnp-★ {m} {nε} {loc})
-
--- Purpose: the search for two DISTINCT UNRELATED trees (DNP: the fuel
---   of lp-★-←dnp and of the ● LongPair residual). COMPLETE at ε, $, +
---   (a sum always has one: summand-side trees are distinct
---   constructors, unrelated by no-ᵍ-rl) and ● (exactly when a side
---   has one: same-tree padding on the free side is sound by the §4
---   pad lemmas, and ParseTree injectivity inverts any counterexample);
---   at ★ ALWAYS: the body pair when one exists, else the repetition
---   pair dnp-★ of StarBound §9 (a forest and its own head repeated).
--- Used by: lp-go.
-dnp-go : (r : RE) → Maybe (DNP r)
-dnp-go ε = nothing
-dnp-go ( $ c ` loc ) = nothing
-dnp-go ( l + s ` loc ) = just (dnp-+ {l} {s} {loc})
-dnp-go ( l ● s ` loc ) = dnp-●-go {l} {s} {loc} (dnp-go l) (dnp-go s)
-dnp-go ( m * nε ` loc ) = dnp-★-go {m} {nε} {loc} (dnp-go m)
-```
 
 ```agda
 -- helper: the length of a singleton forest (used by the star lifts).
@@ -1070,7 +793,7 @@ sp-●-right {l} {s} {loc} (just ( u , ( v , ( d , le ) ) ) ) with bounds s
 --   the sub-searches UNLESS the residual fallback says nothing; at ★
 --   complete given (sp-go m, nrp-go m) both refuted (short-★-normalize:
 --   body branch or NormShort — and NormShort needs exactly NRP
---   fuel, realized by sp-★-←nrp in StarBound §9).
+--   fuel, realized by sp-★-←nrp in Nrp).
 -- Used by: find-witness-go.
 sp-go : (r : RE) → Maybe (ShortPair r)
 sp-go ε = nothing
@@ -1219,7 +942,7 @@ Closed in §7 (with StarBound): the `★` node of the search is
 COMPLETE given the body questions — `short-★-normalize` /
 `long-★-normalize` (StarBound §4, §7) put every star witness into the
 descend-or-normal-form alternative, and the normal forms are exactly
-realized by StarBound §9 (`sp-★-←nrp` from `NRP`, `lp-★-←dnp` from
+realized by `Nrp` and `Dnp` (`sp-★-←nrp` from `NRP`, `lp-★-←dnp` from
 `DNP`; `nrp-go` never fails at a star because `star-cons-nil` is
 unguarded). The §7 checks confirm the constructions on data:
 `dec-Iso★ (mb2 ● a★) ≡ false` and `dec-Iso★ (a2 ● a★) ≡ false`

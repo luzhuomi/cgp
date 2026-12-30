@@ -60,11 +60,11 @@ open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
-  using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
+  using ( MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
         ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; NormShort; NormLong; short-★-normalize; long-★-normalize
-        ; sp-★-←nrp; lp-★-←dnp; inv-★-der; tree-≟; dnp-★ )
+        ; inv-★-der; tree-≟ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf? ; is-yes?
@@ -73,8 +73,9 @@ open StarFreeDecide using ( StarFree; sf? ; is-yes?
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; dnp-go; nrp-go
-        ; dnp-+; dnp-●-go; dnp-★-go
+  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; NRP; DNP
+        ; dnp-go; nrp-go; dnp-+; dnp-●-go; dnp-★-go
+        ; sp-★-←nrp; lp-★-←dnp; dnp-★
         ; sp-●-right
         ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
@@ -1207,6 +1208,15 @@ dnp-go-chain ( $ c ` loc ) _ = ( uniq-$ , sf-$ )
 dnp-go-chain ( l + s ` loc ) en = ⊥-elim (just≢nothing en)
 dnp-go-chain ( l ● s ` loc ) en = dnp-go-chain-● (dnp-go-chain l) (dnp-go-chain s) en
 dnp-go-chain ( m * nε ` loc ) en = ⊥-elim (dnp-★-go-never (dnp-go m) en)
+
+-- Purpose: the exact decision form of `dnp-go`: `just` supplies a witness,
+-- and `nothing` yields `Uniq`, contradicting the distinct trees in a DNP.
+dnp? : (r : RE) → Dec (DNP r)
+dnp? r with dnp-go r in eq
+... | just p = yes p
+... | nothing =
+  no (λ { (u , (v , (¬e , _))) →
+    ¬e (proj₁ (dnp-go-chain r eq) u v) })
 
 -- Purpose: a factor WITHOUT one flat length carries a DNP pair: at `+`
 --   unconditionally (`dnp-+`), at `●` by padding either factor's pair

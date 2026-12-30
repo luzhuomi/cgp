@@ -63,12 +63,18 @@ open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
-  using ( NRP; DNP; MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
+  using ( MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
         ; bounds; minTree; bigTree; b2b; mb2; star-b2b; nε-b2b
         ; anyTree; wlen; len-ListU; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; NormShort; NormLong; short-★-normalize; long-★-normalize
-        ; sp-★-←nrp; lp-★-←dnp; inv-★-der; tree-≟; dnp-★ )
+        ; inv-★-der; tree-≟ )
+
+import cgp.robust.greedyposix.Nrp as Nrp
+open Nrp using (NRP; sp-★-←nrp)
+
+import cgp.robust.greedyposix.Dnp as Dnp
+open Dnp using (DNP; dnp-★; lp-★-←dnp)
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf? ; is-yes? ; sf-$; sf-+; sf-● )

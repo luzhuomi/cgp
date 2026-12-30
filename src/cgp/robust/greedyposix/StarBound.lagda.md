@@ -51,8 +51,7 @@ open RE using (RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉; ε∉$; ε∉fst; ε�
 
 import cgp.ParseTree as ParseTree
 open ParseTree using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat
-                     ; inv-leftU; inv-rightU; inv-pairU; inv-listU1
-                     ; RightU≢LeftU)
+                     ; inv-leftU; inv-rightU; inv-pairU; inv-listU1)
 
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
@@ -244,6 +243,21 @@ inv-★-der (GreedyOrder.sub (GreedyOrder.star-head {m} {loc} {nε} {w₁} {w₂
 inv-★-der (GreedyOrder.sub (GreedyOrder.star-tail {m} {loc} {nε} {w₁} {w₂} {ws₁} {ws₂} e d₂))
   = inj₂ (e , d₂)
 
+-- Purpose: invert a derivation at (l ● s ` loc) (PairU/PairU heads):
+--   seq₁ (left derivation, right components free) or seq₂ (equal left
+--   trees + right derivation).
+inv-●-der : ∀ { l s : RE } { loc : ℕ } { u₁ v₁ : U l } { u₂ v₂ : U s }
+  → ( ( l ● s ` loc ) ⊢ PairU u₁ u₂ >ᵍ PairU v₁ v₂ )
+  → ( l ⊢ u₁ >ᵍ v₁ ) ⊎ ( ( u₁ ≡ v₁ ) × ( s ⊢ u₂ >ᵍ v₂ ) )
+inv-●-der (GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} d))
+  = inj₁ d
+inv-●-der (GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} e d))
+  = inj₂ (e , d)
+
+-- helper: no tree is greedy-related to itself.
+no-ᵍ-self : ∀ { r : RE } (u : U r) → ¬ ( r ⊢ u >ᵍ u )
+no-ᵍ-self u d = GreedyOrder.>→¬≡ d refl
+
 -- Purpose: no greedy derivation has an EMPTY left forest at a star.
 -- Used by: short-★-normalize, §5 example.
 -- Proof idea: every star rule concludes a cons left forest; after
@@ -257,7 +271,7 @@ no-ᵍ-nilL (GreedyOrder.sub ())
 --   star: star-head would relate the head to ITSELF (excluded by
 --   GreedyOrder.>→¬≡), star-tail leaves a pair with an EMPTY left
 --   forest (excluded by no-ᵍ-nilL).
--- Used by: dnp-★ (§9).
+-- Used by: dnp-★ (Dnp).
 ¬der-★-rep : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } { w : U m }
   { t : List ( U m ) }
   → ¬ ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} (w ∷ [])
@@ -1163,48 +1177,12 @@ u-●-b1 = u-●l u-⋆
 
 ```
 
-## 9. Witness builders from regex-level pair data
+## 9. Shared replicated-tail helpers
 
-The witness search of `cgp.robust.greedyposix.Descend` §7 does not
-hand the star layer finished witnesses but PAIR DATA: a related pair
-carrying a non-positive length slack (`NRP`) feeds the `ShortPair`
-normal form of §4; a pair of distinct unrelated trees (`DNP`) feeds the
-`LongPair` normal form of §7. Both builders are direct instantiations
-of `mk-norm` / `mk-normL` / `mk-normL0` with a REPLICATED tail forest
-(weight bound `rep-≥`, the list-length bound is `length-replicate`).
+The NRP and DNP normal-form builders live in `Nrp` and `Dnp`. These
+shared helpers construct their replicated tail forests.
 
 ```agda
--- Purpose: a related pair with the length slack on the WRONG side
---   (the winner at least as long as the loser). The star-head branch
---   of head-case (§4) always carries one; it is also the left factor
---   of the ● residual ShortResid● (Descend §4).
--- Used by: sp-★-←nrp (here), Descend §7 (nrp-go, sp-go at stars and ●).
-NRP : RE → Set
-NRP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ]
-          ( ( r ⊢ u >ᵍ v )
-          × length (proj₁ (flat {r} v)) Nat.≤ length (proj₁ (flat {r} u)) )
-
--- Purpose: two DIFFERENT trees with NO derivation between them: the
---   exact hypothesis of the star LongPair normal form (¬der-★, §7).
--- Used by: lp-★-←dnp (here), Descend §7 (dnp-go, lp-go at stars and ●).
-DNP : RE → Set
-DNP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ] ( ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v ) )
-
--- Purpose: EVERY star has a DNP pair: a one-tree forest and the same
---   forest with the head repeated. They differ (different lengths); no
---   derivation relates them (¬der-★-rep, §3). So the star case of the
---   DNP search is never a dead end.
--- Used by: Descend §7 (dnp-★-go, the complete star case).
-dnp-★ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } → DNP ( m * nε ` loc )
-dnp-★ {m} {nε} {loc} = let w = anyTree m
-  in ListU {m} {nε} {loc} (w ∷ []) , ( ListU {m} {nε} {loc} (w ∷ w ∷ [])
-    , ( ( λ eq → len1≢2 (cong length
-             (ParseTree.inv-listU1 {m} {nε} {loc} (w ∷ []) (w ∷ w ∷ []) eq)))
-      , ¬der-★-rep {m} {nε} {loc} {w} {w ∷ []} ) )
-  where
-  len1≢2 : ¬ ( suc zero ≡ suc ( suc zero ) )
-  len1≢2 ()
-
 -- helper: the replicated tail forest carrying the ∸ weight (the two
 --   normal forms take the ∸ in opposite directions).
 rep-tailS : ∀ { m : RE } (w₁ w₂ : U m) → List (U m)
@@ -1231,77 +1209,6 @@ rep-tail-len : ∀ { m : RE } (k : ℕ)
 rep-tail-len zero = s≤s z≤n
 rep-tail-len (suc k) = s≤s (rep-tail-len k)
 
--- Purpose: the ShortPair normal form (§4) from NRP data: the ∸ slack
---   is nonnegative by the length evidence, the replicated tail carries
---   exactly that weight.
--- Used by: sp-★-←nrp.
-norm-short-nrp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
-  → NRP m → NormShort m nε loc
-norm-short-nrp {m} {nε} {loc} ( w₁ , ( w₂ , ( d₀ , lte ) ) )
-  = mk-norm {m} {nε} {loc} {w₁} {w₂} d₀ lte (rep-tailS w₁ w₂)
-      (rep-tail-wt {m} {nε} (length (proj₁ (flat {m} w₁))
-                        Nat.∸ length (proj₁ (flat {m} w₂))))
-      (rep-tail-len (length (proj₁ (flat {m} w₁))
-                      Nat.∸ length (proj₁ (flat {m} w₂))))
-
--- Purpose: a real ShortPair at the star from NRP data (a NormShort is
---   a forest pair at the star; only the derivation and the raw length
---   inequality are needed).
--- Used by: Descend §7 (sp-go at a star — the second disjunct of the
---   star normalization is realized, not just bounded).
-sp-★-←nrp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
-  → NRP m → ShortPair ( m * nε ` loc )
-sp-★-←nrp {m} {nε} {loc} nrp
-  with norm-short-nrp {m} {nε} {loc} nrp
-... | ( w₁ , ( w₂ , ( t , ( _ , ( dᵍ , ( h , _ ) ) ) ) ) )
-    = ListU {m} {nε} {loc} (w₁ ∷ []) , ( ListU {m} {nε} {loc} (w₂ ∷ t)
-      , ( dᵍ , h ) )
-
--- helper: the NormLong from DNP data, split by the head-length
---   trichotomy (mirrors normL-tri but the forest is built by
---   replication, no prefix extraction needed).
--- Used by: lp-★-←dnp.
-norm-long-dnp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
-  → ( dnp : DNP m )
-  → ( ¬e : ¬ ( proj₁ dnp ≡ proj₁ (proj₂ dnp) ) )
-  → ( ¬d₀ : ¬ ( m ⊢ proj₁ dnp >ᵍ proj₁ (proj₂ dnp) ) )
-  → NormLong m nε loc
-norm-long-dnp {m} {nε} {loc} dnp ¬e ¬d₀
-  with tri (length (proj₁ (flat {m} (proj₁ (proj₂ dnp)))))
-           (length (proj₁ (flat {m} (proj₁ dnp))))
-... | inj₁ lt = mk-normL0 {m} {nε} {loc} {proj₁ dnp} {proj₁ (proj₂ dnp)} ¬e ¬d₀ lt
-... | inj₂ (inj₁ eq)
-    = mk-normL {m} {nε} {loc} {proj₁ dnp} {proj₁ (proj₂ dnp)} ¬e ¬d₀
-        (subst (length (proj₁ (flat {m} (proj₁ dnp))) Nat.≤_) (sym eq) ≤-refl)
-        (rep-tailL (proj₁ dnp) (proj₁ (proj₂ dnp)))
-        (rep-tail-wt {m} {nε} (length (proj₁ (flat {m} (proj₁ (proj₂ dnp))))
-                          Nat.∸ length (proj₁ (flat {m} (proj₁ dnp)))))
-        (rep-tail-len (length (proj₁ (flat {m} (proj₁ (proj₂ dnp))))
-                        Nat.∸ length (proj₁ (flat {m} (proj₁ dnp)))))
-... | inj₂ (inj₂ lt)
-    = mk-normL {m} {nε} {loc} {proj₁ dnp} {proj₁ (proj₂ dnp)} ¬e ¬d₀ (<⇒≤ lt)
-        (rep-tailL (proj₁ dnp) (proj₁ (proj₂ dnp)))
-        (rep-tail-wt {m} {nε} (length (proj₁ (flat {m} (proj₁ (proj₂ dnp))))
-                          Nat.∸ length (proj₁ (flat {m} (proj₁ dnp)))))
-        (rep-tail-len (length (proj₁ (flat {m} (proj₁ (proj₂ dnp))))
-                        Nat.∸ length (proj₁ (flat {m} (proj₁ dnp)))))
-
--- helper: the two negative projections of a DNP record (rigid args).
-dnp→¬≡ : ∀ { r : RE } (dnp : DNP r) → ¬ ( proj₁ dnp ≡ proj₁ (proj₂ dnp) )
-dnp→¬≡ dnp = proj₁ (proj₂ (proj₂ dnp))
-
-dnp→¬ᵍ : ∀ { r : RE } (dnp : DNP r) → ¬ ( r ⊢ proj₁ dnp >ᵍ proj₁ (proj₂ dnp) )
-dnp→¬ᵍ dnp = proj₂ (proj₂ (proj₂ dnp))
-
--- Purpose: a real LongPair at the star from DNP data.
--- Used by: Descend §7 (lp-go at a star).
-lp-★-←dnp : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
-  → DNP m → LongPair ( m * nε ` loc )
-lp-★-←dnp {m} {nε} {loc} dnp
-  with norm-long-dnp {m} {nε} {loc} dnp (dnp→¬≡ dnp) (dnp→¬ᵍ dnp)
-... | ( w₁ , ( w₂ , ( t , ( ¬der , ( h , _ ) ) ) ) )
-    = ListU {m} {nε} {loc} (w₁ ∷ t) , ( ListU {m} {nε} {loc} (w₂ ∷ [])
-      , ( ¬der , h ) )
 ```
 
 ```agda
@@ -1326,7 +1233,7 @@ Proved here (star layer, BOTH halves + regex bounds):
   body has neither a `ShortPair` nor a `LongPair`), the per-list bound
   of 1 being impossible, and the regex bound being TIGHT (`k = 2`).
 * tree equality at the star head is decidable (`tree-≟`, §6);
-* EVERY star has a DNP pair (`dnp-★`, §9): a one-tree forest and the
+* EVERY star has a DNP pair (`dnp-★`, Dnp): a one-tree forest and the
   same head repeated — unequal, and unordered (`¬der-★-rep`: `star-head`
   would relate a tree to itself, `star-tail` leaves an empty left
   forest). So the DNP data of Descend §7 never fails at a star.
@@ -1334,7 +1241,7 @@ Proved here (star layer, BOTH halves + regex bounds):
   related pair with non-positive slack) yields a real
   `ShortPair (m * nε ` loc)` (`sp-★-←nrp`), and `DNP m` (two distinct
   unrelated trees) yields a `LongPair` (`lp-★-←dnp`) — the fuel of the
-  §7 witness search of Descend (§9).
+  §7 witness search of Descend (Nrp and Dnp).
 * the GROWTH PUMP (§8): for every `Unbounded r` a tree family
   (`pumpTree`) whose word lengths are an EXACT arithmetic progression
   `o + p ·i` with `p ≥ 1` (`pump`, `len-replicate`). Read back by

@@ -78,12 +78,12 @@ import cgp.robust.greedyposix.SumCompose as SumCompose
 open SumCompose
 
 import cgp.robust.greedyposix.StarBound as StarBound
-open StarBound using ( bounds; sp-★-←nrp; lp-★-←dnp )
+open StarBound using ( bounds )
 
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
-  using ( dnp-go
+  using ( dnp-go; sp-★-←nrp; lp-★-←dnp
         ; sp-+←ˡ; sp-+←ʳ; sp-+←×
         ; lp-+←ˡ; lp-+←ʳ; lp-+←×
         ; crossShort?

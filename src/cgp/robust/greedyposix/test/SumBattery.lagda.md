@@ -39,11 +39,17 @@ import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.StarBound as StarBound
-open StarBound using ( DNP; MaxLen; MinLen; NRP; NormLong; NormShort; Unbounded
-        ; anyTree; b2b; bigTree; bounds; dnp-★; flat-LeftU-len; flat-PairU-len
+open StarBound using ( MaxLen; MinLen; NormLong; NormShort; Unbounded
+        ; anyTree; b2b; bigTree; bounds; flat-LeftU-len; flat-PairU-len
         ; flat-RightU-len; inv-★-der; len-ListU; len-MaxLen; len-MinLen; len-replicate
-        ; len≥1; long-★-normalize; lp-★-←dnp; mb2; minTree; nε-b2b; nε-mb2
-        ; short-★-normalize; sp-★-←nrp; star-b2b; star-●-b1; star-★-mb2; tree-≟; wlen )
+        ; len≥1; long-★-normalize; mb2; minTree; nε-b2b; nε-mb2
+        ; short-★-normalize; star-b2b; star-●-b1; star-★-mb2; tree-≟; wlen )
+
+import cgp.robust.greedyposix.Nrp as Nrp
+open Nrp using (NRP; sp-★-←nrp)
+
+import cgp.robust.greedyposix.Dnp as Dnp
+open Dnp using (DNP; dnp-★; lp-★-←dnp)
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf? ; is-yes?

@@ -56,7 +56,10 @@ open IsoMod using ( dec-Iso; dec-MGP)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
-  using ( b2b; star-b2b; len≥1; dnp-★)
+  using ( b2b; star-b2b; len≥1 )
+
+import cgp.robust.greedyposix.Dnp as Dnp
+open Dnp using (dnp-★)
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
 open StarFreeDecide using ( StarFree; sf?; is-yes?; sf-$)

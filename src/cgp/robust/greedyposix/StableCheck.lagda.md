@@ -3197,11 +3197,11 @@ module PrefixCompletion (l s : RE) where
   ... | yes eq = yes (right-end eq)
   ... | no ¬eq = no (λ { (right-end eq) → ¬eq eq })
   step? done _ = no (λ ())
-  step? (both _ _) (both _ _) = step? (both _ _) (both _ _)
+  -- step? (both _ _) (both _ _) = step? (both _ _) (both _ _) -- commented out as unreachable branch
   step? (leftDone _) (both _ _) = no (λ ())
-  step? (leftDone _) (leftDone _) = step? (leftDone _) (leftDone _)
-  step? (leftDone _) done = step? (leftDone _) done
-  step? done _ = no (λ ())
+  -- step? (leftDone _) (leftDone _) = step? (leftDone _) (leftDone _) -- commented out as unreachable branch
+  -- step? (leftDone _) done = step? (leftDone _) done -- commented out as unreachable branch
+  -- step? done _ = no (λ ()) -- commented out as unreachable branch
 
   pairVertices : List (RE × RE)
   pairVertices = MinGap.allPairs (Supply l ++ Supply s)
@@ -3312,7 +3312,7 @@ module PrefixCompletion (l s : RE) where
     in q'∈ , lany-++₂ both-vertices
       (lany-++₁ left-vertices (done ∷ []) (left-member q'∈))
   step-supply {leftDone q} {done} _ (right-end _) = Unit.tt , done-member
-  step-supply {done} _ () = ⊥-elim (λ {()})
+  step-supply {done} _ () -- = ⊥-elim (λ {()}) -- right hand side omitted since it is an absurd pattern. 
 
   path-nodes-vertices : ∀ {x y : PState} (p : PS.Path x y) (sx : StateSupply x) →
     All (λ z → Any (_≡_ z) vertices) (PS.pathNodes p)
@@ -5295,7 +5295,7 @@ module ShiftCompletion (l s t : RE) where
 
   seenPath-label : ∀ {a b} (path : PS.Path a b) → SeenPath path →
     path-p-label path ≢ []
-  seenPath-label PS.p-nil () = λ { () }
+  seenPath-label PS.p-nil () -- = λ { () }
   seenPath-label (PS.p-cons (p-char _ _ _) rest) (inj₁ _) = λ { () }
   seenPath-label (PS.p-cons (p-char _ _ _) rest) (inj₂ _) = λ { () }
   seenPath-label (PS.p-cons (x-char _ _ _) rest) (inj₁ h) = ⊥-elim h
@@ -5328,7 +5328,7 @@ module ShiftCompletion (l s t : RE) where
     Run.u0 (runPath path acc) ≡ t
   run-u0-root {a = state X _ _ _ _ _} PS.p-nil acc _ _ = ⊥-elim acc
   run-u0-root {a = state P _ _ _ _ _} PS.p-nil acc _ _ = ⊥-elim acc
-  run-u0-root {a = state W _ _ _ _ _} PS.p-nil acc _ () = refl
+  run-u0-root {a = state W _ _ _ _ _} PS.p-nil acc _ () -- = refl -- rhs is not needed for absurd pattern 
   run-u0-root (PS.p-cons (x-char _ _ _) rest) acc hroot _ =
     run-u0-root rest acc hroot refl
   run-u0-root (PS.p-cons (x-end _) rest) acc hroot _ =
@@ -5337,7 +5337,7 @@ module ShiftCompletion (l s t : RE) where
     run-u0-root rest acc hroot refl
   run-u0-root (PS.p-cons (p-end _) rest) acc hroot _ =
     trans (Run.u0-eq (runPath rest acc) refl) hroot
-  run-u0-root (PS.p-cons (w-char _ _ _) rest) acc _ () = refl
+  run-u0-root (PS.p-cons (w-char _ _ _) rest) acc _ () -- = refl -- rhs is not needed for absurd pattern 
 
   cons-append-char : ∀ {x p w : List Char} {c : Char} → x ≡ [] →
     c ∷ (x ++ p ++ w) ≡ x ++ (c ∷ p) ++ w
@@ -6184,8 +6184,8 @@ shortBad→lengthBad (u , v , z , w , eq , inj₂ (h , dvg)) =
 equalLengthCompletion-early : ∀ {A : Set} {x y a b : List A}
   → x ++ a ≡ y ++ b → length x ≡ length y → x ≡ y × a ≡ b
 equalLengthCompletion-early {x = []} {y = []} eq _ = refl , eq
-equalLengthCompletion-early {x = []} {y = _ ∷ _} _ () = ⊥-elim (λ { () })
-equalLengthCompletion-early {x = _ ∷ _} {y = []} _ () = ⊥-elim (λ { () })
+equalLengthCompletion-early {x = []} {y = _ ∷ _} _ () -- = ⊥-elim (λ { () }) -- rhs is not needed for absurd pattern
+equalLengthCompletion-early {x = _ ∷ _} {y = []} _ () -- = ⊥-elim (λ { () }) -- rhs is not needed for absurd pattern  
 equalLengthCompletion-early {x = c ∷ xs} {y = d ∷ ys} eq h
   with ListProperties.∷-injectiveˡ eq | ListProperties.∷-injectiveʳ eq
 ... | c≡d | eq' =
@@ -7188,8 +7188,8 @@ normalizeStarGBad : ∀ {m : RE} {nε : ε∉ m} {loc : ℕ} {t : RE}
   (proj₁ (flat (ListU {m} {nε} {loc} xs)) ++ proj₁ (flat z) ≡
    proj₁ (flat (ListU {m} {nε} {loc} ys)) ++ proj₁ (flat w)) →
   ((m * nε ` loc) ⊢ ListU xs >ᵍ ListU ys) → StarGBad m nε loc t
-normalizeStarGBad {xs = []} {ys = []} eq (GreedyOrder.sub ()) =
-  ⊥-elim (λ { () })
+normalizeStarGBad {xs = []} {ys = []} eq (GreedyOrder.sub ()) -- = -- rhs is not needed for absurd pattern
+  -- ⊥-elim (λ { () })
 normalizeStarGBad {xs = []} {ys = y ∷ ys} eq dg =
   ⊥-elim (no-ᵍ-nil-cons dg)
 normalizeStarGBad {m = m} {nε = nε} {loc = loc} {t = t}
@@ -7760,11 +7760,11 @@ shortBadCase {l = l} {s = s} {t = t} {loc = loc}
     hlen = length-transport-inv₂ {r₁ = l} {r₂ = s} {q₁ = l + s ` loc} {q₂ = l + s ` loc}
       {u = x} {v = y} (LeftU {l} {s} {loc}) (RightU {l} {s} {loc}) lw-x rw-y h
 shortBadCase {l = l} {s = s} {t = t} {loc = loc}
-  (LeftU x , RightU y , z , w , eq , inj₂ (h , GreedyOrder.sub ())) =
-  ⊥-elim (λ { () })
+  (LeftU x , RightU y , z , w , eq , inj₂ (h , GreedyOrder.sub ())) -- = -- rhs is not needed for absurd pattern
+  -- ⊥-elim (λ { () })
 shortBadCase {l = l} {s = s} {t = t} {loc = loc}
-  (RightU x , LeftU y , z , w , eq , inj₁ (h , GreedyOrder.sub ())) =
-  ⊥-elim (λ { () })
+  (RightU x , LeftU y , z , w , eq , inj₁ (h , GreedyOrder.sub ())) -- = -- rhs is not needed for absurd pattern
+  -- ⊥-elim (λ { () })
 shortBadCase {l = l} {s = s} {t = t} {loc = loc}
   (RightU x , LeftU y , z , w , eq , inj₂ (h , GreedyOrder.sub GreedyOrder.choice-lr)) =
   cross (crossShortBad→shiftWitness {l = l} {s = s} {t = t} {loc = loc}
@@ -8120,8 +8120,8 @@ also handles an empty head gap by using the other nonempty shift.
 equalLengthCompletion : ∀ {A : Set} {x y a b : List A}
   → x ++ a ≡ y ++ b → length x ≡ length y → x ≡ y × a ≡ b
 equalLengthCompletion {x = []} {y = []} eq h = refl , eq
-equalLengthCompletion {x = []} {y = _ ∷ _} _ () = ⊥-elim (λ { () })
-equalLengthCompletion {x = _ ∷ _} {y = []} _ () = ⊥-elim (λ { () })
+equalLengthCompletion {x = []} {y = _ ∷ _} _ () -- = ⊥-elim (λ { () }) -- rhs is not needed for absurd pattern 
+equalLengthCompletion {x = _ ∷ _} {y = []} _ () -- = ⊥-elim (λ { () }) -- rhs is not needed for absurd pattern 
 equalLengthCompletion {x = c ∷ xs} {y = d ∷ ys} eq h
   with ListProperties.∷-injectiveˡ eq | ListProperties.∷-injectiveʳ eq
 ... | c≡d | eq' =
@@ -8444,8 +8444,8 @@ shortBad-star-normalize-go : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ}
   ShortBadForwardLists m t nε loc xs ys →
   StarShortNormal m t nε loc xs ys
 shortBad-star-normalize-go {m} {t} {nε} {loc} [] []
-  (z , w , eq , (h , GreedyOrder.sub ())) =
-  ⊥-elim (λ { () })
+  (z , w , eq , (h , GreedyOrder.sub ())) -- = -- rhs is not needed for absurd pattern 
+  -- ⊥-elim (λ { () })
 shortBad-star-normalize-go {m} {t} {nε} {loc} []
   (y ∷ ys) (z , w , eq , (h , dg)) =
   ⊥-elim (no-ᵍ-nil-cons dg)
@@ -8807,8 +8807,8 @@ bad-choice {l = l} {s = s} {t = t} {loc = loc}
   (LeftU x , RightU y , z , w , eq , inj₂ (dp , ndg)) =
   ⊥-elim (ndg (GreedyOrder.sub GreedyOrder.choice-lr))
 bad-choice {l = l} {s = s} {t = t} {loc = loc}
-  (RightU x , LeftU y , z , w , eq , inj₁ (GreedyOrder.sub () , ndp)) =
-  ⊥-elim (λ { () })
+  (RightU x , LeftU y , z , w , eq , inj₁ (GreedyOrder.sub () , ndp))  -- = -- rhs is not needed for absurd pattern 
+  -- ⊥-elim (λ { () })
 bad-choice {l = l} {s = s} {t = t} {loc = loc}
   (RightU x , LeftU y , z , w , eq , inj₂ (dp , ndg)) =
   cross (cross-rl-shift {l = l} {s = s} {t = t} {loc = loc} {x = x} {y = y}
@@ -9646,8 +9646,8 @@ normalizeStarHB : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
   {xs ys : List (U m)} {z w : U a} {z' w' : U b} →
   HBLists m a b nε loc xs ys → StarHB m a b nε loc
 normalizeStarHB {xs = []} {ys = []}
-  (z , w , z' , w' , GreedyOrder.sub (), eq , h) =
-  ⊥-elim (λ { () })
+  (z , w , z' , w' , GreedyOrder.sub (), eq , h) -- = -- rhs is not need for absurd pattern 
+  -- ⊥-elim (λ { () })
 normalizeStarHB {xs = []} {ys = y ∷ ys}
   (z , w , z' , w' , dg , eq , h) =
   ⊥-elim (no-ᵍ-nil-cons dg)

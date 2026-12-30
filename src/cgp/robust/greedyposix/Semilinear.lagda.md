@@ -96,10 +96,13 @@ open ParseTree
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
-  using ( wlen; len-ListU; len-replicate; len≥1; NRP
+  using ( wlen; len-ListU; len-replicate; len≥1
         ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; Unbounded; bigTree; anyTree
         ; b2b; mb2; nε-mb2; nε-b2b; star-b2b; star-★-mb2; star-●-b1)
+
+import cgp.robust.greedyposix.Nrp as Nrp
+open Nrp using (NRP)
 
 import cgp.robust.greedyposix.Descend as Descend
 open Descend using ( rp? )

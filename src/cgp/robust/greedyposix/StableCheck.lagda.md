@@ -77,6 +77,9 @@ open Nullary using (¬_)
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
 
+import Function as Function
+open Function using (case_of_)
+
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
 
@@ -3543,6 +3546,15 @@ module PrefixCompletion (l s : RE) where
         bounds = proj₂ (proj₂ (proj₂ bounded))
     in u , v , prefix ,
        (≤-trans (proj₁ bounds) edgeBound , ≤-trans (proj₂ bounds) edgeBound)
+
+  prefixWitness? : Dec PrefixWitness
+  prefixWitness? with PS.path? (both l s) done
+    (lany-++₁ both-vertices (List._++_ left-vertices (done ∷ []))
+      (both-member (Residual→Any root) (Residual→Any root)))
+  ... | yes (p , _) = yes (accept-sound p)
+  ... | no ¬p = no λ w → ¬p
+    (accept-complete w , path-nodes-vertices (accept-complete w)
+      (Residual→Any root , Residual→Any root))
 ```
 
 ```agda
@@ -6166,6 +6178,43 @@ shortBad→lengthBad (u , v , z , w , eq , inj₂ (h , dvg)) =
   u , v , z , w , eq , (λ e → <⇒≢ h (sym e)) ,
     inj₂ (Iso.pos-long-wins h , λ dug → GreedyOrder.u>v→¬v>u dvg dug)
 
+-- If the two root words have equal length, a completed-word equality
+-- already implies equality of the root words themselves.  This local
+-- helper is kept separate from the later arithmetic development.
+equalLengthCompletion-early : ∀ {A : Set} {x y a b : List A}
+  → x ++ a ≡ y ++ b → length x ≡ length y → x ≡ y × a ≡ b
+equalLengthCompletion-early {x = []} {y = []} eq _ = refl , eq
+equalLengthCompletion-early {x = []} {y = _ ∷ _} _ () = ⊥-elim (λ { () })
+equalLengthCompletion-early {x = _ ∷ _} {y = []} _ () = ⊥-elim (λ { () })
+equalLengthCompletion-early {x = c ∷ xs} {y = d ∷ ys} eq h
+  with ListProperties.∷-injectiveˡ eq | ListProperties.∷-injectiveʳ eq
+... | c≡d | eq' =
+  let tail = equalLengthCompletion-early eq' (NatProperties.suc-injective h)
+  in cong₂ _∷_ c≡d (proj₁ tail) , proj₂ tail
+
+equalBad→nonStable : ∀ {r t : RE} → EqualBad r t → NonStable r
+equalBad→nonStable {r} {t} (u , v , z , w , eq , hlen , mm) =
+  u , v , proj₁ (equalLengthCompletion-early
+    {x = proj₁ (flat u)} {y = proj₁ (flat v)}
+    {a = proj₁ (flat z)} {b = proj₁ (flat w)} eq hlen) , mm
+
+nonStable→equalBad : ∀ {r t : RE} → NonStable r → EqualBad r t
+nonStable→equalBad {r} {t} (u , v , eq , mm) =
+  u , v , StarBound.anyTree t , StarBound.anyTree t ,
+    (cong (λ q → q ++ proj₁ (flat {s = t} (StarBound.anyTree t))) eq) ,
+    (cong length eq) , mm
+
+-- The continuation-aware Bad predicate is exactly the union of its
+-- strict-length leaf and an ordinary same-word stability failure.
+bad-split-short-nonStable : ∀ {r t : RE} → Bad r t → ShortBad r t ⊎ NonStable r
+bad-split-short-nonStable {r} {t} b with bad-split b
+... | inj₁ lb = inj₁ (lengthBad→shortBad lb)
+... | inj₂ eb = inj₂ (equalBad→nonStable eb)
+
+short-nonStable→bad : ∀ {r t : RE} → ShortBad r t ⊎ NonStable r → Bad r t
+short-nonStable→bad {r} {t} (inj₁ b) = lengthBad→bad (shortBad→lengthBad b)
+short-nonStable→bad {r} {t} (inj₂ ns) = equalBad→bad (nonStable→equalBad ns)
+
 choice-ll-order-len : ∀ {l s : RE} {loc : ℕ} {x y : U l}
   → length (proj₁ (flat x)) ≡ length (proj₁ (flat y))
   → OrderMismatch (l + s ` loc) (LeftU x) (LeftU y) → OrderMismatch l x y
@@ -6387,7 +6436,78 @@ equalBad-star {m} {t} {nε} {loc}
       {x = x} {y = y} {xs = xs} {ys = ys} {z' = z'} {w' = w'} e eq ,
     bad-star-tail-len {m} {nε} {loc} {x} {y} {xs} {ys} e hlen ,
     inj₂ (d , λ g → ¬dg (GreedyOrder.sub (GreedyOrder.star-tail e g))))
+```
 
+The indexed list form makes each recursive call decrease the star witnesses,
+so stripping equal heads is total even when `m` itself contains stars.
+
+```agda
+EqualBadLists : (m t : RE) → (nε : ε∉ m) → (loc : ℕ)
+  → List (U m) → List (U m) → Set
+EqualBadLists m t nε loc xs ys =
+  Σ (U t) λ z → Σ (U t) λ w →
+    (proj₁ (flat (ListU {m} {nε} {loc} xs)) ++ proj₁ (flat z) ≡
+     proj₁ (flat (ListU {m} {nε} {loc} ys)) ++ proj₁ (flat w)) ×
+    (length (proj₁ (flat (ListU {m} {nε} {loc} xs))) ≡
+     length (proj₁ (flat (ListU {m} {nε} {loc} ys)))) ×
+    OrderMismatch (m * nε ` loc) (ListU {m} {nε} {loc} xs)
+      (ListU {m} {nε} {loc} ys)
+
+equalBad-star-normalize-go : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ}
+  (xs ys : List (U m)) →
+  EqualBadLists m t nε loc xs ys →
+  Bad m ((m * nε ` loc) ● t ` loc)
+equalBad-star-normalize-go {m} {t} {nε} {loc} [] []
+  (z , w , eq , hlen , mm) =
+  ⊥-elim (orderMismatch-irrefl mm)
+equalBad-star-normalize-go {m} {t} {nε} {loc} []
+  (y ∷ ys) (z , w , eq , hlen , mm) =
+  ⊥-elim (<⇒≢ (star-nil-cons-length {m} {nε} {loc} {y} {ys}) hlen)
+equalBad-star-normalize-go {m} {t} {nε} {loc}
+  (x ∷ xs) [] (z , w , eq , hlen , mm) =
+  ⊥-elim (<⇒≢ (star-nil-cons-length {m} {nε} {loc} {x} {xs}) (sym hlen))
+equalBad-star-normalize-go {m} {t} {nε} {loc}
+  (x ∷ xs) (y ∷ ys) (z , w , eq , hlen , mm)
+  with mm
+... | inj₁ (GreedyOrder.sub (GreedyOrder.star-head d) , ¬dp) =
+  x , y , PairU {m * nε ` loc} {t} {loc} (ListU {m} {nε} {loc} xs) z ,
+    PairU {m * nε ` loc} {t} {loc} (ListU {m} {nε} {loc} ys) w ,
+    bad-star-body-word {m} {t} {nε} {loc}
+      {x} {y} {xs} {ys} {z} {w} eq ,
+    inj₁ (d , λ p → ¬dp (PosixOrder.len-≡ hlen (PosixOrder.star-head p)))
+... | inj₁ (GreedyOrder.sub (GreedyOrder.star-tail e d) , ¬dp) =
+  equalBad-star-normalize-go {m} {t} {nε} {loc} xs ys
+    (z , w ,
+     bad-star-tail-word {m} {t} {nε} {loc}
+       {x} {y} {xs} {ys} {z} {w} e eq ,
+     bad-star-tail-len {m} {nε} {loc} {x} {y} {xs} {ys} e hlen ,
+     inj₁ (d , λ p → ¬dp (PosixOrder.len-≡ hlen (PosixOrder.star-tail e p))))
+... | inj₂ (PosixOrder.len-> h , _) =
+  ⊥-elim (<⇒≢ h (sym hlen))
+... | inj₂ (PosixOrder.len-≡ _ (PosixOrder.star-head d) , ¬dg) =
+  x , y , PairU {m * nε ` loc} {t} {loc} (ListU {m} {nε} {loc} xs) z ,
+    PairU {m * nε ` loc} {t} {loc} (ListU {m} {nε} {loc} ys) w ,
+    bad-star-body-word {m} {t} {nε} {loc}
+      {x} {y} {xs} {ys} {z} {w} eq ,
+    inj₂ (d , λ g → ¬dg (GreedyOrder.sub (GreedyOrder.star-head g)))
+... | inj₂ (PosixOrder.len-≡ _ (PosixOrder.star-tail e d) , ¬dg) =
+  equalBad-star-normalize-go {m} {t} {nε} {loc} xs ys
+    (z , w ,
+     bad-star-tail-word {m} {t} {nε} {loc}
+       {x} {y} {xs} {ys} {z} {w} e eq ,
+     bad-star-tail-len {m} {nε} {loc} {x} {y} {xs} {ys} e hlen ,
+     inj₂ (d , λ g → ¬dg (GreedyOrder.sub (GreedyOrder.star-tail e g))))
+
+equalBad-star-normalize : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ} →
+  EqualBad (m * nε ` loc) t →
+  Bad m ((m * nε ` loc) ● t ` loc)
+equalBad-star-normalize {m} {t} {nε} {loc}
+  (ListU {m} {nε} {loc} xs , ListU {m} {nε} {loc} ys , z , w , eq , hlen , mm) =
+  equalBad-star-normalize-go {m} {t} {nε} {loc} xs ys
+    (z , w , eq , hlen , mm)
+```
+
+```agda
 equalBad-choice-left : ∀ {l s t : RE} {loc : ℕ} →
   EqualBad l t → EqualBad (l + s ` loc) t
 equalBad-choice-left {l} {s} {t} {loc} (x , y , z , w , eq , hlen , mm) =
@@ -7864,4 +7984,2230 @@ gbad? r t with gbBound r t
 ...   | yes e = yes (gbadExists→GBad {n = n} e)
 ...   | no ¬e = no λ g → ¬e (gbBoundedGBad→Exists (b g))
 
+```
+
+The concatenation case split below keeps the parent length inequality together
+with the head derivation.  In particular, the second head-length alternative
+is the compensated `seq₁` case; it cannot be discarded or replaced by a child
+witness without additional word-and-length evidence.
+
+```agda
+ShortBadForward : (r t : RE) → Set
+ShortBadForward r t = Σ (U r) λ u → Σ (U r) λ v →
+  Σ (U t) λ z → Σ (U t) λ w →
+    (proj₁ (flat u) ++ proj₁ (flat z) ≡
+     proj₁ (flat v) ++ proj₁ (flat w)) ×
+    (length (proj₁ (flat u)) Nat.< length (proj₁ (flat v)) ×
+      (r ⊢ u >ᵍ v))
+
+shortBad→forward : ∀ {r t : RE} → ShortBad r t → ShortBadForward r t
+shortBad→forward (u , v , z , w , eq , inj₁ (h , dg)) =
+  u , v , z , w , eq , (h , dg)
+shortBad→forward (u , v , z , w , eq , inj₂ (h , dg)) =
+  v , u , w , z , sym eq , (h , dg)
+
+forward→shortBad : ∀ {r t : RE} → ShortBadForward r t → ShortBad r t
+forward→shortBad (u , v , z , w , eq , (h , dg)) =
+  u , v , z , w , eq , inj₁ (h , dg)
+
+Seq1ShortBad : (l s t : RE) → (loc : ℕ) → Set
+Seq1ShortBad l s t loc = Σ (U l) λ x → Σ (U l) λ y →
+  Σ (U s) λ z → Σ (U s) λ w → Σ (U t) λ z' → Σ (U t) λ w' →
+    (l ⊢ x >ᵍ y) ×
+    ((length (proj₁ (flat x)) Nat.< length (proj₁ (flat y))) ⊎
+     (length (proj₁ (flat y)) Nat.≤ length (proj₁ (flat x)))) ×
+    (proj₁ (flat (PairU {l} {s} {loc} x z)) ++ proj₁ (flat z') ≡
+     proj₁ (flat (PairU {l} {s} {loc} y w)) ++ proj₁ (flat w')) ×
+    (length (proj₁ (flat (PairU {l} {s} {loc} x z))) Nat.<
+     length (proj₁ (flat (PairU {l} {s} {loc} y w))))
+
+seq1ShortBad→forward : ∀ {l s t : RE} {loc : ℕ} →
+  Seq1ShortBad l s t loc → ShortBadForward (l ● s ` loc) t
+seq1ShortBad→forward {l} {s} {t} {loc}
+  (x , y , z , w , z' , w' , d , _ , eq , h) =
+  PairU {l} {s} {loc} x z , PairU {l} {s} {loc} y w , z' , w' ,
+    eq , (h , GreedyOrder.sub (GreedyOrder.seq₁ d))
+
+seq1ShortBad→shortBad : ∀ {l s t : RE} {loc : ℕ} →
+  Seq1ShortBad l s t loc → ShortBad (l ● s ` loc) t
+seq1ShortBad→shortBad b = forward→shortBad (seq1ShortBad→forward b)
+
+bad-pair-right-len< : ∀ {l s : RE} {loc : ℕ} {x y : U l} {z w : U s}
+  → x ≡ y →
+  length (proj₁ (flat (PairU {l} {s} {loc} x z))) Nat.<
+  length (proj₁ (flat (PairU {l} {s} {loc} y w))) →
+  length (proj₁ (flat z)) Nat.< length (proj₁ (flat w))
+bad-pair-right-len< {l = l} {s = s} {loc = loc} {x = x} {z = z} {w = w} refl h =
+  NatProperties.+-cancelˡ-< (length (proj₁ (flat x)))
+    (length (proj₁ (flat z))) (length (proj₁ (flat w)))
+    (subst₂ Nat._<_
+      (StarBound.flat-PairU-len {l} {s} {loc} {x} {z})
+      (StarBound.flat-PairU-len {l} {s} {loc} {x} {w}) h)
+
+shortBadForward-tail-lift : ∀ {l s t : RE} {loc : ℕ} →
+  ShortBadForward s t → ShortBadForward (l ● s ` loc) t
+shortBadForward-tail-lift {l} {s} {t} {loc}
+  (z , w , z' , w' , eq , (h , dg)) =
+  let x = StarBound.anyTree l
+  in PairU {l} {s} {loc} x z , PairU {l} {s} {loc} x w , z' , w' ,
+    word , (parentLen , GreedyOrder.sub (GreedyOrder.seq₂ refl dg))
+  where
+    word : proj₁ (flat (PairU {l} {s} {loc} (StarBound.anyTree l) z)) ++
+      proj₁ (flat z') ≡
+      proj₁ (flat (PairU {l} {s} {loc} (StarBound.anyTree l) w)) ++
+      proj₁ (flat w')
+    word = trans (ListProperties.++-assoc
+        (proj₁ (flat (StarBound.anyTree l)))
+        (proj₁ (flat z)) (proj₁ (flat z')))
+      (trans (cong (λ q → proj₁ (flat (StarBound.anyTree l)) ++ q) eq)
+        (sym (ListProperties.++-assoc (proj₁ (flat (StarBound.anyTree l)))
+          (proj₁ (flat w)) (proj₁ (flat w')))))
+    parentLen : length (proj₁ (flat (PairU {l} {s} {loc}
+        (StarBound.anyTree l) z))) Nat.<
+      length (proj₁ (flat (PairU {l} {s} {loc}
+        (StarBound.anyTree l) w)))
+    parentLen = Iso.PairL-< {l = l} {s = s} {loc = loc}
+      {x = z} {y = w} {w = StarBound.anyTree l} h
+
+shortBad-tail-lift : ∀ {l s t : RE} {loc : ℕ} →
+  ShortBad s t → ShortBad (l ● s ` loc) t
+shortBad-tail-lift b =
+  forward→shortBad (shortBadForward-tail-lift (shortBad→forward b))
+
+shortBadForward-concat : ∀ {l s t : RE} {loc : ℕ} →
+  ShortBadForward (l ● s ` loc) t →
+  ShortBad s t ⊎ Seq1ShortBad l s t loc
+shortBadForward-concat {l} {s} {t} {loc}
+  (PairU x z , PairU y w , z' , w' , eq , (h ,
+    GreedyOrder.sub (GreedyOrder.seq₁ d))) =
+  inj₂ (x , y , z , w , z' , w' , d ,
+    headRelation , eq , h)
+  where
+    headRelation :
+      (length (proj₁ (flat x)) Nat.< length (proj₁ (flat y))) ⊎
+      (length (proj₁ (flat y)) Nat.≤ length (proj₁ (flat x)))
+    headRelation with Iso.tri (length (proj₁ (flat x))) (length (proj₁ (flat y)))
+    ... | inj₁ hxy = inj₁ hxy
+    ... | inj₂ (inj₁ exy) =
+      inj₂ (subst (λ n → length (proj₁ (flat y)) Nat.≤ n)
+        (sym exy) NatProperties.≤-refl)
+    ... | inj₂ (inj₂ hyx) = inj₂ (NatProperties.<⇒≤ hyx)
+shortBadForward-concat {l} {s} {t} {loc}
+  (PairU x z , PairU y w , z' , w' , eq , (h ,
+    GreedyOrder.sub (GreedyOrder.seq₂ e dg))) =
+  inj₁ (forward→shortBad
+    (z , w , z' , w' ,
+      bad-concat-right-word {l} {s} {t} {loc} e eq ,
+      (bad-pair-right-len< {l = l} {s = s} {loc = loc}
+        {x = x} {y = y} {z = z} {w = w} e h , dg)))
+
+shortBad-concat : ∀ {l s t : RE} {loc : ℕ} →
+  ShortBad (l ● s ` loc) t → ShortBad s t ⊎ Seq1ShortBad l s t loc
+shortBad-concat b = shortBadForward-concat (shortBad→forward b)
+
+shortBadConcatCase→shortBad : ∀ {l s t : RE} {loc : ℕ} →
+  (ShortBad s t ⊎ Seq1ShortBad l s t loc) →
+  ShortBad (l ● s ` loc) t
+shortBadConcatCase→shortBad (inj₁ b) = shortBad-tail-lift b
+shortBadConcatCase→shortBad (inj₂ b) = seq1ShortBad→shortBad b
+```
+
+The compensated word decomposition below is a normal form, not by itself a
+decision procedure.  It separates the short-head and compensated cases and
+also handles an empty head gap by using the other nonempty shift.
+
+```agda
+equalLengthCompletion : ∀ {A : Set} {x y a b : List A}
+  → x ++ a ≡ y ++ b → length x ≡ length y → x ≡ y × a ≡ b
+equalLengthCompletion {x = []} {y = []} eq h = refl , eq
+equalLengthCompletion {x = []} {y = _ ∷ _} _ () = ⊥-elim (λ { () })
+equalLengthCompletion {x = _ ∷ _} {y = []} _ () = ⊥-elim (λ { () })
+equalLengthCompletion {x = c ∷ xs} {y = d ∷ ys} eq h
+  with ListProperties.∷-injectiveˡ eq | ListProperties.∷-injectiveʳ eq
+... | c≡d | eq' =
+  let tail = equalLengthCompletion eq' (NatProperties.suc-injective h)
+  in cong₂ _∷_ c≡d (proj₁ tail) , proj₂ tail
+
+strictPrefixSwap : ∀ {x y a b : List Char}
+  → x ++ a ≡ y ++ b → length y Nat.< length x →
+  Σ (List Char) λ p → (x ≡ y ++ p) × (b ≡ p ++ a)
+strictPrefixSwap {x = x} {y = y} {a = a} {b = b} eq h =
+  proj₁ r , proj₁ (proj₂ (proj₂ r)) , proj₂ (proj₂ (proj₂ r))
+  where
+    r = strictPrefixOfCompletion' y x b a (sym eq) h
+
+equalLengthPrefix : ∀ {x y a b : List Char}
+  → x ++ a ≡ y ++ b → length y ≡ length x →
+  Σ (List Char) λ p → (x ≡ y ++ p) × (b ≡ p ++ a)
+equalLengthPrefix {x = x} {y = y} {a = a} {b = b} eq eqLen =
+  let hxy , hab = equalLengthCompletion eq (sym eqLen)
+  in [] , trans hxy (sym (ListProperties.++-identityʳ y)) , sym hab
+
+prefixOfCompletion : ∀ {x y a b : List Char}
+  → x ++ a ≡ y ++ b → length y Nat.≤ length x →
+  Σ (List Char) λ p → (x ≡ y ++ p) × (b ≡ p ++ a)
+prefixOfCompletion {x = x} {y = y} {a = a} {b = b} eq hle
+  with Iso.tri (length y) (length x)
+... | inj₁ hyx =
+  strictPrefixSwap {x = x} {y = y} {a = a} {b = b} eq hyx
+... | inj₂ (inj₁ eqLen) =
+  equalLengthPrefix {x = x} {y = y} {a = a} {b = b} eq eqLen
+... | inj₂ (inj₂ hxy) =
+  ⊥-elim (NatProperties.<-irrefl refl
+    (NatProperties.<-≤-trans hxy hle))
+
+compensated-shift : ∀ {x y z w z' w' : List Char}
+  → x ++ (z ++ z') ≡ y ++ (w ++ w') →
+  length y Nat.≤ length x →
+  length x Nat.+ length z Nat.< length y Nat.+ length w →
+  Σ (List Char) λ q → Σ (List Char) λ p →
+    (p ≢ []) × (x ≡ y ++ q) ×
+    (w ≡ (q ++ z) ++ p) × (z' ≡ p ++ w')
+compensated-shift {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'}
+  eq hle h =
+  q , proj₁ result , proj₁ (proj₂ result) , hxy , proj₁ (proj₂ (proj₂ result)) , proj₂ (proj₂ (proj₂ result))
+  where
+    r0 : Σ (List Char) λ p →
+      (x ≡ y ++ p) × ((w ++ w') ≡ p ++ (z ++ z'))
+    r0 = prefixOfCompletion {x = x} {y = y}
+      {a = z ++ z'} {b = w ++ w'} eq hle
+    q : List Char
+    q = proj₁ r0
+    hxy : x ≡ y ++ q
+    hxy = proj₁ (proj₂ r0)
+    hb : w ++ w' ≡ q ++ (z ++ z')
+    hb = proj₂ (proj₂ r0)
+    hb' : w ++ w' ≡ (q ++ z) ++ z'
+    hb' = trans hb (sym (++-assoc q z z'))
+    eq2 : (q ++ z) ++ z' ≡ w ++ w'
+    eq2 = sym hb'
+    hxlen : length x ≡ length y + length q
+    hxlen = trans (cong length hxy) (ListProperties.length-++ y {ys = q})
+    h' : length y + length q + length z Nat.< length y + length w
+    h' = subst₂ Nat._<_ (cong₂ _+_ hxlen refl) refl h
+    h'' : length y + (length q + length z) Nat.< length y + length w
+    h'' = subst₂ Nat._<_
+      (NatProperties.+-assoc (length y) (length q) (length z)) refl h'
+    qlen0 : length q + length z Nat.< length w
+    qlen0 = NatProperties.+-cancelˡ-< (length y)
+      (length q + length z) (length w) h''
+    qlen : length (q ++ z) Nat.< length w
+    qlen = subst (λ n → n Nat.< length w)
+      (sym (ListProperties.length-++ q {ys = z})) qlen0
+    result : Σ (List Char) λ p →
+      (p ≢ []) × (w ≡ (q ++ z) ++ p) × (z' ≡ p ++ w')
+    result = strictPrefixOfCompletion' (q ++ z) w z' w' eq2 qlen
+
+data HeadShiftWords (x y z w z' w' : List Char) : Set where
+  shortWord : ∀ {q : List Char} → q ≢ [] → y ≡ x ++ q →
+    z ++ z' ≡ q ++ (w ++ w') → HeadShiftWords x y z w z' w'
+  compensatedWords : ∀ {q p : List Char} → p ≢ [] → x ≡ y ++ q →
+    w ≡ (q ++ z) ++ p → z' ≡ p ++ w' → HeadShiftWords x y z w z' w'
+
+shortHeadShiftWords : ∀ {x y z w z' w' : List Char}
+  → x ++ z ++ z' ≡ y ++ w ++ w' → length x Nat.< length y →
+  Σ (List Char) λ q → (q ≢ []) × (y ≡ x ++ q) ×
+    (z ++ z' ≡ q ++ (w ++ w'))
+shortHeadShiftWords {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'}
+  eq h =
+  strictPrefixOfCompletion' x y (z ++ z') (w ++ w') eq h
+
+compensatedHeadShiftWords : ∀ {x y z w z' w' : List Char}
+  → x ++ z ++ z' ≡ y ++ w ++ w' → length y Nat.≤ length x →
+  length x Nat.+ length z Nat.< length y Nat.+ length w →
+  HeadShiftWords x y z w z' w'
+compensatedHeadShiftWords {x = x} {y = y} {z = z} {w = w}
+  {z' = z'} {w' = w'} eq hle h =
+  case compensated-shift {x = x} {y = y} {z = z} {w = w}
+    {z' = z'} {w' = w'} eq hle h of λ {
+    (q , p , hp , hxy , hw , hz') →
+      compensatedWords {q = q} {p = p} hp hxy hw hz'
+  }
+
+headShiftWords : ∀ {x y z w z' w' : List Char}
+  → x ++ z ++ z' ≡ y ++ w ++ w' →
+  length x Nat.+ length z Nat.< length y Nat.+ length w →
+  HeadShiftWords x y z w z' w'
+headShiftWords {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'}
+  eq h with Iso.tri (length x) (length y)
+... | inj₁ hxy =
+  case shortHeadShiftWords {x = x} {y = y} {z = z} {w = w}
+    {z' = z'} {w' = w'} eq hxy of λ {
+    (q , hp , hxy' , hzw) → shortWord {q = q} hp hxy' hzw
+  }
+... | inj₂ (inj₁ eqLen) =
+  compensatedHeadShiftWords eq
+    (subst (λ n → length y Nat.≤ n) (sym eqLen) NatProperties.≤-refl) h
+... | inj₂ (inj₂ hyx) =
+  compensatedHeadShiftWords eq (NatProperties.<⇒≤ hyx) h
+
+shortPairWord : ∀ {s t : RE} {loc : ℕ}
+  {z w : U s} {z' w' : U t} {q : List Char}
+  → proj₁ (flat z) ++ proj₁ (flat z') ≡
+    q ++ (proj₁ (flat w) ++ proj₁ (flat w')) →
+  proj₁ (flat (PairU {l = s} {r = t} {loc = loc} z z')) ≡
+    q ++ proj₁ (flat (PairU {l = s} {r = t} {loc = loc} w w'))
+shortPairWord {s = s} {t = t} {loc = loc} {z = z} {w = w}
+  {z' = z'} {w' = w'} {q = q} hzw =
+  trans (flat-PairU-word {l = s} {s = t} {loc = loc} {x = z} {z = z'})
+    (trans hzw (cong (λ a → q ++ a)
+      (sym (flat-PairU-word {l = s} {s = t} {loc = loc} {x = w} {z = w'}))))
+
+compensatedPairWord : ∀ {s t : RE} {loc : ℕ}
+  {z w : U s} {z' w' : U t} {q p : List Char}
+  → proj₁ (flat w) ≡ (q ++ proj₁ (flat z)) ++ p →
+    proj₁ (flat z') ≡ p ++ proj₁ (flat w') →
+  proj₁ (flat (PairU {l = s} {r = t} {loc = loc} w w')) ≡
+    q ++ proj₁ (flat (PairU {l = s} {r = t} {loc = loc} z z'))
+compensatedPairWord {s = s} {t = t} {loc = loc}
+  {z = z} {w = w} {z' = z'} {w' = w'} {q = q} {p = p} hw hz' =
+  trans (flat-PairU-word {l = s} {s = t} {loc = loc} {x = w} {z = w'})
+    (trans (trans (cong (λ a → a ++ proj₁ (flat w')) hw)
+      (++-assoc (q ++ proj₁ (flat z)) p (proj₁ (flat w'))))
+      (trans (cong (λ a → (q ++ proj₁ (flat z)) ++ a) (sym hz'))
+        (trans (++-assoc q (proj₁ (flat z)) (proj₁ (flat z')))
+          (cong (λ a → q ++ a)
+            (sym (flat-PairU-word {l = s} {s = t} {loc = loc}
+              {x = z} {z = z'}))))))
+
+Seq1Shift : (l s t : RE) → (loc : ℕ) → Set
+Seq1Shift l s t loc =
+  ShiftCompletion.ShiftWitness l l (s ● t ` loc) ⊎
+  ShiftCompletion.ShiftWitness s s t
+
+compensatedSeq1Shift : ∀ {l s t : RE} {loc : ℕ}
+  {x y : U l} {z w : U s} {z' w' : U t} {q p : List Char}
+  → p ≢ [] → proj₁ (flat x) ≡ proj₁ (flat y) ++ q →
+    proj₁ (flat w) ≡ (q ++ proj₁ (flat z)) ++ p →
+    proj₁ (flat z') ≡ p ++ proj₁ (flat w') →
+  Seq1Shift l s t loc
+compensatedSeq1Shift {l = l} {s = s} {t = t} {loc}
+  {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'}
+  {q = q} {p = p} hp hxy hw hz' =
+  case word-≟ q [] of λ {
+    (yes eq) →
+      inj₂ (ShiftCompletion.shift-witness z w z' w' p hp
+        (trans hw (cong (λ a → (a ++ proj₁ (flat z)) ++ p) eq)) hz') ;
+    (no hq) →
+      inj₁ (ShiftCompletion.shift-witness y x
+        (PairU {l = s} {r = t} {loc = loc} w w')
+        (PairU {l = s} {r = t} {loc = loc} z z') q hq hxy
+        (compensatedPairWord {s = s} {t = t} {loc = loc}
+          {z = z} {w = w} {z' = z'} {w' = w'} {q = q} {p = p} hw hz'))
+  }
+
+seq1ShortBad→seq1Shift : ∀ {l s t : RE} {loc : ℕ} →
+  Seq1ShortBad l s t loc → Seq1Shift l s t loc
+seq1ShortBad→seq1Shift {l = l} {s = s} {t = t} {loc}
+  (x , y , z , w , z' , w' , d , rel , eq , h) =
+  case headShiftWords {x = proj₁ (flat x)} {y = proj₁ (flat y)}
+    {z = proj₁ (flat z)} {w = proj₁ (flat w)}
+    {z' = proj₁ (flat z')} {w' = proj₁ (flat w')}
+    (pair-completion-word {x = proj₁ (flat x)} {y = proj₁ (flat y)}
+      {a = proj₁ (flat z)} {b = proj₁ (flat w)}
+      {p = proj₁ (flat z')} {q = proj₁ (flat w')} eq)
+    (subst₂ Nat._<_
+      (StarBound.flat-PairU-len {l = l} {s = s} {loc = loc} {u = x} {v = z})
+      (StarBound.flat-PairU-len {l = l} {s = s} {loc = loc} {u = y} {v = w}) h)
+  of λ {
+    (shortWord {q = q} hp hxy hzw) →
+      inj₁ (ShiftCompletion.shift-witness x y
+        (PairU {l = s} {r = t} {loc = loc} z z')
+        (PairU {l = s} {r = t} {loc = loc} w w') q hp hxy
+        (shortPairWord {s = s} {t = t} {loc = loc}
+          {z = z} {w = w} {z' = z'} {w' = w'} {q = q} hzw)) ;
+    (compensatedWords {q = q} {p = p} hp hxy hw hz') →
+      compensatedSeq1Shift {l = l} {s = s} {t = t} {loc}
+        {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'}
+        {q = q} {p = p} hp hxy hw hz'
+  }
+```
+
+For star witnesses, equal heads can be removed without losing the strict
+length relation.  The indexed list predicate keeps the recursive calls
+structural, and the lifting lemma puts an equal head back around a tail
+witness.
+
+```agda
+ShortBadForwardLists : (m t : RE) → (nε : ε∉ m) → (loc : ℕ)
+  → List (U m) → List (U m) → Set
+ShortBadForwardLists m t nε loc xs ys =
+  Σ (U t) λ z → Σ (U t) λ w →
+    (proj₁ (flat (ListU {m} {nε} {loc} xs)) ++ proj₁ (flat z) ≡
+     proj₁ (flat (ListU {m} {nε} {loc} ys)) ++ proj₁ (flat w)) ×
+    (length (proj₁ (flat (ListU {m} {nε} {loc} xs))) Nat.<
+     length (proj₁ (flat (ListU {m} {nε} {loc} ys))) ×
+    ((m * nε ` loc) ⊢ ListU {m} {nε} {loc} xs >ᵍ
+      ListU {m} {nε} {loc} ys))
+
+shortBadForwardLists→forward : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ}
+  {xs ys : List (U m)} →
+  ShortBadForwardLists m t nε loc xs ys → ShortBadForward (m * nε ` loc) t
+shortBadForwardLists→forward {m} {t} {nε} {loc} {xs} {ys}
+  (z , w , eq , (h , dg)) =
+  ListU {m} {nε} {loc} xs , ListU {m} {nε} {loc} ys , z , w , eq , (h , dg)
+
+bad-star-tail-len< : ∀ {m : RE} {nε : ε∉ m} {loc : ℕ}
+  {x y : U m} {xs ys : List (U m)}
+  → x ≡ y →
+  length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.<
+  length (proj₁ (flat (ListU {m} {nε} {loc} (y ∷ ys)))) →
+  length (proj₁ (flat (ListU {m} {nε} {loc} xs))) Nat.<
+  length (proj₁ (flat (ListU {m} {nε} {loc} ys)))
+bad-star-tail-len< {m = m} {nε = nε} {loc = loc}
+  {x = x} {xs = xs} {ys = ys} refl h =
+  subst₂ Nat._<_
+    (sym (StarBound.len-ListU {m} {nε} {loc} xs))
+    (sym (StarBound.len-ListU {m} {nε} {loc} ys))
+    (NatProperties.+-cancelˡ-< (length (proj₁ (flat x)))
+      (StarBound.wlen xs) (StarBound.wlen ys)
+      (subst₂ Nat._<_
+        (StarBound.len-ListU {m} {nε} {loc} (x ∷ xs))
+        (StarBound.len-ListU {m} {nε} {loc} (x ∷ ys)) h))
+
+star-cons-lift-lists : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ}
+  {x y : U m} {xs ys : List (U m)}
+  → x ≡ y → ShortBadForwardLists m t nε loc xs ys →
+  ShortBadForwardLists m t nε loc (x ∷ xs) (y ∷ ys)
+star-cons-lift-lists {m = m} {t = t} {nε = nε} {loc = loc}
+  {x = x} {y = x} {xs = xs} {ys = ys}
+  refl (z , w , eq , (h , dg)) =
+  z , w , word , (parentLen , GreedyOrder.sub (GreedyOrder.star-tail refl dg))
+  where
+    word : proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs))) ++ proj₁ (flat z) ≡
+      proj₁ (flat (ListU {m} {nε} {loc} (x ∷ ys))) ++ proj₁ (flat w)
+    word = trans (ListProperties.++-assoc (proj₁ (flat x))
+        (proj₁ (flat (ListU {m} {nε} {loc} xs))) (proj₁ (flat z)))
+      (trans (cong (λ q → proj₁ (flat x) ++ q) eq)
+        (sym (ListProperties.++-assoc (proj₁ (flat x))
+          (proj₁ (flat (ListU {m} {nε} {loc} ys))) (proj₁ (flat w)))))
+    tailLen : StarBound.wlen xs Nat.< StarBound.wlen ys
+    tailLen = subst₂ Nat._<_
+      (StarBound.len-ListU {m} {nε} {loc} xs)
+      (StarBound.len-ListU {m} {nε} {loc} ys) h
+    parentLen : length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.<
+      length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ ys))))
+    parentLen = subst₂ Nat._<_
+      (sym (StarBound.len-ListU {m} {nε} {loc} (x ∷ xs)))
+      (sym (StarBound.len-ListU {m} {nε} {loc} (x ∷ ys)))
+      (NatProperties.+-monoʳ-< (length (proj₁ (flat x))) tailLen)
+```
+
+The normalized star form records a head mismatch and the equal-head tail
+steps that led to it.  Its soundness direction lifts those steps back to a
+`ShortBadForward` witness.
+
+```agda
+StarShortHead : (m t : RE) → (nε : ε∉ m) → (loc : ℕ)
+  → (x y : U m) → List (U m) → List (U m) → Set
+StarShortHead m t nε loc x y xs ys =
+  Σ (U t) λ z → Σ (U t) λ w →
+    (m ⊢ x >ᵍ y) ×
+    ((length (proj₁ (flat x)) Nat.< length (proj₁ (flat y))) ⊎
+     (length (proj₁ (flat y)) Nat.≤ length (proj₁ (flat x)))) ×
+    (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs))) ++ proj₁ (flat z) ≡
+     proj₁ (flat (ListU {m} {nε} {loc} (y ∷ ys))) ++ proj₁ (flat w)) ×
+    (length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.<
+     length (proj₁ (flat (ListU {m} {nε} {loc} (y ∷ ys)))))
+
+data StarShortNormal (m t : RE) (nε : ε∉ m) (loc : ℕ) :
+  List (U m) → List (U m) → Set where
+  head : ∀ {x y xs ys} → StarShortHead m t nε loc x y xs ys →
+    StarShortNormal m t nε loc (x ∷ xs) (y ∷ ys)
+  tail : ∀ {x y xs ys} → x ≡ y →
+    StarShortNormal m t nε loc xs ys →
+    StarShortNormal m t nε loc (x ∷ xs) (y ∷ ys)
+
+starShortHead→lists : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ}
+  {x y : U m} {xs ys : List (U m)} →
+  StarShortHead m t nε loc x y xs ys →
+  ShortBadForwardLists m t nε loc (x ∷ xs) (y ∷ ys)
+starShortHead→lists {m} {t} {nε} {loc} {x} {y} {xs} {ys}
+  (z , w , d , _ , eq , h) =
+  z , w , eq , (h , GreedyOrder.sub (GreedyOrder.star-head d))
+
+starShortNormal→lists : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ} {xs ys : List (U m)}
+  → StarShortNormal m t nε loc xs ys → ShortBadForwardLists m t nε loc xs ys
+starShortNormal→lists (head {x = x} {y = y} {xs = xs} {ys = ys} b) =
+  starShortHead→lists {x = x} {y = y} {xs = xs} {ys = ys} b
+starShortNormal→lists {m = m} {t = t} {nε = nε} {loc = loc}
+  {xs = xs} {ys = ys} (tail e n) =
+  star-cons-lift-lists e (starShortNormal→lists n)
+
+starShortNormal→forward : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ} {xs ys : List (U m)}
+  → StarShortNormal m t nε loc xs ys → ShortBadForward (m * nε ` loc) t
+starShortNormal→forward n =
+  shortBadForwardLists→forward (starShortNormal→lists n)
+
+shortBad-star-normalize-go : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ}
+  (xs ys : List (U m)) →
+  ShortBadForwardLists m t nε loc xs ys →
+  StarShortNormal m t nε loc xs ys
+shortBad-star-normalize-go {m} {t} {nε} {loc} [] []
+  (z , w , eq , (h , GreedyOrder.sub ())) =
+  ⊥-elim (λ { () })
+shortBad-star-normalize-go {m} {t} {nε} {loc} []
+  (y ∷ ys) (z , w , eq , (h , dg)) =
+  ⊥-elim (no-ᵍ-nil-cons dg)
+shortBad-star-normalize-go {m} {t} {nε} {loc}
+  (x ∷ xs) [] (z , w , eq , (h , dg)) =
+  ⊥-elim (NatProperties.<-asym h
+    (star-nil-cons-length {m} {nε} {loc} {x} {xs}))
+shortBad-star-normalize-go {m} {t} {nε} {loc}
+  (x ∷ xs) (y ∷ ys) (z , w , eq , (h ,
+    GreedyOrder.sub (GreedyOrder.star-head d))) =
+  head (z , w , d , headRelation , eq , h)
+  where
+    headRelation :
+      (length (proj₁ (flat x)) Nat.< length (proj₁ (flat y))) ⊎
+      (length (proj₁ (flat y)) Nat.≤ length (proj₁ (flat x)))
+    headRelation with Iso.tri (length (proj₁ (flat x))) (length (proj₁ (flat y)))
+    ... | inj₁ hxy = inj₁ hxy
+    ... | inj₂ (inj₁ exy) =
+      inj₂ (subst (λ n → length (proj₁ (flat y)) Nat.≤ n)
+        (sym exy) NatProperties.≤-refl)
+    ... | inj₂ (inj₂ hyx) = inj₂ (NatProperties.<⇒≤ hyx)
+shortBad-star-normalize-go {m} {t} {nε} {loc}
+  (x ∷ xs) (y ∷ ys) (z , w , eq , (h ,
+    GreedyOrder.sub (GreedyOrder.star-tail e d))) =
+  tail e (shortBad-star-normalize-go xs ys
+    (z , w , bad-star-tail-word {m} {t} {nε} {loc}
+      {x = x} {y = y} {xs = xs} {ys = ys} {z' = z} {w' = w} e eq ,
+    (bad-star-tail-len< {m = m} {nε = nε} {loc = loc}
+      {x = x} {y = y} {xs = xs} {ys = ys} e h , d)))
+
+shortBad-star-normalize : ∀ {m t : RE} {nε : ε∉ m} {loc : ℕ} {xs ys : List (U m)}
+  → ShortBadForwardLists m t nε loc xs ys →
+  StarShortNormal m t nε loc xs ys
+shortBad-star-normalize {m = m} {t = t} {nε = nε} {loc = loc}
+  {xs = xs} {ys = ys} b = shortBad-star-normalize-go xs ys b
+```
+
+```agda
+-- Recurrence forms for root stability failures.  These are decomposition
+-- lemmas, not a decision procedure for the remaining continuation-aware
+-- witnesses.
+reverse-concat-head-order : ∀ {l s : RE} {loc : ℕ}
+  {x y : U l} {z w : U s}
+  → x ≢ y
+  → length (proj₁ (flat (PairU {l} {s} {loc} x z)))
+    ≡ length (proj₁ (flat (PairU {l} {s} {loc} y w)))
+  → ReverseMismatch (l ● s ` loc) (PairU x z) (PairU y w)
+  → OrderMismatch l x y
+reverse-concat-head-order {l} {s} {loc} {x} {y} {z} {w} ne hlen
+  (greedy-first (GreedyOrder.sub (GreedyOrder.seq₁ d)) dpRev) =
+  inj₁ ((_,_) {A = l ⊢ x >ᵍ y} {B = λ _ → ¬ (l ⊢ x >ᵖ y)}
+    d (λ dp → PosixOrder.>-asym dpRev
+      (PosixOrder.len-≡ hlen (PosixOrder.seq₁ dp))))
+reverse-concat-head-order {l} {s} {loc} {x} {y} {z} {w} ne hlen
+  (greedy-first (GreedyOrder.sub (GreedyOrder.seq₂ e _)) _) =
+  ⊥-elim (ne e)
+reverse-concat-head-order {l} {s} {loc} {x} {y} {z} {w} ne hlen
+  (posix-first (PosixOrder.len-> h) _) =
+  ⊥-elim (<⇒≢ h (sym hlen))
+reverse-concat-head-order {l} {s} {loc} {x} {y} {z} {w} ne hlen
+  (posix-first (PosixOrder.len-≡ _ (PosixOrder.seq₁ dp)) dgRev) =
+  inj₂ ((_,_) {A = l ⊢ x >ᵖ y} {B = λ _ → ¬ (l ⊢ x >ᵍ y)}
+    dp (λ dg → GreedyOrder.u>v→¬v>u
+      (GreedyOrder.sub (GreedyOrder.seq₁ dg)) dgRev))
+reverse-concat-head-order {l} {s} {loc} {x} {y} {z} {w} ne hlen
+  (posix-first (PosixOrder.len-≡ _ (PosixOrder.seq₂ e _)) _) =
+  ⊥-elim (ne e)
+
+concat-head-order-of-≠ : ∀ {l s : RE} {loc : ℕ}
+  {x y : U l} {z w : U s}
+  → x ≢ y
+  → length (proj₁ (flat (PairU {l} {s} {loc} x z)))
+    ≡ length (proj₁ (flat (PairU {l} {s} {loc} y w)))
+  → OrderMismatch (l ● s ` loc) (PairU x z) (PairU y w)
+  → OrderMismatch l x y
+concat-head-order-of-≠ {l} {s} {loc} {x} {y} {z} {w} ne hlen mm =
+  reverse-concat-head-order {l = l} {s = s} {loc = loc} {x = x} {y = y}
+    {z = z} {w = w} ne hlen (orderMismatch→reverse mm)
+
+pair-flat-eq : ∀ {l s : RE} {loc : ℕ} {x y : U l} {z w : U s}
+  → proj₁ (flat (PairU {l} {s} {loc} x z))
+    ≡ proj₁ (flat (PairU {l} {s} {loc} y w))
+  → proj₁ (flat x) ++ proj₁ (flat z) ≡ proj₁ (flat y) ++ proj₁ (flat w)
+pair-flat-eq {l = l} {s = s} {loc = loc} {x = x} {y} {z} {w} h =
+  trans (flat-PairU-word {l = l} {s = s} {loc = loc} {x = x} {z = z})
+    (trans h (sym (flat-PairU-word {l = l} {s = s} {loc = loc} {x = y} {z = w})))
+
+bad-concat-head-ε : ∀ {l s : RE} {loc : ℕ} → Bad l s → NonStable (l ● s ` loc)
+bad-concat-head-ε {l} {s} {loc} (x , y , z , w , eq , mm) =
+  PairU {l} {s} {loc} x z , PairU {l} {s} {loc} y w , rootEq ,
+    concat-head-mismatch {l = l} {s = s} {loc = loc} {x = x} {y = y}
+      {z = z} {w = w} parentLen mm
+  where
+    rootEq : proj₁ (flat (PairU {l} {s} {loc} x z)) ≡
+      proj₁ (flat (PairU {l} {s} {loc} y w))
+    rootEq = trans (flat-PairU-word {l = l} {s = s} {loc = loc} {x = x} {z = z})
+      (trans eq (sym (flat-PairU-word {l = l} {s = s} {loc = loc} {x = y} {z = w})))
+    parentLen : length (proj₁ (flat (PairU {l} {s} {loc} x z))) ≡
+      length (proj₁ (flat (PairU {l} {s} {loc} y w)))
+    parentLen = cong length rootEq
+
+nonStable-concat-tail : ∀ {l s : RE} {loc : ℕ} → NonStable s → NonStable (l ● s ` loc)
+nonStable-concat-tail {l} {s} {loc} ns =
+  equalBad-ε→nonStable
+    (equalBad-concat-tail {l = l} {s = s} {t = ε} {loc = loc}
+      (StarBound.anyTree l) (nonStable→equalBad-ε ns))
+
+nonStable-concat-at : ∀ {l s : RE} {loc : ℕ} (w : List Char) →
+  NonStableAt (l ● s ` loc) w → NonStable s ⊎ Bad l s
+nonStable-concat-at {l} {s} {loc} w
+  (PairU x z , PairU y w' , hu , hv , mm) =
+  case (ParseTree._⊢_≟_ l x y) of λ {
+    (yes e) → inj₁ (NonStableAt→NonStable
+      (concat-tail-nonStableAt {l = l} {s = s} {loc = loc} {x = x} {y = y}
+        {z = z} {w = w'} {word = w} e hu hv mm)) ;
+    (no ne) → inj₂ (x , y , z , w' , pair-flat-eq {l = l} {s = s} {loc = loc}
+        {x = x} {y = y} {z = z} {w = w'} (trans hu (sym hv)) ,
+      concat-head-order-of-≠ {l = l} {s = s} {loc = loc} {x = x} {y = y}
+        {z = z} {w = w'} ne (cong length (trans hu (sym hv))) mm)
+  }
+
+nonStable-concat : ∀ {l s : RE} {loc : ℕ} →
+  NonStable (l ● s ` loc) → NonStable s ⊎ Bad l s
+nonStable-concat {l} {s} {loc} ns =
+  let w , at = NonStable→∃NonStableAt ns
+  in nonStable-concat-at {l = l} {s = s} {loc = loc} w at
+
+nonStable-choice : ∀ {l s : RE} {loc : ℕ} →
+  NonStable (l + s ` loc) → NonStable l ⊎ NonStable s
+nonStable-choice {l} {s} {loc} ns with NonStable→∃NonStableAt ns
+... | w , at with choice-nonStableAt-decompose at
+... | inj₁ child = inj₁ (NonStableAt→NonStable child)
+... | inj₂ child = inj₂ (NonStableAt→NonStable child)
+
+nonStable-choice-left : ∀ {l s : RE} {loc : ℕ} → NonStable l → NonStable (l + s ` loc)
+nonStable-choice-left {l} {s} {loc} ns =
+  equalBad-ε→nonStable
+    (equalBad-choice-left {l = l} {s = s} {t = ε} {loc = loc}
+      (nonStable→equalBad-ε ns))
+
+nonStable-choice-right : ∀ {l s : RE} {loc : ℕ} → NonStable s → NonStable (l + s ` loc)
+nonStable-choice-right {l} {s} {loc} ns =
+  equalBad-ε→nonStable
+    (equalBad-choice-right {l = l} {s = s} {t = ε} {loc = loc}
+      (nonStable→equalBad-ε ns))
+
+list-flat-eq : ∀ {m : RE} {nε : ε∉ m} {loc : ℕ}
+  {x y : U m} {xs ys : List (U m)}
+  → proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))
+    ≡ proj₁ (flat (ListU {m} {nε} {loc} (y ∷ ys)))
+  → proj₁ (flat x) ++ proj₁ (flat (ListU {m} {nε} {loc} xs)) ≡
+    proj₁ (flat y) ++ proj₁ (flat (ListU {m} {nε} {loc} ys))
+list-flat-eq {m = m} {nε = nε} {loc = loc} {x = x} {y} {xs} {ys} h =
+  trans (flat-ListU-cons-word {m = m} {nε = nε} {loc = loc} {x = x} {xs = xs})
+    (trans h (sym (flat-ListU-cons-word {m = m} {nε = nε} {loc = loc} {x = y} {xs = ys})))
+
+bad-star-head-ε : ∀ {m : RE} {nε : ε∉ m} {loc : ℕ} →
+  Bad m (m * nε ` loc) → NonStable (m * nε ` loc)
+bad-star-head-ε {m} {nε} {loc}
+  (x , y , (ListU {m} {nε} {loc} xs) , (ListU {m} {nε} {loc} ys) , eq , mm) =
+  (ListU {m} {nε} {loc} (x ∷ xs)) , (ListU {m} {nε} {loc} (y ∷ ys)) , rootEq ,
+    star-head-mismatch {m = m} {nε = nε} {loc = loc} {x = x} {y = y}
+      {xs = xs} {ys = ys} parentLen mm
+  where
+    rootEq : proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs))) ≡
+      proj₁ (flat (ListU {m} {nε} {loc} (y ∷ ys)))
+    rootEq = trans (flat-ListU-cons-word {m = m} {nε = nε} {loc = loc} {x = x} {xs = xs})
+      (trans eq (sym (flat-ListU-cons-word {m = m} {nε = nε} {loc = loc} {x = y} {xs = ys})))
+    parentLen : length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) ≡
+      length (proj₁ (flat (ListU {m} {nε} {loc} (y ∷ ys))))
+    parentLen = cong length rootEq
+
+body-bad→bad : ∀ {m : RE} {nε : ε∉ m} {loc : ℕ} {w : List Char} →
+  NonStableAt m w → Bad m (m * nε ` loc)
+body-bad→bad {m} {nε} {loc} {w} (x , y , hx , hy , mm) =
+  x , y , (ListU {m} {nε} {loc} []) , (ListU {m} {nε} {loc} []) , eq , mm
+  where
+    eq : proj₁ (flat x) ++ proj₁ (flat (ListU {m} {nε} {loc} [])) ≡
+      proj₁ (flat y) ++ proj₁ (flat (ListU {m} {nε} {loc} []))
+    eq = cong (λ q → q ++ proj₁ (flat (ListU {m} {nε} {loc} [])))
+      (trans hx (sym hy))
+
+noNonStableStar : ∀ {m : RE} {nε : ε∉ m} {loc : ℕ} →
+  ¬ Bad m (m * nε ` loc) →
+  ∀ (n : ℕ) {w : List Char} → length w ≡ n →
+  NonStableAt (m * nε ` loc) w → ⊥
+noNonStableStar {m} {nε} {loc} noBad =
+  NatInd.<-rec
+    (λ n → ∀ {w} → length w ≡ n → NonStableAt (m * nε ` loc) w → ⊥)
+    step
+  where
+    mutual
+      step : ∀ (n : ℕ) →
+        (∀ {m' : ℕ} → m' < n → ∀ {w : List Char} → length w ≡ m' →
+          NonStableAt (m * nε ` loc) w → ⊥) →
+        ∀ {w : List Char} → length w ≡ n → NonStableAt (m * nε ` loc) w → ⊥
+      step n ih {w} eq (ListU [] , ListU [] , hu , hv , mm) =
+        ⊥-elim (orderMismatch-irrefl mm)
+      step n ih {w} eq (ListU [] , ListU (y ∷ ys) , hu , hv , mm) =
+        ⊥-elim (star-nil-cons-⊥ hu hv mm)
+      step n ih {w} eq (ListU (x ∷ xs) , ListU [] , hu , hv , mm) =
+        ⊥-elim (star-cons-nil-⊥ hu hv mm)
+      step n ih {w} eq (ListU (x ∷ xs) , ListU (y ∷ ys) , hu , hv , mm) =
+        step-cons n ih {x = x} {y = y} {xs = xs} {ys = ys} {w = w}
+          eq hu hv mm (star-cons-nonStableAt-decompose hu hv mm)
+
+      step-cons : ∀ (n : ℕ) →
+        (∀ {m' : ℕ} → m' < n → ∀ {w : List Char} → length w ≡ m' →
+          NonStableAt (m * nε ` loc) w → ⊥) →
+        {x y : U m} {xs ys : List (U m)} {w : List Char} →
+        length w ≡ n →
+        proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs))) ≡ w →
+        proj₁ (flat (ListU {m} {nε} {loc} (y ∷ ys))) ≡ w →
+        OrderMismatch (m * nε ` loc)
+          (ListU (x ∷ xs)) (ListU (y ∷ ys)) →
+        StarDecompose m nε loc x y xs ys → ⊥
+      step-cons n ih {x = x} {y = y} {xs = xs} {ys = ys} {w = w}
+        eq hu hv mm (stable-head hword stagree tailNS) =
+        ih (star-tail-lt {m = m} {nε = nε} {loc = loc}
+          {x = x} {xs = xs} {w = w} {n = n} hu eq) refl tailNS
+      step-cons n ih {x = x} {y = y} {xs = xs} {ys = ys} {w = w}
+        eq hu hv mm (body-bad hword ¬stagree bodyNS) =
+        noBad (body-bad→bad {m = m} {nε = nε} {loc = loc} bodyNS)
+      step-cons n ih {x = x} {y = y} {xs = xs} {ys = ys} {w = w}
+        eq hu hv mm (different-heads hne) =
+        noBad (x , y , (ListU {m} {nε} {loc} xs) , (ListU {m} {nε} {loc} ys) ,
+          list-flat-eq {m = m} {nε = nε} {loc = loc} {x = x} {y = y}
+            {xs = xs} {ys = ys} (trans hu (sym hv)) ,
+          star-different-head-order {m = m} {nε = nε} {loc = loc}
+            {x = x} {y = y} {xs = xs} {ys = ys} {w = w} hne hu hv mm)
+```
+
+## Choice-node recurrence for `Bad`
+
+A same-branch choice mismatch descends to the corresponding child.  A
+cross-branch mismatch has a strict length gap and is exactly a shift witness;
+the reverse direction uses the greedy `choice-lr` rule.  This gives a total
+choice-node decision wrapper once the two child decisions are available.
+
+```agda
+shortBad→bad : ∀ {r t : RE} → ShortBad r t → Bad r t
+shortBad→bad b = lengthBad→bad (shortBad→lengthBad b)
+
+choice-ll-order-bad : ∀ {l s : RE} {loc : ℕ} {x y : U l} →
+  OrderMismatch (l + s ` loc) (LeftU x) (LeftU y) → OrderMismatch l x y
+choice-ll-order-bad {l = l} {s = s} {loc = loc}
+  {x = x} {y = y} (inj₁ (GreedyOrder.sub (GreedyOrder.choice-ll dg) , ndp)) =
+  inj₁ (dg , λ dp → ndp (choice-ll-ᵖ-lift dp))
+choice-ll-order-bad {l = l} {s = s} {loc = loc}
+  {x = x} {y = y} (inj₂ (dp , ndg)) =
+  inj₂ (choice-ll-ᵖ-inv dp ,
+    λ dg → ndg (GreedyOrder.sub
+      (GreedyOrder.choice-ll {l = l} {r = s} {loc = loc} {v₁ = x} {v₁' = y} dg)))
+
+choice-rr-order-bad : ∀ {l s : RE} {loc : ℕ} {x y : U s} →
+  OrderMismatch (l + s ` loc) (RightU x) (RightU y) → OrderMismatch s x y
+choice-rr-order-bad {l = l} {s = s} {loc = loc}
+  {x = x} {y = y} (inj₁ (GreedyOrder.sub (GreedyOrder.choice-rr dg) , ndp)) =
+  inj₁ (dg , λ dp → ndp (choice-rr-ᵖ-lift dp))
+choice-rr-order-bad {l = l} {s = s} {loc = loc}
+  {x = x} {y = y} (inj₂ (dp , ndg)) =
+  inj₂ (choice-rr-ᵖ-inv dp ,
+    λ dg → ndg (GreedyOrder.sub
+      (GreedyOrder.choice-rr {l = l} {r = s} {loc = loc} {v₂ = x} {v₂' = y} dg)))
+
+choice-lr-short : ∀ {l s : RE} {loc : ℕ} {x : U l} {y : U s} →
+  ¬ ((l + s ` loc) ⊢ LeftU {l} {s} {loc} x >ᵖ RightU {l} {s} {loc} y) →
+  length (proj₁ (flat x)) Nat.< length (proj₁ (flat y))
+choice-lr-short {l = l} {s = s} {loc = loc} {x = x} {y = y} ndp with
+  tri (length (proj₁ (flat x))) (length (proj₁ (flat y)))
+... | inj₁ h = h
+... | inj₂ (inj₁ eq) = ⊥-elim (ndp (PosixOrder.len-≡
+  (subst₂ _≡_ (sym (posix-left-len {l = l} {s = s} {loc = loc} {x = x}))
+    (sym (posix-right-len {l = l} {s = s} {loc = loc} {x = y})) eq)
+  PosixOrder.choice-lr))
+... | inj₂ (inj₂ h) = ⊥-elim (ndp (PosixOrder.len->
+  (subst₂ Nat._>_ (sym (posix-left-len {l = l} {s = s} {loc = loc} {x = x}))
+    (sym (posix-right-len {l = l} {s = s} {loc = loc} {x = y})) h)))
+
+choice-rl-long : ∀ {l s : RE} {loc : ℕ} {x : U s} {y : U l} →
+  (l + s ` loc) ⊢ RightU {l} {s} {loc} x >ᵖ LeftU {l} {s} {loc} y →
+  length (proj₁ (flat y)) Nat.< length (proj₁ (flat x))
+choice-rl-long {l = l} {s = s} {loc = loc} {x = x} {y = y} dp with
+  tri (length (proj₁ (flat y))) (length (proj₁ (flat x)))
+... | inj₁ h = h
+... | inj₂ (inj₁ eq) = ⊥-elim (no-ᵖ-RL eq' dp)
+  where
+    eq' : length (proj₁ (flat (RightU {l} {s} {loc} x))) ≡
+      length (proj₁ (flat (LeftU {l} {s} {loc} y)))
+    eq' = trans (posix-right-len {l = l} {s = s} {loc = loc} {x = x})
+      (trans (sym eq) (sym (posix-left-len {l = l} {s = s} {loc = loc} {x = y})))
+... | inj₂ (inj₂ h) = ⊥-elim (no-ᵖ-if-shorter h' dp)
+  where
+    h' : length (proj₁ (flat (RightU {l} {s} {loc} x))) Nat.<
+      length (proj₁ (flat (LeftU {l} {s} {loc} y)))
+    h' = subst₂ Nat._<_ (posix-right-len {l = l} {s = s} {loc = loc} {x = x})
+      (posix-left-len {l = l} {s = s} {loc = loc} {x = y}) h
+
+cross-lr-shift : ∀ {l s t : RE} {loc : ℕ}
+  {x : U l} {y : U s} {z w : U t} →
+  (proj₁ (flat (LeftU {l} {s} {loc} x)) ++ proj₁ (flat z) ≡
+   proj₁ (flat (RightU {l} {s} {loc} y)) ++ proj₁ (flat w)) →
+  ¬ ((l + s ` loc) ⊢ LeftU {l} {s} {loc} x >ᵖ RightU {l} {s} {loc} y) →
+  ShiftCompletion.ShiftWitness l s t
+cross-lr-shift {l = l} {s = s} {t = t} {loc = loc}
+  {x = x} {y = y} {z = z} {w = w} eq ndp =
+  shortCompletion→shiftWitness {l = l} {s = s} {t = t}
+    {u = x} {v = y} {z = z} {w = w} eq' h
+  where
+    eq' : proj₁ (flat x) ++ proj₁ (flat z) ≡
+      proj₁ (flat y) ++ proj₁ (flat w)
+    eq' = trans
+      (cong (λ q → q ++ proj₁ (flat z))
+        (flat-LeftU-word {l = l} {s = s} {loc = loc} {x = x}))
+      (trans eq (sym (cong (λ q → q ++ proj₁ (flat w))
+        (flat-RightU-word {l = l} {s = s} {loc = loc} {x = y}))))
+    h : length (proj₁ (flat x)) Nat.< length (proj₁ (flat y))
+    h = choice-lr-short {l = l} {s = s} {loc = loc} {x = x} {y = y} ndp
+
+cross-rl-shift : ∀ {l s t : RE} {loc : ℕ}
+  {x : U s} {y : U l} {z w : U t} →
+  (proj₁ (flat (RightU {l} {s} {loc} x)) ++ proj₁ (flat z) ≡
+   proj₁ (flat (LeftU {l} {s} {loc} y)) ++ proj₁ (flat w)) →
+  (l + s ` loc) ⊢ RightU {l} {s} {loc} x >ᵖ LeftU {l} {s} {loc} y →
+  ShiftCompletion.ShiftWitness l s t
+cross-rl-shift {l = l} {s = s} {t = t} {loc = loc}
+  {x = x} {y = y} {z = z} {w = w} eq dp =
+  shortCompletion→shiftWitness {l = l} {s = s} {t = t}
+    {u = y} {v = x} {z = w} {w = z} eq' h
+  where
+    eq' : proj₁ (flat y) ++ proj₁ (flat w) ≡
+      proj₁ (flat x) ++ proj₁ (flat z)
+    eq' = trans
+      (cong (λ q → q ++ proj₁ (flat w))
+        (flat-LeftU-word {l = l} {s = s} {loc = loc} {x = y}))
+      (trans (sym eq) (sym (cong (λ q → q ++ proj₁ (flat z))
+        (flat-RightU-word {l = l} {s = s} {loc = loc} {x = x}))))
+    h : length (proj₁ (flat y)) Nat.< length (proj₁ (flat x))
+    h = choice-rl-long {l = l} {s = s} {loc = loc} {x = x} {y = y} dp
+
+data BadChoiceCase (l s t : RE) (loc : ℕ) : Set where
+  left : Bad l t → BadChoiceCase l s t loc
+  right : Bad s t → BadChoiceCase l s t loc
+  cross : ShiftCompletion.ShiftWitness l s t → BadChoiceCase l s t loc
+
+bad-choice : ∀ {l s t : RE} {loc : ℕ} →
+  Bad (l + s ` loc) t → BadChoiceCase l s t loc
+bad-choice {l = l} {s = s} {t = t} {loc = loc}
+  (LeftU x , LeftU y , z , w , eq , mm) =
+  left (x , y , z , w , eq , choice-ll-order-bad mm)
+bad-choice {l = l} {s = s} {t = t} {loc = loc}
+  (RightU x , RightU y , z , w , eq , mm) =
+  right (x , y , z , w , eq , choice-rr-order-bad mm)
+bad-choice {l = l} {s = s} {t = t} {loc = loc}
+  (LeftU x , RightU y , z , w , eq , inj₁ (GreedyOrder.sub GreedyOrder.choice-lr , ndp)) =
+  cross (cross-lr-shift {l = l} {s = s} {t = t} {loc = loc} {x = x} {y = y}
+    {z = z} {w = w} eq ndp)
+bad-choice {l = l} {s = s} {t = t} {loc = loc}
+  (LeftU x , RightU y , z , w , eq , inj₂ (dp , ndg)) =
+  ⊥-elim (ndg (GreedyOrder.sub GreedyOrder.choice-lr))
+bad-choice {l = l} {s = s} {t = t} {loc = loc}
+  (RightU x , LeftU y , z , w , eq , inj₁ (GreedyOrder.sub () , ndp)) =
+  ⊥-elim (λ { () })
+bad-choice {l = l} {s = s} {t = t} {loc = loc}
+  (RightU x , LeftU y , z , w , eq , inj₂ (dp , ndg)) =
+  cross (cross-rl-shift {l = l} {s = s} {t = t} {loc = loc} {x = x} {y = y}
+    {z = z} {w = w} eq dp)
+
+bad-choice-left : ∀ {l s t : RE} {loc : ℕ} → Bad l t → Bad (l + s ` loc) t
+bad-choice-left {l = l} {s = s} {t = t} {loc = loc}
+  (x , y , z , w , eq , mm) =
+  LeftU x , LeftU y , z , w , eq , choice-ll-lift mm
+
+bad-choice-right : ∀ {l s t : RE} {loc : ℕ} → Bad s t → Bad (l + s ` loc) t
+bad-choice-right {l = l} {s = s} {t = t} {loc = loc}
+  (x , y , z , w , eq , mm) =
+  RightU x , RightU y , z , w , eq , choice-rr-lift mm
+
+bad-choice-cross : ∀ {l s t : RE} {loc : ℕ} →
+  ShiftCompletion.ShiftWitness l s t → Bad (l + s ` loc) t
+bad-choice-cross {l = l} {s = s} {t = t} {loc = loc} w =
+  shortBad→bad (choiceShortBad {l = l} {s = s} {t = t} {loc = loc} w)
+
+badChoiceCase→bad : ∀ {l s t : RE} {loc : ℕ} →
+  BadChoiceCase l s t loc → Bad (l + s ` loc) t
+badChoiceCase→bad (left b) = bad-choice-left b
+badChoiceCase→bad (right b) = bad-choice-right b
+badChoiceCase→bad (cross w) = bad-choice-cross w
+
+bad-choice-case-no : ∀ {l s t : RE} {loc : ℕ} →
+  BadChoiceCase l s t loc → (¬ Bad l t) → (¬ Bad s t) →
+  (¬ ShiftCompletion.ShiftWitness l s t) → ⊥
+bad-choice-case-no (left b) ¬l _ _ = ¬l b
+bad-choice-case-no (right b) _ ¬s _ = ¬s b
+bad-choice-case-no (cross w) _ _ ¬w = ¬w w
+
+badChoice? : ∀ (l s t : RE) (loc : ℕ) →
+  Dec (Bad l t) → Dec (Bad s t) → Dec (Bad (l + s ` loc) t)
+badChoice? l s t loc dl ds with dl | ds
+... | yes b | _ = yes (bad-choice-left b)
+... | no ¬l | yes b = yes (bad-choice-right b)
+... | no ¬l | no ¬s with ShiftCompletion.shiftWitness? l s t
+...   | yes w = yes (bad-choice-cross w)
+...   | no ¬w = no λ parent →
+  bad-choice-case-no (bad-choice parent) ¬l ¬s ¬w
+```
+
+```agda
+-- A greedy head derivation with two continuations.  The first continuation
+-- contributes to the strict length inequality; the second is only needed to
+-- make the two completed words equal.  `ShortBadForward r t` is `HB r ε t`.
+hbWord : ∀ {r a b : RE} → U r → U a → U b → List Char
+hbWord u z z' = (proj₁ (flat u) ++ proj₁ (flat z)) ++ proj₁ (flat z')
+
+HB : (r a b : RE) → Set
+HB r a b = Σ (U r) λ u → Σ (U r) λ v →
+  Σ (U a) λ z → Σ (U a) λ w → Σ (U b) λ z' → Σ (U b) λ w' →
+  (r ⊢ u >ᵍ v) × (hbWord u z z' ≡ hbWord v w w') ×
+  (length (proj₁ (flat u)) Nat.+ length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat v)) Nat.+ length (proj₁ (flat w)))
+
+BoundedHB : (r a b : RE) → ℕ → Set
+BoundedHB r a b n = Σ (U r) λ u → Σ (U r) λ v →
+  Σ (U a) λ z → Σ (U a) λ w → Σ (U b) λ z' → Σ (U b) λ w' →
+  (r ⊢ u >ᵍ v) × (hbWord u z z' ≡ hbWord v w w') ×
+  (length (proj₁ (flat u)) Nat.+ length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat v)) Nat.+ length (proj₁ (flat w))) ×
+  length (hbWord u z z') Nat.≤ n × length (hbWord v w w') Nat.≤ n
+
+-- The same predicate with star forests kept indexed by their lists.  This
+-- makes the equal-head tail recursion structural.
+HBLists : (m a b : RE) → (nε : ε∉ m) → (loc : ℕ) →
+  List (U m) → List (U m) → Set
+HBLists m a b nε loc xs ys =
+  Σ (U a) λ z → Σ (U a) λ w → Σ (U b) λ z' → Σ (U b) λ w' →
+  ((m * nε ` loc) ⊢ ListU {m} {nε} {loc} xs >ᵍ ListU {m} {nε} {loc} ys) ×
+  (hbWord (ListU {m} {nε} {loc} xs) z z' ≡
+   hbWord (ListU {m} {nε} {loc} ys) w w') ×
+  (length (proj₁ (flat (ListU {m} {nε} {loc} xs))) Nat.+
+     length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat (ListU {m} {nε} {loc} ys))) Nat.+
+     length (proj₁ (flat w)))
+
+BoundedHBLists : (m a b : RE) → (nε : ε∉ m) → (loc : ℕ) →
+  List (U m) → List (U m) → ℕ → Set
+BoundedHBLists m a b nε loc xs ys n =
+  Σ (U a) λ z → Σ (U a) λ w → Σ (U b) λ z' → Σ (U b) λ w' →
+  ((m * nε ` loc) ⊢ ListU {m} {nε} {loc} xs >ᵍ ListU {m} {nε} {loc} ys) ×
+  (hbWord (ListU {m} {nε} {loc} xs) z z' ≡
+   hbWord (ListU {m} {nε} {loc} ys) w w') ×
+  (length (proj₁ (flat (ListU {m} {nε} {loc} xs))) Nat.+
+     length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat (ListU {m} {nε} {loc} ys))) Nat.+
+     length (proj₁ (flat w))) ×
+  length (hbWord (ListU {m} {nε} {loc} xs) z z') Nat.≤ n ×
+  length (hbWord (ListU {m} {nε} {loc} ys) w w') Nat.≤ n
+
+hbLists→hb : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ} {xs ys : List (U m)} →
+  HBLists m a b nε loc xs ys → HB (m * nε ` loc) a b
+hbLists→hb {m = m} {nε = nε} {loc = loc} {xs = xs} {ys = ys}
+  (z , w , z' , w' , dg , eq , h) =
+  ListU {m} {nε} {loc} xs , ListU {m} {nε} {loc} ys , z , w , z' , w' ,
+    dg , eq , h
+
+hb→hbLists : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  → HB (m * nε ` loc) a b →
+    Σ (List (U m)) λ xs → Σ (List (U m)) λ ys → HBLists m a b nε loc xs ys
+hb→hbLists (ListU {nε = nε} {loc = loc} xs , ListU ys , z , w , z' , w' , dg , eq , h) =
+  xs , ys , (z , w , z' , w' , dg , eq , h)
+
+hb-bound-lift : ∀ (r a b : RE) {n N : ℕ} → n Nat.≤ N →
+  BoundedHB r a b n → BoundedHB r a b N
+hb-bound-lift r a b h (u , v , z , w , z' , w' , dg , eq , hl , le₁ , le₂) =
+  u , v , z , w , z' , w' , dg , eq , hl , ≤-trans le₁ h , ≤-trans le₂ h
+
+hb-bound-lift-lists : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  {xs ys : List (U m)} {n N : ℕ} → n Nat.≤ N →
+  BoundedHBLists m a b nε loc xs ys n → BoundedHBLists m a b nε loc xs ys N
+hb-bound-lift-lists h (z , w , z' , w' , dg , eq , hl , le₁ , le₂) =
+  z , w , z' , w' , dg , eq , hl , ≤-trans le₁ h , ≤-trans le₂ h
+
+hbWord-left : ∀ {l s a b : RE} {loc : ℕ} {x : U l} {z : U a} {z' : U b} →
+  hbWord (LeftU {l} {s} {loc} x) z z' ≡ hbWord x z z'
+hbWord-left {x = x} {z = z} {z' = z'} with flat x | flat z | flat z'
+... | (wx , _) | (wz , _) | (wz' , _) = refl
+
+hbWord-right : ∀ {l s a b : RE} {loc : ℕ} {x : U s} {z : U a} {z' : U b} →
+  hbWord (RightU {l} {s} {loc} x) z z' ≡ hbWord x z z'
+hbWord-right {x = x} {z = z} {z' = z'} with flat x | flat z | flat z'
+... | (wx , _) | (wz , _) | (wz' , _) = refl
+
+hbWord-pair-head : ∀ {l s a b : RE} {loc : ℕ}
+  {x : U l} {z : U s} {zA : U a} {z' : U b} →
+  hbWord (PairU {l} {s} {loc} x z) zA z' ≡ hbWord x (PairU {s} {a} {loc} z zA) z'
+hbWord-pair-head {x = x} {z = z} {zA = zA} {z' = z'} with
+  flat x | flat z | flat zA | flat z'
+... | (wx , _) | (wz , _) | (wzA , _) | (wz' , _) =
+  cong (λ q → q ++ wz') (++-assoc wx wz wzA)
+
+hbWord-pair-tail : ∀ {l s a b : RE} {loc : ℕ}
+  {x : U l} {z : U s} {zA : U a} {z' : U b} →
+  hbWord (PairU {l} {s} {loc} x z) zA z' ≡
+    proj₁ (flat x) ++ hbWord z zA z'
+hbWord-pair-tail {x = x} {z = z} {zA = zA} {z' = z'} with
+  flat x | flat z | flat zA | flat z'
+... | (wx , _) | (wz , _) | (wzA , _) | (wz' , _) =
+  trans (cong (λ q → q ++ wz') (++-assoc wx wz wzA))
+    (++-assoc wx (wz ++ wzA) wz')
+
+hbWord-list-head : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  {x : U m} {xs : List (U m)} {z : U a} {z' : U b} →
+  hbWord (ListU {m} {nε} {loc} (x ∷ xs)) z z' ≡
+    hbWord x (PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} xs) z) z'
+hbWord-list-head {m = m} {nε = nε} {loc = loc}
+  {x = x} {xs = xs} {z = z} {z' = z'} with
+  flat x | flat (ListU {m} {nε} {loc} xs) | flat z | flat z'
+... | (wx , _) | (wxs , _) | (wz , _) | (wz' , _) =
+  cong (λ q → q ++ wz') (++-assoc wx wxs wz)
+
+hbWord-list-tail : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  {x : U m} {xs : List (U m)} {z : U a} {z' : U b} →
+  hbWord (ListU {m} {nε} {loc} (x ∷ xs)) z z' ≡
+    proj₁ (flat x) ++ hbWord (ListU {m} {nε} {loc} xs) z z'
+hbWord-list-tail {m = m} {nε = nε} {loc = loc}
+  {x = x} {xs = xs} {z = z} {z' = z'} with
+  flat x | flat (ListU {m} {nε} {loc} xs) | flat z | flat z'
+... | (wx , _) | (wxs , _) | (wz , _) | (wz' , _) =
+  trans (cong (λ q → q ++ wz') (++-assoc wx wxs wz))
+    (++-assoc wx (wxs ++ wz) wz')
+
+hbLengthLeft≤ : ∀ {A : Set} {n : ℕ} (x y z : List A) →
+  length ((x ++ y) ++ z) Nat.≤ n → length x Nat.≤ n
+hbLengthLeft≤ x y z le = gbLengthLeft≤ x y (gbLengthLeft≤ (x ++ y) z le)
+
+hbLengthMiddle≤ : ∀ {A : Set} {n : ℕ} (x y z : List A) →
+  length ((x ++ y) ++ z) Nat.≤ n → length y Nat.≤ n
+hbLengthMiddle≤ x y z le = gbLengthRight≤ x y (gbLengthLeft≤ (x ++ y) z le)
+
+hbLengthRight≤ : ∀ {A : Set} {n : ℕ} (x y z : List A) →
+  length ((x ++ y) ++ z) Nat.≤ n → length z Nat.≤ n
+hbLengthRight≤ x y z le = gbLengthRight≤ (x ++ y) z le
+
+hb-u≤ : ∀ {r a b : RE} {n : ℕ} {u : U r} {z : U a} {z' : U b} →
+  length (hbWord u z z') Nat.≤ n → length (proj₁ (flat u)) Nat.≤ n
+hb-u≤ {u = u} {z = z} {z' = z'} le =
+  hbLengthLeft≤ (proj₁ (flat u)) (proj₁ (flat z)) (proj₁ (flat z')) le
+
+hb-z≤ : ∀ {r a b : RE} {n : ℕ} {u : U r} {z : U a} {z' : U b} →
+  length (hbWord u z z') Nat.≤ n → length (proj₁ (flat z)) Nat.≤ n
+hb-z≤ {u = u} {z = z} {z' = z'} le =
+  hbLengthMiddle≤ (proj₁ (flat u)) (proj₁ (flat z)) (proj₁ (flat z')) le
+
+hb-z'≤ : ∀ {r a b : RE} {n : ℕ} {u : U r} {z : U a} {z' : U b} →
+  length (hbWord u z z') Nat.≤ n → length (proj₁ (flat z')) Nat.≤ n
+hb-z'≤ {u = u} {z = z} {z' = z'} le =
+  hbLengthRight≤ (proj₁ (flat u)) (proj₁ (flat z)) (proj₁ (flat z')) le
+
+shift-completed-eq : ∀ {l s t : RE} (sw : ShiftCompletion.ShiftWitness l s t) →
+  proj₁ (flat (ShiftCompletion.ShiftWitness.xTree sw)) ++ proj₁ (flat (ShiftCompletion.ShiftWitness.zTree sw)) ≡
+  proj₁ (flat (ShiftCompletion.ShiftWitness.yTree sw)) ++ proj₁ (flat (ShiftCompletion.ShiftWitness.wTree sw))
+shift-completed-eq {l = l} {s = s} {t = t}
+  (ShiftCompletion.shift-witness x y z w p hp hxy hzw) =
+  trans (cong (λ q → proj₁ (flat x) ++ q) hzw)
+    (trans (sym (++-assoc (proj₁ (flat x)) p (proj₁ (flat w))))
+      (sym (cong (λ q → q ++ proj₁ (flat w)) hxy)))
+
+shift-common-other : ∀ {l s t : RE} (sw : ShiftCompletion.ShiftWitness l s t) →
+  ShiftCompletion.commonWord l s t sw ≡
+    proj₁ (flat (ShiftCompletion.ShiftWitness.yTree sw)) ++ proj₁ (flat (ShiftCompletion.ShiftWitness.wTree sw))
+shift-common-other sw = shift-completed-eq sw
+
+shift-x<y : ∀ {l s t : RE} {x : U l} {y : U s} {p : List Char}
+  → proj₁ (flat y) ≡ proj₁ (flat x) ++ p → p ≢ [] →
+  length (proj₁ (flat x)) Nat.< length (proj₁ (flat y))
+shift-x<y {x = x} {y = y} {p = p} hxy hp =
+  subst (λ n → length (proj₁ (flat x)) Nat.< n)
+    (sym (trans (cong length hxy) (ListProperties.length-++ (proj₁ (flat x)) {ys = p})))
+    (NatProperties.m<m+n (length (proj₁ (flat x))) (length-positive hp))
+
+shift-other-≤ : ∀ {l s t : RE} {n : ℕ}
+  (sw : ShiftCompletion.ShiftWitness l s t) →
+  length (ShiftCompletion.commonWord l s t sw) Nat.≤ n →
+  length (proj₁ (flat (ShiftCompletion.ShiftWitness.yTree sw)) ++
+    proj₁ (flat (ShiftCompletion.ShiftWitness.wTree sw))) Nat.≤ n
+shift-other-≤ {n = n} sw le =
+  subst (λ k → length k Nat.≤ n) (shift-common-other sw) le
+
+shift-bounded-lengths : ∀ {l s t : RE} {n : ℕ}
+  (sw : ShiftCompletion.ShiftWitness l s t) →
+  length (ShiftCompletion.commonWord l s t sw) Nat.≤ n →
+  length (proj₁ (flat (ShiftCompletion.ShiftWitness.xTree sw))) Nat.≤ n ×
+  length (proj₁ (flat (ShiftCompletion.ShiftWitness.yTree sw))) Nat.≤ n ×
+  length (proj₁ (flat (ShiftCompletion.ShiftWitness.zTree sw))) Nat.≤ n ×
+  length (proj₁ (flat (ShiftCompletion.ShiftWitness.wTree sw))) Nat.≤ n
+shift-bounded-lengths {l = l} {s = s} {t = t} {n = n}
+  (ShiftCompletion.shift-witness x y z w p hp hxy hzw) le =
+  gbLengthLeft≤ (proj₁ (flat x)) (proj₁ (flat z)) le ,
+  gbLengthLeft≤ (proj₁ (flat y)) (proj₁ (flat w))
+    (shift-other-≤ (ShiftCompletion.shift-witness x y z w p hp hxy hzw) le) ,
+  gbLengthRight≤ (proj₁ (flat x)) (proj₁ (flat z)) le ,
+  gbLengthRight≤ (proj₁ (flat y)) (proj₁ (flat w))
+    (shift-other-≤ (ShiftCompletion.shift-witness x y z w p hp hxy hzw) le)
+
+hbWord-pair-outer : ∀ {l a b : RE} {loc : ℕ}
+  {x : U l} {z : U a} {z' : U b} →
+  hbWord x z z' ≡ proj₁ (flat (PairU {l} {a} {loc} x z)) ++ proj₁ (flat z')
+hbWord-pair-outer {l = l} {a = a} {b = b} {loc = loc}
+  {x = x} {z = z} {z' = z'} =
+  cong (λ q → q ++ proj₁ (flat z'))
+    (flat-PairU-word {l = l} {s = a} {loc = loc} {x = x} {z = z})
+
+hb-cross→shift : ∀ {l s a b : RE} {loc : ℕ}
+  {x : U l} {y : U s} {z w : U a} {z' w' : U b} →
+  hbWord (LeftU {l} {s} {loc} x) z z' ≡ hbWord (RightU {l} {s} {loc} y) w w' →
+  (length (proj₁ (flat x)) Nat.+ length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat y)) Nat.+ length (proj₁ (flat w))) →
+  ShiftCompletion.ShiftWitness (l ● a ` loc) (s ● a ` loc) b
+hb-cross→shift {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'} eq h =
+  let X = proj₁ (flat x) ++ proj₁ (flat z)
+      Y = proj₁ (flat y) ++ proj₁ (flat w)
+      eq' =
+        trans (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc} {x = x} {z = z} {z' = z'})
+          (trans eq (sym (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+            {x = y} {z = w} {z' = w'})))
+      hlen =
+        subst₂ Nat._<_
+          (sym (ListProperties.length-++ (proj₁ (flat x)) {ys = proj₁ (flat z)}))
+          (sym (ListProperties.length-++ (proj₁ (flat y)) {ys = proj₁ (flat w)})) h
+      p , hp , hxy , hzw = strictPrefixOfCompletion' X Y
+        (proj₁ (flat z')) (proj₁ (flat w')) eq' hlen
+      hxy' =
+        trans (flat-PairU-word {l = s} {s = a} {loc = loc} {x = y} {z = w})
+          (trans hxy (cong (λ q → q ++ p)
+            (sym (flat-PairU-word {l = l} {s = a} {loc = loc} {x = x} {z = z}))))
+  in ShiftCompletion.shift-witness (PairU {l} {a} {loc} x z)
+       (PairU {s} {a} {loc} y w) z' w' p hp hxy' hzw
+
+hb-cross-of-shift : ∀ {l s a b : RE} {loc : ℕ}
+  (sw : ShiftCompletion.ShiftWitness (l ● a ` loc) (s ● a ` loc) b) →
+  HB (l + s ` loc) a b
+hb-cross-of-shift {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  (ShiftCompletion.shift-witness (PairU x z) (PairU y w) z' w' p hp hxy hzw) =
+  LeftU {l} {s} {loc} x , RightU {l} {s} {loc} y , z , w , z' , w' ,
+    GreedyOrder.sub GreedyOrder.choice-lr , eq , h
+  where
+    eq : hbWord (LeftU {l} {s} {loc} x) z z' ≡ hbWord (RightU {l} {s} {loc} y) w w'
+    eq = trans (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc} {x = x} {z = z} {z' = z'})
+      (trans (hbWord-pair-outer {l = l} {a = a} {b = b} {loc = loc}
+        {x = x} {z = z} {z' = z'})
+        (trans (shift-completed-eq
+          (ShiftCompletion.shift-witness (PairU {l} {a} {loc} x z)
+            (PairU {s} {a} {loc} y w) z' w' p hp hxy hzw))
+          (trans (sym (hbWord-pair-outer {l = s} {a = a} {b = b} {loc = loc}
+            {x = y} {z = w} {z' = w'}))
+            (sym (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+              {x = y} {z = w} {z' = w'})))))
+    h : length (proj₁ (flat x)) Nat.+ length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat y)) Nat.+ length (proj₁ (flat w))
+    h = subst₂ Nat._<_
+      (StarBound.flat-PairU-len {l = l} {s = a} {loc = loc} {u = x} {v = z})
+      (StarBound.flat-PairU-len {l = s} {s = a} {loc = loc} {u = y} {v = w})
+      (shift-x<y {l = l ● a ` loc} {s = s ● a ` loc} {t = b}
+        {x = PairU {l} {a} {loc} x z} {y = PairU {s} {a} {loc} y w}
+        {p = p} hxy hp)
+
+hb-length-left : ∀ {l s a : RE} {loc : ℕ} {x : U l} {z : U a} →
+  length (proj₁ (flat (LeftU {l} {s} {loc} x))) Nat.+ length (proj₁ (flat z)) ≡
+  length (proj₁ (flat x)) Nat.+ length (proj₁ (flat z))
+hb-length-left {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z} =
+  cong₂ Nat._+_ (StarBound.flat-LeftU-len {l = l} {s = s} {loc = loc} {u = x}) refl
+
+hb-length-right : ∀ {l s a : RE} {loc : ℕ} {x : U s} {z : U a} →
+  length (proj₁ (flat (RightU {l} {s} {loc} x))) Nat.+ length (proj₁ (flat z)) ≡
+  length (proj₁ (flat x)) Nat.+ length (proj₁ (flat z))
+hb-length-right {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z} =
+  cong₂ Nat._+_ (StarBound.flat-RightU-len {l = l} {s = s} {loc = loc} {u = x}) refl
+
+hb-choice-left→hb : ∀ {l s a b : RE} {loc : ℕ} →
+  HB l a b → HB (l + s ` loc) a b
+hb-choice-left→hb {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  (x , y , z , w , z' , w' , dg , eq , h) =
+  LeftU {l} {s} {loc} x , LeftU {l} {s} {loc} y , z , w , z' , w' ,
+    GreedyOrder.sub (GreedyOrder.choice-ll dg) , eq' , h'
+  where
+    eq' : hbWord (LeftU {l} {s} {loc} x) z z' ≡ hbWord (LeftU {l} {s} {loc} y) w w'
+    eq' = trans (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+      {x = x} {z = z} {z' = z'})
+      (trans eq (sym (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {z' = w'})))
+    h' : length (proj₁ (flat (LeftU {l} {s} {loc} x))) Nat.+ length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat (LeftU {l} {s} {loc} y))) Nat.+ length (proj₁ (flat w))
+    h' = subst₂ Nat._<_
+      (sym (hb-length-left {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z}))
+      (sym (hb-length-left {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w})) h
+
+hb-choice-right→hb : ∀ {l s a b : RE} {loc : ℕ} →
+  HB s a b → HB (l + s ` loc) a b
+hb-choice-right→hb {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  (x , y , z , w , z' , w' , dg , eq , h) =
+  RightU {l} {s} {loc} x , RightU {l} {s} {loc} y , z , w , z' , w' ,
+    GreedyOrder.sub (GreedyOrder.choice-rr dg) , eq' , h'
+  where
+    eq' : hbWord (RightU {l} {s} {loc} x) z z' ≡ hbWord (RightU {l} {s} {loc} y) w w'
+    eq' = trans (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+      {x = x} {z = z} {z' = z'})
+      (trans eq (sym (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {z' = w'})))
+    h' : length (proj₁ (flat (RightU {l} {s} {loc} x))) Nat.+ length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat (RightU {l} {s} {loc} y))) Nat.+ length (proj₁ (flat w))
+    h' = subst₂ Nat._<_
+      (sym (hb-length-right {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z}))
+      (sym (hb-length-right {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w})) h
+
+hb-choice-left : ∀ {l s a b : RE} {loc : ℕ}
+  {x y : U l} {z w : U a} {z' w' : U b} →
+  (l ⊢ x >ᵍ y) →
+  hbWord (LeftU {l} {s} {loc} x) z z' ≡ hbWord (LeftU {l} {s} {loc} y) w w' →
+  (length (proj₁ (flat (LeftU {l} {s} {loc} x))) Nat.+ length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat (LeftU {l} {s} {loc} y))) Nat.+ length (proj₁ (flat w))) →
+  HB l a b
+hb-choice-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'} dg eq h =
+  x , y , z , w , z' , w' , dg , eq' , h'
+  where
+    eq' : hbWord x z z' ≡ hbWord y w w'
+    eq' = trans
+      (sym (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = x} {z = z} {z' = z'}))
+      (trans eq (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {z' = w'}))
+    h' : length (proj₁ (flat x)) Nat.+ length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat y)) Nat.+ length (proj₁ (flat w))
+    h' = subst₂ Nat._<_
+      (hb-length-left {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z})
+      (hb-length-left {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w}) h
+
+hb-choice-right : ∀ {l s a b : RE} {loc : ℕ}
+  {x y : U s} {z w : U a} {z' w' : U b} →
+  (s ⊢ x >ᵍ y) →
+  hbWord (RightU {l} {s} {loc} x) z z' ≡ hbWord (RightU {l} {s} {loc} y) w w' →
+  (length (proj₁ (flat (RightU {l} {s} {loc} x))) Nat.+ length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat (RightU {l} {s} {loc} y))) Nat.+ length (proj₁ (flat w))) →
+  HB s a b
+hb-choice-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'} dg eq h =
+  x , y , z , w , z' , w' , dg , eq' , h'
+  where
+    eq' : hbWord x z z' ≡ hbWord y w w'
+    eq' = trans
+      (sym (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = x} {z = z} {z' = z'}))
+      (trans eq (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {z' = w'}))
+    h' : length (proj₁ (flat x)) Nat.+ length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat y)) Nat.+ length (proj₁ (flat w))
+    h' = subst₂ Nat._<_
+      (hb-length-right {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z})
+      (hb-length-right {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w}) h
+
+hb-head-length : ∀ {l s a : RE} {loc : ℕ}
+  {x : U l} {z : U s} {zA : U a} →
+  length (proj₁ (flat (PairU {l} {s} {loc} x z))) Nat.+ length (proj₁ (flat zA)) ≡
+  length (proj₁ (flat x)) Nat.+ length (proj₁ (flat (PairU {s} {a} {loc} z zA)))
+hb-head-length {l = l} {s = s} {a = a} {loc = loc}
+  {x = x} {z = z} {zA = zA} =
+  trans (cong₂ Nat._+_ (StarBound.flat-PairU-len {l = l} {s = s} {loc = loc}
+    {u = x} {v = z}) refl)
+    (trans (NatProperties.+-assoc (length (proj₁ (flat x)))
+      (length (proj₁ (flat z))) (length (proj₁ (flat zA))))
+      (sym (cong₂ Nat._+_ refl
+        (StarBound.flat-PairU-len {l = s} {s = a} {loc = loc} {u = z} {v = zA}))))
+
+hb-concat-head→hb : ∀ {l s a b : RE} {loc : ℕ} →
+  HB l (s ● a ` loc) b → HB (l ● s ` loc) a b
+hb-concat-head→hb {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  (x , y , PairU z zA , PairU w wA , z' , w' , dg , eq , h) =
+  PairU {l} {s} {loc} x z , PairU {l} {s} {loc} y w , zA , wA , z' , w' ,
+    GreedyOrder.sub (GreedyOrder.seq₁ dg) , eq' , h'
+  where
+    eq' : hbWord (PairU {l} {s} {loc} x z) zA z' ≡
+      hbWord (PairU {l} {s} {loc} y w) wA w'
+    eq' = trans (hbWord-pair-head {l = l} {s = s} {a = a} {b = b} {loc = loc}
+      {x = x} {z = z} {zA = zA} {z' = z'})
+      (trans eq (sym (hbWord-pair-head {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {zA = wA} {z' = w'})))
+    h' : length (proj₁ (flat (PairU {l} {s} {loc} x z))) Nat.+
+        length (proj₁ (flat zA)) Nat.<
+      length (proj₁ (flat (PairU {l} {s} {loc} y w))) Nat.+ length (proj₁ (flat wA))
+    h' = subst₂ Nat._<_
+      (sym (hb-head-length {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z} {zA = zA}))
+      (sym (hb-head-length {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w} {zA = wA})) h
+
+hb-concat-head : ∀ {l s a b : RE} {loc : ℕ}
+  {x y : U l} {z w : U s} {zA wA : U a} {z' w' : U b} →
+  (l ⊢ x >ᵍ y) →
+  hbWord (PairU {l} {s} {loc} x z) zA z' ≡
+    hbWord (PairU {l} {s} {loc} y w) wA w' →
+  (length (proj₁ (flat (PairU {l} {s} {loc} x z))) Nat.+
+     length (proj₁ (flat zA)) Nat.<
+   length (proj₁ (flat (PairU {l} {s} {loc} y w))) Nat.+
+     length (proj₁ (flat wA))) →
+  HB l (s ● a ` loc) b
+hb-concat-head {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  {x = x} {y = y} {z = z} {w = w} {zA = zA} {wA = wA}
+  {z' = z'} {w' = w'} dg eq h =
+  x , y , PairU {s} {a} {loc} z zA , PairU {s} {a} {loc} w wA , z' , w' ,
+    dg , eq' , h'
+  where
+    eq' : hbWord x (PairU {s} {a} {loc} z zA) z' ≡
+      hbWord y (PairU {s} {a} {loc} w wA) w'
+    eq' = trans
+      (sym (hbWord-pair-head {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = x} {z = z} {zA = zA} {z' = z'}))
+      (trans eq (hbWord-pair-head {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {zA = wA} {z' = w'}))
+    h' : length (proj₁ (flat x)) Nat.+
+        length (proj₁ (flat (PairU {s} {a} {loc} z zA))) Nat.<
+      length (proj₁ (flat y)) Nat.+
+        length (proj₁ (flat (PairU {s} {a} {loc} w wA)))
+    h' = subst₂ Nat._<_
+      (hb-head-length {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z} {zA = zA})
+      (hb-head-length {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w} {zA = wA}) h
+
+hb-tail-length : ∀ {l s a : RE} {loc : ℕ}
+  {x : U l} {z : U s} {zA : U a} →
+  length (proj₁ (flat (PairU {l} {s} {loc} x z))) Nat.+ length (proj₁ (flat zA)) ≡
+  length (proj₁ (flat x)) Nat.+
+    (length (proj₁ (flat z)) Nat.+ length (proj₁ (flat zA)))
+hb-tail-length {l = l} {s = s} {a = a} {loc = loc}
+  {x = x} {z = z} {zA = zA} =
+  trans (cong₂ Nat._+_ (StarBound.flat-PairU-len {l = l} {s = s} {loc = loc}
+    {u = x} {v = z}) refl) (NatProperties.+-assoc
+      (length (proj₁ (flat x))) (length (proj₁ (flat z))) (length (proj₁ (flat zA))))
+
+hb-concat-tail→hb : ∀ {l s a b : RE} {loc : ℕ} →
+  HB s a b → HB (l ● s ` loc) a b
+hb-concat-tail→hb {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  (z , w , zA , wA , z' , w' , dg , eq , h) =
+  let x0 = StarBound.anyTree l
+  in PairU {l} {s} {loc} x0 z , PairU {l} {s} {loc} x0 w , zA , wA , z' , w' ,
+    GreedyOrder.sub (GreedyOrder.seq₂ refl dg) , eq' , h'
+  where
+    eq' : hbWord (PairU {l} {s} {loc} (StarBound.anyTree l) z) zA z' ≡
+      hbWord (PairU {l} {s} {loc} (StarBound.anyTree l) w) wA w'
+    eq' = trans (hbWord-pair-tail {l = l} {s = s} {a = a} {b = b} {loc = loc}
+      {x = StarBound.anyTree l} {z = z} {zA = zA} {z' = z'})
+      (trans (cong (λ q → proj₁ (flat (StarBound.anyTree l)) ++ q) eq)
+        (sym (hbWord-pair-tail {l = l} {s = s} {a = a} {b = b} {loc = loc}
+          {x = StarBound.anyTree l} {z = w} {zA = wA} {z' = w'})))
+    h' : length (proj₁ (flat (PairU {l} {s} {loc} (StarBound.anyTree l) z))) Nat.+
+        length (proj₁ (flat zA)) Nat.<
+      length (proj₁ (flat (PairU {l} {s} {loc} (StarBound.anyTree l) w))) Nat.+
+        length (proj₁ (flat wA))
+    h0 = NatProperties.+-monoʳ-< (length (proj₁ (flat (StarBound.anyTree l)))) h
+    h1 = subst (λ n →
+        length (proj₁ (flat (StarBound.anyTree l))) Nat.+
+          (length (proj₁ (flat z)) Nat.+ length (proj₁ (flat zA))) Nat.< n)
+      (sym (hb-tail-length {l = l} {s = s} {a = a} {loc = loc}
+        {x = StarBound.anyTree l} {z = w} {zA = wA})) h0
+    h' = subst (λ n → n Nat.<
+        length (proj₁ (flat (PairU {l} {s} {loc} (StarBound.anyTree l) w))) Nat.+
+          length (proj₁ (flat wA)))
+      (sym (hb-tail-length {l = l} {s = s} {a = a} {loc = loc}
+        {x = StarBound.anyTree l} {z = z} {zA = zA})) h1
+
+hb-concat-tail : ∀ {l s a b : RE} {loc : ℕ}
+  {x y : U l} {z w : U s} {zA wA : U a} {z' w' : U b} →
+  x ≡ y → (s ⊢ z >ᵍ w) →
+  hbWord (PairU {l} {s} {loc} x z) zA z' ≡
+    hbWord (PairU {l} {s} {loc} y w) wA w' →
+  (length (proj₁ (flat (PairU {l} {s} {loc} x z))) Nat.+
+     length (proj₁ (flat zA)) Nat.<
+   length (proj₁ (flat (PairU {l} {s} {loc} y w))) Nat.+
+     length (proj₁ (flat wA))) →
+  HB s a b
+hb-concat-tail {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  {x = x} {y = y} {z = z} {w = w} {zA = zA} {wA = wA}
+  {z' = z'} {w' = w'} refl dg eq h =
+  z , w , zA , wA , z' , w' , dg , eq' , h'
+  where
+    eq' : hbWord z zA z' ≡ hbWord w wA w'
+    eq' = ++-cancelˡ (proj₁ (flat x))
+      (hbWord z zA z') (hbWord w wA w')
+      (trans
+        (sym (hbWord-pair-tail {l = l} {s = s} {a = a} {b = b} {loc = loc}
+          {x = x} {z = z} {zA = zA} {z' = z'}))
+        (trans eq (hbWord-pair-tail {l = l} {s = s} {a = a} {b = b} {loc = loc}
+          {x = x} {z = w} {zA = wA} {z' = w'})))
+    h' : length (proj₁ (flat z)) Nat.+ length (proj₁ (flat zA)) Nat.<
+      length (proj₁ (flat w)) Nat.+ length (proj₁ (flat wA))
+    h' = NatProperties.+-cancelˡ-< (length (proj₁ (flat x)))
+      (length (proj₁ (flat z)) Nat.+ length (proj₁ (flat zA)))
+      (length (proj₁ (flat w)) Nat.+ length (proj₁ (flat wA)))
+      (subst₂ Nat._<_
+        (hb-tail-length {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z} {zA = zA})
+        (hb-tail-length {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = w} {zA = wA}) h)
+
+boundedHB→HB : ∀ {r a b : RE} {n : ℕ} →
+  BoundedHB r a b n → HB r a b
+boundedHB→HB (u , v , z , w , z' , w' , dg , eq , h , _ , _) =
+  u , v , z , w , z' , w' , dg , eq , h
+
+hb-choice-left-bounded : ∀ {l s a b : RE} {loc : ℕ} {n : ℕ} →
+  BoundedHB l a b n → BoundedHB (l + s ` loc) a b n
+hb-choice-left-bounded {l = l} {s = s} {a = a} {b = b} {loc = loc} {n = n}
+  (x , y , z , w , z' , w' , dg , eq , h , le1 , le2) =
+  LeftU {l} {s} {loc} x , LeftU {l} {s} {loc} y , z , w , z' , w' ,
+    GreedyOrder.sub (GreedyOrder.choice-ll dg) , eq' , h' , le1' , le2'
+  where
+    eq' : hbWord (LeftU {l} {s} {loc} x) z z' ≡
+      hbWord (LeftU {l} {s} {loc} y) w w'
+    eq' = trans (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+      {x = x} {z = z} {z' = z'})
+      (trans eq (sym (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {z' = w'})))
+    h' : length (proj₁ (flat (LeftU {l} {s} {loc} x))) Nat.+
+        length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat (LeftU {l} {s} {loc} y))) Nat.+ length (proj₁ (flat w))
+    h' = subst₂ Nat._<_
+      (sym (hb-length-left {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z}))
+      (sym (hb-length-left {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w})) h
+    le1' : length (hbWord (LeftU {l} {s} {loc} x) z z') ≤ n
+    le1' = subst (λ k → length k ≤ n)
+      (sym (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = x} {z = z} {z' = z'})) le1
+    le2' : length (hbWord (LeftU {l} {s} {loc} y) w w') ≤ n
+    le2' = subst (λ k → length k ≤ n)
+      (sym (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {z' = w'})) le2
+
+hb-choice-right-bounded : ∀ {l s a b : RE} {loc : ℕ} {n : ℕ} →
+  BoundedHB s a b n → BoundedHB (l + s ` loc) a b n
+hb-choice-right-bounded {l = l} {s = s} {a = a} {b = b} {loc = loc} {n = n}
+  (x , y , z , w , z' , w' , dg , eq , h , le1 , le2) =
+  RightU {l} {s} {loc} x , RightU {l} {s} {loc} y , z , w , z' , w' ,
+    GreedyOrder.sub (GreedyOrder.choice-rr dg) , eq' , h' , le1' , le2'
+  where
+    eq' : hbWord (RightU {l} {s} {loc} x) z z' ≡
+      hbWord (RightU {l} {s} {loc} y) w w'
+    eq' = trans (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+      {x = x} {z = z} {z' = z'})
+      (trans eq (sym (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {z' = w'})))
+    h' : length (proj₁ (flat (RightU {l} {s} {loc} x))) Nat.+
+        length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat (RightU {l} {s} {loc} y))) Nat.+ length (proj₁ (flat w))
+    h' = subst₂ Nat._<_
+      (sym (hb-length-right {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z}))
+      (sym (hb-length-right {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w})) h
+    le1' : length (hbWord (RightU {l} {s} {loc} x) z z') ≤ n
+    le1' = subst (λ k → length k ≤ n)
+      (sym (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = x} {z = z} {z' = z'})) le1
+    le2' : length (hbWord (RightU {l} {s} {loc} y) w w') ≤ n
+    le2' = subst (λ k → length k ≤ n)
+      (sym (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {z' = w'})) le2
+
+hb-concat-head-bounded : ∀ {l s a b : RE} {loc : ℕ} {n : ℕ} →
+  BoundedHB l (s ● a ` loc) b n → BoundedHB (l ● s ` loc) a b n
+hb-concat-head-bounded {l = l} {s = s} {a = a} {b = b} {loc = loc} {n = n}
+  (x , y , PairU z zA , PairU w wA , z' , w' , dg , eq , h , le1 , le2) =
+  PairU {l} {s} {loc} x z , PairU {l} {s} {loc} y w , zA , wA , z' , w' ,
+    GreedyOrder.sub (GreedyOrder.seq₁ dg) , eq' , h' , le1' , le2'
+  where
+    eq' : hbWord (PairU {l} {s} {loc} x z) zA z' ≡
+      hbWord (PairU {l} {s} {loc} y w) wA w'
+    eq' = trans (hbWord-pair-head {l = l} {s = s} {a = a} {b = b} {loc = loc}
+      {x = x} {z = z} {zA = zA} {z' = z'})
+      (trans eq (sym (hbWord-pair-head {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {zA = wA} {z' = w'})))
+    h' : length (proj₁ (flat (PairU {l} {s} {loc} x z))) Nat.+
+        length (proj₁ (flat zA)) Nat.<
+      length (proj₁ (flat (PairU {l} {s} {loc} y w))) Nat.+ length (proj₁ (flat wA))
+    h' = subst₂ Nat._<_
+      (sym (hb-head-length {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z} {zA = zA}))
+      (sym (hb-head-length {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w} {zA = wA})) h
+    le1' : length (hbWord (PairU {l} {s} {loc} x z) zA z') ≤ n
+    le1' = subst (λ k → length k ≤ n)
+      (sym (hbWord-pair-head {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = x} {z = z} {zA = zA} {z' = z'})) le1
+    le2' : length (hbWord (PairU {l} {s} {loc} y w) wA w') ≤ n
+    le2' = subst (λ k → length k ≤ n)
+      (sym (hbWord-pair-head {l = l} {s = s} {a = a} {b = b} {loc = loc}
+        {x = y} {z = w} {zA = wA} {z' = w'})) le2
+
+hb-length-pair-tail≤ : ∀ {l s a b : RE} {loc : ℕ} {n : ℕ}
+  (x : U l) (z : U s) (zA : U a) (z' : U b) →
+  length (hbWord z zA z') ≤ n →
+  length (hbWord (PairU {l} {s} {loc} x z) zA z') ≤
+    length (proj₁ (flat x)) + n
+hb-length-pair-tail≤ {l = l} {s = s} {a = a} {b = b} {loc = loc} {n = n}
+  x z zA z' le =
+  subst (λ k → length k ≤ length (proj₁ (flat x)) + n)
+    (sym (hbWord-pair-tail {l = l} {s = s} {a = a} {b = b} {loc = loc}
+      {x = x} {z = z} {zA = zA} {z' = z'}))
+    (length-append≤ (proj₁ (flat x)) (hbWord z zA z') {n = n} le)
+
+hb-concat-tail-bounded : ∀ {l s a b : RE} {loc : ℕ} {n : ℕ} →
+  BoundedHB s a b n →
+  BoundedHB (l ● s ` loc) a b (canonicalLen l + n)
+hb-concat-tail-bounded {l = l} {s = s} {a = a} {b = b} {loc = loc} {n = n}
+  (z , w , zA , wA , z' , w' , dg , eq , h , le1 , le2) =
+  let x0 = StarBound.anyTree l
+  in PairU {l} {s} {loc} x0 z , PairU {l} {s} {loc} x0 w , zA , wA , z' , w' ,
+    GreedyOrder.sub (GreedyOrder.seq₂ refl dg) , eq' , h' , le1' , le2'
+  where
+    eq' : hbWord (PairU {l} {s} {loc} (StarBound.anyTree l) z) zA z' ≡
+      hbWord (PairU {l} {s} {loc} (StarBound.anyTree l) w) wA w'
+    eq' = trans (hbWord-pair-tail {l = l} {s = s} {a = a} {b = b} {loc = loc}
+      {x = StarBound.anyTree l} {z = z} {zA = zA} {z' = z'})
+      (trans (cong (λ q → proj₁ (flat (StarBound.anyTree l)) ++ q) eq)
+        (sym (hbWord-pair-tail {l = l} {s = s} {a = a} {b = b} {loc = loc}
+          {x = StarBound.anyTree l} {z = w} {zA = wA} {z' = w'})))
+    h0 = NatProperties.+-monoʳ-< (length (proj₁ (flat (StarBound.anyTree l)))) h
+    h1 = subst (λ k →
+        length (proj₁ (flat (StarBound.anyTree l))) Nat.+
+          (length (proj₁ (flat z)) Nat.+ length (proj₁ (flat zA))) Nat.< k)
+      (sym (hb-tail-length {l = l} {s = s} {a = a} {loc = loc}
+        {x = StarBound.anyTree l} {z = w} {zA = wA})) h0
+    h' : length (proj₁ (flat (PairU {l} {s} {loc} (StarBound.anyTree l) z))) Nat.+
+        length (proj₁ (flat zA)) Nat.<
+      length (proj₁ (flat (PairU {l} {s} {loc} (StarBound.anyTree l) w))) Nat.+
+        length (proj₁ (flat wA))
+    h' = subst (λ k → k Nat.<
+        length (proj₁ (flat (PairU {l} {s} {loc} (StarBound.anyTree l) w))) Nat.+
+          length (proj₁ (flat wA)))
+      (sym (hb-tail-length {l = l} {s = s} {a = a} {loc = loc}
+        {x = StarBound.anyTree l} {z = z} {zA = zA})) h1
+    le1' = hb-length-pair-tail≤ {l = l} {s = s} {a = a} {b = b} {loc = loc} {n = n}
+      (StarBound.anyTree l) z zA z' le1
+    le2' = hb-length-pair-tail≤ {l = l} {s = s} {a = a} {b = b} {loc = loc} {n = n}
+      (StarBound.anyTree l) w wA w' le2
+
+hb-list-head-length : ∀ {m a : RE} {nε : ε∉ m} {loc : ℕ}
+  {x : U m} {xs : List (U m)} {z : U a} →
+  length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.+
+    length (proj₁ (flat z)) ≡
+  length (proj₁ (flat x)) Nat.+
+    length (proj₁ (flat (PairU {m * nε ` loc} {a} {loc}
+      (ListU {m} {nε} {loc} xs) z)))
+hb-list-head-length {m = m} {nε = nε} {loc = loc}
+  {x = x} {xs = xs} {z = z} with
+  flat x | flat (ListU {m} {nε} {loc} xs) | flat z
+... | (wx , _) | (wxs , _) | (wz , _) =
+  trans (cong₂ Nat._+_ (length-++ wx {ys = wxs}) refl)
+    (trans (NatProperties.+-assoc (length wx) (length wxs) (length wz))
+      (sym (cong₂ Nat._+_ refl (length-++ wxs {ys = wz}))))
+
+hb-list-tail-length : ∀ {m a : RE} {nε : ε∉ m} {loc : ℕ}
+  {x : U m} {xs : List (U m)} {z : U a} →
+  length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.+
+    length (proj₁ (flat z)) ≡
+  length (proj₁ (flat x)) Nat.+
+    (length (proj₁ (flat (ListU {m} {nε} {loc} xs))) Nat.+
+      length (proj₁ (flat z)))
+hb-list-tail-length {m = m} {nε = nε} {loc = loc}
+  {x = x} {xs = xs} {z = z} with
+  flat x | flat (ListU {m} {nε} {loc} xs) | flat z
+... | (wx , _) | (wxs , _) | (wz , _) =
+  trans (cong₂ Nat._+_ (length-++ wx {ys = wxs}) refl)
+    (NatProperties.+-assoc (length wx) (length wxs) (length wz))
+
+hb-list-tail-word : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  {x y : U m} {xs ys : List (U m)} {z w : U a} {z' w' : U b} →
+  x ≡ y →
+  hbWord (ListU {m} {nε} {loc} (x ∷ xs)) z z' ≡
+    hbWord (ListU {m} {nε} {loc} (y ∷ ys)) w w' →
+  hbWord (ListU {m} {nε} {loc} xs) z z' ≡
+    hbWord (ListU {m} {nε} {loc} ys) w w'
+hb-list-tail-word {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+  {x = x} {y = y} {xs = xs} {ys = ys} {z = z} {w = w}
+  {z' = z'} {w' = w'} refl eq =
+  ++-cancelˡ (proj₁ (flat x))
+    (hbWord (ListU {m} {nε} {loc} xs) z z')
+    (hbWord (ListU {m} {nε} {loc} ys) w w')
+    (trans
+      (sym (hbWord-list-tail {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+        {x = x} {xs = xs} {z = z} {z' = z'}))
+      (trans eq (hbWord-list-tail {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+        {x = x} {xs = ys} {z = w} {z' = w'})))
+
+hb-list-tail-len< : ∀ {m a : RE} {nε : ε∉ m} {loc : ℕ}
+  {x y : U m} {xs ys : List (U m)} {z w : U a} →
+  x ≡ y →
+  (length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.+
+     length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat (ListU {m} {nε} {loc} (y ∷ ys)))) Nat.+
+     length (proj₁ (flat w))) →
+  (length (proj₁ (flat (ListU {m} {nε} {loc} xs))) Nat.+
+     length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat (ListU {m} {nε} {loc} ys))) Nat.+
+     length (proj₁ (flat w)))
+hb-list-tail-len< {m = m} {a = a} {nε = nε} {loc = loc}
+  {x = x} {y = y} {xs = xs} {ys = ys} {z = z} {w = w} refl h =
+  NatProperties.+-cancelˡ-< (length (proj₁ (flat x)))
+    (length (proj₁ (flat (ListU {m} {nε} {loc} xs))) Nat.+
+      length (proj₁ (flat z)))
+    (length (proj₁ (flat (ListU {m} {nε} {loc} ys))) Nat.+
+      length (proj₁ (flat w)))
+    (subst₂ Nat._<_
+      (hb-list-tail-length {m = m} {a = a} {nε = nε} {loc = loc}
+        {x = x} {xs = xs} {z = z})
+      (hb-list-tail-length {m = m} {a = a} {nε = nε} {loc = loc}
+        {x = x} {xs = ys} {z = w}) h)
+
+hbWord-nil-left : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  {z : U a} {z' : U b} →
+  hbWord (ListU {m} {nε} {loc} []) z z' ≡ hbWord EmptyU z z'
+hbWord-nil-left {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+  {z = z} {z' = z'} with flat z | flat z'
+... | (wz , _) | (wz' , _) = refl
+
+hb-star-pure-left-word : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  {x : U m} {xs : List (U m)} {z : U a} {z' : U b} →
+  hbWord (ListU {m} {nε} {loc} (x ∷ xs)) z z' ≡
+    proj₁ (flat (PairU {m} {(m * nε ` loc) ● a ` loc} {loc} x
+      (PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} xs) z))) ++
+    proj₁ (flat z')
+hb-star-pure-left-word {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+  {x = x} {xs = xs} {z = z} {z' = z'} =
+  trans (hbWord-list-head {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+    {x = x} {xs = xs} {z = z} {z' = z'})
+    (hbWord-pair-outer {l = m} {a = (m * nε ` loc) ● a ` loc} {b = b}
+      {loc = loc} {x = x}
+      {z = PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} xs) z}
+      {z' = z'})
+
+hb-star-pure-right-word : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  {w : U a} {w' : U b} →
+  hbWord (ListU {m} {nε} {loc} []) w w' ≡
+    proj₁ (flat (PairU {ε} {a} {loc} EmptyU w)) ++ proj₁ (flat w')
+hb-star-pure-right-word {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+  {w = w} {w' = w'} =
+  trans (hbWord-nil-left {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+    {z = w} {z' = w'})
+    (hbWord-pair-outer {l = ε} {a = a} {b = b} {loc = loc}
+      {x = EmptyU} {z = w} {z' = w'})
+
+hb-pure-left-length : ∀ {m a : RE} {nε : ε∉ m} {loc : ℕ}
+  {x : U m} {xs : List (U m)} {z : U a} →
+  length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.+
+    length (proj₁ (flat z)) ≡
+  length (proj₁ (flat (PairU {m} {(m * nε ` loc) ● a ` loc} {loc} x
+    (PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} xs) z))))
+hb-pure-left-length {m = m} {a = a} {nε = nε} {loc = loc}
+  {x = x} {xs = xs} {z = z} =
+  trans (hb-list-head-length {m = m} {a = a} {nε = nε} {loc = loc}
+    {x = x} {xs = xs} {z = z})
+    (sym (StarBound.flat-PairU-len {l = m} {s = (m * nε ` loc) ● a ` loc}
+      {loc = loc} {u = x}
+      {v = PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} xs) z}))
+
+hb-pure-right-length : ∀ {m a : RE} {nε : ε∉ m} {loc : ℕ} {w : U a} →
+  length (proj₁ (flat (ListU {m} {nε} {loc} []))) Nat.+
+    length (proj₁ (flat w)) ≡
+  length (proj₁ (flat (PairU {ε} {a} {loc} EmptyU w)))
+hb-pure-right-length {m = m} {a = a} {nε = nε} {loc = loc} {w = w}
+  with flat w
+... | (ww , _) = refl
+
+hb-star-pure→shift : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  {x : U m} {xs : List (U m)} {z w : U a} {z' w' : U b} →
+  hbWord (ListU {m} {nε} {loc} (x ∷ xs)) z z' ≡
+    hbWord (ListU {m} {nε} {loc} []) w w' →
+  (length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.+
+     length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat (ListU {m} {nε} {loc} []))) Nat.+
+     length (proj₁ (flat w))) →
+  ShiftCompletion.ShiftWitness
+    (m ● ((m * nε ` loc) ● a ` loc) ` loc) (ε ● a ` loc) b
+hb-star-pure→shift {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+  {x = x} {xs = xs} {z = z} {w = w} {z' = z'} {w' = w'} eq h =
+  shortCompletion→shiftWitness
+    {l = m ● ((m * nε ` loc) ● a ` loc) ` loc}
+    {s = ε ● a ` loc} {t = b}
+    {u = PairU {m} {(m * nε ` loc) ● a ` loc} {loc} x
+      (PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} xs) z)}
+    {v = PairU {ε} {a} {loc} EmptyU w}
+    {z = z'} {w = w'}
+    (trans (sym (hb-star-pure-left-word {m = m} {a = a} {b = b}
+      {nε = nε} {loc = loc} {x = x} {xs = xs} {z = z} {z' = z'}))
+      (trans eq (hb-star-pure-right-word {m = m} {a = a} {b = b}
+        {nε = nε} {loc = loc} {w = w} {w' = w'})))
+    (subst₂ Nat._<_
+      (hb-pure-left-length {m = m} {a = a} {nε = nε} {loc = loc}
+        {x = x} {xs = xs} {z = z})
+      (hb-pure-right-length {m = m} {a = a} {nε = nε} {loc = loc} {w = w}) h)
+
+data StarHB (m a b : RE) (nε : ε∉ m) (loc : ℕ) : Set where
+  head : HB m ((m * nε ` loc) ● a ` loc) b → StarHB m a b nε loc
+  pure : ShiftCompletion.ShiftWitness
+    (m ● ((m * nε ` loc) ● a ` loc) ` loc) (ε ● a ` loc) b →
+    StarHB m a b nε loc
+
+normalizeStarHB : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ}
+  {xs ys : List (U m)} {z w : U a} {z' w' : U b} →
+  HBLists m a b nε loc xs ys → StarHB m a b nε loc
+normalizeStarHB {xs = []} {ys = []}
+  (z , w , z' , w' , GreedyOrder.sub (), eq , h) =
+  ⊥-elim (λ { () })
+normalizeStarHB {xs = []} {ys = y ∷ ys}
+  (z , w , z' , w' , dg , eq , h) =
+  ⊥-elim (no-ᵍ-nil-cons dg)
+normalizeStarHB {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+  {xs = x ∷ xs} {ys = []}
+  (z , w , z' , w' , GreedyOrder.sub GreedyOrder.star-cons-nil , eq , h) =
+  pure (hb-star-pure→shift {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+    {x = x} {xs = xs} {z = z} {w = w} {z' = z'} {w' = w'} eq h)
+normalizeStarHB {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+  {xs = x ∷ xs} {ys = y ∷ ys}
+  (z , w , z' , w' , GreedyOrder.sub (GreedyOrder.star-head d) , eq , h) =
+  head (x , y , PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} xs) z ,
+    PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} ys) w , z' , w' ,
+    d , eq' , h')
+  where
+    eq' : hbWord x (PairU {m * nε ` loc} {a} {loc}
+        (ListU {m} {nε} {loc} xs) z) z' ≡
+      hbWord y (PairU {m * nε ` loc} {a} {loc}
+        (ListU {m} {nε} {loc} ys) w) w'
+    eq' = trans
+      (sym (hbWord-list-head {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+        {x = x} {xs = xs} {z = z} {z' = z'}))
+      (trans eq (hbWord-list-head {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+        {x = y} {xs = ys} {z = w} {z' = w'}))
+    h' : length (proj₁ (flat x)) Nat.+
+        length (proj₁ (flat (PairU {m * nε ` loc} {a} {loc}
+          (ListU {m} {nε} {loc} xs) z))) Nat.<
+      length (proj₁ (flat y)) Nat.+
+        length (proj₁ (flat (PairU {m * nε ` loc} {a} {loc}
+          (ListU {m} {nε} {loc} ys) w)))
+    h' = subst₂ Nat._<_
+      (hb-list-head-length {m = m} {a = a} {nε = nε} {loc = loc}
+        {x = x} {xs = xs} {z = z})
+      (hb-list-head-length {m = m} {a = a} {nε = nε} {loc = loc}
+        {x = y} {xs = ys} {z = w}) h
+normalizeStarHB {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+  {xs = x ∷ xs} {ys = y ∷ ys}
+  (z , w , z' , w' , GreedyOrder.sub (GreedyOrder.star-tail e d) , eq , h) =
+  normalizeStarHB {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+    {xs = xs} {ys = ys} {z = z} {w = w} {z' = z'} {w' = w'}
+    (z , w , z' , w' , d , eqTail , hTail)
+  where
+    eqTail : hbWord (ListU {m} {nε} {loc} xs) z z' ≡
+      hbWord (ListU {m} {nε} {loc} ys) w w'
+    eqTail = hb-list-tail-word {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+      {x = x} {y = y} {xs = xs} {ys = ys} {z = z} {w = w}
+      {z' = z'} {w' = w'} e eq
+    hTail : length (proj₁ (flat (ListU {m} {nε} {loc} xs))) Nat.+
+        length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat (ListU {m} {nε} {loc} ys))) Nat.+
+        length (proj₁ (flat w))
+    hTail = hb-list-tail-len< {m = m} {a = a} {nε = nε} {loc = loc}
+      {x = x} {y = y} {xs = xs} {ys = ys} {z = z} {w = w} e h
+
+hb-star-head-bounded : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ} {n : ℕ} →
+  BoundedHB m ((m * nε ` loc) ● a ` loc) b n →
+  BoundedHB (m * nε ` loc) a b n
+hb-star-head-bounded {m = m} {a = a} {b = b} {nε = nε} {loc = loc} {n = n}
+  (x , y , PairU (ListU xs) z , PairU (ListU ys) w , z' , w' ,
+    dg , eq , h , le1 , le2) =
+  ListU {m} {nε} {loc} (x ∷ xs) , ListU {m} {nε} {loc} (y ∷ ys) ,
+    z , w , z' , w' , GreedyOrder.sub (GreedyOrder.star-head dg) ,
+    eq' , h' , le1' , le2'
+  where
+    eq' : hbWord (ListU {m} {nε} {loc} (x ∷ xs)) z z' ≡
+      hbWord (ListU {m} {nε} {loc} (y ∷ ys)) w w'
+    eq' = trans (hbWord-list-head {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+      {x = x} {xs = xs} {z = z} {z' = z'})
+      (trans eq (sym (hbWord-list-head {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+        {x = y} {xs = ys} {z = w} {z' = w'})))
+    h' : length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.+
+        length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat (ListU {m} {nε} {loc} (y ∷ ys)))) Nat.+
+        length (proj₁ (flat w))
+    h' = subst₂ Nat._<_
+      (sym (hb-list-head-length {m = m} {a = a} {nε = nε} {loc = loc}
+        {x = x} {xs = xs} {z = z}))
+      (sym (hb-list-head-length {m = m} {a = a} {nε = nε} {loc = loc}
+        {x = y} {xs = ys} {z = w})) h
+    le1' : length (hbWord (ListU {m} {nε} {loc} (x ∷ xs)) z z') ≤ n
+    le1' = subst (λ k → length k ≤ n)
+      (sym (hbWord-list-head {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+        {x = x} {xs = xs} {z = z} {z' = z'})) le1
+    le2' : length (hbWord (ListU {m} {nε} {loc} (y ∷ ys)) w w') ≤ n
+    le2' = subst (λ k → length k ≤ n)
+      (sym (hbWord-list-head {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+        {x = y} {xs = ys} {z = w} {z' = w'})) le2
+
+hb-star-pure-bounded : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ} {n : ℕ} →
+  ShiftCompletion.BoundedShiftWitness
+    (m ● ((m * nε ` loc) ● a ` loc) ` loc) (ε ● a ` loc) b n →
+  BoundedHB (m * nε ` loc) a b n
+hb-star-pure-bounded {m = m} {a = a} {b = b} {nε = nε} {loc = loc} {n = n}
+  (ShiftCompletion.shift-witness
+    (PairU x (PairU (ListU xs) z)) (PairU EmptyU w) z' w' p hp hxy hzw , le) =
+  ListU {m} {nε} {loc} (x ∷ xs) , ListU {m} {nε} {loc} [] ,
+    z , w , z' , w' , GreedyOrder.sub GreedyOrder.star-cons-nil ,
+    eq' , h' , le1' , le2'
+  where
+    sw : ShiftCompletion.ShiftWitness
+      (m ● ((m * nε ` loc) ● a ` loc) ` loc) (ε ● a ` loc) b
+    sw = ShiftCompletion.shift-witness
+      (PairU {m} {(m * nε ` loc) ● a ` loc} {loc} x
+        (PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} xs) z))
+      (PairU {ε} {a} {loc} EmptyU w) z' w' p hp hxy hzw
+    eq' : hbWord (ListU {m} {nε} {loc} (x ∷ xs)) z z' ≡
+      hbWord (ListU {m} {nε} {loc} []) w w'
+    eq' = trans (hb-star-pure-left-word {m = m} {a = a} {b = b}
+      {nε = nε} {loc = loc} {x = x} {xs = xs} {z = z} {z' = z'})
+      (trans (shift-completed-eq sw)
+        (sym (hb-star-pure-right-word {m = m} {a = a} {b = b}
+          {nε = nε} {loc = loc} {w = w} {w' = w'})))
+    h' : length (proj₁ (flat (ListU {m} {nε} {loc} (x ∷ xs)))) Nat.+
+        length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat (ListU {m} {nε} {loc} []))) Nat.+
+        length (proj₁ (flat w))
+    h' = subst₂ Nat._<_
+      (sym (hb-pure-left-length {m = m} {a = a} {nε = nε} {loc = loc}
+        {x = x} {xs = xs} {z = z}))
+      (sym (hb-pure-right-length {m = m} {a = a} {nε = nε} {loc = loc} {w = w}))
+      (shift-x<y {l = m ● ((m * nε ` loc) ● a ` loc) ` loc}
+        {s = ε ● a ` loc} {t = b}
+        {x = PairU {m} {(m * nε ` loc) ● a ` loc} {loc} x
+          (PairU {m * nε ` loc} {a} {loc} (ListU {m} {nε} {loc} xs) z)}
+        {y = PairU {ε} {a} {loc} EmptyU w} {p = p} hxy hp)
+    le1' : length (hbWord (ListU {m} {nε} {loc} (x ∷ xs)) z z') ≤ n
+    le1' = subst (λ k → length k ≤ n)
+      (sym (hb-star-pure-left-word {m = m} {a = a} {b = b}
+        {nε = nε} {loc = loc} {x = x} {xs = xs} {z = z} {z' = z'})) le
+    right-common : hbWord (ListU {m} {nε} {loc} []) w w' ≡
+      ShiftCompletion.commonWord
+        (m ● ((m * nε ` loc) ● a ` loc) ` loc) (ε ● a ` loc) b sw
+    right-common = trans
+      (hb-star-pure-right-word {m = m} {a = a} {b = b}
+        {nε = nε} {loc = loc} {w = w} {w' = w'})
+      (sym (shift-common-other sw))
+    le2' : length (hbWord (ListU {m} {nε} {loc} []) w w') ≤ n
+    le2' = subst (λ k → length k ≤ n) (sym right-common) le
+
+hb-cross-left-word : ∀ {l s a b : RE} {loc : ℕ}
+  {x : U l} {z : U a} {z' : U b} →
+  hbWord (LeftU {l} {s} {loc} x) z z' ≡
+    proj₁ (flat (PairU {l} {a} {loc} x z)) ++ proj₁ (flat z')
+hb-cross-left-word {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  {x = x} {z = z} {z' = z'} =
+  trans (hbWord-left {l = l} {s = s} {a = a} {b = b} {loc = loc}
+    {x = x} {z = z} {z' = z'})
+    (hbWord-pair-outer {l = l} {a = a} {b = b} {loc = loc}
+      {x = x} {z = z} {z' = z'})
+
+hb-cross-right-word : ∀ {l s a b : RE} {loc : ℕ}
+  {y : U s} {w : U a} {w' : U b} →
+  hbWord (RightU {l} {s} {loc} y) w w' ≡
+    proj₁ (flat (PairU {s} {a} {loc} y w)) ++ proj₁ (flat w')
+hb-cross-right-word {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  {y = y} {w = w} {w' = w'} =
+  trans (hbWord-right {l = l} {s = s} {a = a} {b = b} {loc = loc}
+    {x = y} {z = w} {z' = w'})
+    (hbWord-pair-outer {l = s} {a = a} {b = b} {loc = loc}
+      {x = y} {z = w} {z' = w'})
+
+hb-choice-cross-bounded : ∀ {l s a b : RE} {loc : ℕ} {n : ℕ} →
+  ShiftCompletion.BoundedShiftWitness (l ● a ` loc) (s ● a ` loc) b n →
+  BoundedHB (l + s ` loc) a b n
+hb-choice-cross-bounded {l = l} {s = s} {a = a} {b = b} {loc = loc} {n = n}
+  (ShiftCompletion.shift-witness (PairU x z) (PairU y w) z' w' p hp hxy hzw , le) =
+  LeftU {l} {s} {loc} x , RightU {l} {s} {loc} y , z , w , z' , w' ,
+    GreedyOrder.sub GreedyOrder.choice-lr , eq' , h' , le1' , le2'
+  where
+    sw : ShiftCompletion.ShiftWitness (l ● a ` loc) (s ● a ` loc) b
+    sw = ShiftCompletion.shift-witness
+      (PairU {l} {a} {loc} x z) (PairU {s} {a} {loc} y w) z' w' p hp hxy hzw
+    eq' : hbWord (LeftU {l} {s} {loc} x) z z' ≡
+      hbWord (RightU {l} {s} {loc} y) w w'
+    eq' = trans (hb-cross-left-word {l = l} {s = s} {a = a} {b = b}
+      {loc = loc} {x = x} {z = z} {z' = z'})
+      (trans (shift-completed-eq sw)
+        (sym (hb-cross-right-word {l = l} {s = s} {a = a} {b = b}
+          {loc = loc} {y = y} {w = w} {w' = w'})))
+    left-length : length (proj₁ (flat (LeftU {l} {s} {loc} x))) Nat.+
+        length (proj₁ (flat z)) ≡
+      length (proj₁ (flat (PairU {l} {a} {loc} x z)))
+    left-length = trans
+      (hb-length-left {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z})
+      (sym (StarBound.flat-PairU-len {l = l} {s = a} {loc = loc} {u = x} {v = z}))
+    right-length : length (proj₁ (flat (RightU {l} {s} {loc} y))) Nat.+
+        length (proj₁ (flat w)) ≡
+      length (proj₁ (flat (PairU {s} {a} {loc} y w)))
+    right-length = trans
+      (hb-length-right {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w})
+      (sym (StarBound.flat-PairU-len {l = s} {s = a} {loc = loc} {u = y} {v = w}))
+    h' : length (proj₁ (flat (LeftU {l} {s} {loc} x))) Nat.+
+        length (proj₁ (flat z)) Nat.<
+      length (proj₁ (flat (RightU {l} {s} {loc} y))) Nat.+ length (proj₁ (flat w))
+    h' = subst₂ Nat._<_ (sym left-length) (sym right-length)
+      (shift-x<y {l = l ● a ` loc} {s = s ● a ` loc} {t = b}
+        {x = PairU {l} {a} {loc} x z} {y = PairU {s} {a} {loc} y w}
+        {p = p} hxy hp)
+    le1' : length (hbWord (LeftU {l} {s} {loc} x) z z') ≤ n
+    le1' = subst (λ k → length k ≤ n)
+      (sym (hb-cross-left-word {l = l} {s = s} {a = a} {b = b}
+        {loc = loc} {x = x} {z = z} {z' = z'})) le
+    right-common : hbWord (RightU {l} {s} {loc} y) w w' ≡
+      ShiftCompletion.commonWord (l ● a ` loc) (s ● a ` loc) b sw
+    right-common = trans
+      (hb-cross-right-word {l = l} {s = s} {a = a} {b = b}
+        {loc = loc} {y = y} {w = w} {w' = w'})
+      (sym (shift-common-other sw))
+    le2' : length (hbWord (RightU {l} {s} {loc} y) w w') ≤ n
+    le2' = subst (λ k → length k ≤ n) (sym right-common) le
+
+hb-choice-cross→shift : ∀ {l s a b : RE} {loc : ℕ}
+  {x : U l} {y : U s} {z w : U a} {z' w' : U b} →
+  hbWord (LeftU {l} {s} {loc} x) z z' ≡ hbWord (RightU {l} {s} {loc} y) w w' →
+  (length (proj₁ (flat (LeftU {l} {s} {loc} x))) Nat.+
+     length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat (RightU {l} {s} {loc} y))) Nat.+ length (proj₁ (flat w))) →
+  ShiftCompletion.ShiftWitness (l ● a ` loc) (s ● a ` loc) b
+hb-choice-cross→shift {l = l} {s = s} {a = a} {b = b} {loc = loc}
+  {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'} eq h =
+  hb-cross→shift {l = l} {s = s} {a = a} {b = b} {loc = loc}
+    {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'} eq
+    (subst₂ Nat._<_
+      (hb-length-left {l = l} {s = s} {a = a} {loc = loc} {x = x} {z = z})
+      (hb-length-right {l = l} {s = s} {a = a} {loc = loc} {x = y} {z = w}) h)
+
+hbBound-star : ∀ {m a b : RE} {nε : ε∉ m} {loc : ℕ} {nHead nPure : ℕ} →
+  (HB m ((m * nε ` loc) ● a ` loc) b →
+    BoundedHB m ((m * nε ` loc) ● a ` loc) b nHead) →
+  (ShiftCompletion.ShiftWitness
+    (m ● ((m * nε ` loc) ● a ` loc) ` loc) (ε ● a ` loc) b →
+    ShiftCompletion.BoundedShiftWitness
+      (m ● ((m * nε ` loc) ● a ` loc) ` loc) (ε ● a ` loc) b nPure) →
+  HB (m * nε ` loc) a b →
+  BoundedHB (m * nε ` loc) a b (nHead Nat.⊔ nPure)
+hbBound-star {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+  {nHead = nHead} {nPure = nPure} bHead f
+  (ListU {nε = nε} {loc = loc} xs , ListU ys , z , w , z' , w' , dg , eq , h) with
+  normalizeStarHB {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+    {xs = xs} {ys = ys} {z = z} {w = w} {z' = z'} {w' = w'}
+    (z , w , z' , w' , dg , eq , h)
+... | head child =
+  hb-bound-lift (m * nε ` loc) a b (m≤m⊔n nHead nPure)
+    (hb-star-head-bounded {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+      (bHead child))
+... | pure sw =
+  hb-bound-lift (m * nε ` loc) a b (m≤n⊔m nHead nPure)
+    (hb-star-pure-bounded {m = m} {a = a} {b = b} {nε = nε} {loc = loc}
+      (f sw))
+
+HBBoundResult : (r a b : RE) → Set
+HBBoundResult r a b = Σ ℕ λ n → HB r a b → BoundedHB r a b n
+
+reSize-lt-★ : ∀ {m : RE} {nε : ε∉ m} {loc : ℕ} →
+  reSize m Nat.< reSize (m * nε ` loc)
+reSize-lt-★ {m = m} {nε = nε} {loc = loc} =
+  s≤s NatProperties.≤-refl
+
+hbBound : (r a b : RE) → HBBoundResult r a b
+hbBound r a b =
+  NatInd.<-rec
+    (λ n → ∀ (r' : RE) → reSize r' ≡ n → (a' b' : RE) → HBBoundResult r' a' b')
+    step (reSize r) r refl a b
+  where
+    step : ∀ (n : ℕ) →
+      (∀ {m : ℕ} → m Nat.< n → ∀ (r' : RE) → reSize r' ≡ m →
+        (a' b' : RE) → HBBoundResult r' a' b') →
+      ∀ (r' : RE) → reSize r' ≡ n → (a' b' : RE) → HBBoundResult r' a' b'
+    step n ih ε hr a' b' = zero , λ { (EmptyU , EmptyU , z , w , z' , w' , dg , eq , h) →
+      ⊥-elim (GreedyOrder.>→¬≡ dg refl) }
+    step n ih ($ c ` loc) hr a' b' = zero , λ { (LetterU _ , LetterU _ , z , w , z' , w' , dg , eq , h) →
+      ⊥-elim (GreedyOrder.>→¬≡ dg refl) }
+    step n ih (l + s ` loc) hr a' b' =
+      let h₁ = subst (λ k → reSize l Nat.< k) hr
+            (reSize-lt-+-l {l = l} {s = s} {loc = loc})
+          h₂ = subst (λ k → reSize s Nat.< k) hr
+            (reSize-lt-+-r {l = l} {s = s} {loc = loc})
+          (n₁ , b₁) = ih {m = reSize l} h₁ l refl a' b'
+          (n₂ , b₂) = ih {m = reSize s} h₂ s refl a' b'
+          (nEq , f) = ShiftCompletion.counterexampleBound
+            (l ● a' ` loc) (s ● a' ` loc) b'
+      in (n₁ Nat.⊔ n₂) Nat.⊔ nEq , λ {
+        (LeftU x , LeftU y , z , w , z' , w' ,
+          GreedyOrder.sub (GreedyOrder.choice-ll d) , eq , h) →
+          hb-bound-lift (l + s ` loc) a' b'
+            (≤-trans (m≤m⊔n n₁ n₂) (m≤m⊔n (n₁ Nat.⊔ n₂) nEq))
+            (hb-choice-left-bounded {l = l} {s = s} {a = a'} {b = b'} {loc = loc}
+              (b₁ (x , y , z , w , z' , w' , d , eq , h)))
+      ; (RightU x , RightU y , z , w , z' , w' ,
+          GreedyOrder.sub (GreedyOrder.choice-rr d) , eq , h) →
+          hb-bound-lift (l + s ` loc) a' b'
+            (≤-trans (m≤n⊔m n₁ n₂) (m≤m⊔n (n₁ Nat.⊔ n₂) nEq))
+            (hb-choice-right-bounded {l = l} {s = s} {a = a'} {b = b'} {loc = loc}
+              (b₂ (x , y , z , w , z' , w' , d , eq , h)))
+      ; (LeftU x , RightU y , z , w , z' , w' , dg , eq , h) →
+          hb-bound-lift (l + s ` loc) a' b' (m≤n⊔m (n₁ Nat.⊔ n₂) nEq)
+            (hb-choice-cross-bounded {l = l} {s = s} {a = a'} {b = b'} {loc = loc}
+              (f (hb-choice-cross→shift {l = l} {s = s} {a = a'} {b = b'} {loc = loc}
+                {x = x} {y = y} {z = z} {w = w} {z' = z'} {w' = w'} eq h)))
+      ; (RightU x , LeftU y , z , w , z' , w' , dg , eq , h) →
+          ⊥-elim (no-ᵍ-rl dg) }
+    step n ih (l ● s ` loc) hr a' b' =
+      let h₁ = subst (λ k → reSize l Nat.< k) hr
+            (reSize-lt-●-l {l = l} {s = s} {loc = loc})
+          h₂ = subst (λ k → reSize s Nat.< k) hr
+            (reSize-lt-●-r {l = l} {s = s} {loc = loc})
+          (n₁ , b₁) = ih {m = reSize l} h₁ l refl (s ● a' ` loc) b'
+          (n₂ , b₂) = ih {m = reSize s} h₂ s refl a' b'
+      in n₁ Nat.⊔ (canonicalLen l + n₂) , λ {
+        (PairU x z , PairU y w , zA , wA , z' , w' ,
+          GreedyOrder.sub (GreedyOrder.seq₁ d) , eq , h) →
+          hb-bound-lift (l ● s ` loc) a' b' (m≤m⊔n n₁ (canonicalLen l + n₂))
+            (hb-concat-head-bounded {l = l} {s = s} {a = a'} {b = b'} {loc = loc}
+              (b₁ (hb-concat-head {l = l} {s = s} {a = a'} {b = b'} {loc = loc}
+                {x = x} {y = y} {z = z} {w = w} {zA = zA} {wA = wA}
+                {z' = z'} {w' = w'} d eq h)))
+      ; (PairU x z , PairU y w , zA , wA , z' , w' ,
+          GreedyOrder.sub (GreedyOrder.seq₂ e d) , eq , h) →
+          hb-bound-lift (l ● s ` loc) a' b' (m≤n⊔m n₁ (canonicalLen l + n₂))
+            (hb-concat-tail-bounded {l = l} {s = s} {a = a'} {b = b'} {loc = loc}
+              (b₂ (hb-concat-tail {l = l} {s = s} {a = a'} {b = b'} {loc = loc}
+                {x = x} {y = y} {z = z} {w = w} {zA = zA} {wA = wA}
+                {z' = z'} {w' = w'} e d eq h))) }
+    step n ih (m * nε ` loc) hr a' b' =
+      let hHead = subst (λ k → reSize m Nat.< k) hr
+            (reSize-lt-★ {m = m} {nε = nε} {loc = loc})
+          (nHead , bHead) = ih {m = reSize m} hHead m refl
+            ((m * nε ` loc) ● a' ` loc) b'
+          (nPure , f) = ShiftCompletion.counterexampleBound
+            (m ● ((m * nε ` loc) ● a' ` loc) ` loc) (ε ● a' ` loc) b'
+      in nHead Nat.⊔ nPure , λ witness →
+        hbBound-star {m = m} {a = a'} {b = b'} {nε = nε} {loc = loc}
+          {nHead = nHead} {nPure = nPure} bHead f witness
+```
+
+```agda
+-- Finite enumeration of the six parse trees in an HB witness.  The bound
+-- supplies the word length; `gbTreesUpTo` supplies every parse tree of each
+-- bounded word, including all star parse trees.
+hbList6 : ∀ {A B C D E F : Set} → List A → List B → List C → List D →
+  List E → List F → List (A × B × C × D × E × F)
+hbList6 as bs cs ds es fs = concatMap (λ a →
+  concatMap (λ b →
+    concatMap (λ c →
+      concatMap (λ d →
+        concatMap (λ e →
+          List.map (λ f → (a , b , c , d , e , f)) fs) es) ds) cs) bs) as
+
+hbList6-member : ∀ {A B C D E F : Set}
+  {a : A} {b : B} {c : C} {d : D} {e : E} {f : F}
+  {as : List A} {bs : List B} {cs : List C} {ds : List D}
+  {es : List E} {fs : List F}
+  → Any (_≡_ a) as → Any (_≡_ b) bs → Any (_≡_ c) cs →
+    Any (_≡_ d) ds → Any (_≡_ e) es → Any (_≡_ f) fs
+  → Any (_≡_ (a , b , c , d , e , f)) (hbList6 as bs cs ds es fs)
+hbList6-member ha hb hc hd he hf =
+  Finite.∈-concatMap ha
+    (Finite.∈-concatMap hb
+      (Finite.∈-concatMap hc
+        (Finite.∈-concatMap hd
+          (Finite.∈-concatMap he (Finite.∈-map hf)))))
+
+hbTrees6 : (r a b : RE) → ℕ → List (U r × U r × U a × U a × U b × U b)
+hbTrees6 r a b n = hbList6 (gbTreesUpTo r n) (gbTreesUpTo r n)
+  (gbTreesUpTo a n) (gbTreesUpTo a n) (gbTreesUpTo b n) (gbTreesUpTo b n)
+
+hbSixHB : (r a b : RE) → (U r × U r × U a × U a × U b × U b) → Set
+hbSixHB r a b (u , v , z , w , z' , w') =
+  (r ⊢ u >ᵍ v) × (hbWord u z z' ≡ hbWord v w w') ×
+  (length (proj₁ (flat u)) Nat.+ length (proj₁ (flat z)) Nat.<
+   length (proj₁ (flat v)) Nat.+ length (proj₁ (flat w)))
+
+hbSixHB? : (r a b : RE) →
+  (q : U r × U r × U a × U a × U b × U b) → Dec (hbSixHB r a b q)
+hbSixHB? r a b (u , v , z , w , z' , w') with
+  dec-ᵍ-all r u v | word-≟ (hbWord u z z') (hbWord v w w') |
+  NatProperties._<?_ (length (proj₁ (flat u)) Nat.+ length (proj₁ (flat z)))
+    (length (proj₁ (flat v)) Nat.+ length (proj₁ (flat w)))
+... | yes dg | yes eq | yes h = yes (dg , eq , h)
+... | no ¬dg | _ | _ = no λ { (dg , _ , _) → ¬dg dg }
+... | yes dg | no ¬eq | _ = no λ { (dg , eq , _) → ¬eq eq }
+... | yes dg | yes eq | no ¬h = no λ { (dg , eq , h) → ¬h h }
+
+HBExists : (r a b : RE) → ℕ → Set
+HBExists r a b n = Σ (U r × U r × U a × U a × U b × U b) λ q →
+  Any (_≡_ q) (hbTrees6 r a b n) × hbSixHB r a b q
+
+hbExists? : (r a b : RE) → (n : ℕ) → Dec (HBExists r a b n)
+hbExists? r a b n =
+  gbExistsQuad? (hbSixHB r a b) (hbSixHB? r a b) (hbTrees6 r a b n)
+
+hbExists→HB : ∀ {r a b : RE} {n : ℕ} → HBExists r a b n → HB r a b
+hbExists→HB {r} {a} {b} {n}
+  ((u , v , z , w , z' , w') , _ , (dg , eq , h)) =
+  u , v , z , w , z' , w' , dg , eq , h
+
+boundedHB→Exists : ∀ {r a b : RE} {n : ℕ} → BoundedHB r a b n → HBExists r a b n
+boundedHB→Exists {r} {a} {b} {n}
+  (u , v , z , w , z' , w' , dg , eq , h , le1 , le2) =
+  (u , v , z , w , z' , w') ,
+    hbList6-member
+      (gbTreeUpTo-member {r = r} {n = n} {u = u}
+        (hb-u≤ {r = r} {a = a} {b = b} {n = n}
+          {u = u} {z = z} {z' = z'} le1))
+      (gbTreeUpTo-member {r = r} {n = n} {u = v}
+        (hb-u≤ {r = r} {a = a} {b = b} {n = n}
+          {u = v} {z = w} {z' = w'} le2))
+      (gbTreeUpTo-member {r = a} {n = n} {u = z}
+        (hb-z≤ {r = r} {a = a} {b = b} {n = n}
+          {u = u} {z = z} {z' = z'} le1))
+      (gbTreeUpTo-member {r = a} {n = n} {u = w}
+        (hb-z≤ {r = r} {a = a} {b = b} {n = n}
+          {u = v} {z = w} {z' = w'} le2))
+      (gbTreeUpTo-member {r = b} {n = n} {u = z'}
+        (hb-z'≤ {r = r} {a = a} {b = b} {n = n}
+          {u = u} {z = z} {z' = z'} le1))
+      (gbTreeUpTo-member {r = b} {n = n} {u = w'}
+        (hb-z'≤ {r = r} {a = a} {b = b} {n = n}
+          {u = v} {z = w} {z' = w'} le2)) ,
+    dg , eq , h
+
+hb? : (r a b : RE) → Dec (HB r a b)
+hb? r a b with hbBound r a b
+... | n , bound with hbExists? r a b n
+...   | yes e = yes (hbExists→HB {n = n} e)
+...   | no ¬e = no λ h → ¬e (boundedHB→Exists (bound h))
+
+-- With an empty first continuation, HB is exactly ShortBadForward.
+hbWord-empty-left : ∀ {r t : RE} {u : U r} {z : U t} →
+  hbWord u EmptyU z ≡ proj₁ (flat u) ++ proj₁ (flat z)
+hbWord-empty-left {u = u} {z = z} with flat u | flat z
+... | (wu , _) | (wz , _) = cong (λ q → q ++ wz) (++-identityʳ wu)
+
+hb-length-empty-left : ∀ {r : RE} {u : U r} →
+  length (proj₁ (flat u)) Nat.+ length (proj₁ (flat EmptyU)) ≡
+  length (proj₁ (flat u))
+hb-length-empty-left {u = u} =
+  NatProperties.+-identityʳ (length (proj₁ (flat u)))
+
+shortBadForward→hb : ∀ {r t : RE} → ShortBadForward r t → HB r ε t
+shortBadForward→hb {r} {t} (u , v , z , w , eq , (h , dg)) =
+  u , v , EmptyU , EmptyU , z , w , dg ,
+    (trans (hbWord-empty-left {r = r} {t = t} {u = u} {z = z})
+      (trans eq (sym (hbWord-empty-left {r = r} {t = t} {u = v} {z = w})))) ,
+    (subst₂ Nat._<_
+      (sym (hb-length-empty-left {r = r} {u = u}))
+      (sym (hb-length-empty-left {r = r} {u = v})) h)
+
+hb→shortBadForward : ∀ {r t : RE} → HB r ε t → ShortBadForward r t
+hb→shortBadForward {r} {t}
+  (u , v , EmptyU , EmptyU , z , w , dg , eq , h) =
+  u , v , z , w ,
+    (trans (sym (hbWord-empty-left {r = r} {t = t} {u = u} {z = z}))
+      (trans eq (hbWord-empty-left {r = r} {t = t} {u = v} {z = w}))) ,
+    (subst₂ Nat._<_
+      (hb-length-empty-left {r = r} {u = u})
+      (hb-length-empty-left {r = r} {u = v}) h) , dg
+
+ShortBadForward? : (r t : RE) → Dec (ShortBadForward r t)
+ShortBadForward? r t with hb? r ε t
+... | yes h = yes (hb→shortBadForward h)
+... | no ¬h = no λ s → ¬h (shortBadForward→hb s)
+
+ShortBad? : (r t : RE) → Dec (ShortBad r t)
+ShortBad? r t with ShortBadForward? r t
+... | yes h = yes (forward→shortBad h)
+... | no ¬h = no λ s → ¬h (shortBad→forward s)
+```
+
+```agda
+-- `Bad` is exactly the union of its strict-length leaf and `NonStable`.
+bad-split-short-nonStable-no : ∀ {r t : RE} →
+  Bad r t → ¬ ShortBad r t → ¬ NonStable r → ⊥
+bad-split-short-nonStable-no b ¬sb ¬ns with bad-split-short-nonStable b
+... | inj₁ sb = ¬sb sb
+... | inj₂ ns = ¬ns ns
+
+badFromShortNonStable? : (r t : RE) → Dec (NonStable r) → Dec (Bad r t)
+badFromShortNonStable? r t dns with ShortBad? r t | dns
+... | yes sb | _ = yes (short-nonStable→bad (inj₁ sb))
+... | no ¬sb | yes ns = yes (short-nonStable→bad (inj₂ ns))
+... | no ¬sb | no ¬ns = no λ b → bad-split-short-nonStable-no b ¬sb ¬ns
+
+nonStable-choice-no : ∀ {l s : RE} {loc : ℕ} →
+  NonStable (l + s ` loc) → ¬ NonStable l → ¬ NonStable s → ⊥
+nonStable-choice-no ns ¬l ¬s with nonStable-choice ns
+... | inj₁ child = ¬l child
+... | inj₂ child = ¬s child
+
+nonStable-concat-no : ∀ {l s : RE} {loc : ℕ} →
+  NonStable (l ● s ` loc) → ¬ NonStable s → ¬ Bad l s → ⊥
+nonStable-concat-no ns ¬s ¬b with nonStable-concat ns
+... | inj₁ child = ¬s child
+... | inj₂ bad = ¬b bad
+
+nonStable-star-no : ∀ {m : RE} {nε : ε∉ m} {loc : ℕ} →
+  ¬ Bad m (m * nε ` loc) → ¬ NonStable (m * nε ` loc)
+nonStable-star-no {m = m} {nε = nε} {loc = loc} noBad ns =
+  let w , at = NonStable→∃NonStableAt ns
+  in noNonStableStar {m = m} {nε = nε} {loc = loc}
+    noBad (length w) refl at
+
+nonStable-choice-step : ∀ {l s : RE} {loc : ℕ} →
+  Dec (NonStable l) → Dec (NonStable s) → Dec (NonStable (l + s ` loc))
+nonStable-choice-step {l = l} {s = s} {loc = loc} dl ds with dl | ds
+... | yes child | _ = yes (nonStable-choice-left {l = l} {s = s} {loc = loc} child)
+... | no ¬l | yes child = yes (nonStable-choice-right {l = l} {s = s} {loc = loc} child)
+... | no ¬l | no ¬s = no λ parent → nonStable-choice-no parent ¬l ¬s
+
+nonStable-concat-step : ∀ {l s : RE} {loc : ℕ} →
+  Dec (NonStable l) → Dec (NonStable s) → Dec (NonStable (l ● s ` loc))
+nonStable-concat-step {l = l} {s = s} {loc = loc} dl ds with
+  badFromShortNonStable? l s dl | ds
+... | yes b | _ = yes (bad-concat-head-ε {l = l} {s = s} {loc = loc} b)
+... | no ¬b | yes ns = yes (nonStable-concat-tail {l = l} {s = s} {loc = loc} ns)
+... | no ¬b | no ¬ns = no λ parent → nonStable-concat-no parent ¬ns ¬b
+
+nonStable-star-step : ∀ {m : RE} {nε : ε∉ m} {loc : ℕ} →
+  Dec (NonStable m) → Dec (NonStable (m * nε ` loc))
+nonStable-star-step {m = m} {nε = nε} {loc = loc} dm with
+  badFromShortNonStable? m (m * nε ` loc) dm
+... | yes b = yes (bad-star-head-ε {m = m} {nε = nε} {loc = loc} b)
+... | no ¬b = no (nonStable-star-no ¬b)
+
+-- The size induction makes every recursive call explicit through `ih`.
+-- In particular, the star case only recurses to `m`, never to the star itself.
+nonStable? : (r : RE) → Dec (NonStable r)
+nonStable? r =
+  NatInd.<-rec
+    (λ n → ∀ (r' : RE) → reSize r' ≡ n → Dec (NonStable r'))
+    step (reSize r) r refl
+  where
+    step : ∀ (n : ℕ) →
+      (∀ {m : ℕ} → m Nat.< n → ∀ (r' : RE) → reSize r' ≡ m →
+        Dec (NonStable r')) →
+      ∀ (r' : RE) → reSize r' ≡ n → Dec (NonStable r')
+    step n ih ε hr = no λ { (EmptyU , EmptyU , eq , mm) → orderMismatch-irrefl mm }
+    step n ih ($ c ` loc) hr = no λ { (LetterU _ , LetterU _ , eq , mm) → orderMismatch-irrefl mm }
+    step n ih (l + s ` loc) hr =
+      nonStable-choice-step
+        (ih {m = reSize l}
+          (subst (λ k → reSize l Nat.< k) hr
+            (reSize-lt-+-l {l = l} {s = s} {loc = loc})) l refl)
+        (ih {m = reSize s}
+          (subst (λ k → reSize s Nat.< k) hr
+            (reSize-lt-+-r {l = l} {s = s} {loc = loc})) s refl)
+    step n ih (l ● s ` loc) hr =
+      nonStable-concat-step
+        (ih {m = reSize l}
+          (subst (λ k → reSize l Nat.< k) hr
+            (reSize-lt-●-l {l = l} {s = s} {loc = loc})) l refl)
+        (ih {m = reSize s}
+          (subst (λ k → reSize s Nat.< k) hr
+            (reSize-lt-●-r {l = l} {s = s} {loc = loc})) s refl)
+    step n ih (m * nε ` loc) hr =
+      nonStable-star-step
+        (ih {m = reSize m}
+          (subst (λ k → reSize m Nat.< k) hr
+            (reSize-lt-★ {m = m} {nε = nε} {loc = loc})) m refl)
+
+stable? : ∀ (r : RE) → Dec (Stable r)
+stable? r = dec-Stable-from-NonStable (nonStable? r)
 ```

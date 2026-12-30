@@ -2,15 +2,14 @@
 
 The definitions here are what the §7 battery (`cgp.robust.greedyposix.test.SumTests`),
 the verdict probes (`cgp.robust.greedyposix.test.IsoDecProbe`) and the
-`●`-row probe (`cgp.robust.greedyposix.SumRow`) reach in `SumDriver`
+`●`-row probe below reach in `SumDriver`
 that the DECISION layer (`cgp.robust.greedyposix.IsoCheck`) does NOT:
 instance witnesses (the `0ˡ/0ʳ/flat` rows, the `●-goM-*` publishing
 witnesses), battery readings (`KnownM-go-★*`, the `ZeroGap-*`/`Dich*`
 classes, `per-go`/`Periodic`), the free-arm chain (`Row★-core-free`,
 `●-min-★rn-*`) and the support lemmas only they consume. Moved
 verbatim from `SumDriver` by (132); the audit log there records the
-analysis. `open SumDriver` supplies the engine and the base
-(`SumCompose` via its public re-export).
+analysis. `open SumDriver` supplies the combined composition and engine API.
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -2508,7 +2507,7 @@ inv-NRP-+ {l} {s} {loc} ( u , ( v , ( d , le ) ) ) with u | v
 
 
 -- ============================================================
--- Moved from cgp.robust.greedyposix.SumCompose (133): the four
+-- Moved from cgp.robust.greedyposix.SumDriver (133): the four
 -- search-layer readings only the §7 battery takes.
 
 -- the computed numbers (mgapAny/dgap-of style).
@@ -4048,4 +4047,155 @@ dgp-Xl = from-yes (dgpSF? Xl sf-Xl) dgpSF-yes-Xl
 dgp-Xl-gap : dgapP Xl ( proj₁ (proj₁ dgp-Xl)
              , proj₁ (proj₂ (proj₁ dgp-Xl)) ) ≡ zero
 dgp-Xl-gap = refl
+```
+
+## Related-left row probe (formerly `SumRow`)
+
+```agda
+-- the shape, at the tags 1457-1470
+
+rA-b : RE
+rA-b = $ 'b' ` 1457
+
+rA-b2 : RE
+rA-b2 = ( rA-b ● rA-b ` 1458 )
+
+rA-L : RE
+rA-L = rA-b2 + rA-b ` 1459
+
+rA-d : RE
+rA-d = $ 'd' ` 1460
+
+rA-d2 : RE
+rA-d2 = ( rA-d ● rA-d ` 1461 )
+
+nε-rA-d2 : ε∉ rA-d2
+nε-rA-d2 = RE.ε∉snd RE.ε∉$
+
+rA-e : RE
+rA-e = $ 'e' ` 1462
+
+rA-e3 : RE
+rA-e3 = ( ( rA-e ● rA-e ` 1463 ) ● rA-e ` 1464 )
+
+rA-f : RE
+rA-f = $ 'f' ` 1465
+
+rA-R : RE
+rA-R = ( rA-d2 * nε-rA-d2 ` 1466 ) + rA-e3 ` 1467
+
+rA-R2 : RE
+rA-R2 = ( rA-R ● rA-f ` 1468 )
+
+rA-N : RE
+rA-N = ( rA-L ● rA-R2 ` 1470 )
+
+-- the same shape, at the tags 9900-9920
+
+rB-b : RE
+rB-b = $ 'b' ` 9900
+
+rB-b2 : RE
+rB-b2 = ( rB-b ● rB-b ` 9901 )
+
+rB-L : RE
+rB-L = rB-b2 + rB-b ` 9902
+
+rB-d : RE
+rB-d = $ 'd' ` 9903
+
+rB-d2 : RE
+rB-d2 = ( rB-d ● rB-d ` 9904 )
+
+nε-rB-d2 : ε∉ rB-d2
+nε-rB-d2 = RE.ε∉snd RE.ε∉$
+
+rB-e : RE
+rB-e = $ 'e' ` 9905
+
+rB-e3 : RE
+rB-e3 = ( ( rB-e ● rB-e ` 9906 ) ● rB-e ` 9907 )
+
+rB-f : RE
+rB-f = $ 'f' ` 9908
+
+rB-R : RE
+rB-R = ( rB-d2 * nε-rB-d2 ` 9910 ) + rB-e3 ` 9911
+
+rB-R2 : RE
+rB-R2 = ( rB-R ● rB-f ` 9912 )
+
+rB-N : RE
+rB-N = ( rB-L ● rB-R2 ` 9920 )
+
+-- the two MIXED taggings: one family's left, the other's right
+
+rC-N : RE
+rC-N = ( rA-L ● rB-R2 ` 1470 )
+
+rD-N : RE
+rD-N = ( rB-L ● rA-R2 ` 9920 )
+
+-- THE CHILDREN, at exact values: the left's minimum is `1` (the letter
+--   branch of the union), the right's is `1` too (the star's EMPTY
+--   forest beside the letter), and neither is zero, so no zero arm of
+--   the `●` chain fires at any of the four nodes.
+rA-L-min : mgapSC rA-L ≡ just 1
+rA-L-min = refl
+
+rA-R2-min : mgapSC rA-R2 ≡ just 1
+rA-R2-min = refl
+
+rB-L-min : mgapSC rB-L ≡ just 1
+rB-L-min = refl
+
+rB-R2-min : mgapSC rB-R2 ≡ just 1
+rB-R2-min = refl
+
+rB-R2-just : is-just (KnownM-go rB-R2) ≡ true
+rB-R2-just = refl
+
+-- THE ARM THAT IS NOT REACHED: the §6.3 union dispatch reads the right
+--   as a `+` regex, and this right is a `●`.
+rA-mix : mix-union-go rA-R2 ≡ nothing
+rA-mix = refl
+
+rB-mix : mix-union-go rB-R2 ≡ nothing
+rB-mix = refl
+
+-- THE ARM THAT ANSWERS INSTEAD: the re-association/distribution bridge
+--   at the node (its record then comes back through `mgp-ldist`).
+rB-rn : is-just (●-min-★rn-go {rB-R2} {9920} rB-L (KnownM-go rB-R2))
+          ≡ true
+rB-rn = refl
+
+-- THE FOUR NODES publish, at the same value: the minimum is `0` — the
+--   left pair `(b●b) > (b)` differs by `1`, and a pair of the right at
+--   the OPPOSITE difference ( `(d●d)f` against `eeef` , `3` against
+--   `4` , balanced by the letter both end with) cancels it.
+rA-N-min : mgapSC rA-N ≡ just 0
+rA-N-min = refl
+
+rB-N-min : mgapSC rB-N ≡ just 0
+rB-N-min = refl
+
+rC-N-min : mgapSC rC-N ≡ just 0
+rC-N-min = refl
+
+rD-N-min : mgapSC rD-N ≡ just 0
+rD-N-min = refl
+
+-- and the verdicts are not tag-dependent: the same value at the two
+--   mixed taggings is the point of the two claims above.
+rA-N-just : is-just (KnownM-go rA-N) ≡ true
+rA-N-just = refl
+
+rB-N-just : is-just (KnownM-go rB-N) ≡ true
+rB-N-just = refl
+
+rC-N-just : is-just (KnownM-go rC-N) ≡ true
+rC-N-just = refl
+
+rD-N-just : is-just (KnownM-go rD-N) ≡ true
+rD-N-just = refl
 ```

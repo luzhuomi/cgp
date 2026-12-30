@@ -2636,7 +2636,7 @@ Open:
    itself; `at-dec` as the atom; the `b2b ● b2b★` cross window —
    `m2★`'s body — has a BOUNDED left factor, so it is decided there).
    The COMPOSITION part is CLOSED at `+` for one bounded side and for
-   the whole DGP side (`cgp.robust.greedyposix.SumCompose`): with both
+   the whole DGP side (`cgp.robust.greedyposix.SumDriver`): with both
    child statuses KNOWN, the three NRP families are folded over the
    cross minimum — `mgp-3f` when `minDiff⊎-lb?`/`minDiff⊎-rb?`
    REALIZES it, `mgp-noL`/`mgp-noR` when the same scan says NO pair

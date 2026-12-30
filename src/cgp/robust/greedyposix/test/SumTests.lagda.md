@@ -1,9 +1,9 @@
 # SumTests: the §7 machine-check battery
 
-§7 of the `SumCompose` document, as its own module. It imports
-`cgp.robust.greedyposix.SumDriver` (§6.5/§8), which re-exports the
-base `cgp.robust.greedyposix.SumCompose` (§1-§6.4) - no name changes
-place. The section numbers keep the numbering of that one document.
+§7 of the combined composition/engine document, as its own module. It
+imports `cgp.robust.greedyposix.SumDriver`, which contains the composition
+(§1–§6.4) and engine/headline (§6.5/§8) sections. The section numbers are
+unchanged.
 
 (127) The (119)-(125) VERDICT PROBES — the `g119-*` `¬ Iso`
 counterexamples, the bare-`+` residual surveys, the (124) `dec-Iso`
@@ -2107,7 +2107,7 @@ sf29-noDN = KnownM-go-sf sf29-N sf29-sf
 
 --   WHERE THE THEOREM STOPS: the same shape with a STAR PUT BACK in
 --     the right factor and its union branches put back in the (28)
---     order — the §7 (28) node `rA-N` of `SumRow`, up to its location
+--     order — the §7 (28) node `rA-N` of `SumBattery`, up to its location
 --     tags. `sf?` answers NO there, so `KnownM-go-sf` does not reach it;
 --     a node of exactly that kind is what `●-row★` in
 --     `KnownM-known-sf` is asked about.
@@ -2143,12 +2143,12 @@ sf29★-notsf = refl
 --   What DOES stay at this shape is the ENGINE half: the (29) node and
 --   its `StarFree`/`sf?`/`KnownM-go` witnesses, and the row note below.
 --   The node with the star in it is still the one that needs minutes and
---   gigabytes (`SumRow`) — the star is what makes it a row question
+--   gigabytes (`SumBattery`) — the star is what makes it a row question
 --   rather than a decidable one.
 
 -- (28) is NOT here: it is the probe of the related-left `●` row, and
 --   forcing those nodes costs minutes against the seconds every claim
---   here costs. It is `cgp.robust.greedyposix.SumRow` - the shape is
+--   here costs. It is `cgp.robust.greedyposix.test.SumBattery` - the shape is
 --   COVERED (the re-association/distribution bridge answers it), the
 --   row is not refuted.
 

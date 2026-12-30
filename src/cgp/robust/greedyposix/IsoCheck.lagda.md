@@ -25,7 +25,7 @@ NAMING, and why no `Maybe` reaches a consumer here. A `?` suffix in this
 repository means a DECIDABLE result — `Dec`, or a sum of verdicts like
 `KGap`/`KLong` — never `Maybe`; `short?`, `long?`, `dec-Iso`, `dec-MGP`
 and the two status oracles `knownM?`/`knownD?` follow it. The engines
-these wrap are named `-go` (`KnownM-go`, `KnownD-go`, SumCompose §4):
+these wrap are named `-go` (`KnownM-go`, `KnownD-go`, SumDriver §4):
 their `Maybe` is the OBSERVABLE shape of a rule chain — §7 reads
 `nothing` as "the chain stopped AT THIS NODE", a question a `Dec` cannot
 ask. The refutation lemmas (`KnownM-known`, `KnownD-known`) close that
@@ -46,10 +46,8 @@ refutations that the LEGS themselves consume stay — `sp-●-resid-go-known`
 left child's own `no` witness) — they are what makes the legs total.
 
 The import direction is one-way: `Iso → SumDriver → (everything the
-engine needs)`. `SumDriver` no longer imports this module. The base
-`SumCompose` is imported DIRECTLY here (the same base `SumDriver`
-re-exports publicly), so the `SumDriver` import is a narrow `using`
-list: only the names this layer actually consumes.
+engine needs)`. `SumDriver` no longer imports this module. The combined
+composition/engine module is imported directly here.
 
 ```agda
 
@@ -73,9 +71,6 @@ open Iso public
 
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
-
-import cgp.robust.greedyposix.SumCompose as SumCompose
-open SumCompose
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound using ( bounds )
@@ -142,12 +137,6 @@ import Data.Unit as Unit
 
 import cgp.robust.greedyposix.SumDriver as SumDriver
 open SumDriver
-  using ( KnownD-known; KnownM-known-sf
-        ; Row★-core-all; ●-row★-reduce
-        ; sp-●-resid-go; lp-●-resid-go; lp-●-go
-        ; sp-+-no; sp-●-no; sp-★-no
-        ; lp-+-no; lp-●-no; lp-★-no
-        ; just≢nothing; ¬<-refl-ℕ; ᵍ→ᵖ; ᵖ→ᵍ)
 
 -- The `Maybe` LAYER, ELIMINATED: a value whose DECLINE is refuted. The
 --   `nothing` branch is that refutation, so no `Maybe` pattern survives

@@ -1,724 +1,7801 @@
-# SumDriver: the headline assembly and the status of the criterion
+# SumDriver: composition, engine, and headline decision
 
-§6.5 (with the TOTALITY and TOTALITY-M notes) and §8 of the
-`SumCompose` document, as their own module. The BASE - §1-§6.4, the
-compositions and the search machinery - is
-`cgp.robust.greedyposix.SumCompose`: it is imported here and
-RE-EXPORTED under a `using` list, so nothing below, and nothing in
-`cgp.robust.greedyposix.test.SumTests` (the §7 battery), changes name or
-meaning. The list is EXACTLY the base names that this module and its
-five consumers read (151, the scan is recorded in §8); the rest of the
-base surface never passed through this file in the first place. The
-section numbers keep the numbering of that one document.
+MinGap computes `MGP`/`DGP` at star-free regexes (§3), at star roots
+and at `●` over a derivation-free left factor (§6). This module adds
+the remaining composition it can close: the `+` node, plus the missing
+`●` case where the right factor has NO ordered pair at all. MinGap
+cannot host either — `WindowDecide` (the window/min-diff decisions)
+already depends on MinGap — so they live here, on top of both.
 
-Why the split: the base is 7 600 lines, and checking the one file took
-minutes and gigabytes for ANY edit, an edit here included. Compiled
-once into an interface, the base is reused and this file checks against
-it.
+At `(l + s)` the NRP families are complete by head shape
+(`der-+LL`/`der-+RR`/`choice-lr`/`no-ᵍ-+RL`, Descend §2):
+
+    NRP (l + s)  =  liftₗ(NRP l)  ⊎  liftᵣ(NRP s)  ⊎  Pair₂ l s
+
+so with each child's status KNOWN (`KGap r = MGP r ⊎ ¬ NRP r`) the
+node value needs one more number: the cross minimum `min { |u| ∸ |v| :
+u ∈ l , v ∈ s , |v| ≤ |u| }` — exactly `WindowDecide`'s `MinD`,
+decidable whenever either side is bounded (`minDiff⊎-lb?` /
+`minDiff⊎-rb?`). The DNP families differ in one point: the `choice-lr`
+cross is ALWAYS ordered (so it never feeds DNP), but the reversed
+`RightU/LeftU` pair is NEVER ordered (`no-ᵍ-+RL`) — an unconditional
+DNP family, whose minimum is realized by the `maxLen`-witness of `s`
+against the `minTree` of `l` (0 when `s` is unbounded). Hence
+`DGP (l + s)` exists UNCONDITIONALLY once both child statuses are
+known.
+
+The `KnownM-go`/`KnownD-go` chains below are measurement searches:
+`nothing` is a don't-know, not an exact negative verdict. The total decision
+layer is assembled in `cgp.robust.greedyposix.IsoCheck`; the §7 batteries
+remain in `cgp.robust.greedyposix.test.SumTests` and
+`cgp.robust.greedyposix.test.SumBattery`.
 
 ```agda
 {-# OPTIONS --rewriting #-}
 
 module cgp.robust.greedyposix.SumDriver where
+```
 
-import cgp.robust.greedyposix.SumCompose as SumCompose
--- THE BASE, RE-EXPORTED under the EXACT using list of (151): the base
---   names read by THIS module (39) or by a module that gets them only
---   through here — `SumRow`, `test.SumBattery`, `test.SumTests`,
---   `test.IsoDecProbe` (44 in all; `IsoCheck` opens `SumCompose`
---   itself). Do not trim this list without re-running that scan: it is
---   the ONLY route from the base to those four files.
-open SumCompose public
-  using ( +-go; +-goM; +-lb; +-rb; +-ub; CT-go; KGap; KLong
-        ; KnownD-go; KnownM-go; absorb-tree; fit-test?; gap-+ʳ; gap-+ˡ
-        ; gap-●-padˡ; keyD; keyN; mgp-inv-assoc; mgp-●-0ʳ; min-rp
-        ; mix-union-go; nrp-+×; nrp-●-padˡ; rp-★-list; sfD-go; sfM
-        ; sfM-go; zeroMin-go
-        ; ●-dist; ●-go; ●-goD-0ʳ; ●-goD-tail; ●-goM; ●-goM-d
-        ; ●-goM-flat; ●-goM-r; ●-goM-r0; ●-goM-★; ●-min-pair
-        ; ●-min-pair-go; ●-min-★; ●-min-★-go; ●-min-★meet-go
-        ; ●-min-★rn-go; ●-min-★seq-go; ●-min-★spine-go
-        ; ●-min-★tail-go; ●-mult; ●-or; ●-pad-sem; ●-try )
-
+```agda
 import cgp.RE as RE
-open RE using ( RE; ε; $_`_; _●_`_; _+_`_; _*_`_; ε∉)
+open RE using (
+  RE; ε; $_`_; _●_`_
+        ; _+_`_; _*_`_; ε∉ )
 
 import cgp.ParseTree as ParseTree
-open ParseTree
-  using ( U; EmptyU; LetterU; LeftU; RightU; PairU; ListU; flat; _⊢_≟_)
+open ParseTree using (
+  U; EmptyU; LetterU; LeftU
+        ; RightU; PairU; ListU; flat
+        ; _⊢_≟_ )
 
 import cgp.greedy.Order as GreedyOrder
 open GreedyOrder renaming (_⊢_>_ to _⊢_>ᵍ_)
 
 import cgp.robust.greedyposix.Iso as Iso
-open Iso
-  using ( tri; ShortPair; LongPair
-        ; short→noniso₁; noniso₁→¬iso; long→noniso₂; noniso₂→¬iso)
+open Iso using (
+  tri; ShortPair; LongPair; short→noniso₁
+        ; noniso₁→¬iso; long→noniso₂; noniso₂→¬iso )
 
 import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.StarBound as StarBound
-open StarBound
-  using ( MaxLen; MinLen; Unbounded; len-MaxLen; len-MinLen
-        ; bounds; minTree; bigTree; b2b; anyTree; wlen; len-ListU; len≥1
-        ; flat-LeftU-len; flat-RightU-len; flat-PairU-len
+open StarBound using (
+  MaxLen; MinLen; Unbounded; len-MaxLen
+        ; len-MinLen; bounds; minTree; bigTree
+        ; b2b; anyTree; wlen; len-ListU
+        ; len≥1; flat-LeftU-len; flat-RightU-len; flat-PairU-len
         ; NormShort; NormLong; short-★-normalize; long-★-normalize
         ; inv-★-der; tree-≟ )
 
 import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
-open StarFreeDecide using ( StarFree; sf? ; is-yes?
-        ; case-ᵍ-LL; case-ᵍ-RR; case-ᵍ-Pair
-        ; sf-ε; sf-$; sf-+; sf-● )
+open StarFreeDecide using (
+  StarFree; sf?; is-yes?; case-ᵍ-LL
+        ; case-ᵍ-RR; case-ᵍ-Pair; sf-ε; sf-$
+        ; sf-+; sf-●; dec-ᵍ )
 
 import cgp.robust.greedyposix.Descend as Descend
-open Descend
-  using ( nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR; no-ᵍ-+RL; rp?; RP; NRP; DNP
-        ; dnp-go; nrp-go; dnp-+; dnp-●-go; dnp-★-go
-        ; sp-★-←nrp; lp-★-←dnp; dnp-★
-        ; sp-●-right
-        ; sp-+→; sp-+←ˡ; sp-+←ʳ; sp-+←×
-        ; lp-+→; lp-+←ˡ; lp-+←ʳ; lp-+←×
-        ; CrossShort; crossShort?; descend-●; descend-●-narrow
-        ; ShortResid●; sp-●-←resid; shortResid→crossSS
-        ; descendLP-●; descendLP-●-narrow
-        ; LongResid●; lp-●-←resid; longResid→crossSS
-        ; sp-●-←ˡ; sp-●-←ʳ; lp-●-←ˡ; lp-●-←ʳ
-        ; sp-★-←ˡ; lp-★-←ˡ; no-ᵍ-nil-nil; no-RP-ε; no-RP-$
-        ; len-single; rp-●ˡ; rp-●ʳ)
+open Descend using (
+  nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR
+        ; no-ᵍ-+RL; rp?; RP; NRP
+        ; DNP; dnp-go; nrp-go; dnp-+
+        ; dnp-●-go; dnp-★-go; sp-★-←nrp; lp-★-←dnp
+        ; dnp-★; sp-●-right; sp-+→; sp-+←ˡ
+        ; sp-+←ʳ; sp-+←×; lp-+→; lp-+←ˡ
+        ; lp-+←ʳ; lp-+←×; CrossShort; crossShort?
+        ; descend-●; descend-●-narrow; ShortResid●; sp-●-←resid
+        ; shortResid→crossSS; descendLP-●; descendLP-●-narrow; LongResid●
+        ; lp-●-←resid; longResid→crossSS; sp-●-←ˡ; sp-●-←ʳ
+        ; lp-●-←ˡ; lp-●-←ʳ; sp-★-←ˡ; lp-★-←ˡ
+        ; no-ᵍ-nil-nil; no-RP-ε; no-RP-$; len-single
+        ; rp-●ˡ; rp-●ʳ )
 
 import cgp.robust.greedyposix.MinGap as MinGap
-open MinGap
-  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ-go; dgpZ-go
-        ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
-        ; nrp-●ʳ-pad; gap-●-pad; nrp-●ˡ-pad
-        ; nrp-●ˡ-fit; gap-●ˡ-fit
-        ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
-        ; srch; SR; found; none; ∈l-ˡ; ∈l-ʳ; ∈l-map
-        ; dgp-●ʳ; inv-DNP-●; uniq?; gapP; dgapP; lb-DNP-●
-        ; Uniq; uniq-ε; uniq-$; uniq-●; dnp-●ˡ-pad
-        ; lb-DNP-●-pairR; ∸-ext
-        ; dnp-●ʳ-pad-self; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²
-        ; flatVal; flatVal-go; mgp-●ˡ-flat; inv-NRP-●ˡ-flat
-        ; dgp-●ˡ-uniq; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0
-        ; resid-●?; residLP-●-go; residLP-●-go-ok; residLP-fit?)
+open MinGap using (
+  MGP; DGP; mgpSR; dgpSR
+        ; ¬nrp; ¬dnp; mgpZ-go; dgpZ-go
+        ; allTrees; allTrees∈; allPairs; allPairs∈
+        ; b2b★; mgp-●ʳ; nrp-●ʳ-pad; gap-●-pad
+        ; nrp-●ˡ-pad; nrp-●ˡ-fit; gap-●ˡ-fit; inv-NRP-●
+        ; inv-NRP-●ˢ; ★-min-bound; ★-der-diff; srch
+        ; SR; found; none; ∈l-ˡ
+        ; ∈l-ʳ; ∈l-map; dgp-●ʳ; inv-DNP-●
+        ; uniq?; gapP; dgapP; lb-DNP-●
+        ; Uniq; uniq-ε; uniq-$; uniq-●
+        ; dnp-●ˡ-pad; lb-DNP-●-pairR; ∸-ext; dnp-●ʳ-pad-self
+        ; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²; flatVal
+        ; flatVal-go; mgp-●ˡ-flat; inv-NRP-●ˡ-flat; dgp-●ˡ-uniq
+        ; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0; resid-●?; residLP-●-go
+        ; residLP-●-go-ok; residLP-fit? )
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
-open WindowDecide
-  using ( Window; Pair₂; gapped; MinD; pair-of-win
-        ; minDiff⊎-lb?; minDiff⊎-rb?)
+open WindowDecide using (
+  Window; Pair₂; gapped; MinD
+        ; pair-of-win; minDiff⊎-lb?; minDiff⊎-rb? )
 
 import cgp.robust.greedyposix.LenSearch as LenSearch
-open LenSearch using ( at-dec; lenU)
+open LenSearch using (
+  at-dec; lenU; ≤-sep )
 
 import cgp.robust.greedyposix.Semilinear as Semilinear
-open Semilinear
-  using ( lenSL; Sem; Sem-side; WindowSide-go; pair₂-ub; minDiff-ub-go
-        ; minDiff-ub-go-just; posVal; posVal-lenSL-known
-        ; exact-∀; ok; fail
-        ; Dist-go; realize; realize-Tot; Sem-dec; minVal
-        ; repl; AllP-repl; Tot-repl
-        ; len∈; Tot-unique; Tot-wlen
-        ; SL; Side; sdd-bdd; sdd-pmp; sdd-sum; sdd-cat; _∪_; _⊕_
-        ; Closed; head-bdd; dist-ub; dist-ge; d≤p*d
-        ; cat-zero-pmp-go
-        ; Side-pmp; Side-bdd; side-form?; meet-cat-pair; meet-pmp
-        ; lb-minVal; ⊕-liftˡ; ⊕-liftʳ; ∪-liftˡ; ∪-liftʳ
-        ; mon; pt; AllP; Tot; addP≡*; suc-*-≡)
+open Semilinear using (
+  lenSL; Sem; Sem-side; WindowSide-go
+        ; pair₂-ub; minDiff-ub-go; minDiff-ub-go-just; posVal
+        ; posVal-lenSL-known; exact-∀; ok; fail
+        ; Dist-go; realize; realize-Tot; Sem-dec
+        ; minVal; repl; AllP-repl; Tot-repl
+        ; len∈; Tot-unique; Tot-wlen; SL
+        ; Side; sdd-bdd; sdd-pmp; sdd-sum
+        ; sdd-cat; _∪_; _⊕_; Closed
+        ; head-bdd; dist-ub; dist-ge; d≤p*d
+        ; cat-zero-pmp-go; Side-pmp; Side-bdd; side-form?
+        ; meet-cat-pair; meet-pmp; lb-minVal; ⊕-liftˡ
+        ; ⊕-liftʳ; ∪-liftˡ; ∪-liftʳ; mon
+        ; pt; AllP; Tot; addP≡*
+        ; suc-*-≡; zero-MGP )
 
 import Data.Bool as Bool
-open Bool using (Bool; true; false)
+open Bool using (
+  Bool; true; false )
 
 import Data.List as List
-open List using (List; length; []; _∷_)
+open List using (
+  List; length; []; _∷_ )
 
 import Data.Maybe as Maybe
-open Maybe using (Maybe; just; nothing; is-just)
+open Maybe using (
+  Maybe; just; nothing; is-just )
 
 import Data.Nat as Nat
-open Nat using (ℕ; _<_; _+_; suc; zero; z≤n; s≤s; _∸_)
+open Nat using (
+  ℕ; _<_; _+_; suc
+        ; zero; z≤n; s≤s; _∸_
+        ; _≤_; _≟_ )
 
 import Data.Nat.Properties as NatProperties
-open NatProperties
-  using ( ≤-refl; ≤-trans; <⇒≤; <-trans; <-≤-trans; <-irrefl
-        ; ∸-monoˡ-≤; ∸-monoʳ-≤; m∸n≤m; ≤-antisym
-        ; ≤-<-trans; ≰⇒>; _≤?_
-        ; n∸n≡0
-        ; m≤n⇒m≤1+n; m≤n⇒m∸n≡0; m≤n⇒m≤n+o; m≤m+n; m≤n+m; m≤n+m∸n
-        ; +-comm; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤; [m+n]∸[m+o]≡n∸o
-        ; +-assoc; +-suc; +-identityʳ; +-cancelˡ-≤; +-cancelˡ-<
-        ; m∸n+n≡m; m+n∸n≡m
-        ; m+n∸m≡n; m+[n∸m]≡n; ∸-+-assoc
-        ; *-monoʳ-≤; *-comm; ∸-monoˡ-<
-        ; m≤m⊔n; m≤n⊔m; ⊔-lub; +-∸-assoc )
+open NatProperties using (
+  ≤-refl; ≤-trans; <⇒≤; <-trans
+        ; <-≤-trans; <-irrefl; ∸-monoˡ-≤; ∸-monoʳ-≤
+        ; m∸n≤m; ≤-antisym; ≤-<-trans; ≰⇒>
+        ; _≤?_; n∸n≡0; m≤n⇒m≤1+n; m≤n⇒m∸n≡0
+        ; m≤n⇒m≤n+o; m≤m+n; m≤n+m; m≤n+m∸n
+        ; +-comm; +-monoˡ-≤; +-monoʳ-≤; +-mono-≤
+        ; [m+n]∸[m+o]≡n∸o; +-assoc; +-suc; +-identityʳ
+        ; +-cancelˡ-≤; +-cancelˡ-<; m∸n+n≡m; m+n∸n≡m
+        ; m+n∸m≡n; m+[n∸m]≡n; ∸-+-assoc; *-monoʳ-≤
+        ; *-comm; ∸-monoˡ-<; m≤m⊔n; m≤n⊔m
+        ; ⊔-lub; +-∸-assoc )
 
 import Data.Sum as Sum
-open Sum using (_⊎_; inj₁; inj₂)
+open Sum using (
+  _⊎_; inj₁; inj₂ )
 
 import Data.Product as Product
-open Product using ( _×_; _,_; proj₁; proj₂; Σ-syntax)
+open Product using (
+  _×_; _,_; proj₁; proj₂
+        ; Σ-syntax )
 
 import Relation.Nullary as Nullary
-open Nullary using (¬_; Dec; yes; no)
+open Nullary using (
+  ¬_; Dec; yes; no )
 
 import Relation.Binary.PropositionalEquality as Eq
-open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
+open Eq using (
+  _≡_; refl; sym; trans
+        ; cong; cong₂; subst; subst₂
+        ; _≢_ )
 
 import Data.Empty as Empty
-open Empty using (⊥; ⊥-elim)
+open Empty using (
+  ⊥; ⊥-elim )
 
 import Data.Unit as Unit
+open Unit using (
+  ⊤; tt )
 ```
+
+## 1. Known statuses and candidate pools
+
+```agda
+-- Purpose: the KNOWN status of one child factor for the MGP-side
+--   composition: a minimal-gap ordered pair, or the exact statement
+--   that no ordered pair exists.
+-- Used by: mgp-3f, mgp-noL, mgp-noR, KnownM-go.
+KGap : RE → Set
+KGap r = MGP r ⊎ ( ¬ NRP r )
+
+-- the DGP-side dual (both verdicts are computable for star-free
+--   regexes — MinGap's `dgpSF?` decides exactly this shape at a supplied
+--   star-free evidence; every star HAS a DGP pair, so the no-case only
+--   arises star-free).
+-- Used by: dgp-+, KnownD-go.
+KLong : RE → Set
+KLong r = DGP r ⊎ ( ¬ DNP r )
+
+-- the key functionals of MinGap §2/§7, on PAIR records (the MGP/DGP
+--   minimality fields unfold to exactly these forms).
+-- Used by: every construction below.
+keyN : ∀ { r : RE } → ( q : NRP r ) → ℕ
+keyN {r} q = length (proj₁ (flat {r} (proj₁ q))) Nat.∸
+             length (proj₁ (flat {r} (proj₁ (proj₂ q))))
+
+keyD : ∀ { r : RE } → ( q : DNP r ) → ℕ
+keyD {r} q = length (proj₁ (flat {r} (proj₁ (proj₂ q)))) Nat.∸
+             length (proj₁ (flat {r} (proj₁ q)))
+
+-- Purpose: a candidate for the minimal pair of a node: a witness, its
+--   key value, and the identifying equation. The composition folds
+--   the candidates that EXIST; families without a candidate only
+--   contribute lower bounds (through the status / MinD records).
+-- Used by: mgp-3f, mgp-noL, mgp-noR, dgp-+.
+CandG : ( A : Set ) → ( A → ℕ ) → Set
+CandG A key = Σ[ w ∈ A ] Σ[ g ∈ ℕ ] ( key w ≡ g )
+
+numG : ∀ { A : Set } { key : A → ℕ } → CandG A key → ℕ
+numG ( _ , ( g , _ ) ) = g
+
+-- the fact "not above the candidate pool" (nothing = no constraint).
+belowG : ∀ { A : Set } { key : A → ℕ } → Maybe ( CandG A key ) → ℕ → Set
+belowG {key = key} nothing g = ⊤
+belowG {key = key} (just a) g = g Nat.≤ numG {key = key} a
+
+below-mp : ∀ { A : Set } { key : A → ℕ } { a? : Maybe ( CandG A key ) }
+  { g : ℕ }
+  → belowG a? g → ( a : CandG A key ) → a? ≡ just a → g Nat.≤ numG a
+below-mp {a? = nothing} tt a ()
+below-mp {a? = just a} le .a refl = le
+
+-- fold-in of a candidate (if any) over a base candidate: the result
+--   realizes a witness with value below BOTH pools.
+-- Used by: mgp-3f, mgp-noL, mgp-noR, dgp-+.
+pick₁m : ∀ { A : Set } { key : A → ℕ }
+  → ( a? : Maybe ( CandG A key ) ) → ( b : CandG A key )
+  → Σ[ c ∈ CandG A key ]
+      ( belowG a? (numG c) × numG c Nat.≤ numG b )
+pick₁m {key = key} nothing b = b , ( tt , ≤-refl )
+pick₁m {key = key} (just a) b with tri ( numG a ) ( numG b )
+... | inj₁ lt = a , ( ≤-refl , <⇒≤ lt )
+... | inj₂ (inj₁ eq) = a , ( ≤-refl , subst (numG a Nat.≤_) eq ≤-refl )
+... | inj₂ (inj₂ lt) = b , ( <⇒≤ lt , ≤-refl )
+
+-- the two instances.
+NRP-Cand : ( r : RE ) → Set
+NRP-Cand r = CandG ( NRP r ) ( keyN {r} )
+
+Long-Cand : ( r : RE ) → Set
+Long-Cand r = CandG ( DNP r ) ( keyD {r} )
+```
+
+## 2. The NRP decomposition and lifts at `+`
+
+```agda
+-- helper: the cross pair is an ordered pair at (l + s) (choice-lr is
+--   unguarded; the length side embeds through the flat-lemmas).
+-- Used by: md-cand.
+nrp-+× : ∀ { l s : RE } { loc : ℕ } → ( p : Pair₂ l s )
+  → NRP ( l + s ` loc )
+nrp-+× {l} {s} {loc} ( u , ( v , le ) )
+  = LeftU u , ( RightU v , ( GreedyOrder.sub
+          (GreedyOrder.choice-lr {l} {s} {loc} {u} {v})
+      , subst₂ _≤_ (sym (flat-RightU-len {l} {s} {loc} {v}))
+                   (sym (flat-LeftU-len {l} {s} {loc} {u})) le ) )
+
+-- the key equations of the three lifts (the congruence form reused by
+--   the candidate constructors).
+gap-+ˡ : ∀ { l s : RE } { loc : ℕ } → ( q : NRP l )
+  → keyN {l + s ` loc} (nrp-+ˡ {l} {s} {loc} q) ≡ keyN {l} q
+gap-+ˡ {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {u})
+              (flat-LeftU-len {l} {s} {loc} {v})
+
+gap-+ʳ : ∀ { l s : RE } { loc : ℕ } → ( q : NRP s )
+  → keyN {l + s ` loc} (nrp-+ʳ {l} {s} {loc} q) ≡ keyN {s} q
+gap-+ʳ {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-RightU-len {l} {s} {loc} {u})
+              (flat-RightU-len {l} {s} {loc} {v})
+
+gap-+× : ∀ { l s : RE } { loc : ℕ } → ( p : Pair₂ l s )
+  → keyN {l + s ` loc} (nrp-+× {l} {s} {loc} p) ≡ gapped {l} {s} p
+gap-+× {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {u})
+              (flat-RightU-len {l} {s} {loc} {v})
+
+-- the candidate forms of the lifts (the known-minimum record of a
+--   child contributes its realizer + key + equation).
+liftCand : ∀ { l s : RE } { loc : ℕ } → ( p : MGP l )
+  → NRP-Cand ( l + s ` loc )
+liftCand {l} {s} {loc} p = nrp-+ˡ (proj₁ p) , ( keyN {l} (proj₁ p)
+                                           , gap-+ˡ {l} {s} {loc} (proj₁ p) )
+
+liftCandˢ : ∀ { l s : RE } { loc : ℕ } → ( p : MGP s )
+  → NRP-Cand ( l + s ` loc )
+liftCandˢ {l} {s} {loc} p = nrp-+ʳ (proj₁ p) , ( keyN {s} (proj₁ p)
+                                            , gap-+ʳ {l} {s} {loc} (proj₁ p) )
+
+liftC : ∀ { l s : RE } { loc : ℕ } → ( kl : KGap l )
+  → Maybe ( NRP-Cand ( l + s ` loc ) )
+liftC {l} {s} {loc} (inj₁ p) = just ( liftCand {l} {s} {loc} p )
+liftC (inj₂ ¬n) = nothing
+
+liftCˢ : ∀ { l s : RE } { loc : ℕ } → ( ks : KGap s )
+  → Maybe ( NRP-Cand ( l + s ` loc ) )
+liftCˢ {l} {s} {loc} (inj₁ p) = just ( liftCandˢ {l} {s} {loc} p )
+liftCˢ (inj₂ ¬n) = nothing
+```
+
+## 3. The cross minimum as data
+
+```agda
+-- helper: the key of an ordered pair of a BOUNDED regex is bounded
+--   (used to move the scan bound up to a child minimum).
+keyN≤MaxLen : ∀ { r : RE } { jl : ℕ } → ( m : MaxLen r jl )
+  → ( q : NRP r ) → keyN {r} q Nat.≤ jl
+keyN≤MaxLen {r} m q = ≤-trans
+  (m∸n≤m (length (proj₁ (flat {r} (proj₁ q))))
+          (length (proj₁ (flat {r} (proj₁ (proj₂ q))))))
+  (len-MaxLen m (proj₁ q))
+
+-- helper: the exact arithmetic step, no case split at all: the gap
+--   exceeds k (not≤gt), and b ≤ k (≤-<-trans). (A `tri`/`<?`/`≤?`
+--   whose scrutinee REDUCES (a stuck ∸) cut-rewrites its indices
+--   with a spurious suc; pure lemma composition does not. not≤gt is
+--   the pointwise form of ≰⇒> : the relation-implicit form will not
+--   unify against a plain negation hypothesis.)
+-- Used by: x≤-below.
+not≤gt : ( q k : ℕ ) → ¬ ( q Nat.≤ k ) → k Nat.< q
+not≤gt q k ¬q≤k = ≰⇒> {q} {k} ¬q≤k
+
+nat-step : ∀ { k b q : ℕ } → ¬ ( q Nat.≤ k )
+  → b Nat.≤ k → b Nat.≤ q
+nat-step {k} {b} {q} ¬q≤k b≤k
+  = <⇒≤ (≤-<-trans b≤k (not≤gt q k ¬q≤k))
+
+-- Purpose: from the no-side of the min-diff scan (no pair reaches the
+--   bound K) the LOWER bound b for every pair gap follows: the gap
+--   exceeds K, and b ≤ K. No case split on the gap value itself: a
+--   `tri`/`<?`/`≤?` whose scrutinee reduces gets cut-rewritten with
+--   a spurious suc (nat-step decides on the rigid b instead).
+-- Used by: the + case of KnownM-go.
+x≤-below : ∀ { r₁ r₂ : RE } { K : ℕ }
+  → ( P : ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ K → ⊥ )
+  → ( b : ℕ ) → b Nat.≤ K
+  → ( p : Pair₂ r₁ r₂ ) → b Nat.≤ gapped p
+x≤-below P b b≤K p = nat-step (P p) b≤K
+
+-- the same when the LEFT side is bounded: EVERY pair gap is at most
+--   the bound (the first projection is bounded), so the scan no-side
+--   is a CONTRADICTION and anything follows. (m∸n≤m is indexed: n is
+--   supplied explicitly, m inferred from the goal spine.)
+-- Used by: the + case of KnownM-go (left-bounded no-verdict).
+x≤-empty : ∀ { r₁ r₂ : RE } { jl : ℕ }
+  → ( m : MaxLen r₁ jl )
+  → ( P : ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ jl → ⊥ )
+  → ( p : Pair₂ r₁ r₂ ) → ⊥
+x≤-empty {r₁} {r₂} {jl} m P p
+  = P p (≤-trans
+      (m∸n≤m (length (proj₁ (flat {r₁} (proj₁ p))))
+              (length (proj₁ (flat {r₂} (proj₁ (proj₂ p))))))
+      (len-MaxLen m (proj₁ p)))
+
+-- helper: transport the LEFT side of an inequality along an equation
+-- (the motive is internal, so the call never mentions the with-
+--   abstracted scrutinee variables).
+-- Used by: the min-q functions.
+ineqA : ∀ { c a b : ℕ } → a ≡ b → b Nat.≤ c → a Nat.≤ c
+ineqA {c} eq le = subst ( λ z → z Nat.≤ c ) (sym eq) le
+
+-- the list helpers of the pool constructions (§6.2, §6.3): the scan
+--   range 0..n with MinGap membership, the product list with its two
+--   append lemmas, and the total tree-choice function `atT` (the
+--   complete existence test `at-dec` at a realised length, `anyTree`
+--   elsewhere) with its exactness on realised lengths.
+-- Used by: ●-min-★ (§6.2), ●-min-pair (§6.3).
+nums : ( n : ℕ ) → List ℕ
+nums zero    = zero List.∷ List.[]
+nums (suc n) = suc n List.∷ nums n
+∈-nums : ( k n : ℕ ) → k Nat.≤ n → k MinGap.∈l nums n
+∈-nums zero    zero    z≤n       = ∈l-ˡ
+∈-nums zero    (suc n) z≤n       = ∈l-ʳ (∈-nums zero n z≤n)
+∈-nums (suc k) (suc n) (s≤s {m = k} k≤n) with k ≟ n
+...   | yes refl = ∈l-ˡ
+...   | no ¬e    = ∈l-ʳ (∈-nums (suc k) n (≤-sep k≤n ¬e))
+z∈-nums : ( n : ℕ ) → zero MinGap.∈l nums n
+z∈-nums zero    = ∈l-ˡ
+z∈-nums (suc n) = ∈l-ʳ (z∈-nums n)
+∈l-++ˡ : ∀ { A : Set } { xs ys : List A } { x }
+  → x MinGap.∈l xs → x MinGap.∈l (xs List.++ ys)
+∈l-++ˡ ∈l-ˡ          = ∈l-ˡ
+∈l-++ˡ (∈l-ʳ x∈)     = ∈l-ʳ (∈l-++ˡ x∈)
+∈l-++ʳ : ∀ { A : Set } { xs ys : List A } { x }
+  → x MinGap.∈l ys → x MinGap.∈l (xs List.++ ys)
+∈l-++ʳ {xs = List.[]}            x∈ = x∈
+∈l-++ʳ {xs = y List.∷ ys}       x∈ = ∈l-ʳ (∈l-++ʳ {xs = ys} x∈)
+pr : ∀ { A B : Set } → ( as : List A ) → ( bs : List B )
+  → List ( A × B )
+pr List.[] bs     = List.[]
+pr (x List.∷ as) bs = List.map (λ y → ( x , y )) bs List.++ pr as bs
+∈-pr : ∀ { A B : Set } ( as : List A ) → ( bs : List B )
+  → ( a : A ) → ( b : B )
+  → a MinGap.∈l as → b MinGap.∈l bs
+  → ( a , b ) MinGap.∈l pr as bs
+∈-pr List.[] bs a b () b∈
+∈-pr (x List.∷ as) bs .x b ∈l-ˡ b∈
+  = ∈l-++ˡ (∈l-map (λ y → ( x , y )) bs b∈)
+∈-pr (x List.∷ as) bs c b (∈l-ʳ c∈) b∈
+  = ∈l-++ʳ {xs = List.map (λ y → ( x , y )) bs} (∈-pr as bs c b c∈ b∈)
+atT : ( r : RE ) → ( a : ℕ ) → U r
+atT r a with at-dec r a
+...   | no ¬at      = anyTree r
+...   | yes ( w , _ ) = w
+atT-eq : ( r : RE ) → ( a : ℕ ) → ( u : U r ) → lenU {r} u ≡ a
+  → lenU {r} (atT r a) ≡ a
+atT-eq r a u eu with at-dec r a
+...   | no ¬at         = ⊥-elim (¬at ( u , eu ))
+...   | yes ( w , ew ) = ew
+
+-- helper: a MinD record is a GLOBAL lower bound for the cross family
+--   (pairs at/over the scan bound lose through g ≤ K). The decision
+--   runs on the stuck gap as the FIRST argument of _≤?_ (a stuck
+--   scrutinee is abstracted rigidly: hypotheses match the goal
+--   verbatim; a decision that reduces, or a split with the literal
+--   bound on the left, cut-rewrites indices with a spurious suc).
+-- Used by: md-cand, mgp-3f.
+md-lower : ∀ { r₁ r₂ : RE } { K : ℕ } → ( md : MinD r₁ r₂ K )
+  → ( p : Pair₂ r₁ r₂ ) → proj₁ md Nat.≤ gapped p
+md-lower {K = K} ( g , ( g≤K , ( W , minfn ) ) ) p
+    with gapped p Nat.≤? K
+... | yes q≤K = minfn p q≤K
+... | no ¬q≤K = <⇒≤ (≤-<-trans g≤K (not≤gt (gapped p) K ¬q≤K))
+
+-- the cross CANDIDATE: the realizing pair is the MinD window read
+--   through pair-of-win; its gap is squeezed to the recorded value g
+--   (at most K, and g bounds it below).
+-- Used by: mgp-3f.
+md-cand : ∀ { l s : RE } { loc : ℕ } { K : ℕ } → ( md : MinD l s K )
+  → NRP-Cand ( l + s ` loc )
+md-cand {l} {s} {loc} md = nrp-+× {l} {s} {loc} p× , ( g , eq )
+  where
+  g : ℕ
+  g = proj₁ md
+  W : Window l s (suc g)
+  W = proj₁ (proj₂ (proj₂ md))
+  p× : Pair₂ l s
+  p× = proj₁ (pair-of-win {l} {s} {j = g} W)
+  eq : keyN {l + s ` loc} (nrp-+× {l} {s} {loc} p×) ≡ g
+  eq = trans (gap-+× {l} {s} {loc} p×)
+       (≤-antisym (proj₂ (pair-of-win {l} {s} {j = g} W))
+                  (md-lower md p×))
+```
+
+## 4. The MGP compositions at `+`
+
+```agda
+-- Purpose: MGP at (l + s) when the cross family is REALIZED (a MinD
+--   record at any bound K): the fold of the three family candidates;
+--   minimality by the head-shape case analysis of the winner q (cross
+--   pairs beyond the scan bound lose through the winner ≤ g ≤ K chain).
+-- Used by: KnownM-go.
+mgp-3f : ∀ { l s : RE } { loc : ℕ } { K : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( md : MinD l s K )
+  → MGP ( l + s ` loc )
+mgp-3f {l} {s} {loc} kl ks md =
+  proj₁ w , (λ q → min-q kl ks w₁ fS w fL eq-w q)
+  where
+  cX : NRP-Cand ( l + s ` loc )
+  cX = md-cand {l} {s} {loc} md
+  pkS : Σ[ c ∈ NRP-Cand ( l + s ` loc ) ]
+          ( belowG (liftCˢ {l} {s} {loc} ks) (numG c)
+          × numG c Nat.≤ numG cX )
+  pkS = pick₁m {A = NRP (l + s ` loc)}
+          {key = keyN {l + s ` loc}} (liftCˢ {l} {s} {loc} ks) cX
+  w₁ : NRP-Cand ( l + s ` loc )
+  w₁ = proj₁ pkS
+  fS : belowG (liftCˢ {l} {s} {loc} ks) (numG w₁)
+         × numG w₁ Nat.≤ numG cX
+  fS = proj₂ pkS
+  pkL : Σ[ c ∈ NRP-Cand ( l + s ` loc ) ]
+          ( belowG (liftC {l} {s} {loc} kl) (numG c)
+          × numG c Nat.≤ numG w₁ )
+  pkL = pick₁m {A = NRP (l + s ` loc)}
+          {key = keyN {l + s ` loc}} (liftC {l} {s} {loc} kl) w₁
+  w : NRP-Cand ( l + s ` loc )
+  w = proj₁ pkL
+  fL : belowG (liftC {l} {s} {loc} kl) (numG w) × numG w Nat.≤ numG w₁
+  fL = proj₂ pkL
+  eq-w : keyN {l + s ` loc} (proj₁ w) ≡ numG w
+  eq-w = proj₂ (proj₂ w)
+  -- (the child statuses and the fold facts are parameters here: a
+  --   where-function cannot with-abstract a variable of the parent
+  --   clause, and a local parameter shadowing a captured variable
+  --   breaks the type identity of the captured facts. The split is on
+  --   q ITSELF: a split through a separate inversion function would
+  --   not refine q, so no equation about keyN q could reach the goal.
+  --   (Agda leaves the with-scrutinee unreduced in the branch: the
+  --   below-mp pool argument must be written with the REFINED status,
+  --   `liftC (inj₁ pL)`, and the fold facts are parameters whose
+  --   types mention those parameter names.) Each branch builds
+  --   the child / cross member from the refined q, chains the fold
+  --   result to ITS key at the child level, then transports the pair
+  --   of lengths up through the embedding equations.)
+  min-q : ( klc : KGap l ) → ( ksc : KGap s )
+    → ( w₁c : NRP-Cand ( l + s ` loc ) )
+    → ( fSc : belowG (liftCˢ {l} {s} {loc} ksc) (numG w₁c)
+             × numG w₁c Nat.≤ numG (md-cand {l} {s} {loc} md) )
+    → ( wc : NRP-Cand ( l + s ` loc ) )
+    → ( fLc : belowG (liftC {l} {s} {loc} klc) (numG wc)
+             × numG wc Nat.≤ numG w₁c )
+    → ( eq-c : keyN {l + s ` loc} (proj₁ wc) ≡ numG wc )
+    → ( q : NRP ( l + s ` loc ) )
+    → keyN {l + s ` loc} (proj₁ wc) Nat.≤ keyN {l + s ` loc} q
+  min-q klc ksc w₁c fSc wc fLc eq-c
+   ( u , ( v , ( d , le ) ) )
+   with u | v | klc | ksc
+  ... | LeftU u₁ | LeftU v₁ | inj₁ pL | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-LeftU-len {l} {s} {loc} {v₁}))
+             (≤-trans (below-mp {a? = liftC {l} {s} {loc} (inj₁ pL)}
+                         {g = numG wc}
+                         (proj₁ fLc) (liftCand {l} {s} {loc} pL) refl)
+              (proj₂ pL ( u₁ , ( v₁ , ( der-+LL d
+                  , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                               (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))))
+  ... | LeftU u₁ | LeftU v₁ | inj₂ ¬nl | _
+      = ⊥-elim (¬nl ( u₁ , ( v₁ , ( der-+LL d
+          , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                       (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))
+  ... | LeftU u₁ | RightU v₂ | _ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (≤-trans (proj₂ fLc) (proj₂ fSc))
+                (md-lower md ( u₁ , ( v₂
+                  , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                               (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ))))
+  ... | RightU u₂ | LeftU v₁ | _ | _ = ⊥-elim (no-ᵍ-+RL d)
+  ... | RightU u₂ | RightU v₂ | _ | inj₁ pS
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-RightU-len {l} {s} {loc} {u₂}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (proj₂ fLc)
+               (≤-trans (below-mp {a? = liftCˢ {l} {s} {loc} (inj₁ pS)}
+                           {g = numG w₁c}
+                           (proj₁ fSc) (liftCandˢ {l} {s} {loc} pS) refl)
+                 (proj₂ pS ( u₂ , ( v₂ , ( der-+RR d
+                     , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                                  (flat-RightU-len {l} {s} {loc} {u₂}) le )
+                   ) )))))
+  ... | RightU u₂ | RightU v₂ | _ | inj₂ ¬ns
+      = ⊥-elim (¬ns ( u₂ , ( v₂ , ( der-+RR d
+          , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                       (flat-RightU-len {l} {s} {loc} {u₂}) le ) ) ))
+
+-- Purpose: MGP at (l + s) when the scan NO verdict lands at the bound
+--   of the LEFT factor's minimum: the x≤ hypothesis puts every cross
+--   gap at or above that minimum, so the fold of the two SUMMAND
+--   families bounds every family.
+-- Used by: KnownM-go.
+mgp-noL : ∀ { l s : RE } { loc : ℕ }
+  → ( pL : MGP l ) → ( ks : KGap s )
+  → ( x≤ : ( p : Pair₂ l s ) → keyN {l} (proj₁ pL) Nat.≤ gapped p )
+  → MGP ( l + s ` loc )
+mgp-noL {l} {s} {loc} pL ks x≤ =
+  proj₁ w , (λ q → min-q ks w fS eq-w q)
+  where
+  cL : NRP-Cand ( l + s ` loc )
+  cL = liftCand {l} {s} {loc} pL
+  pkS : Σ[ c ∈ NRP-Cand ( l + s ` loc ) ]
+          ( belowG (liftCˢ {l} {s} {loc} ks) (numG c)
+          × numG c Nat.≤ numG cL )
+  pkS = pick₁m {A = NRP (l + s ` loc)}
+          {key = keyN {l + s ` loc}} (liftCˢ {l} {s} {loc} ks) cL
+  w : NRP-Cand ( l + s ` loc )
+  w = proj₁ pkS
+  fS : belowG (liftCˢ {l} {s} {loc} ks) (numG w)
+         × numG w Nat.≤ numG cL
+  fS = proj₂ pkS
+  eq-w : keyN {l + s ` loc} (proj₁ w) ≡ numG w
+  eq-w = proj₂ (proj₂ w)
+  min-q : ( ksc : KGap s )
+    → ( wc : NRP-Cand ( l + s ` loc ) )
+    → ( fSc : belowG (liftCˢ {l} {s} {loc} ksc) (numG wc)
+             × numG wc Nat.≤ numG (liftCand {l} {s} {loc} pL) )
+    → ( eq-c : keyN {l + s ` loc} (proj₁ wc) ≡ numG wc )
+    → ( q : NRP ( l + s ` loc ) )
+    → keyN {l + s ` loc} (proj₁ wc) Nat.≤ keyN {l + s ` loc} q
+  min-q ksc wc fSc eq-c ( u , ( v , ( d , le ) ) )
+   with u | v | ksc
+  ... | LeftU u₁ | LeftU v₁ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-LeftU-len {l} {s} {loc} {v₁}))
+             (≤-trans (proj₂ fSc)
+               (proj₂ pL ( u₁ , ( v₁ , ( der-+LL d
+                   , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                                (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))))
+  ... | LeftU u₁ | RightU v₂ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (proj₂ fSc)
+               (x≤ ( u₁ , ( v₂
+                 , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                              (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ))))
+  ... | RightU u₂ | LeftU v₁ | _ = ⊥-elim (no-ᵍ-+RL d)
+  ... | RightU u₂ | RightU v₂ | inj₁ pS
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-RightU-len {l} {s} {loc} {u₂}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (below-mp {a? = liftCˢ {l} {s} {loc} (inj₁ pS)}
+                           {g = numG wc}
+                           (proj₁ fSc) (liftCandˢ {l} {s} {loc} pS) refl)
+               (proj₂ pS ( u₂ , ( v₂ , ( der-+RR d
+                   , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                                (flat-RightU-len {l} {s} {loc} {u₂}) le )
+                 ) ))))
+  ... | RightU u₂ | RightU v₂ | inj₂ ¬ns
+      = ⊥-elim (¬ns ( u₂ , ( v₂ , ( der-+RR d
+          , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                       (flat-RightU-len {l} {s} {loc} {u₂}) le ) ) ))
+
+-- the mirror, anchored at the RIGHT factor's minimum.
+-- Used by: KnownM-go.
+mgp-noR : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : KGap l ) → ( pS : MGP s )
+  → ( x≤ : ( p : Pair₂ l s ) → keyN {s} (proj₁ pS) Nat.≤ gapped p )
+  → MGP ( l + s ` loc )
+mgp-noR {l} {s} {loc} kl pS x≤ =
+  proj₁ w , (λ q → min-q kl w fL eq-w q)
+  where
+  cS : NRP-Cand ( l + s ` loc )
+  cS = liftCandˢ {l} {s} {loc} pS
+  pkL : Σ[ c ∈ NRP-Cand ( l + s ` loc ) ]
+          ( belowG (liftC {l} {s} {loc} kl) (numG c)
+          × numG c Nat.≤ numG cS )
+  pkL = pick₁m {A = NRP (l + s ` loc)}
+          {key = keyN {l + s ` loc}} (liftC {l} {s} {loc} kl) cS
+  w : NRP-Cand ( l + s ` loc )
+  w = proj₁ pkL
+  fL : belowG (liftC {l} {s} {loc} kl) (numG w) × numG w Nat.≤ numG cS
+  fL = proj₂ pkL
+  eq-w : keyN {l + s ` loc} (proj₁ w) ≡ numG w
+  eq-w = proj₂ (proj₂ w)
+  min-q : ( klc : KGap l )
+    → ( wc : NRP-Cand ( l + s ` loc ) )
+    → ( fLc : belowG (liftC {l} {s} {loc} klc) (numG wc)
+             × numG wc Nat.≤ numG (liftCandˢ {l} {s} {loc} pS) )
+    → ( eq-c : keyN {l + s ` loc} (proj₁ wc) ≡ numG wc )
+    → ( q : NRP ( l + s ` loc ) )
+    → keyN {l + s ` loc} (proj₁ wc) Nat.≤ keyN {l + s ` loc} q
+  min-q klc wc fLc eq-c ( u , ( v , ( d , le ) ) )
+   with u | v | klc
+  ... | LeftU u₁ | LeftU v₁ | inj₁ pL
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-LeftU-len {l} {s} {loc} {v₁}))
+             (≤-trans (below-mp {a? = liftC {l} {s} {loc} (inj₁ pL)}
+                         {g = numG wc}
+                         (proj₁ fLc) (liftCand {l} {s} {loc} pL) refl)
+               (proj₂ pL ( u₁ , ( v₁ , ( der-+LL d
+                   , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                                (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))))
+  ... | LeftU u₁ | LeftU v₁ | inj₂ ¬nl
+      = ⊥-elim (¬nl ( u₁ , ( v₁ , ( der-+LL d
+          , subst₂ _≤_ (flat-LeftU-len {l} {s} {loc} {v₁})
+                       (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ) ))
+  ... | LeftU u₁ | RightU v₂ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (proj₂ fLc)
+               (x≤ ( u₁ , ( v₂
+                 , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                              (flat-LeftU-len {l} {s} {loc} {u₁}) le ) ))))
+  ... | RightU u₂ | LeftU v₁ | _ = ⊥-elim (no-ᵍ-+RL d)
+  ... | RightU u₂ | RightU v₂ | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-RightU-len {l} {s} {loc} {u₂}))
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (≤-trans (proj₂ fLc)
+               (proj₂ pS ( u₂ , ( v₂ , ( der-+RR d
+                   , subst₂ _≤_ (flat-RightU-len {l} {s} {loc} {v₂})
+                                (flat-RightU-len {l} {s} {loc} {u₂}) le ) ) ))))
+```
+
+## 5. The DGP composition at `+` (the RL family is unconditional)
+
+```agda
+-- injectivities of the sum embeddings (constructor-headed).
+LeftU-inj : ∀ { l s : RE } { loc : ℕ } { u v : U l }
+  → LeftU {l} {s} {loc} u ≡ LeftU v → u ≡ v
+LeftU-inj refl = refl
+
+RightU-inj : ∀ { l s : RE } { loc : ℕ } { u v : U s }
+  → RightU {l} {s} {loc} u ≡ RightU v → u ≡ v
+RightU-inj refl = refl
+
+-- helpers: DNP lifts through the sum embeddings (choice-ll/rr carry
+--   the derivation; distinctness transports by injectivity).
+dnp-+ˡ : ∀ { l s : RE } { loc : ℕ } → ( p : DNP l )
+  → DNP ( l + s ` loc )
+dnp-+ˡ {l} {s} {loc} ( u , ( v , ( ¬e , ¬d ) ) )
+  = LeftU u , ( LeftU v
+    , ( ( λ eq → ¬e (LeftU-inj eq) ) , ( λ d → ¬d (der-+LL d) ) ) )
+
+dnp-+ʳ : ∀ { l s : RE } { loc : ℕ } → ( p : DNP s )
+  → DNP ( l + s ` loc )
+dnp-+ʳ {l} {s} {loc} ( u , ( v , ( ¬e , ¬d ) ) )
+  = RightU u , ( RightU v
+    , ( ( λ eq → ¬e (RightU-inj eq) ) , ( λ d → ¬d (der-+RR d) ) ) )
+
+-- Purpose: the REVERSED cross pair (RightU u , LeftU v): choice-lr
+--   never derives RightU >ᵍ LeftU (no-ᵍ-+RL) and the heads differ by
+--   constructor — an UNCONDITIONAL DNP family at every sum node.
+-- Used by: rl-cand, dgp-+.
+dnp-RL : ∀ { l s : RE } { loc : ℕ } → ( u : U s ) → ( v : U l )
+  → DNP ( l + s ` loc )
+dnp-RL {l} {s} {loc} u v
+  = RightU u , ( LeftU v , ( ( λ () ) , ( λ d → ⊥-elim (no-ᵍ-+RL d) ) ) )
+
+dgap-+ˡ : ∀ { l s : RE } { loc : ℕ } → ( q : DNP l )
+  → keyD {l + s ` loc} (dnp-+ˡ {l} {s} {loc} q) ≡ keyD {l} q
+dgap-+ˡ {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {v})
+              (flat-LeftU-len {l} {s} {loc} {u})
+
+dgap-+ʳ : ∀ { l s : RE } { loc : ℕ } → ( q : DNP s )
+  → keyD {l + s ` loc} (dnp-+ʳ {l} {s} {loc} q) ≡ keyD {s} q
+dgap-+ʳ {l} {s} {loc} ( u , ( v , _ ) )
+  = cong₂ _∸_ (flat-RightU-len {l} {s} {loc} {v})
+              (flat-RightU-len {l} {s} {loc} {u})
+
+liftCd : ∀ { l s : RE } { loc : ℕ } → ( kl : KLong l )
+  → Maybe ( Long-Cand ( l + s ` loc ) )
+liftCd {l} {s} {loc} (inj₁ p) = just ( dnp-+ˡ {l} {s} {loc} (proj₁ p)
+                                   , ( keyD {l} (proj₁ p)
+                                     , dgap-+ˡ {l} {s} {loc} (proj₁ p) ) )
+liftCd (inj₂ ¬n) = nothing
+
+liftCdˢ : ∀ { l s : RE } { loc : ℕ } → ( ks : KLong s )
+  → Maybe ( Long-Cand ( l + s ` loc ) )
+liftCdˢ {l} {s} {loc} (inj₁ p) = just ( dnp-+ʳ {l} {s} {loc} (proj₁ p)
+                                     , ( keyD {s} (proj₁ p)
+                                       , dgap-+ʳ {l} {s} {loc} (proj₁ p) ) )
+liftCdˢ (inj₂ ¬n) = nothing
+```
+
+The RL minimum, from the StarBound witnesses:
+
+```agda
+-- arithmetic helpers for the RL minimum.
+≤0⇒≡0 : ( n : ℕ ) → n Nat.≤ zero → n ≡ zero
+≤0⇒≡0 zero _ = refl
+≤0⇒≡0 ( suc n ) ()
+
+
+-- Purpose: the minimum of the reversed cross family: the long-gap of
+--   (RightU u , LeftU v) is minimized by the max-witness of s against
+--   the min-witness of l (unbounded s ⇒ value 0: bigTree outranks
+--   every fixed minimum).
+-- Used by: dgp-+.
+rl-cand : ∀ { l s : RE } { loc : ℕ }
+  → Σ[ c ∈ Long-Cand ( l + s ` loc ) ]
+      ( ( u : U s ) → ( v : U l )
+      → numG c Nat.≤ keyD {l + s ` loc} (dnp-RL {l} {s} {loc} u v) )
+rl-cand {l} {s} {loc} with bounds s | minTree l
+... | inj₁ h | ( i , ( v , ( mi , ev ) ) )
+    = ( ( dnp-RL {l} {s} {loc} w v , ( zero , eq0 ) )
+      , ( λ u v → z≤n ) )
+  where
+  w : U s
+  w = proj₁ (bigTree s h i)
+  sw : suc i Nat.≤ length (proj₁ (flat {s} w))
+  sw = proj₂ (bigTree s h i)
+  --   the min-witness of l is smaller than the big witness of s
+  --   (|v| = i and suc i ≤ |w|), so the reversed long-gap IS zero.
+  le≤ : length (proj₁ (flat {l} v)) Nat.≤ length (proj₁ (flat {s} w))
+  le≤ = ≤-trans (subst ( λ z → z Nat.≤ suc i ) (sym ev)
+                         (m≤n⇒m≤1+n ≤-refl))
+                sw
+  bound : ( length (proj₁ (flat {l} v)) Nat.∸
+            length (proj₁ (flat {s} w)) ) Nat.≤ zero
+  bound = subst ( λ z → z Nat.≤ zero ) (sym (m≤n⇒m∸n≡0 le≤)) z≤n
+  eq0 : keyD {l + s ` loc} (dnp-RL {l} {s} {loc} w v) ≡ zero
+  eq0 = trans (cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {v})
+                         (flat-RightU-len {l} {s} {loc} {w}))
+              (≤0⇒≡0 _ bound)
+... | inj₂ ( j , ( w , ( mj , ew ) ) ) | ( i , ( v , ( mi , ev ) ) )
+    = ( ( dnp-RL {l} {s} {loc} w v , ( i Nat.∸ j , eqB ) )
+      , ( λ u v → ≤-trans (∸-monoˡ-≤ j (len-MinLen mi v))
+                           (∸-monoʳ-≤ (length (proj₁ (flat {l} v)))
+                              (len-MaxLen mj u)) ) )
+  where
+  eqB : keyD {l + s ` loc} (dnp-RL {l} {s} {loc} w v)
+      ≡ i Nat.∸ j
+  eqB = trans (cong₂ _∸_ (flat-LeftU-len {l} {s} {loc} {v})
+                         (flat-RightU-len {l} {s} {loc} {w}))
+              (cong₂ _∸_ ev ew)
+
+-- Purpose: DGP at (l + s), ONCE BOTH child statuses are known: the
+--   fold of the two lift-families over the (always realized) RL
+--   candidate. The DGP of a sum EXISTS unconditionally.
+-- Used by: KnownD-go.
+dgp-+ : ∀ { l s : RE } { loc : ℕ } → ( kl : KLong l ) → ( ks : KLong s )
+  → DGP ( l + s ` loc )
+dgp-+ {l} {s} {loc} kl ks =
+  proj₁ w , (λ q → min-q kl ks w₁ fS w fL eq-w q)
+  where
+  cRL : Long-Cand ( l + s ` loc )
+  cRL = proj₁ (rl-cand {l} {s} {loc})
+  rl≤ : ( u : U s ) → ( v : U l )
+    → numG cRL Nat.≤ keyD {l + s ` loc} (dnp-RL {l} {s} {loc} u v)
+  rl≤ = proj₂ (rl-cand {l} {s} {loc})
+  pkS : Σ[ c ∈ Long-Cand ( l + s ` loc ) ]
+          ( belowG (liftCdˢ {l} {s} {loc} ks) (numG c)
+          × numG c Nat.≤ numG cRL )
+  pkS = pick₁m {A = DNP (l + s ` loc)}
+          {key = keyD {l + s ` loc}} (liftCdˢ {l} {s} {loc} ks) cRL
+  w₁ : Long-Cand ( l + s ` loc )
+  w₁ = proj₁ pkS
+  fS : belowG (liftCdˢ {l} {s} {loc} ks) (numG w₁)
+         × numG w₁ Nat.≤ numG cRL
+  fS = proj₂ pkS
+  pkL : Σ[ c ∈ Long-Cand ( l + s ` loc ) ]
+          ( belowG (liftCd {l} {s} {loc} kl) (numG c)
+          × numG c Nat.≤ numG w₁ )
+  pkL = pick₁m {A = DNP (l + s ` loc)}
+          {key = keyD {l + s ` loc}} (liftCd {l} {s} {loc} kl) w₁
+  w : Long-Cand ( l + s ` loc )
+  w = proj₁ pkL
+  fL : belowG (liftCd {l} {s} {loc} kl) (numG w) × numG w Nat.≤ numG w₁
+  fL = proj₂ pkL
+  eq-w : keyD {l + s ` loc} (proj₁ w) ≡ numG w
+  eq-w = proj₂ (proj₂ w)
+  -- (split on q itself, as in mgp-3f: the LR shape is never a DNP
+  --   pair (choice-lr always derives), the RL shape IS one (no-ᵍ-+RL
+  --   makes the non-derivation trivial) and is bounded by the
+  --   unconditional candidate rl-cand.)
+  min-q : ( klc : KLong l ) → ( ksc : KLong s )
+    → ( w₁c : Long-Cand ( l + s ` loc ) )
+    → ( fSc : belowG (liftCdˢ {l} {s} {loc} ksc) (numG w₁c)
+             × numG w₁c Nat.≤ numG (proj₁ (rl-cand {l} {s} {loc})) )
+    → ( wc : Long-Cand ( l + s ` loc ) )
+    → ( fLc : belowG (liftCd {l} {s} {loc} klc) (numG wc)
+             × numG wc Nat.≤ numG w₁c )
+    → ( eq-c : keyD {l + s ` loc} (proj₁ wc) ≡ numG wc )
+    → ( q : DNP ( l + s ` loc ) )
+    → keyD {l + s ` loc} (proj₁ wc) Nat.≤ keyD {l + s ` loc} q
+  min-q klc ksc w₁c fSc wc fLc eq-c
+   ( u , ( v , ( ¬e , ¬d ) ) )
+   with u | v | klc | ksc
+  ... | LeftU u₁ | LeftU v₁ | inj₁ pL | _
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-LeftU-len {l} {s} {loc} {v₁}))
+             (sym (flat-LeftU-len {l} {s} {loc} {u₁}))
+             (≤-trans (below-mp {a? = liftCd {l} {s} {loc} (inj₁ pL)}
+                         {g = numG wc}
+                         (proj₁ fLc)
+                         ( dnp-+ˡ {l} {s} {loc} (proj₁ pL) ,
+                           ( keyD {l} (proj₁ pL) , dgap-+ˡ {l} {s} {loc} (proj₁ pL) ) )
+                         refl)
+               (proj₂ pL ( u₁ , ( v₁
+                 , ( ( λ e → ¬e (cong (LeftU {l} {s} {loc}) e) ) ,
+                     ( λ d₁ → ¬d (GreedyOrder.sub
+                         (GreedyOrder.choice-ll {l} {s} {loc} {u₁} {v₁} d₁))) )
+                   ) ))))
+  ... | LeftU u₁ | LeftU v₁ | inj₂ ¬nl | _
+      = ⊥-elim (¬nl ( u₁ , ( v₁
+          , ( ( λ e → ¬e (cong (LeftU {l} {s} {loc}) e) ) ,
+              ( λ d₁ → ¬d (GreedyOrder.sub
+                  (GreedyOrder.choice-ll {l} {s} {loc} {u₁} {v₁} d₁))) ) ) ))
+  ... | LeftU u₁ | RightU v₂ | _ | _
+      = ⊥-elim (¬d (GreedyOrder.sub
+          (GreedyOrder.choice-lr {l} {s} {loc} {u₁} {v₂})))
+  ... | RightU u₂ | LeftU v₁ | _ | _
+      = ineqA eq-c
+          (≤-trans (≤-trans (proj₂ fLc) (proj₂ fSc)) (rl≤ u₂ v₁))
+  ... | RightU u₂ | RightU v₂ | _ | inj₁ pS
+      = ineqA eq-c
+          (subst₂ ( λ a b → numG wc Nat.≤ a Nat.∸ b )
+             (sym (flat-RightU-len {l} {s} {loc} {v₂}))
+             (sym (flat-RightU-len {l} {s} {loc} {u₂}))
+             (≤-trans (proj₂ fLc)
+               (≤-trans (below-mp {a? = liftCdˢ {l} {s} {loc} (inj₁ pS)}
+                           {g = numG w₁c}
+                           (proj₁ fSc)
+                           ( dnp-+ʳ {l} {s} {loc} (proj₁ pS) ,
+                             ( keyD {s} (proj₁ pS) , dgap-+ʳ {l} {s} {loc} (proj₁ pS) ) )
+                           refl)
+                 (proj₂ pS ( u₂ , ( v₂
+                   , ( ( λ e → ¬e (cong (RightU {l} {s} {loc}) e) ) ,
+                       ( λ d₁ → ¬d (GreedyOrder.sub
+                           (GreedyOrder.choice-rr {l} {s} {loc} {u₂} {v₂} d₁)))
+                     ) ) )))))
+  ... | RightU u₂ | RightU v₂ | _ | inj₂ ¬ns
+      = ⊥-elim (¬ns ( u₂ , ( v₂
+          , ( ( λ e → ¬e (cong (RightU {l} {s} {loc}) e) ) ,
+              ( λ d₁ → ¬d (GreedyOrder.sub
+                  (GreedyOrder.choice-rr {l} {s} {loc} {u₂} {v₂} d₁))) ) ) ))
+```
+
+## 6. The computed statuses
+
+```agda
+-- the left-bounded scan: the window is closed by the bound of l, so a
+--   no-verdict there already contradicts the existence of a pair.
+-- Used by: +-go.
++-lb : ∀ { l s : RE } { loc : ℕ } { jl : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( m₁ : MaxLen l jl )
+  → Maybe ( KGap ( l + s ` loc ) )
++-lb {l} {s} {loc} {jl} kl ks m₁ with minDiff⊎-lb? {r₁ = l} {r₂ = s}
+  {jl = jl} m₁
+... | inj₁ md = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
+... | inj₂ P with kl
+...   | inj₁ pL
+      = just ( inj₁ ( mgp-noL {l} {s} {loc} pL ks
+                 (x≤-below {r₁ = l} {r₂ = s} P (keyN {l} (proj₁ pL))
+                    (keyN≤MaxLen {r = l} {jl = jl} m₁ (proj₁ pL))) ) )
+...   | inj₂ ¬nl with ks
+...     | inj₁ pS
+        = just ( inj₁ ( mgp-noR {l} {s} {loc} kl pS
+                   (λ p → ⊥-elim
+                     (x≤-empty {r₁ = l} {r₂ = s} m₁ P p)) ) )
+...     | inj₂ ¬ns = nothing      -- exact: all three families empty
+
++-rbL : ∀ { l s : RE } { loc : ℕ } { js : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( m₂ : MaxLen s js )
+  → ( pL : MGP l ) → Maybe ( KGap ( l + s ` loc ) )
++-rbL {l} {s} {loc} {js} kl ks m₂ pL
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {l} (proj₁ pL))
+... | inj₁ md = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
+... | inj₂ P
+    = just ( inj₁ ( mgp-noL {l} {s} {loc} pL ks
+               (x≤-below {r₁ = l} {r₂ = s} P (keyN {l} (proj₁ pL)) ≤-refl)))
+
++-rbR : ∀ { l s : RE } { loc : ℕ } { js : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( m₂ : MaxLen s js )
+  → ( pS : MGP s ) → Maybe ( KGap ( l + s ` loc ) )
++-rbR {l} {s} {loc} {js} kl ks m₂ pS
+    with minDiff⊎-rb? {r₁ = l} {r₂ = s} {js = js} m₂ (keyN {s} (proj₁ pS))
+... | inj₁ md = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
+... | inj₂ P
+    = just ( inj₁ ( mgp-noR {l} {s} {loc} kl pS
+               (x≤-below {r₁ = l} {r₂ = s} P (keyN {s} (proj₁ pS)) ≤-refl)))
+
+-- the right-bounded scan: the anchor is a KNOWN child minimum (the
+--   search window of WindowDecide starts there).
+-- Used by: +-go.
++-rb : ∀ { l s : RE } { loc : ℕ } { js : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s ) → ( m₂ : MaxLen s js )
+  → Maybe ( KGap ( l + s ` loc ) )
++-rb {l} {s} {loc} {js} kl ks m₂ with kl
+... | inj₁ pL = +-rbL {l} {s} {loc} kl ks m₂ pL
+... | inj₂ ¬nl with ks
+...   | inj₁ pS = +-rbR {l} {s} {loc} kl ks m₂ pS
+...   | inj₂ ¬ns = nothing   -- exact: the RL pair exists, so this shape
+                             -- is unreachable for KNOWN statuses at +;
+                             -- kept as a don't-know.
+
+-- the two-UNBOUNDED-sides scan: there is no `MaxLen` to anchor a
+--   WindowDecide scan, so the window decision comes from the LENGTH
+--   DESCRIPTIONS (Semilinear §8: `Sem-side` and `WindowSide-go`) and
+--   the scan bound from the pair `pair₂-ub` constructs — its gap
+--   bounds the minimum, so the scan of `minDiff-ub-go` covers it. The
+--   no-side is unreachable (the constructed pair IS a pair at that
+--   bound). A `nothing` is the honest gap: a side that is not
+--   computable ONLY — the WINDOW question is never declined on sides
+--   in hand (`minDiff-ub-go-just`: `WindowS-go` answers on EVERY pair of
+--   sides, `WindowS-go-just`, and the scan is complete by
+--   `below-go-just`, Semilinear §8/§9). After the
+--   Semilinear §8 closures (bounded bodies by the Apéry head bound,
+--   pumped bodies by the two-moduli bound, union spines of any depth —
+--   mixed included — by the spine view at the largest leaf cap, and
+--   the `●` nodes of `lenSL` by the `⊕` arm, which now composes ANY
+--   two sides into a concatenation side) two causes remain on the
+--   SIDE side: a body with NO positive value (never an ε-free star
+--   body — `posVal-lenSL-known`) and a `mon` over a CONCATENATION
+--   body (`mon-side`, pinned by §7 `sd-cat-mon`). The third cause —
+--   a window at a PAIR of concatenation sides — is CLOSED: every
+--   side carries a descent datum (`desc-cls`) and `win-cc` decides
+--   the window round at the PRODUCT of the two periods (Semilinear
+--   §8); and the whole window leaf is now a THEOREM, not an audit:
+--   `WindowS-go` answers on every pair of sides (`WindowS-go-just`) and
+--   `minDiff-ub-go` never declines at published sides
+--   (`WindowSide-go-just`, `below-go-just`, `minDiff-ub-go-just`,
+--   Semilinear §9). No constructed shape reaches a `nothing` at this node: §7
+--   (24) publishes (window answered componentwise) and so does the
+--   pair of those shapes, §7 (25) — both sides published as
+--   concatenation sides, both minima `1`, no zero arm, and the
+--   (cat,cat) window answers; the node reads `0`.
+-- Used by: +-go.
++-ub : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s )
+  → ( hl : Unbounded l ) → ( hs : Unbounded s )
+  → Maybe ( KGap ( l + s ` loc ) )
++-ub {l} {s} {loc} kl ks hl hs with Sem-side (lenSL l) | Sem-side (lenSL s)
+...   | nothing | _ = nothing
+...   | just sl | nothing = nothing
+...   | just sl | just ss
+    with minDiff-ub-go {r₁ = l} {r₂ = s} hl hs (WindowSide-go l s sl ss)
+...     | nothing           = nothing
+...     | just (inj₁ md)    = just ( inj₁ ( mgp-3f {l} {s} {loc} kl ks md ) )
+...     | just (inj₂ P)     = ⊥-elim (P (pair₂-ub l s hl hs) ≤-refl)
+
+-- the + dispatch: left-bounded anchors the scan at the max; else the
+--   right-bounded scan anchors at a KNOWN child minimum; two
+--   unbounded sides go through the description engine (`+-ub`).
+-- Used by: KnownM-go.
++-go : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : KGap l ) → ( ks : KGap s )
+  → Maybe ( KGap ( l + s ` loc ) )
++-go {l} {s} {loc} kl ks with bounds l
+... | inj₂ ( jl , ( _ , ( m₁ , _ ) ) ) = +-lb {l} {s} {loc} kl ks m₁
+... | inj₁ hl with bounds s
+...   | inj₂ ( js , ( _ , ( m₂ , _ ) ) ) = +-rb {l} {s} {loc} kl ks m₂
+...   | inj₁ hs = +-ub {l} {s} {loc} kl ks hl hs
+
+-- ===== ZERO MINIMA: exact answers with NO window question. =====
+
+-- Purpose: an ordered pair whose gap is ZERO is automatically a
+--   MINIMUM (no gap is negative), so one witness settles the whole
+--   family. This section makes ZERO computable data: the ε-cross pair
+--   of a `+` node, and the propagation of a child's zero minimum
+--   through `+` and `●` (every lift preserves the gap exactly).
+-- Used by: mgp-+-0, mgp-+ˡ0, mgp-+ʳ0, mgp-●-0.
+mgp-from0 : ∀ { r : RE } → ( q : NRP r )
+  → keyN {r} q ≡ zero → MGP r
+mgp-from0 {r} q eq
+  = q , ( λ q' → subst ( λ z → z Nat.≤ gapP r
+                             ( proj₁ q' , proj₁ (proj₂ q') ) )
+                  (sym eq′) z≤n )
+  where
+  eq′ : gapP r ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero
+  eq′ = eq
+
+-- helper: padding CANCELS in the gap: (m + n) ∸ (k + n) = m ∸ k
+--   (the stdlib left-cancellation read through +-comm).
+-- Used by: gap-●-padˡ.
++-distrib-∸ʳ : ∀ m k n → m + n ∸ ( k + n ) ≡ m ∸ k
++-distrib-∸ʳ m k n
+  = trans (cong₂ _∸_ (+-comm m n) (+-comm k n))
+          ([m+n]∸[m+o]≡n∸o n m k)
+
+-- helper: the length side of the padding (appending the SAME forest to
+--   both sides preserves the inequality).
+-- Used by: nrp-●-padˡ.
+pad-≤ : ∀ { l s : RE } { loc : ℕ } { w : U s } → ( q : NRP l )
+  → length (proj₁ (flat {l ● s ` loc} (PairU (proj₁ (proj₂ q)) w)))
+      Nat.≤ length (proj₁ (flat {l ● s ` loc} (PairU (proj₁ q) w)))
+pad-≤ {l} {s} {loc} {w} ( u , ( v , ( _ , le ) ) )
+  = subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {v} {w}))
+               (sym (flat-PairU-len {l} {s} {loc} {u} {w}))
+               (+-monoˡ-≤ (length (proj₁ (flat {s} w))) le)
+
+-- helper: seq₁-lift of a related pair through `●` at ANY right tree:
+--   seq₁ needs NO equality premise (unlike seq₂), so padding both
+--   components with one tree is legal.
+-- Used by: gap-●-padˡ, mgp-●-0.
+nrp-●-padˡ : ∀ { l s : RE } { loc : ℕ } { w : U s }
+  → ( q : NRP l ) → NRP ( l ● s ` loc )
+nrp-●-padˡ {l} {s} {loc} {w} ( u , ( v , ( d , le ) ) )
+  = PairU u w , ( PairU v w
+      , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc} {u} {v} {w} {w} d)
+      , pad-≤ {l} {s} {loc} {w} ( u , ( v , ( d , le ) ) ) ) )
+
+-- helper: the padding preserves the gap EXACTLY.
+-- Used by: mgp-●-0.
+gap-●-padˡ : ∀ { l s : RE } { loc : ℕ } { w : U s }
+  → ( q : NRP l )
+  → gapP ( l ● s ` loc )
+      ( proj₁ (nrp-●-padˡ {l} {s} {loc} {w} q)
+      , proj₁ (proj₂ (nrp-●-padˡ {l} {s} {loc} {w} q)) )
+    ≡ gapP l ( proj₁ q , proj₁ (proj₂ q) )
+gap-●-padˡ {l} {s} {loc} {w} ( u , ( v , _ ) )
+  = trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {u} {w})
+                      (flat-PairU-len {l} {s} {loc} {v} {w}))
+          (+-distrib-∸ʳ (length (proj₁ (flat {l} u)))
+             (length (proj₁ (flat {l} v))) (length (proj₁ (flat {s} w))))
+
+-- NAMING of the certificate searchers of this module (`zeroMin-go`,
+--   `zeroDMin-go`, `CT-go`, `bnd-go`, `mix-union-go`,
+--   `●-min-pair-∪-go`): `-go`, never `?` — their result is `Maybe` of a
+--   RECORD, so `nothing` means "no certificate in hand", which the
+--   engines read as "try the next rule". Three different reasons, and
+--   each header carries its own:
+--     DECIDED-BEHIND-A-WRAPPER  `zeroMin-go`/`zeroDMin-go` test a
+--       COMPUTED number (`keyN ≤? zero`, `dgapP ≟ zero`) on a PUBLISHED
+--       status, and (166) split them: the DECISION is total and lives in
+--       `zeroMin?`/`zeroDMin?` (no-side discharged by the record's own
+--       minimality field, then by `¬ NRP`/`¬ DNP` at the `inj₂` verdict),
+--       the `-go` names are one-line wrappers that keep the `Maybe` shape
+--       the dispatches read. `zeroDMin-go` is the ONE case where a wrapper
+--       cannot be retired: its input is `Maybe (KLong r)`, the
+--       observation shape of the D-side chain, so one of its clauses
+--       inherits uncertainty instead of refuting. Same split as `sfM`/
+--       `sfM-go` and `sfD`/`sfD-go`: total decision above, observable
+--       shape below.
+--     DOMAIN  `CT-go` answers `nothing` EXACTLY at the star-free regexes
+--       (structural induction over its own search).
+--     CONSERVATIVE  `bnd-go` declines on a side the description engine
+--       never published, has no bound to report for a PUMP, and does not
+--       look inside `⊎`/`⊕` sides; `mix-union-go` and
+--       `●-min-pair-∪-go` answer at the flat and one-nested mixed shapes
+--       only. None of these refutes the record.
+-- helper: does a KNOWN status carry a minimum of gap ZERO? The key of
+--   a pair is a COMPUTED number, so this is a test, not a hypothesis
+--   (a number ≤ 0 is 0). DECIDED, not `Maybe` (166): the record's OWN
+--   minimality field discharges the no-side — at `inj₁ ( p , minp )`, a
+--   hypothetical zero pair `q` would give `keyN p ≤ keyN q ≡ 0`, refuting
+--   the `no` of `keyN p ≤? zero`; at `inj₂` there is no pair at all. The
+--   record is `ZeroGap` (SumDriver §6.7), spelled out here because that
+--   name lives one level UP.
+-- Used by: zeroMin-go (the observable wrapper the engines call).
+zeroMin? : ∀ { r : RE } → ( k : KGap r )
+  → Dec ( Σ[ q ∈ NRP r ] ( keyN {r} q ≡ zero ) )
+zeroMin? {r} (inj₁ ( p , minp )) with keyN {r} p ≤? zero
+... | yes p0 = yes ( p , ≤-antisym p0 z≤n )
+... | no ¬p0 = no ( λ { ( q , eq ) → ¬p0 (subst (keyN {r} p Nat.≤_) eq (minp q)) } )
+zeroMin? {r} (inj₂ ¬nrp) = no ( λ { ( q , _ ) → ¬nrp q } )
+
+-- the same test on the OBSERVABLE status, which is what the dispatch
+--   reads: `just` is the certificate, and `nothing` is EXACTLY the `no`
+--   side of `zeroMin?` — never a stall, never a decline. The name keeps
+--   `-go` because the shape the chain reads is `Maybe`.
+-- Used by: +-goM, ●-goM.
+zeroMin-go : ∀ { r : RE } → KGap r
+  → Maybe ( Σ[ q ∈ NRP r ] ( keyN {r} q ≡ zero ) )
+zeroMin-go {r} k with zeroMin? {r} k
+... | yes q = just q
+... | no ¬q = nothing
+
+-- Purpose: a `+` node whose sides BOTH have an ε-tree: the cross pair
+--   of the two length-0 trees is related (choice-lr is unguarded) and
+--   its gap is `0 ∸ 0 = 0`. Every star has such a tree (the empty
+--   forest, `minTree`) and `at-dec r zero` decides the test.
+-- Used by: +-goM.
+mgp-+-0 : ∀ { l s : RE } { loc : ℕ }
+  → ( u₀ : LenSearch.At l zero ) → ( v₀ : LenSearch.At s zero )
+  → MGP ( l + s ` loc )
+mgp-+-0 {l} {s} {loc} ( u₀ , eu ) ( v₀ , ev )
+  = mgp-from0 ( nrp-+× {l} {s} {loc} ( u₀ , ( v₀ , len≤ ) ) )
+      (trans (gap-+× {l} {s} {loc} ( u₀ , ( v₀ , len≤ ) ))
+              (cong₂ _∸_ eu ev))
+  where
+  len≤ : lenU {s} v₀ Nat.≤ lenU {l} u₀
+  len≤ = subst₂ _≤_ (sym ev) (sym eu) ≤-refl
+
+-- Purpose: a child whose KNOWN minimum is 0 propagates through `+`
+--   along the injection lifts (gaps preserved by gap-+ˡ/gap-+ʳ) and
+--   through `●` by the seq₁-padding at any tree of the right factor.
+--   The `●` rule is the new one for item 1(b): a left with a related
+--   pair is never derivation-free, so `●-go` cannot see it — e.g.
+--   (b + b) has the zero-gap cross pair (b, b).
+-- Used by: +-goM, ●-goM.
+mgp-+ˡ0 : ∀ { l s : RE } { loc : ℕ }
+  → ( q : NRP l ) → keyN {l} q ≡ zero → MGP ( l + s ` loc )
+mgp-+ˡ0 {l} {s} {loc} q eq
+  = mgp-from0 ( nrp-+ˡ {l} {s} {loc} q )
+      (trans (gap-+ˡ {l} {s} {loc} q) eq)
+
+mgp-+ʳ0 : ∀ { l s : RE } { loc : ℕ }
+  → ( q : NRP s ) → keyN {s} q ≡ zero → MGP ( l + s ` loc )
+mgp-+ʳ0 {l} {s} {loc} q eq
+  = mgp-from0 ( nrp-+ʳ {l} {s} {loc} q )
+      (trans (gap-+ʳ {l} {s} {loc} q) eq)
+
+mgp-●-0 : ∀ { l s : RE } { loc : ℕ }
+  → ( q : NRP l ) → keyN {l} q ≡ zero → MGP ( l ● s ` loc )
+mgp-●-0 {l} {s} {loc} q eq
+  = mgp-from0 ( nrp-●-padˡ {l} {s} {loc} {anyTree s} q )
+      (trans (gap-●-padˡ {l} {s} {loc} {anyTree s} q) eq)
+
+-- Purpose: ● over ANY left factor whose RIGHT factor has an ordered
+--   pair of gap ZERO: the seq₂-lift of that pair (MinGap `nrp-●ʳ-pad`,
+--   its gap preserved by `gap-●-pad`) is a node pair of gap 0, and NO
+--   node pair has a smaller gap — the length field of an NRP bounds
+--   its own gap below by 0 (`z≤n`). The mirror of MinGap `mgp-●-0`.
+-- Used by: ●-goM.
+mgp-●-0ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( q : NRP s ) → keyN {s} q ≡ zero → MGP ( l ● s ` loc )
+mgp-●-0ʳ {l} {s} {loc} q eq
+  = nrp-●ʳ-pad {l} {s} {loc} {anyTree l} q
+    , (λ q′ → subst (λ z → z Nat.≤ gapP ( l ● s ` loc )
+                        ( proj₁ q′ , proj₁ (proj₂ q′) ) )
+             (trans (sym eq) (sym (gap-●-pad {l} {s} {loc} {anyTree l} q)))
+             z≤n)
+
+-- helper: does a KNOWN status carry a minimum at LONG-GAP ZERO? The
+--   long side of `zeroMin?`: the long-gap of a pair is a COMPUTED number
+--   (`dgapP`), so this too is a test, not a hypothesis. DECIDED for the
+--   same reason — the record's minimality field bounds its own long-gap by
+--   the zero pair, and `inj₂` of `KLong` is `¬ DNP`, no pair at all.
+-- Used by: zeroDMin-go (the observable wrapper).
+zeroDMin? : ∀ { r : RE } → ( k : KLong r )
+  → Dec ( Σ[ q ∈ DNP r ]
+          ( dgapP r ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero ) )
+zeroDMin? {r} (inj₁ ( p , minp ))
+    with dgapP r ( proj₁ p , proj₁ (proj₂ p) ) Nat.≟ zero
+... | yes eq = yes ( p , eq )
+... | no ¬nz = no ( λ { ( q , eq ) → ¬nz (≤-antisym
+                  (subst (λ z → dgapP r ( proj₁ p , proj₁ (proj₂ p) ) Nat.≤ z)
+                         eq (minp q)) z≤n) } )
+zeroDMin? {r} (inj₂ ¬dnp) = no ( λ { ( q , _ ) → ¬dnp q } )
+
+-- the observable wrapper, and here the taxonomy matters: TWO reasons give
+--   `nothing`, and only ONE is a verdict. On a status that IS supplied,
+--   `nothing` is the `no` side of `zeroDMin?` — exact. On a MISSING status
+--   it is INHERITED uncertainty: the D-side dispatch threads
+--   `Maybe (KLong …)` as its observation shape (§7 reads that `nothing` as
+--   "the chain stopped here"), so this wrapper cannot be better than its
+--   input. In the engine the second case never occurs — `KnownD-known`
+--   proves `KnownD-go r ≡ nothing → ⊥` — but this function does not know
+--   that, so it stays `-go` and its input stays `Maybe`.
+-- Used by: ●-goD-0ʳ.
+zeroDMin-go : ∀ { r : RE } → Maybe ( KLong r )
+  → Maybe ( Σ[ q ∈ DNP r ]
+            ( dgapP r ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero ) )
+zeroDMin-go {r} (just k) with zeroDMin? {r} k
+... | yes q = just q
+... | no ¬q = nothing
+zeroDMin-go nothing = nothing
+
+-- Purpose: the DGP twin of `mgp-●-0ʳ` — a zero minimum of the RIGHT
+--   factor settles the node's DGP at 0 and asks NOTHING of the left:
+--   the pair survives being padded at ANY left tree
+--   (`dnp-●ʳ-pad-self`: the seq₁ case would relate that tree to
+--   ITSELF, `no-ᵍ-self`), the equal padding CANCELS in the long-gap
+--   (`dgap-●-pad-self`) whatever the pair's own lengths are, and 0 is
+--   the least long-gap there is. So this reaches the `●` shapes the
+--   other D rules cannot: `dgp-●ʳ` asks `¬ RP l` AND `Uniq l` (no star
+--   is unique), `●-goD-flat` asks a SINGLE-VALUED right, and the exact
+--   enumeration needs a tree list, which a star-containing node has
+--   not.
+--   There is deliberately NO left-side twin `dgp-●-0`: a DNP pair of
+--   the LEFT lifts through `●` at ANY pair of right trees (MinGap
+--   `dnp-●ˡ-pad²`), so for such a pair the question is never whether
+--   its long-gap is 0 but whether the right factor's TREE-LENGTH RANGE
+--   absorbs it — the FIT rule below, of which the zero difference is
+--   the trivial case. Only the right side needs this rule, because the
+--   node's long-gap subtracts in the other direction there: padding a
+--   right pair at left trees needs the PADDING pair to be DNP too.
+-- Used by: ●-goD-0ʳ.
+dgp-●-0ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( q : DNP s ) → dgapP s ( proj₁ q , proj₁ (proj₂ q) ) ≡ zero
+  → DGP ( l ● s ` loc )
+dgp-●-0ʳ {l} {s} {loc} q eq
+  = dnp-●ʳ-pad-self {l} {s} {loc} {anyTree l} q
+    , (λ q′ → subst (λ z → z Nat.≤ dgapP ( l ● s ` loc )
+                        ( proj₁ q′ , proj₁ (proj₂ q′) ) )
+             (trans (sym eq)
+                (sym (dgap-●-pad-self {l} {s} {loc} {anyTree l} q)))
+             z≤n)
+
+-- ===== EXACT DISTANCE across the two factors (§6.1) =====
+--
+-- The `seq₁` premise is ONLY the left derivation — it places no
+-- condition on the padding at all — and the record's length field of a
+-- `●` pair is an inequality between the TOTALS. So a related pair of
+-- the left and ANY pair of right trees whose totals are NUMERICALLY
+-- EQUAL is an ordered pair of the node with gap `m ∸ m ≡ 0`, hence a
+-- MINIMUM. This is the balance equation of §6.1 read as a SEARCH:
+-- `●-pad-sem` asks the pair-distance decision over the right
+-- factor's LENGTH DESCRIPTION (Semilinear §8 `Dist-go`) and realizes
+-- the witnesses as trees; `●-pad-up`/`●-pad-dn` are the fallback
+-- anchors (fix one right tree at `minTree s`, ask the complete tree
+-- test `at-dec` for the other at the compensating length).
+
+-- Purpose: the balance test: a related pair of the left and two right
+--   trees with EQUAL TOTALS build, through seq₁, an ordered node pair
+--   (the length field is the balance equation read through ≤-refl)
+--   whose key is `m ∸ m ≡ 0` — a minimum by mgp-from0. The equality
+--   is TESTED on computed numbers (`_≟_`); the tree lengths run
+--   through the bridge `flat-PairU-len`.
+-- Used by: ●-pad-sem, ●-pad-up, ●-pad-dn.
+●-bal : ∀ { l s : RE } { loc : ℕ }
+  → ( p : RP l ) → ( w w′ : U s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-bal {l} {s} {loc} ( u , ( v , d ) ) w w′
+    with (lenU {l} u + lenU {s} w) ≟ (lenU {l} v + lenU {s} w′)
+... | yes eq
+    = just ( mgp-from0
+        ( PairU u w , ( PairU v w′
+            , ( GreedyOrder.sub
+                  (GreedyOrder.seq₁ {l} {s} {loc} {u} {v} {w} {w′} d)
+            , subst₂ _≤_
+                (sym (flat-PairU-len {l} {s} {loc} {v} {w′}))
+                (sym (flat-PairU-len {l} {s} {loc} {u} {w}))
+                (subst (λ z → (lenU {l} v + lenU {s} w′) ≤ z) (sym eq) ≤-refl) ) ) )
+        (trans (cong₂ _∸_ (flat-PairU-len {l} {s} {loc} {u} {w})
+                          (flat-PairU-len {l} {s} {loc} {v} {w′}))
+               (trans (cong (λ z → z ∸ (lenU {l} v + lenU {s} w′)) eq)
+                      (m≤n⇒m∸n≡0 (≤-refl {lenU {l} v + lenU {s} w′}))) ))
+... | no ¬eq = nothing
+
+-- helpers: the two directions of the balance search at a related pair
+--   whose left difference is the NON-NEGATIVE number g (the ordered
+--   direction) or d (the DEFICIT direction, len v > len u — excluded
+--   from every published minimum yet legal through seq₁): fix the
+--   FIRST right tree at `anyTree s` and search the second UP by the
+--   difference (●-pad-up), or fix the SECOND and search the first UP
+--   (●-pad-dn — covering both signs from one template). A `no` from
+--   at-dec means NO tree of that length exists, so that candidate is
+--   genuinely out of reach.
+-- Used by: ●-dist.
+●-pad-up : ∀ { l s : RE } { loc : ℕ }
+  → ( p : RP l ) → ( g : ℕ ) → Maybe ( MGP ( l ● s ` loc ) )
+●-pad-up {l} {s} {loc} p g with at-dec s (lenU {s} (anyTree s) + g)
+... | yes ( w′ , _ ) = ●-bal {l} {s} {loc} p (anyTree s) w′
+... | no ¬at = nothing
+
+●-pad-dn : ∀ { l s : RE } { loc : ℕ }
+  → ( p : RP l ) → ( g : ℕ ) → Maybe ( MGP ( l ● s ` loc ) )
+●-pad-dn {l} {s} {loc} p g with at-dec s (lenU {s} (anyTree s) + g)
+... | yes ( w , _ ) = ●-bal {l} {s} {loc} p w (anyTree s)
+... | no ¬at = nothing
+
+-- helper: the published minimum of a KNOWN status as a BARE related
+--   pair (minimality and length field dropped); nothing for an unknown
+--   or EMPTY status. Used by: ●-dist.
+min-rp : ∀ { r } → ( kl : Maybe ( KGap r ) ) → Maybe ( RP r )
+min-rp (just (inj₁ ( ( u , ( v , ( d , _ ) ) ) , _ ))) = just ( u , ( v , d ) )
+min-rp _ = nothing
+
+-- helper: keep the first answer. Used by: ●-dist.
+●-or : ∀ { a } { A : Set a } → Maybe A → Maybe A → Maybe A
+●-or (just q) _ = just q
+●-or nothing  q = q
+
+-- helper: the PAIR-DISTANCE search over the right factor's length
+--   DESCRIPTION (Semilinear §8 `Dist-go`): when the side data realises
+--   the pair (n, n + g), `realize` returns trees of exactly those
+--   lengths and ●-bal runs on them. This subsumes the fixed anchors
+--   whenever the right factor's side data is computable (bounded or
+--   a single pump: the pair search is COMPLETE there).
+-- Used by: ●-try.
+●-pad-sem : ∀ { l s : RE } { loc : ℕ }
+  → ( q : RP l ) → ( g : ℕ ) → Maybe ( MGP ( l ● s ` loc ) )
+●-pad-sem {l} {s} {loc} q g with Sem-side (lenSL s)
+... | nothing = nothing
+... | just sA with Dist-go (lenSL s) g sA
+...   | nothing = nothing
+...   | just ( n , ( m₁ , m₂ ) )
+      = let ( w , _ ) = realize s n m₁
+            ( w′ , _ ) = realize s (n + g) m₂
+        in ●-bal {l} {s} {loc} q w w′
+
+-- helper: the direction test for one left witness — the signed
+--   difference of the pair is TESTED (both `lenU`s are computed
+--   numbers); the description search runs FIRST, the fixed-anchor
+--   searches are the fallback. Used by: ●-dist.
+●-try : ∀ { l s : RE } { loc : ℕ }
+  → ( q : RP l ) → Maybe ( MGP ( l ● s ` loc ) )
+●-try {l} {s} {loc} q with lenU {l} (proj₁ (proj₂ q)) ≤? lenU {l} (proj₁ q)
+... | yes _ = ●-or (●-pad-sem {l} {s} {loc} q
+                      (lenU {l} (proj₁ q) ∸ lenU {l} (proj₁ (proj₂ q))))
+                   (●-or (●-pad-up {l} {s} {loc} q
+                        (lenU {l} (proj₁ q) ∸ lenU {l} (proj₁ (proj₂ q))))
+                         (●-pad-dn {l} {s} {loc} q
+                        (lenU {l} (proj₁ q) ∸ lenU {l} (proj₁ (proj₂ q)))))
+... | no  _ = ●-or (●-pad-sem {l} {s} {loc} q
+                      (lenU {l} (proj₁ (proj₂ q)) ∸ lenU {l} (proj₁ q)))
+                   (●-or (●-pad-dn {l} {s} {loc} q
+                        (lenU {l} (proj₁ (proj₂ q)) ∸ lenU {l} (proj₁ q)))
+                         (●-pad-up {l} {s} {loc} q
+                        (lenU {l} (proj₁ (proj₂ q)) ∸ lenU {l} (proj₁ q))))
+
+-- Purpose: the exact-distance search at a RELATED left: run the
+--   balance for BOTH left witnesses — the published minimum (always
+--   an ordered pair) and the structural `rp?` witness (which may be a
+--   DEFICIT pair no minimum carries). The signed difference is TESTED
+--   (`lenU` of a pair is a computed number), not hypothesised. Per
+--   difference the description search `●-pad-sem` runs FIRST (complete
+--   at a bounded right factor, exact-period multiples at a star); the
+--   fixed-anchor `at-dec` searches are the fallback. A `nothing` here
+--   means neither search found a witness — it does NOT refute the
+--   rule (other paddings may exist: §8).
+-- Used by: ●-goM-d.
+●-dist : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( p : RP l )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-dist {l} {s} {loc} kl p with p | min-rp kl
+... | ( u , ( v , d ) ) | just ( u₁ , ( v₁ , d₁ ) )
+    = ●-or (●-try {l} {s} {loc} ( u₁ , ( v₁ , d₁ ) ))
+           (●-try {l} {s} {loc} ( u , ( v , d ) ))
+... | ( u , ( v , d ) ) | nothing = ●-try {l} {s} {loc} ( u , ( v , d ) )
+
+-- Purpose: the star-free exact search, in status form: TOTAL by
+--   construction — the search either FINDS the minimum or proves that
+--   no pair of the (complete) tree list passes the predicate, and that
+--   proof IS the `inj₂` verdict (`¬nrp`). There is no don't-know here.
+-- Used by: KnownM-go, KnownD-go (also through the fallback sfM-go/sfD-go).
+sfM : ( r : RE ) → ( sf : StarFree r ) → KGap r
+sfM r sf with mgpSR r sf
+... | MinGap.none noq = inj₂ ( ¬nrp r sf noq )
+... | MinGap.found ( u , v ) m∈ q best
+    = inj₁ ( ( u , ( v , q ) )
+               , ( λ q' → best ( proj₁ q' , proj₁ (proj₂ q') )
+                     (allPairs∈ (allTrees r sf)
+                        (allTrees∈ r sf (proj₁ q'))
+                        (allTrees∈ r sf (proj₁ (proj₂ q'))))
+                     (proj₂ (proj₂ q')) ) )
+
+-- the DGP-side dual of sfM, total by the same argument (`¬dnp`).
+sfD : ( r : RE ) → ( sf : StarFree r ) → KLong r
+sfD r sf with dgpSR r sf
+... | MinGap.none noq = inj₂ ( ¬dnp r sf noq )
+... | MinGap.found ( u , v ) m∈ q best
+    = inj₁ ( ( u , ( v , q ) )
+               , ( λ q' → best ( proj₁ q' , proj₁ (proj₂ q') )
+                     (allPairs∈ (allTrees r sf)
+                        (allTrees∈ r sf (proj₁ q'))
+                        (allTrees∈ r sf (proj₁ (proj₂ q'))))
+                     (proj₂ (proj₂ q')) ) )
+
+-- Purpose: the exact star-free searches as a FALLBACK: whenever a
+--   structural dispatch declines, the node is still decided EXACTLY
+--   when `sf?` says it is star-free. `●-go`, `●-goD`, `●-goD-flat`,
+--   `●-goM-d` and the `+` clauses of KnownM-go/KnownD-go run it as their
+--   last case, so a star-free regex never ends in a don't-know.
+-- Used by: ●-go, ●-goD, ●-goD-flat, ●-goM-d, KnownM-go, KnownD-go.
+sfM-go : ( r : RE ) → Maybe ( KGap r )
+sfM-go r with sf? r
+... | yes sf = just ( sfM r sf )
+... | no ¬sf = nothing
+
+sfD-go : ( r : RE ) → Maybe ( KLong r )
+sfD-go r with sf? r
+... | yes sf = just ( sfD r sf )
+... | no ¬sf = nothing
+
+-- the Maybe-lifting of the `+` dispatch: the node is KNOWN only when
+--   both children are. The ZERO tests run FIRST — the ε-cross pair of
+--   two ε-trees, then the propagation of a child minimum of 0 — both
+--   settle the node WITHOUT any window question; the general case is
+--   the window fold `+-go`.
+-- Used by: KnownM-go.
++-goM : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( KGap l ) → Maybe ( KGap s )
+  → Maybe ( KGap ( l + s ` loc ) )
++-goM {l} {s} {loc} (just kl) (just ks)
+    with at-dec l zero | at-dec s zero | zeroMin-go kl | zeroMin-go ks
+... | yes u₀ | yes v₀ | _ | _
+    = just ( inj₁ ( mgp-+-0 {l} {s} {loc} u₀ v₀ ) )
+... | _ | _ | just ( q , eq ) | _
+    = just ( inj₁ ( mgp-+ˡ0 {l} {s} {loc} q eq ) )
+... | _ | _ | nothing | just ( q , eq )
+    = just ( inj₁ ( mgp-+ʳ0 {l} {s} {loc} q eq ) )
+... | _ | _ | nothing | nothing = +-go {l} {s} {loc} kl ks
++-goM _ _ = nothing
+
+-- Purpose: ● with a derivation-free LEFT factor: the right status composes when
+--   it carries a minimum (mgp-●ʳ, MinGap); when it only says the right
+--   family is EMPTY the node family is empty too — inv-NRP-● re-reads
+--   any ordered pair at (l ● s) as one at s (the seq₁ case would be a
+--   related pair of l, excluded by ¬rl). An UNKNOWN right status is
+--   answered by the exact star-free search — the last case, so a
+--   star-free node never ends in a don't-know.
+●-go : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ ( RP l ) ) → ( ks : Maybe ( KGap s ) )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-go {l} {s} {loc} ¬rl (just (inj₁ qs))
+    = just ( inj₁ ( mgp-●ʳ {l} {s} {loc} ¬rl qs ) )
+●-go {l} {s} {loc} ¬rl (just (inj₂ ¬ns))
+    = just ( inj₂ ( λ q₂ → ¬ns ( proj₁ (inv-NRP-● ¬rl q₂) ) ) )
+●-go {l} {s} {loc} ¬rl nothing = sfM-go ( l ● s ` loc )
+
+-- Purpose: ● with a derivation-free LEFT factor, DGP side: the right
+--   status composes through the seq₂-lift (`dgp-●ʳ`, MinGap) and a
+--   right EMPTY verdict composes to a node EMPTY verdict (`inv-DNP-●`).
+--   Both hypotheses the composition asks for — `¬ RP l` (the complete
+--   `rp?`) and `Uniq l` (MinGap `uniq?`) — are computed data, so the
+--   only remaining don't-know here is an unknown right status; at a
+--   NON-unique left the exact star-free search answers instead (the
+--   `no ¬ul` case), which settles every star-free node.
+-- Used by: KnownD-go.
+●-goD-go : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ ( RP l ) ) → ( ul : MinGap.Uniq l )
+  → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-go {l} {s} {loc} ¬rl ul (just (inj₁ pS))
+    = just ( inj₁ ( dgp-●ʳ {l} {s} {loc} ¬rl ul pS ) )
+●-goD-go {l} {s} {loc} ¬rl ul (just (inj₂ ¬ns))
+    = just ( inj₂ ( λ q₂ → ¬ns ( proj₁ (inv-DNP-● {l} {s} {loc} ¬rl ul q₂) ) ) )
+●-goD-go _ _ _ = nothing
+
+-- Purpose: the `●` dispatch with NO hypothesis on the OTHER factor, DGP
+--   side: when the RIGHT factor's KNOWN minimum sits at LONG-GAP 0 the
+--   node has that minimum seq₂-lifted past ANY left tree
+--   (`dgp-●-0ʳ`) — the padding cancels in the long-gap and 0 is the
+--   least long-gap a pair can have. The test reads a COMPUTED number
+--   (`zeroDMin-go`, which is the wrapper of the decision `zeroDMin?`), so
+--   it is a decision, not a hypothesis; §7 (11)
+--   ablates it at a factor whose minimum is POSITIVE. The rules below
+--   cannot reach these shapes: `dgp-●ʳ` asks `Uniq l` as well as
+--   `¬ RP l` — every STAR-containing left is non-unique (a forest
+--   against its own extension) — and `●-goD-flat` asks for a
+--   SINGLE-VALUED right; the exact enumeration needs a tree list, which
+--   a star-containing node does not have. The left factor's zero
+--   minimum needs no separate rule: it is the trivial case of the FIT
+--   rule (`●-goD-fit`), which the same dispatch runs.
+-- Used by: KnownD-go (the `yes rp` branch of the `●` clause — the branch
+--   a star-containing left ALWAYS arrives at: every star root carries
+--   an ordered pair (`mgpZ-go`/`dgpZ-go`, MinGap) and the `●`/`+` lifts
+--   carry it outward, so `rp?` says yes wherever a star occurs).
+●-goD-0ʳ : ∀ { l s : RE } { loc : ℕ }
+  → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-0ʳ {l} {s} {loc} ks with zeroDMin-go ks
+... | just ( q , eq ) = just ( inj₁ ( dgp-●-0ʳ {l} {s} {loc} q eq ) )
+... | nothing = nothing
+
+●-goD : ∀ { l s : RE } { loc : ℕ }
+  → ( ¬rl : ¬ ( RP l ) ) → ( ks : Maybe ( KLong s ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD {l} {s} {loc} ¬rl ks with uniq? l
+... | yes ul = ●-goD-go {l} {s} {loc} ¬rl ul ks
+... | no ¬ul = sfD-go ( l ● s ` loc )
+
+-- Purpose: the DGP-side companion of `●-goM-flat`: `●` over a
+--   SINGLE-VALUED right factor (`flatVal-go s` — every tree of `s` has
+--   one flat length). Two disjoint cases, both exact:
+--   * the right factor HAS a DNP pair (`dnp-go s`): the node's DGP is
+--     `zero` — that pair, padded by the same left tree, is a DNP pair
+--     of the node and its long-gap is n ∸ n = 0, the least possible
+--     (`dgp-●ˡ-flat0`); no min-gap scan, no window;
+--   * the right factor has AT MOST ONE tree (`uniq? s`): the node's
+--     DNP pairs are exactly the seq₁-lifts of the left's, so the left
+--     DGP transports and a left EMPTY verdict composes
+--     (`dgp-●ˡ-uniq`, `dgp-●ˡ-uniq-no`).
+--   A right factor that is NOT single-valued ends at the exact
+--   star-free search (the last clause). A single-valued one whose two
+--   tests decline goes through `●-goD-uniq`, and that is enough for a
+--   STAR-FREE node: a star-free `s` with more than one tree HAS a DNP
+--   pair (`dnp-go` is complete there), with at most one tree `uniq? s`
+--   answers, and a star-free left always carries a status.
+-- the second case of ●-goD-flat (the right factor is single-tree); the
+--   first case is in ●-goD-flat. Used by: ●-goD-flat.
+●-goD-uniq : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KLong l ) ) → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-uniq {l} {s} {loc} kl with uniq? s
+... | yes uq with kl
+...   | just (inj₁ q)  = just ( inj₁ ( dgp-●ˡ-uniq {l} {s} {loc} q uq ) )
+...   | just (inj₂ ¬q) = just ( inj₂ ( dgp-●ˡ-uniq-no {l} {s} {loc} ¬q uq ) )
+...   | nothing        = nothing
+●-goD-uniq {l} {s} {loc} kl | no ¬uq = nothing
+
+-- Used by: KnownD-go.
+●-goD-flat : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KLong l ) )
+  → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-flat {l} {s} {loc} kl (just ( n , fv )) with dnp-go s
+... | just p = just ( inj₁ ( dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p ) )
+... | nothing = ●-goD-uniq {l} {s} {loc} kl
+●-goD-flat {l} {s} {loc} kl nothing = sfD-go ( l ● s ` loc )
+
+
+-- ===== the FIT rule: a left DNP pair absorbed by the right's lengths =====
+
+-- Purpose: a `●` whose LEFT factor carries a DNP pair publishes a node
+--   DGP at LONG-GAP 0 as SOON as the right factor has two trees whose
+--   length difference absorbs that pair's long-gap: padding the pair's
+--   SHORTER tree with the LONGER right tree and its longer tree with
+--   the shorter one makes the two differences cancel. The node pair is
+--   still DNP (`dnp-●ˡ-pad²`, MinGap: seq₁ reads the left pair, seq₂
+--   equates its own trees — NOTHING is asked of the padding), its
+--   long-gap is the pair's difference PLUS the padding difference
+--   (`dgap-●-pad²`), and that sum is 0 by `fit` — the least long-gap
+--   a pair can have, so the minimality is free and the node's pair
+--   family is never inverted. Only the PAIR is used, not its
+--   minimality: the caller passes the record's MINIMAL pair, which
+--   makes the test as permissive as this shape allows. Unlike
+--   `dgp-●-0ʳ` nothing cancels here, so the hypothesis is arithmetic —
+--   decidable only because the caller supplies both trees by
+--   COMPUTATION (`●-goD-fit`).
+-- Used by: ●-goD-fit.
+dgp-●-fit : ∀ { l s : RE } { loc : ℕ } { wh wl : U s }
+  → ( q : DNP l )
+  → ( fit : keyD {l} q Nat.+ length (proj₁ (flat {s} wl))
+          Nat.≤ length (proj₁ (flat {s} wh)) )
+  → DGP ( l ● s ` loc )
+dgp-●-fit {l} {s} {loc} {wh} {wl} q fit
+  = dnp-●ˡ-pad² {l} {s} {loc} {wh} {wl} q
+    , ( λ q′ → subst ( λ z → z Nat.≤ dgapP ( l ● s ` loc )
+                          ( proj₁ q′ , proj₁ (proj₂ q′) ) )
+               (sym z0) z≤n )
+  where
+  lv = length (proj₁ (flat {l} (proj₁ (proj₂ q))))
+  lu = length (proj₁ (flat {l} (proj₁ q)))
+  lw = length (proj₁ (flat {s} wl))
+  hw = length (proj₁ (flat {s} wh))
+  -- the pair is at most as long as its own difference plus its first
+  --   tree (`m≤n+m∸n`), and `fit` bounds that difference by the
+  --   padding difference.
+  le-fit : lv Nat.+ lw Nat.≤ lu Nat.+ hw
+  le-fit = ≤-trans (subst ( λ z → lv Nat.+ lw Nat.≤ z )
+                          (+-assoc lu (lv Nat.∸ lu) lw)
+                          (+-monoˡ-≤ lw (m≤n+m∸n lv lu)))
+                   (+-monoʳ-≤ lu fit)
+  z0 : dgapP ( l ● s ` loc )
+         ( proj₁ (dnp-●ˡ-pad² {l} {s} {loc} {wh} {wl} q)
+         , proj₁ (proj₂ (dnp-●ˡ-pad² {l} {s} {loc} {wh} {wl} q) ) )
+     ≡ zero
+  z0 = trans (dgap-●-pad² {l} {s} {loc} {wh} {wl} q)
+             (m≤n⇒m∸n≡0 le-fit)
+
+-- helpers: the two COMPUTED inputs of the dispatch — the range question
+--   at a BOUNDED right, and a tree of an UNBOUNDED right that absorbs
+--   the difference against the factor's MIN tree.
+-- Used by: ●-goD-fit.
+fit-test? : ∀ { l s : RE } → ( q : DNP l ) → ( wh wl : U s )
+  → Dec ( keyD {l} q Nat.+ length (proj₁ (flat {s} wl))
+        Nat.≤ length (proj₁ (flat {s} wh)) )
+fit-test? {l} {s} q wh wl
+  = ( keyD {l} q Nat.+ length (proj₁ (flat {s} wl)) )
+      Nat.≤? length (proj₁ (flat {s} wh))
+
+absorb-tree : ∀ { l s : RE } → ( q : DNP l ) → ( h : Unbounded s )
+  → ( wl : U s )
+  → Σ[ wh ∈ U s ] ( keyD {l} q Nat.+ length (proj₁ (flat {s} wl))
+                  Nat.≤ length (proj₁ (flat {s} wh)) )
+absorb-tree {l} {s} q h wl
+  = let ( wh , sw ) = bigTree s h
+                          (keyD {l} q Nat.+ length (proj₁ (flat {s} wl)))
+    in wh , (≤-trans (m≤n⇒m≤1+n ≤-refl) sw)
+
+-- Purpose: run the FIT rule on COMPUTED data — the right factor's tree
+--   length range (`bounds s`, StarBound). Bounded (`inj₂`): take the
+--   factor's MAX tree and its MIN tree, the widest range the factor
+--   has, and ask the numeric question `pair difference + min length ≤
+--   max length` (`fit-test?`). Unbounded (`inj₁`): the range is
+--   unlimited, so `absorb-tree` (`bigTree`, StarBound) supplies a tree
+--   that absorbs the difference and NO question is asked. Nothing else
+--   is asked of the right factor — no single value, no status, no tree
+--   list — so this is the D rule that reaches a `●` over a
+--   STAR-CONTAINING left and a MULTI-VALUED right, which `dgp-●ʳ`
+--   cannot (`Uniq l`: no star is unique) and `●-goD-flat` cannot
+--   (SINGLE-VALUED right). The left record contributes ONLY its PAIR,
+--   so a factor whose status is known at all is enough.
+-- Used by: KnownD-go (both `●` clauses, after the zero test and the
+--   single-valued-right dispatch, which is also where the exact
+--   star-free search runs — so the search is never skipped for a
+--   star-free node).
+●-goD-fit : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KLong l ) )
+  → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+             ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
+             ( MinLen s i × length (proj₁ (flat {s} u)) ≡ i ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-fit {l} {s} {loc} (just (inj₁ ( q , _ ))) (inj₁ h) ( _ , ( wl , _ ) )
+    with absorb-tree q h wl
+... | ( wh , fit ) = just ( inj₁ ( dgp-●-fit {l} {s} {loc} {wh} {wl} q fit ) )
+●-goD-fit {l} {s} {loc} (just (inj₁ ( q , _ ))) (inj₂ ( _ , ( wh , _ ) ) )
+              ( _ , ( wl , _ ) ) with fit-test? q wh wl
+... | yes fit = just ( inj₁ ( dgp-●-fit {l} {s} {loc} {wh} {wl} q fit ) )
+... | no ¬fit = nothing
+●-goD-fit _ _ _ = nothing
+
+
+-- ===== the MIN rule: the smaller of the two D families wins at a
+--   BOUNDED right (the first NON-ZERO publication at `●`) =====
+
+-- Purpose: a `●` over a BOUNDED right factor whose OWN DGP is the
+--   SMALLER of the two families publishes that value: the right pair
+--   seq₂-lifted past ANY left tree (`dnp-●ʳ-pad-self`, its long-gap
+--   unchanged by `dgap-●-pad-self`) is the node's minimum. Why nothing
+--   else can beat it: every node DNP pair is either an unrelated LEFT
+--   pair padded by two right trees — then its long-gap is at least the
+--   left family's minimum MINUS the right factor's MAX length, which by
+--   the hypothesis is at least `R` — or an equal-left-tree lift of a
+--   DNP pair of the right, which is at least `R` by the right record
+--   (MinGap `lb-DNP-●`: no hypothesis on either regex, because `DNP`
+--   already rules out both premises of a node derivation). `dgp-●ʳ`
+--   cannot do this at all: naming the surviving family needs `¬ RP l`
+--   and `Uniq l`, while a bound only has to cover the two cases.
+-- Used by: ●-goD-min.
+dgp-●-min : ∀ { l s : RE } { loc : ℕ } { M : ℕ }
+  → ( pL : DGP l ) → ( pS : DGP s )
+  → ( mlen : ( w : U s ) → length (proj₁ (flat {s} w)) Nat.≤ M )
+  → ( smaller : keyD {s} (proj₁ pS) Nat.≤ ( keyD {l} (proj₁ pL) Nat.∸ M ) )
+  → DGP ( l ● s ` loc )
+dgp-●-min {l} {s} {loc} {M} pL pS mlen smaller
+  = dnp-●ʳ-pad-self {l} {s} {loc} {anyTree l} (proj₁ pS)
+    , ( λ q → subst ( λ z → z Nat.≤ dgapP ( l ● s ` loc )
+                          ( proj₁ q , proj₁ (proj₂ q) ) )
+               (sym (dgap-●-pad-self {l} {s} {loc} {anyTree l} (proj₁ pS)))
+               (lb-DNP-● {l} {s} {loc} q (proj₂ pL) (proj₂ pS) mlen smaller) )
+
+-- Purpose: run the MIN rule on the two KNOWN records and the right
+--   factor's MAX length (`bounds s`, StarBound). The test
+--   `R ≤ L ∸ M` is a decision on the two published numbers and the
+--   computed bound; a BOUNDED right is required, and correctly so — an
+--   UNBOUNDED right makes the left family's infimum `0`, which is the
+--   case the FIT rule already answers exactly.
+-- Used by: ●-goD-tail.
+●-goD-min : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KLong l ) ) → ( ks : Maybe ( KLong s ) )
+  → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+             ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-min {l} {s} {loc} (just (inj₁ pL)) (just (inj₁ pS))
+              (inj₂ ( M , ( _ , ( mj , _ ) ) ) )
+    with ( keyD {s} (proj₁ pS) ) Nat.≤? ( keyD {l} (proj₁ pL) Nat.∸ M )
+... | yes smaller
+    = just ( inj₁ ( dgp-●-min {l} {s} {loc} {M} pL pS (len-MaxLen mj)
+               smaller ) )
+... | no ¬smaller = nothing
+●-goD-min _ _ _ = nothing
+
+-- Purpose: the `●` rule that closes the MIN rule's window
+--   `M < L ∧ L ∸ M < R`: the published value is the smaller of the
+--   right minimum `R` and the left minimum MINUS the right factor's
+--   WHOLE RANGE `M ∸ m` (MinGap `lb-DNP-●-pairR` — the left pair's
+--   gap can be cancelled by at most the RANGE, not by `M` itself,
+--   because both right trees carry lengths, the SHORTER one's being
+--   the MIN length). The witness is the achieving side's: when
+--   `R ≤ L ∸ (M ∸ m)` the right pair self-padded past ANY left tree
+--   (as in `dgp-●-min`); otherwise the left record pair padded at the
+--   right factor's EXTREME trees, whose gap is EXACTLY the published
+--   value (`∸-ext`, the extreme lengths coming from `bounds s` and
+--   `minTree s`). The MIN rule's test `R ≤ L ∸ M` is the case
+--   `m ≡ 0` of the comparison run here, so the two rules agree where
+--   both fire.
+-- Used by: ●-goD-pairR.
+dgp-●-pairR : ∀ { l s : RE } { loc : ℕ } { M m : ℕ }
+  → ( pL : DGP l ) → ( pS : DGP s )
+  → ( mlen : ( w : U s ) → length (proj₁ (flat {s} w)) Nat.≤ M )
+  → ( nlen : ( w : U s ) → m Nat.≤ length (proj₁ (flat {s} w)) )
+  → ( smaller : keyD {s} (proj₁ pS)
+              Nat.≤ ( keyD {l} (proj₁ pL) Nat.∸ ( M Nat.∸ m ) ) )
+  → DGP ( l ● s ` loc )
+dgp-●-pairR {l} {s} {loc} {M} {m} pL pS mlen nlen smaller
+  = dnp-●ʳ-pad-self {l} {s} {loc} {anyTree l} (proj₁ pS)
+    , ( λ q → subst ( λ z → z Nat.≤ dgapP ( l ● s ` loc )
+                          ( proj₁ q , proj₁ (proj₂ q) ) )
+               (sym (dgap-●-pad-self {l} {s} {loc} {anyTree l}
+                                 (proj₁ pS)))
+               (lb-DNP-●-pairR {l} {s} {loc} q (proj₂ pL) (proj₂ pS)
+                    mlen nlen ≤-refl smaller) )
+
+-- the left case: the EXTREME-TREE padding achieves the published
+--   value EXACTLY, and the declined comparison says no right pair
+--   beats it.
+dgp-●-pairRˡ : ∀ { l s : RE } { loc : ℕ } { M m : ℕ }
+  → ( pL : DGP l ) → ( pS : DGP s )
+  → ( mlen : ( w : U s ) → length (proj₁ (flat {s} w)) Nat.≤ M )
+  → ( nlen : ( w : U s ) → m Nat.≤ length (proj₁ (flat {s} w)) )
+  → ( wM : U s )
+  → ( eM : length (proj₁ (flat {s} wM)) ≡ M )
+  → ( wm : U s )
+  → ( em : length (proj₁ (flat {s} wm)) ≡ m )
+  → ( bigger : ¬ ( keyD {s} (proj₁ pS)
+                 Nat.≤ ( keyD {l} (proj₁ pL) Nat.∸ ( M Nat.∸ m ) ) ) )
+  → DGP ( l ● s ` loc )
+dgp-●-pairRˡ {l} {s} {loc} {M} {m} pL pS mlen nlen wM eM wm em bigger
+  = dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p , min-q
+  where
+  p = proj₁ pL
+  lv = length (proj₁ (flat {l} (proj₁ (proj₂ p))))
+  lu = length (proj₁ (flat {l} (proj₁ p)))
+  m≤M = ≤-trans (nlen (anyTree s)) (mlen (anyTree s))
+  eq : dgapP ( l ● s ` loc )
+         ( proj₁ (dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p)
+         , proj₁ (proj₂ (dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p) ) )
+     ≡ dgapP l ( proj₁ p , proj₁ (proj₂ p) ) Nat.∸ ( M Nat.∸ m )
+  eq = trans (dgap-●-pad² {l} {s} {loc} {wM} {wm} p)
+       (trans (cong ( λ h → ( lv Nat.+ h ) Nat.∸
+                        ( lu Nat.+ length (proj₁ (flat {s} wM)) ) ) em)
+          (trans (cong ( λ h → ( lv Nat.+ m ) Nat.∸ ( lu Nat.+ h ) ) eM)
+             (sym (∸-ext lu lv m M m≤M))))
+  min-q : ( q : DNP ( l ● s ` loc ) )
+    → dgapP ( l ● s ` loc )
+        ( proj₁ (dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p)
+        , proj₁ (proj₂ (dnp-●ˡ-pad² {l} {s} {loc} {wM} {wm} p) ) )
+      Nat.≤ dgapP ( l ● s ` loc ) ( proj₁ q , proj₁ (proj₂ q) )
+  min-q q = subst ( λ z → z Nat.≤ dgapP ( l ● s ` loc )
+                        ( proj₁ q , proj₁ (proj₂ q) ) )
+              (sym eq)
+              (lb-DNP-●-pairR {l} {s} {loc} q (proj₂ pL) (proj₂ pS)
+                 mlen nlen (<⇒≤ (≰⇒> bigger)) ≤-refl)
+
+-- Purpose: run the PAIR rule on the two KNOWN records and the right
+--   factor's EXTREME TREES (`bounds s` gives the MAX tree and its
+--   upper bound, `minTree s` the MIN tree and its lower bound). The
+--   comparison `R ≤? L ∸ (M ∸ m)` decides which side's witness is
+--   published; BOTH answers are given, so this rule is exactly what
+--   `●-goD-min`'s decline at `L ∸ M < R` leaves.
+-- Used by: ●-goD-tail.
+●-goD-pairR : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( KLong l ) → Maybe ( KLong s )
+  → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+             ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
+             ( MinLen s i × length (proj₁ (flat {s} u)) ≡ i ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-pairR {l} {s} {loc} (just (inj₁ pL)) (just (inj₁ pS))
+              (inj₂ ( M , ( wM , ( mj , eM ) ) ))
+              ( m , ( wm , ( mi , em ) ) )
+    with keyD {s} (proj₁ pS) Nat.≤?
+           ( keyD {l} (proj₁ pL) Nat.∸ ( M Nat.∸ m ) )
+... | yes smaller
+    = just ( inj₁ ( dgp-●-pairR {l} {s} {loc} {M} {m} pL pS
+                      (len-MaxLen mj) (len-MinLen mi) smaller ) )
+... | no bigger
+    = just ( inj₁ ( dgp-●-pairRˡ {l} {s} {loc} {M} {m} pL pS
+                      (len-MaxLen mj) (len-MinLen mi)
+                      wM eM wm em bigger ) )
+●-goD-pairR _ _ _ _ = nothing
+
+-- Purpose: the tail BOTH `●` clauses of `KnownD-go` share once their own
+--   dispatch has declined: the single-valued-right rule (which is also
+--   where the exact star-free search runs), then the FIT rule, then the
+--   MIN rule. The two records are read from the SAME `KnownD-go` calls
+--   the clauses already evaluate for their own dispatch. The order is:
+--   single-valued, FIT, MIN, then PAIR (which only fires where MIN
+--   declined). The three COMPUTED inputs of the right factor
+--   (`flatVal-go s`, `bounds s`, `minTree s`, MinGap/StarBound) are
+--   PARAMETERS, each passed to every rule that reads it — the rules
+--   never recompute them, so the whole tail reads each number of the
+--   right factor at most once.
+-- Used by: KnownD-go.
+●-goD-tail : ∀ { l s : RE } { loc : ℕ }
+  → Maybe ( KLong l ) → Maybe ( KLong s )
+  → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
+  → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
+             ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
+  → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
+             ( MinLen s i × length (proj₁ (flat {s} u)) ≡ i ) )
+  → Maybe ( KLong ( l ● s ` loc ) )
+●-goD-tail {l} {s} {loc} kl ks fvs bs ms
+  with ●-goD-flat {l} {s} {loc} kl fvs
+... | just k = just k
+... | nothing with ●-goD-fit {l} {s} {loc} kl bs ms
+...   | just k  = just k
+...   | nothing with ●-goD-min {l} {s} {loc} kl ks bs
+...     | just k  = just k
+...     | nothing = ●-goD-pairR {l} {s} {loc} kl ks bs ms
+
+
+-- ===== the PAIR-SET SPECTRUM at `●`: walking the left's differences =====
+
+-- helper: run the balance search on a computed witness, when there is
+--   one (the description can decide a length is realised and still
+--   leave the EMPTY forest, which carries no related pair).
+-- Used by: ●-mult.
+●-try-w : ∀ { l s loc } → ( mq : Maybe ( RP l ) )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-try-w {l} {s} {loc} (just q) = ●-try {l} {s} {loc} q
+●-try-w {l} {s} {loc} nothing  = nothing
+
+-- helper: a NON-EMPTY FOREST witness at the star: any list of body
+--   trees is related to the EMPTY forest by `star-cons-nil` (which has
+--   no premise). The difference of that related pair is the forest
+--   WEIGHT — a length of the star. (The EMPTY forest has no derivation
+--   to itself — the order has no reflexivity constructor — so the
+--   difference 0 at the star is left to the rules that run published
+--   witnesses.)
+-- Used by: ●-mult.
+rp-★-list : ∀ { m nε loc } → ( ws : List (U m) ) → Maybe ( RP ( m * nε ` loc ) )
+rp-★-list {m} {nε} {loc} List.[] = nothing
+rp-★-list {m} {nε} {loc} (x List.∷ xs)
+  = just ( ListU {m} {nε} {loc} (x List.∷ xs)
+         , ( ListU {m} {nε} {loc} List.[]
+           , GreedyOrder.sub (GreedyOrder.star-cons-nil {m} {loc} {nε} {x} {xs}) ) )
+
+-- helper: an RP of a factor is an RP of a `●` NODE when BOTH sides are
+--   padded with the SAME tree — `seq₁` places no condition on the
+--   padding, and the padding CANCELS in the pair's difference
+--   (|u|+|t| ∸ |v|+|t| ≡ |u| ∸ |v|). This carries a star's witnesses
+--   through a right-hand factor of the LEFT, which is where the
+--   differences of the star are still available.
+-- Used by: CT-go.
+rp-●-pad : ∀ { l r loc } → ( t : U r ) → ( mq : Maybe ( RP l ) )
+  → Maybe ( RP ( l ● r ` loc ) )
+rp-●-pad {l} {r} {loc} t (just ( u , ( v , d ) ))
+  = just ( PairU {l} {r} {loc} u t
+         , ( PairU {l} {r} {loc} v t
+           , GreedyOrder.sub (GreedyOrder.seq₁ {l} {r} {loc} {u} {v} {t} {t} d) ) )
+rp-●-pad {l} {r} {loc} t nothing = nothing
+
+-- the SAME transport through a factor on the LEFT of the star: `seq₂`
+--   at EQUAL padding trees, so NOTHING is asked of that factor — any
+--   single tree of it pads both sides and cancels in the difference.
+--   This carries a star's witnesses out of a TRAILING position
+--   `X ● (m ★)` (the `●-min-★tail` shape on the spectrum side).
+-- Used by: CT-go.
+rp-●-padˡ : ∀ { r l loc } → ( t : U r ) → ( mq : Maybe ( RP l ) )
+  → Maybe ( RP ( r ● l ` loc ) )
+rp-●-padˡ {r} {l} {loc} t (just ( u , ( v , d ) ))
+  = just ( PairU {r} {l} {loc} t u
+         , ( PairU {r} {l} {loc} t v
+           , GreedyOrder.sub (GreedyOrder.seq₂ {r} {l} {loc} {t} {t} {u} {v}
+                                refl d) ) )
+rp-●-padˡ {r} {l} {loc} t nothing = nothing
+
+-- the lifts through a SUM branch (`choice-ll`/`choice-rr`): a pair of
+--   one branch is a pair of the sum, the injection adds nothing to the
+--   lengths, so the difference is EXACTLY preserved.
+-- Used by: CT-go.
+rp-+ˡ : ∀ { l s loc } → ( mq : Maybe ( RP l ) ) → Maybe ( RP ( l + s ` loc ) )
+rp-+ˡ {l} {s} {loc} (just ( u , ( v , d ) ))
+  = just ( LeftU {l} {s} {loc} u
+         , ( LeftU {l} {s} {loc} v
+           , GreedyOrder.sub (GreedyOrder.choice-ll {l} {s} {loc} {u} {v} d) ) )
+rp-+ˡ {l} {s} {loc} nothing = nothing
+
+-- Used by: CT-go.
+rp-+ʳ : ∀ { l s loc } → ( mq : Maybe ( RP s ) ) → Maybe ( RP ( l + s ` loc ) )
+rp-+ʳ {l} {s} {loc} (just ( u , ( v , d ) ))
+  = just ( RightU {l} {s} {loc} u
+         , ( RightU {l} {s} {loc} v
+           , GreedyOrder.sub (GreedyOrder.choice-rr {l} {s} {loc} {u} {v} d) ) )
+rp-+ʳ {l} {s} {loc} nothing = nothing
+
+-- the STAR-CORE search: does the regex reach a star `m ★` through a
+--   spine of `●`s and `+`s, and if so it returns the core AND the
+--   transport of the core's related pairs into the WHOLE regex: at a
+--   `●` the pair of the reached side is padded on the other side with
+--   ONE TREE of the sibling (`anyTree`, no hypothesis); at a `+` it is
+--   injected. Every transport preserves the pair's DIFFERENCE exactly
+--   (equal padding / injection), so any witness built at the core is
+--   a witness at the whole regex with the same difference. LEFT-MOST
+--   search: the first core found (in the left spine, else the right
+--   factor) is used — any core is sound. The search answers `nothing`
+--   exactly for the STAR-FREE regexes (structural induction: the
+--   `●`/`+` clauses recurse into both factors before declining).
+-- Used by: ●-goM-★.
+CT-go : ( l : RE ) → Maybe ( Σ[ m ∈ RE ] Σ[ nε ∈ ε∉ m ] Σ[ loc₂ ∈ ℕ ]
+        ( Maybe ( RP ( m * nε ` loc₂ ) ) → Maybe ( RP l ) ) )
+CT-go ( m * nε ` loc₂ ) = just ( m , ( nε , ( loc₂ , λ mq → mq ) ) )
+CT-go ( l₁ ● r₁ ` loc₃ ) with CT-go l₁
+... | just ( m , ( nε , ( loc₂ , up ) ) )
+    = just ( m , ( nε , ( loc₂
+      , λ mq → rp-●-pad {l = l₁} {r₁} {loc₃} (anyTree r₁) (up mq) ) ) )
+... | nothing with CT-go r₁
+...   | just ( m , ( nε , ( loc₂ , up ) ) )
+          = just ( m , ( nε , ( loc₂
+            , λ mq → rp-●-padˡ {r = l₁} {l = r₁} {loc = loc₃}
+                       (anyTree l₁) (up mq) ) ) )
+...   | nothing = nothing
+CT-go ( l₁ + r₁ ` loc₃ ) with CT-go l₁
+... | just ( m , ( nε , ( loc₂ , up ) ) )
+    = just ( m , ( nε , ( loc₂
+      , λ mq → rp-+ˡ {l = l₁} {s = r₁} {loc = loc₃} (up mq) ) ) )
+... | nothing with CT-go r₁
+...   | just ( m , ( nε , ( loc₂ , up ) ) )
+          = just ( m , ( nε , ( loc₂
+            , λ mq → rp-+ʳ {l = l₁} {s = r₁} {loc = loc₃} (up mq) ) ) )
+...   | nothing = nothing
+CT-go RE.ε              = nothing
+CT-go ( $ c ` loc₂ )    = nothing
+
+
+
+
+
+
+
+
+
+-- Purpose: the SPECTRUM scan at a `●` node whose LEFT reaches a star
+--   `m ★` through any spine of `●`s and `+`s (the core and transport
+--   come from `CT-go` — see `up` and `●-goM-★`): the differences the
+--   balance equation
+--   (§6.1) could use are length DIFFERENCES of related pairs of the
+--   left, and a related pair of the star that reaches the EMPTY forest
+--   differs exactly by a FOREST of body trees, i.e. by a LENGTH of the
+--   star. The length set of the star is exactly what the length
+--   description computes (`lenSL (m ★) = mon (lenSL m)`), so the scan
+--   walks the DESCRIPTION rather than the multiples of one body length:
+--   a single-valued body is the special case where that set happens to
+--   be the multiples of `suc p`.
+--   * a BOUNDED right side (`sdd-bdd u`): a realised distance is at
+--     most `u`, and the scan tries every ℓ ≤ `u` the star REALISES —
+--     `Sem-dec` gives the forest lengths, `realize-Tot` turns them
+--     into a forest of body trees, `rp-★-list` makes that a related
+--     pair — over the star-length differences the balance question is
+--     DECIDED;
+--   * a PUMPED right side (period `q`): `q` copies of the SHORTEST
+--     body tree — a star length `addP q b₀` which IS a multiple of
+--     `q` — as a related pair against the empty forest; `Dist-go`'s
+--     iteration branch realises the distance, no scan;
+--   * a UNION side: scanned component-wise.
+-- `up` transports the star witness into the actual LEFT — it comes
+--   from the core search `CT-go`, which walks the left's `●`/`+` spine
+--   to the star: the identity at the bare star, `rp-●-pad`/`rp-●-padˡ`
+--   through a `●` factor (equal padding, the difference cancels),
+--   `rp-+ˡ`/`rp-+ʳ` through a sum branch (injection, the difference
+--   is untouched).
+-- Soundness needs nothing but the witness (`●-bal` proves the equal-
+--   ity). SCOPE, and it is WIDER than it looks: `star-head` puts NO
+--   condition on the tails, so if the BODY has a related pair `( u >ᵍ
+--   v )` then `( u ∷ v ∷ [] ) >ᵍ ( v ∷ u ∷ [] )` is a gap-0 pair of
+--   the star (`lift-swap`, MinGap §3, published by `mgpZ-go`) and the
+--   node is settled at 0 by the zero rules before this scan runs (§7
+--   `mgap-●-bodypair`). The scan therefore matters precisely when the
+--   BODY has NO related pair — and there MinGap's `★-min-bound` (the
+--   star inversion) says every star derivation is a `star-tail` spine
+--   of EQUAL heads ending in `star-cons-nil`, so its difference IS a
+--   non-empty forest weight: the walked set is then the whole
+--   difference set of the star, and at a bounded right side the scan
+--   is EXHAUSTIVE. A refutation still does not settle the node: with
+--   no gap-0 balance the minimum is POSITIVE; §6.2 computes that
+--   value when the left is EXACTLY the bare star and the right is
+--   BOUNDED, nothing else.
+-- Used by: ●-goM-★.
+●-mult : ∀ { m nε loc₂ s loc₁ L }
+  → ( up : Maybe ( RP ( m * nε ` loc₂ ) ) → Maybe ( RP L ) )
+  → ( A : SL ) → ( sA : Side A )
+  → Maybe ( MGP ( L ● s ` loc₁ ) )
+●-mult {m} {nε} {loc₂} {s} {loc₁} {L = L} up A (sdd-bdd u _)
+  = ●-scan u
+  where
+  B = lenSL ( m * nε ` loc₂ )
+  ●-scan : ( n : ℕ ) → Maybe ( MGP ( L ● s ` loc₁ ) )
+  -- one candidate: the description DECIDES whether the star realises
+  --   n; the witness list of body lengths becomes a forest of body
+  --   trees (`realize-Tot`), and `rp-★-list` a related pair of the
+  --   star whose difference is n.
+  ●-scan zero with Sem-dec B zero
+  ...   | no ¬p = nothing
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...   | ws , _ = ●-try-w (up (rp-★-list {m} {nε} {loc₂} ws))
+  ●-scan (suc n) with Sem-dec B (suc n)
+  ...   | no ¬p = ●-scan n
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...   | ws , _ = ●-or (●-try-w (up (rp-★-list {m} {nε} {loc₂} ws)))
+                     (●-scan n)
+●-mult {m} {nε} {loc₂} {s} {loc₁} {L = L} up A (sdd-pmp q _ _ _)
+  -- `q` copies of a SHORTEST BODY TREE: the forest is a multiset of
+  -- `q` copies of the body's minimum value, so its weight is
+  -- `addP b₀ q ≡ q · b₀` — a MULTIPLE of the right's period `q`,
+  -- which the pair-distance decision realises through its iteration
+  -- branch (a star body is ε-free, so the body minimum is positive
+  -- and the forest is non-empty).
+  = let b₀ , ( hb , _ ) = minVal (lenSL m)
+        ws , _ = realize-Tot m (realize m) (repl b₀ q) (AllP-repl b₀ q hb)
+                                            (Tot-repl b₀ q)
+    in ●-try-w (up (rp-★-list {m} {nε} {loc₂} ws))
+●-mult {m} {nε} {loc₂} {s} {loc₁} {L = L} up A (sdd-sum A₁ A₂ s₁ s₂)
+  = ●-or (●-mult {m} {nε} {loc₂} {s} {loc₁} up A₁ s₁)
+         (●-mult {m} {nε} {loc₂} {s} {loc₁} up A₂ s₂)
+-- A CONCATENATION side is not a union: its values are SUMS of one
+--   value of each component, so neither branch's lengths are lengths
+--   of the node and the split above is unsound here; no single spine
+--   or pump view drives the scan either. Honest DON'T-KNOW (§8 audit).
+●-mult {m} {nε} {loc₂} {s} {loc₁} {L = L} up A (sdd-cat _ _ _ _)
+  = nothing
+
+-- the `●` dispatch arm that runs the spectrum scan: it applies when the
+--   LEFT reaches a star through ANY spine of `●`s and `+`s — the core
+--   search `CT-go` returns the core and its transport (padding through a
+--   `●` with one sibling tree, injection through a `+`; every step
+--   preserves the pair difference), and the scan runs at that core.
+--   This subsumes the former three hardcoded shapes (bare star, star
+--   followed by ONE factor, star preceded by ONE factor).
+-- Used by: ●-goM-d.
+●-goM-★ : ∀ { s : RE } { loc : ℕ } → ( l : RE )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-goM-★ {s} {loc} l with CT-go l | Sem-side (lenSL s)
+... | just ( m , ( nε , ( loc₂ , up ) ) ) | just sA
+    = ●-mult {m} {nε} {loc₂} {s} {loc₁ = loc} {L = l} up (lenSL s) sA
+... | _ | _ = nothing
+
+-- ===== THE POSITIVE MINIMUM at ● over a star (§6.2) =====
+
+-- §6.1 and the spectrum scan answer a `●` node when a gap-0 balance
+-- exists. When they REFUTE it the node's minimum is POSITIVE, and at a
+-- left factor that is exactly the star `m ★` over a pair-free body that
+-- value is computable — with no length set to search over, because the
+-- candidates are PAIRS OF TREES of the right factor.
+--
+-- An ordered pair of `m ★ ● s` splits two ways (Descend `inv-●-der`):
+--   * seq₂: an ordered pair of `s` — the right KNOWN status bounds it;
+--   * seq₁: a star pair ( ListU xs , ListU ys ) with ARBITRARY right
+--     trees ( u₂ , v₂ ). Under `¬ RP m` the star inversion (MinGap
+--     `★-der-diff`) collapses that pair's difference to the weight of
+--     ONE non-empty forest of body trees, and `★-min-bound` puts the
+--     left forest at least as heavy as the right one — so the equal
+--     weights cancel and the pair's gap is EXACTLY
+--         (wlen ws + lenU u₂) ∸ lenU v₂
+--     for that forest ws.
+-- So the seq₁ gaps are exactly the VALUES OF RECORDS: a forest of body
+-- trees plus two trees of `s`. A record whose value does not truncate
+-- already IS an ordered pair of the node (seq₁ over `star-cons-nil`,
+-- the tree pair as the padding), so a minimum over a pool of records is
+-- ATTAINED. The pool is finite: a pair whose forest weighs more than
+-- `minLen m + maxLen s` has its gap above the record at
+-- `minLen m`, so forests up to that bound suffice — `Sem-dec` decides
+-- those weights and `realize-Tot` turns them into trees — and both
+-- right trees are at most `maxLen s` long, listed with the complete
+-- `at-dec`. Minimality over the pool is MinGap's generic `srch`
+-- (its `best`), and the two families are folded by `pick₁m`.
+-- SCOPE, honestly: the left must be the BARE star. A left `(m ★) ● r`
+-- adds a third family (the pairs of `r`) and moves to the flagged
+-- scan of §6.2-bis; an UNBOUNDED right factor has no finite pool and
+-- stays with the other rules. A pair-free body
+-- is required only because `★-der-diff` and `★-min-bound` ask for it —
+-- with a body that HAS a related pair the node is settled at 0 long
+-- before this runs (§6.1, `mgap-●-bodypair`).
+
+-- Purpose: the POSITIVE minimum at `m ★ ● s` (§6.2): the minimum over
+--   the pool of records, folded against the right factor's KNOWN status.
+--   `nothing` exactly when `s` is UNBOUNDED (`bounds`), where no finite
+--   pool exists.
+-- Used by: ●-min-★-go.
+●-min-★ : ( m : RE ) → ( nε : ε∉ m ) → ( loc₂ loc : ℕ )
+  → ( ¬rp : ¬ RP m ) → ( s : RE ) → ( ks : KGap s )
+  → Maybe ( MGP ( ( m * nε ` loc₂ ) ● s ` loc ) )
+●-min-★ m nε loc₂ loc ¬rp s ks with bounds s
+... | inj₁ u¬ = nothing
+... | inj₂ ( j , ( _ , ( mj , _ ) ) )
+    with minTree s
+...   | ( i , ( sb , ( mi , esb ) ) )
+      = just ( build (srch Rec rec-val rec-adm rec-adm? pool) )
+  where
+  ★ : RE
+  ★ = m * nε ` loc₂
+  node : RE
+  node = ★ ● s ` loc
+
+  -- the body's minimum forest (the scan seed) and the scan bound: a
+  --   forest heavier than `minLen m + maxLen s` has its gap above the
+  --   seed value even after the worst truncation. (`b₀` is stated as
+  --   the WEIGHT OF THAT FOREST, not as `proj₁ (minTree m)`: `flat`
+  --   of the minimum tree never evaluates — the regex is a variable —
+  --   so the seed equations below must run FROM this stuck form.)
+  vb : U m
+  vb = proj₁ (proj₂ (minTree m))
+  b₀ : ℕ
+  b₀ = wlen {m} (vb List.∷ List.[])
+  evb : length (proj₁ (flat {m} vb)) Nat.+ wlen {m} List.[] ≡ b₀
+  evb = refl
+  evb₀ : b₀ ≡ proj₁ (minTree m)
+  evb₀ = trans (+-identityʳ (length (proj₁ (flat {m} vb))))
+               (proj₂ (proj₂ (proj₂ (minTree m))))
+  mb : MinLen m b₀
+  mb = subst (MinLen m) (sym evb₀) (proj₁ (proj₂ (proj₂ (minTree m))))
+  nmax = b₀ Nat.+ j
+
+  -- the scan witnesses: a forest of body trees per scanned weight, a
+  --   tree of `s` per scanned length. The defaults (the seed forest,
+  --   `anyTree`) keep the pool TOTAL; they stand only at lengths the
+  --   factor does not realise, and `fc-lt`/`tl-eq` below keep every
+  --   REALISED length exact.
+  Fc : Set
+  Fc = Σ[ v ∈ U m ] ( List (U m) )
+  fc-w : Fc → List (U m)
+  fc-w ( v , ts ) = v List.∷ ts
+  fc-l : Fc → ℕ
+  fc-l fg = wlen {m} (fc-w fg)
+  fc : ( n : ℕ ) → Fc
+  fc zero = vb , List.[]
+  fc (suc n) with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = vb , List.[]
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , _ = x , ts
+  fc-lt : ( n : ℕ ) → Sem (lenSL ★) n → suc zero Nat.≤ n
+    → fc-l (fc n) ≡ n
+  fc-lt zero _ ()
+  fc-lt (suc n) p _ with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = ⊥-elim (¬p p)
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , tot′
+          = sym (Tot-unique tot′ (Tot-wlen (x List.∷ ts)))
+  tl : ( a : ℕ ) → U s
+  tl a with at-dec s a
+  ...   | no ¬at      = anyTree s
+  ...   | yes ( w , _ ) = w
+  tl-eq : ( a : ℕ ) → ( u : U s ) → lenU {s} u ≡ a → lenU {s} (tl a) ≡ a
+  tl-eq a u eu with at-dec s a
+  ...   | no ¬at         = ⊥-elim (¬at ( u , eu ))
+  ...   | yes ( w , ew ) = ew
+
+  -- the pool: every scanned forest against every PAIR of scanned
+  --   trees; the value is the seq₁ gap of the record, admissibility
+  --   is its length field.
+  Rec : Set
+  Rec = Σ[ fg ∈ Fc ] ( Σ[ w ∈ U s ] ( U s ) )
+  rec-val : Rec → ℕ
+  rec-val ( fg , ( w , w′ ) ) = (fc-l fg Nat.+ lenU {s} w) Nat.∸ lenU {s} w′
+  rec-adm : Rec → Set
+  rec-adm ( fg , ( w , w′ ) ) = lenU {s} w′ Nat.≤ fc-l fg Nat.+ lenU {s} w
+  rec-adm? : ( r : Rec ) → Dec (rec-adm r)
+  rec-adm? ( fg , ( w , w′ ) ) = lenU {s} w′ ≤? (fc-l fg Nat.+ lenU {s} w)
+  flist : List Fc
+  flist = List.map fc (nums nmax)
+  tlist : List (U s)
+  tlist = List.map tl (nums j)
+  pool : List Rec
+  pool = pr flist (pr tlist tlist)
+  ∈-flist : ( n : ℕ ) → n MinGap.∈l nums nmax → fc n MinGap.∈l flist
+  ∈-flist n n∈ = ∈l-map fc (nums nmax) n∈
+  ∈-tlist : ( a : ℕ ) → a MinGap.∈l nums j → tl a MinGap.∈l tlist
+  ∈-tlist a a∈ = ∈l-map tl (nums j) a∈
+
+  -- the pool is NOT empty: the record at the body's minimum forest
+  --   and the right factor's own minimum-length tree, both directions.
+  --   Its value is b₀ — the number the out-of-range bound is measured
+  --   against. (i ≤ j: the min-tree of `s` is a tree of `s`, so its
+  --   length is within the max bound.)
+  i≤j : i Nat.≤ j
+  i≤j = ≤-trans (len-MinLen mi sb) (len-MaxLen mj sb)
+  seedR : Rec
+  seedR = ( fc zero , ( tl i , tl i ) )
+  seed∈ : seedR MinGap.∈l pool
+  seed∈ = ∈-pr flist (pr tlist tlist) (fc zero) ( tl i , tl i )
+            (∈-flist zero (z∈-nums nmax))
+            (∈-pr tlist tlist (tl i) (tl i)
+               (∈-tlist i (∈-nums i j i≤j)) (∈-tlist i (∈-nums i j i≤j)))
+  -- (the statements are written at the point where evaluation STOPs:
+  --   `flat` of the minimum tree never evaluates — the regex is a
+  --   variable — so `b₀` IS this stuck weight form and `evb` is
+  --   reflexive by definition.)
+  seed-w : length (proj₁ (flat {m} vb)) Nat.+ wlen {m} List.[] ≡ b₀
+  seed-w = evb
+  seed-adm : rec-adm seedR
+  seed-adm = subst ( λ z → lenU {s} (tl i) Nat.≤ z Nat.+ lenU {s} (tl i) )
+             (sym evb) (m≤n+m (lenU {s} (tl i)) b₀)
+  seed-val : rec-val seedR ≡ b₀
+  seed-val = trans (cong₂ ( Nat._∸_ )
+                      (cong₂ ( Nat._+_ ) evb
+                         (refl {x = lenU {s} (tl i)}))
+                      (refl {x = lenU {s} (tl i)}))
+                   (m+n∸n≡m b₀ (lenU {s} (tl i)))
+
+  -- the ordered pair a record builds at the node: seq₁ over the
+  --   star-cons-nil pair of its forest, padded by the record's tree
+  --   pair (seq₁ places NO condition on the padding); the record's
+  --   admissibility is exactly that pair's length field.
+  -- the length of a record's LEFT pair projection IS the record value
+  --   without the truncation (the left forest embedded, plus the
+  --   record's first tree).
+  rec-pair-len : ( v : U m ) → ( ts : List ( U m ) ) → ( w : U s )
+    → length (proj₁ (flat {node}
+               (PairU {★} {s} {loc} (ListU {m} {nε} {loc₂} (v List.∷ ts)) w)))
+        ≡ fc-l ( v , ts ) Nat.+ lenU {s} w
+  rec-pair-len v ts w
+    = trans (flat-PairU-len {★} {s} {loc} {ListU {m} {nε} {loc₂} (v List.∷ ts)} {w})
+        (cong ( _+ lenU {s} w )
+              (len-ListU {m} {nε} {loc₂} (v List.∷ ts)))
+
+  rec-nrp : ( r : Rec ) → ( rec-adm r ) → NRP node
+  rec-nrp ( ( v , ts ) , ( w , w′ ) ) ad
+    = PairU {★} {s} {loc} (ListU {m} {nε} {loc₂} (v List.∷ ts)) w
+      , ( PairU {★} {s} {loc} (ListU {m} {nε} {loc₂} List.[]) w′
+        , ( GreedyOrder.sub
+              (GreedyOrder.seq₁ {★} {s} {loc}
+                 {ListU {m} {nε} {loc₂} (v List.∷ ts)}
+                 {ListU {m} {nε} {loc₂} List.[]} {w} {w′}
+                 (GreedyOrder.sub
+                    (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {v} {ts})))
+          , ineqA
+              (trans (flat-PairU-len {★} {s} {loc}
+                        {ListU {m} {nε} {loc₂} List.[]} {w′})
+                     (cong₂ _+_ (len-ListU {m} {nε} {loc₂} List.[])
+                        (refl {x = lenU {s} w′})))
+              (subst ( λ z → lenU {s} w′ Nat.≤ z )
+                 (sym (rec-pair-len v ts w)) ad) ) )
+  rec-gap : ( r : Rec ) → ( ad : rec-adm r )
+    → keyN {node} (rec-nrp r ad) ≡ rec-val r
+  rec-gap ( ( v , ts ) , ( w , w′ ) ) ad
+    = trans (cong₂ _∸_
+                (flat-PairU-len {★} {s} {loc}
+                   {ListU {m} {nε} {loc₂} (v List.∷ ts)} {w})
+                (flat-PairU-len {★} {s} {loc}
+                   {ListU {m} {nε} {loc₂} List.[]} {w′}))
+              (trans (cong₂ _∸_
+                        (cong ( _+ lenU {s} w )
+                              (len-ListU {m} {nε} {loc₂} (v List.∷ ts)))
+                        (cong₂ _+_ (len-ListU {m} {nε} {loc₂} List.[])
+                           (refl {x = lenU {s} w′})))
+                   (refl {x = wlen {m} (v List.∷ ts) Nat.+ lenU {s} w
+                            Nat.∸ lenU {s} w′ }))
+
+  -- arithmetic: the equal left weights CANCEL (the left forest is the
+  --   heavier one, which `★-min-bound` supplies), so a seq₁ pair's
+  --   gap is the record value of the cancelled forest.
+  cancel-gap : ( A B a b : ℕ ) → B Nat.≤ A
+    → ( A Nat.+ a ) Nat.∸ ( B Nat.+ b ) ≡ ( ( A Nat.∸ B ) Nat.+ a ) Nat.∸ b
+  cancel-gap A B a b B≤A
+    = trans (cong ( λ z → z Nat.∸ ( B Nat.+ b ) ) E)
+        ([m+n]∸[m+o]≡n∸o B (( A Nat.∸ B ) Nat.+ a ) b)
+    where
+    E : A Nat.+ a ≡ B Nat.+ ( ( A Nat.∸ B ) Nat.+ a )
+    E = trans (cong ( _+ a ) (sym (m∸n+n≡m B≤A)))
+        (trans (cong ( _+ a ) (+-comm ( A Nat.∸ B ) B))
+               (+-assoc B ( A Nat.∸ B ) a))
+
+  -- the record a pair points at: the pool forest at the pair's
+  --   (cancelled) weight, with the pair's OWN right trees.
+  rw-rec : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s ) → Rec
+  rw-rec w ts u₂ v₂ = ( fc (wlen {m} (w List.∷ ts))
+                     , ( tl (lenU {s} u₂) , tl (lenU {s} v₂) ) )
+  rw-∈ : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s )
+    → ( w≤ : wlen {m} (w List.∷ ts) Nat.≤ nmax )
+    → rw-rec w ts u₂ v₂ MinGap.∈l pool
+  rw-∈ w ts u₂ v₂ w≤
+    = ∈-pr flist (pr tlist tlist) (fc G) ( tl a , tl b)
+        (∈-flist G (∈-nums G nmax w≤))
+        (∈-pr tlist tlist (tl a) (tl b)
+           (∈-tlist a (∈-nums a j (len-MaxLen mj u₂)))
+           (∈-tlist b (∈-nums b j (len-MaxLen mj v₂))))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  -- the record IS admissible: the pair's own length field, cancelled,
+  --   is exactly the admissibility inequality.
+  sem-of : ( w : U m ) → ( ts : List ( U m ) )
+    → Sem (lenSL ★) (wlen {m} (w List.∷ ts))
+  sem-of w ts = subst (Sem (lenSL ★))
+                  (len-ListU {m} {nε} {loc₂} (w List.∷ ts))
+                  (len∈ {★} (ListU {m} {nε} {loc₂} (w List.∷ ts)))
+  ≥1-of : ( w : U m ) → ( ts : List ( U m ) )
+    → suc zero Nat.≤ wlen {m} (w List.∷ ts)
+  ≥1-of w ts = m≤n⇒m≤n+o (wlen {m} ts) (len≥1 nε w)
+  rw-adm : ( xs ys : List ( U m ) ) → ( w : U m ) → ( ts : List ( U m ) )
+    → ( u₂ v₂ : U s )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( leN : ( wlen {m} ys Nat.+ lenU {s} v₂ )
+            Nat.≤ ( wlen {m} xs Nat.+ lenU {s} u₂ ) )
+    → rec-adm (rw-rec w ts u₂ v₂)
+  rw-adm xs ys w ts u₂ v₂ eqd B≤ leN
+    = subst (λ z → z Nat.≤ fc-l (fc G) Nat.+ lenU {s} (tl a))
+        (sym (tl-eq b v₂ refl))
+        (subst (λ z → b Nat.≤ z Nat.+ lenU {s} (tl a))
+           (sym (fc-lt G (sem-of w ts) (≥1-of w ts)))
+           (subst (λ z → b Nat.≤ G Nat.+ z) (sym (tl-eq a u₂ refl))
+              (+-cancelˡ-≤ wsY b (G Nat.+ a)
+                 (subst ( λ z → (wsY Nat.+ b) Nat.≤ z )
+                    (trans (cong ( _+ lenU {s} u₂ )
+                               (sym (trans (sym (+-comm G wsY))
+                                     (trans (cong ( _+ wsY ) (sym eqd))
+                                            (m∸n+n≡m {wsX} {wsY} B≤)))))
+                           (+-assoc wsY G (lenU {s} u₂)))
+                    leN))))
+    where
+    wsX = wlen {m} xs
+    wsY = wlen {m} ys
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  -- the value of that record, in the pair's own numbers.
+  rw-val : ( xs ys : List ( U m ) ) → ( w : U m ) → ( ts : List ( U m ) )
+    → ( u₂ v₂ : U s )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → rec-val (rw-rec w ts u₂ v₂)
+        ≡ ( ( wlen {m} xs Nat.∸ wlen {m} ys ) Nat.+ lenU {s} u₂ )
+            Nat.∸ lenU {s} v₂
+  rw-val xs ys w ts u₂ v₂ eqd
+    = trans (cong₂ ( λ p q → (p Nat.+ q) Nat.∸ lenU {s} (tl b) )
+               (fc-lt G (sem-of w ts) (≥1-of w ts)) (tl-eq a u₂ refl))
+            (trans (cong ( λ z → (G Nat.+ a) Nat.∸ z ) (tl-eq b v₂ refl))
+                   (sym (cong ( λ z → (z Nat.+ a) Nat.∸ b ) eqd)))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+
+  build : SR rec-val rec-adm pool → MGP node
+  build (found rwin r∈ adwin best) = proj₁ wg , (λ q → min-q ks f₂ f₁
+                                                        eq-wg q)
+    where
+    -- the pool winner as a node candidate, and the right factor's
+    --   status candidate (seq₂-lift of ITS winner; nothing when `s`
+    --   has no ordered pairs at all).
+    c₁ : NRP-Cand node
+    c₁ = rec-nrp rwin adwin , ( rec-val rwin , rec-gap rwin adwin )
+    liftC-●ʳ : ( pS : MGP s ) → NRP-Cand node
+    liftC-●ʳ pS = nrp-●ʳ-pad {l = ★} {s} {loc} {anyTree ★} (proj₁ pS)
+                , ( keyN {s} (proj₁ pS)
+                  , gap-●-pad {l = ★} {s} {loc} {anyTree ★} (proj₁ pS) )
+    c₂? : ( ksc : KGap s ) → Maybe ( NRP-Cand node )
+    c₂? ksc with ksc
+    ...   | inj₁ pS  = just ( liftC-●ʳ pS )
+    ...   | inj₂ ¬rs = nothing
+    pk : Σ[ c ∈ NRP-Cand node ]
+           ( belowG (c₂? ks) (numG c) × numG c Nat.≤ numG c₁ )
+    pk = pick₁m {A = NRP node} {key = keyN {node}} (c₂? ks) c₁
+    wg : NRP-Cand node
+    wg = proj₁ pk
+    f₂ : belowG (c₂? ks) (numG wg)
+    f₂ = proj₁ (proj₂ pk)
+    f₁ : numG wg Nat.≤ numG c₁
+    f₁ = proj₂ (proj₂ pk)
+    eq-wg : keyN {node} (proj₁ wg) ≡ numG wg
+    eq-wg = proj₂ (proj₂ wg)
+
+    -- the seq₁ family at a star pair: the pair's CANCELLED forest
+    --   (MinGap `★-der-diff`) points at a pool record; within the
+    --   scan that record's value IS the pair's gap, beyond the scan
+    --   the pair beats even the seed value, which the winner is
+    --   below. The cancellation direction (`★-min-bound`) feeds
+    --   `cancel-gap`.
+    fam1 : ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( w : U m ) → ( ts : List ( U m ) )
+      → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys
+              ≡ wlen {m} (w List.∷ ts) )
+      → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+      → ( leN : ( wlen {m} ys Nat.+ lenU {s} v₂ )
+              Nat.≤ ( wlen {m} xs Nat.+ lenU {s} u₂ ) )
+      → numG wg Nat.≤ ( ( wlen {m} xs Nat.+ lenU {s} u₂ )
+                      Nat.∸ ( wlen {m} ys Nat.+ lenU {s} v₂ ) )
+    fam1 xs ys u₂ v₂ w ts eqd B≤ leN
+      with (wlen {m} (w List.∷ ts)) Nat.≤? nmax
+    ...   | no ¬w≤
+        = subst (numG wg Nat.≤_)
+            (sym (trans (cancel-gap (wlen {m} xs) (wlen {m} ys)
+                              (lenU {s} u₂) (lenU {s} v₂) B≤)
+                   (cong ( λ z → (z Nat.+ lenU {s} u₂)
+                                 Nat.∸ lenU {s} v₂ ) eqd)))
+            (≤-trans
+              (subst (numG wg Nat.≤_) seed-val
+                 (≤-trans f₁ (best seedR seed∈ seed-adm)))
+              (≤-trans
+                (subst ( λ z → z Nat.≤ (wlen {m} (w List.∷ ts))
+                                       Nat.∸ j )
+                   (m+n∸n≡m b₀ j)
+                   (∸-monoˡ-≤ j
+                     (≤-trans (m≤n⇒m≤1+n (≤-refl {b₀ Nat.+ j}))
+                        (≰⇒> ¬w≤))))
+                (≤-trans
+                  (∸-monoˡ-≤ j (m≤m+n (wlen {m} (w List.∷ ts))
+                                    (lenU {s} u₂)))
+                  (∸-monoʳ-≤ ( wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂ )
+                     (len-MaxLen mj v₂)))))
+    ...   | yes w≤
+        = subst (numG wg Nat.≤_)
+            (trans (rw-val xs ys w ts u₂ v₂ eqd)
+                   (sym (cancel-gap (wlen {m} xs) (wlen {m} ys)
+                              (lenU {s} u₂) (lenU {s} v₂) B≤)))
+            (≤-trans f₁ (best (rw-rec w ts u₂ v₂)
+                          (rw-∈ w ts u₂ v₂ w≤)
+                          (rw-adm xs ys w ts u₂ v₂ eqd B≤ leN)))
+    fam1-sp : ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( sp : ★ ⊢ ListU {m} {nε} {loc₂} xs
+                 >ᵍ ListU {m} {nε} {loc₂} ys )
+      → ( leN : ( wlen {m} ys Nat.+ lenU {s} v₂ )
+              Nat.≤ ( wlen {m} xs Nat.+ lenU {s} u₂ ) )
+      → numG wg Nat.≤ ( ( wlen {m} xs Nat.+ lenU {s} u₂ )
+                      Nat.∸ ( wlen {m} ys Nat.+ lenU {s} v₂ ) )
+    fam1-sp xs ys u₂ v₂ sp leN
+      with ★-der-diff {m} {nε} {loc₂} ¬rp xs ys sp
+    ...   | ( w , ( ts , eqd ) )
+        = fam1 xs ys u₂ v₂ w ts eqd
+            (≤-trans (m≤m+n (wlen {m} ys) b₀)
+               (★-min-bound {m} {nε} {loc₂} mb ¬rp xs ys sp))
+            leN
+
+    -- the seq₂ inversion at the node (MinGap `inv-NRP-●ˢ`), the
+    --   node pair's own length field read through the embedding
+    --   equations.
+    inv2 : ( e e′ : U ★ ) → ( u₂ v₂ : U s )
+      → ( d₂ : s ⊢ u₂ >ᵍ v₂ ) → ( eq : e ≡ e′ )
+      → ( le : length (proj₁ (flat {node} (PairU {★} {s} {loc} e′ v₂)))
+             Nat.≤
+             length (proj₁ (flat {node} (PairU {★} {s} {loc} e u₂))) )
+      → Σ[ q₂ ∈ NRP s ]
+          ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+          Nat.≤ gapP node ( PairU {★} {s} {loc} e u₂
+                          , PairU {★} {s} {loc} e′ v₂ ) )
+    inv2 e e′ u₂ v₂ d₂ eq le
+      = inv-NRP-●ˢ {l = ★} {s} {loc} {e} {e′} {u₂} {v₂}
+          (subst₂ _≤_
+             (flat-PairU-len {★} {s} {loc} {e′} {v₂})
+             (flat-PairU-len {★} {s} {loc} {e} {u₂}) le)
+          eq d₂
+
+    -- the split of a node pair: seq₁ over the star (the family above;
+    --   lengths transported through the embedding equations) or seq₂
+    --   (the right factor's own pair, bounded by ITS winner through
+    --   the fold fact — or contradicted when `s` has no pairs). The
+    --   split is on the DERIVATION: at a `●` the tree shapes do not
+    --   determine the rule (a seq₂ pair may sit on two equal star
+    --   forests, and inv-NRP-●ˢ covers exactly that case).
+    min-q : ( ksc : KGap s )
+      → ( f₂c : belowG ( c₂? ksc ) (numG wg) )
+      → ( f₁c : numG wg Nat.≤ numG c₁ )
+      → ( eq-c : keyN {node} (proj₁ wg) ≡ numG wg )
+      → ( q : NRP node )
+      → keyN {node} (proj₁ wg) Nat.≤ keyN {node} q
+    min-q ksc f₂c f₁c eq-c ( u , ( v , ( d , le ) ) )
+      with d | ksc
+    ...   | GreedyOrder.sub (GreedyOrder.seq₁ {★} {s} {loc}
+                {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} ys}
+                {u₂} {v₂} sp)
+          | _
+          = subst₂ ( λ A B → keyN {node} (proj₁ wg) Nat.≤ A Nat.∸ B )
+              (sym (trans (flat-PairU-len {★} {s} {loc}
+                            {ListU {m} {nε} {loc₂} xs} {u₂})
+                          (cong₂ _+_ (len-ListU {m} {nε} {loc₂} xs) refl)))
+              (sym (trans (flat-PairU-len {★} {s} {loc}
+                            {ListU {m} {nε} {loc₂} ys} {v₂})
+                          (cong₂ _+_ (len-ListU {m} {nε} {loc₂} ys) refl)))
+              (ineqA eq-c
+                 (fam1-sp xs ys u₂ v₂ sp
+                    (subst₂ _≤_
+                       (trans (flat-PairU-len {★} {s} {loc}
+                                 {ListU {m} {nε} {loc₂} ys} {v₂})
+                              (cong₂ _+_ (len-ListU {m} {nε} {loc₂} ys)
+                                 refl))
+                       (trans (flat-PairU-len {★} {s} {loc}
+                                 {ListU {m} {nε} {loc₂} xs} {u₂})
+                              (cong₂ _+_ (len-ListU {m} {nε} {loc₂} xs)
+                                 refl))
+                       le)))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+          | inj₁ pS
+          = ineqA eq-c
+              (≤-trans (below-mp {a? = c₂? (inj₁ pS)} {g = numG wg}
+                          f₂c (liftC-●ʳ pS) refl)
+                 (≤-trans (proj₂ pS (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+                    (proj₂ (inv2 e e′ u₂ v₂ d₂ eq le))))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+          | inj₂ ¬rs
+          = ⊥-elim (¬rs (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+  build (none noq) = ⊥-elim (noq seedR seed∈ seed-adm)
+
+-- the §6.2 rule READY FOR THE DISPATCH: the left is matched against
+--   the BARE star shape and the body's pair-freeness decided by the
+--   complete `rp?`; every other left is left to the other rules.
+-- Used by: ●-goM-r0.
+●-min-★-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks with rp? m
+...   | no ¬rp = ●-min-★ m nε loc₂ loc ¬rp s ks
+...   | yes rp = nothing
+●-min-★-go {s} {loc} l ks = nothing
+
+-- ===== POSITIVE MINIMUM at ● over a PADDED STAR `(m ★) ● r` (§6.2-bis) =====
+
+-- Purpose: §6.2's record scan at the PADDED star left. The node is
+--   `((m ★) ● r) ● s`: the body is pair-free (`¬ RP m` — the star
+--   inversion is then `★-der-diff`/`★-min-bound` as in §6.2), the
+--   padding `r` is BOUNDED (`bounds r`) and STAR-FREE (its tree
+--   pairs are listed completely by `allPairs`/`dec-ᵍ`), and the right
+--   factor is BOUNDED with KNOWN status (`bounds s`, `ks`).
+--   The top seq₁ inversion of a node pair lands at `● r`, and THAT
+--   node has TWO rules, so the family splits in two:
+--   * seq₁ at `● r`: an ordered PAIR OF THE STAR with ARBITRARY
+--     r-trees (seq₁ places no condition on the padding). This is
+--     §6.2's family: `★-der-diff` still collapses it to ONE
+--     non-empty forest ws, and the pair's gap is
+--     (wlen ws + |ρ₁| + |u₂|) ∸ (|ρ₂| + |v₂|) — the r-trees only
+--     SHIFT the value, and `MaxLen r` bounds that shift, so the
+--     out-of-range forests beat the seed at
+--     `nmax = minLen-body + maxLen r + maxLen s`;
+--   * seq₂ at `● r`: EQUAL star trees (their weight cancels) and an
+--     ORDERED PAIR OF `r` — a THIRD family the bare-star scan never
+--     sees, with gap (|ρ₁| + |u₂|) ∸ (|ρ₂| + |v₂|). Its records are
+--     r-pairs from the complete list, at every scanned right length.
+-- One search over flagged records; the flag selects the constructed
+--   node pair (empty right forest + arbitrary r-trees, or the
+--   SHORTEST star tree on BOTH sides + an r derivation from the
+--   record). Every admissible record builds a real node pair whose
+--   gap IS the record value; every node pair points at the record of
+--   its own data; the right factor's own status covers the seq₂
+--   family at the top.
+-- Used by: ●-min-★seq-go, ●-goM-r0.
+-- Proof idea: as §6.2 — an exhaustive pool of records with a seed,
+--   plus the two-branch inversion of the left `● r` node.
+●-min-★seq : ( m : RE ) → ( nε : ε∉ m ) → ( loc₂ loc₃ loc : ℕ )
+  → ( ¬rp : ¬ RP m ) → ( r : RE ) → ( sf : StarFree r )
+  → ( s : RE ) → ( ks : KGap s )
+  → Maybe ( MGP ( ( ( m * nε ` loc₂ ) ● r ` loc₃ ) ● s ` loc ) )
+●-min-★seq m nε loc₂ loc₃ loc ¬rp r sf s ks
+    with bounds r | bounds s
+...   | inj₁ _ | _ = nothing
+...   | _ | inj₁ _ = nothing
+...   | inj₂ ( jr , ( _ , ( mr , _ ) ) )
+      | inj₂ ( j , ( _ , ( mj , _ ) ) )
+      with minTree s
+...   | ( i , ( sb , ( mi , esb ) ) )
+      = just ( build (srch Rec rec-val rec-P rec-P? pool) )
+  where
+  ★ : RE
+  ★ = m * nε ` loc₂
+  ★r : RE
+  ★r = ★ ● r ` loc₃
+  node : RE
+  node = ★r ● s ` loc
+
+  -- the body's minimum forest (the scan seed) and its weight, exactly
+  --   as §6.2; the scan bound ADDS `maxLen r`: the arbitrary r-trees
+  --   shift a seq₁ gap by at most that much.
+  vb : U m
+  vb = proj₁ (proj₂ (minTree m))
+  b₀ : ℕ
+  b₀ = wlen {m} (vb List.∷ List.[])
+  evb₀ : b₀ ≡ proj₁ (minTree m)
+  evb₀ = trans (+-identityʳ (length (proj₁ (flat {m} vb))))
+               (proj₂ (proj₂ (proj₂ (minTree m))))
+  mb : MinLen m b₀
+  mb = subst (MinLen m) (sym evb₀) (proj₁ (proj₂ (proj₂ (minTree m))))
+  nmax = b₀ Nat.+ (jr Nat.+ j)
+
+  -- the scan witnesses, as §6.2: a forest per scanned weight, a tree
+  --   of `s` per scanned length; the r-trees come from the COMPLETE
+  --   star-free list.
+  Fc : Set
+  Fc = Σ[ v ∈ U m ] ( List (U m) )
+  fc-w : Fc → List (U m)
+  fc-w ( v , ts ) = v List.∷ ts
+  fc-l : Fc → ℕ
+  fc-l fg = wlen {m} (fc-w fg)
+  fc : ( n : ℕ ) → Fc
+  fc zero = vb , List.[]
+  fc (suc n) with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = vb , List.[]
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , _ = x , ts
+  fc-lt : ( n : ℕ ) → Sem (lenSL ★) n → suc zero Nat.≤ n
+    → fc-l (fc n) ≡ n
+  fc-lt zero _ ()
+  fc-lt (suc n) p _ with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = ⊥-elim (¬p p)
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , tot′
+          = sym (Tot-unique tot′ (Tot-wlen (x List.∷ ts)))
+  sem-of : ( w : U m ) → ( ts : List ( U m ) )
+    → Sem (lenSL ★) (wlen {m} (w List.∷ ts))
+  sem-of w ts = subst (Sem (lenSL ★))
+                  (len-ListU {m} {nε} {loc₂} (w List.∷ ts))
+                  (len∈ {★} (ListU {m} {nε} {loc₂} (w List.∷ ts)))
+  ≥1-of : ( w : U m ) → ( ts : List ( U m ) )
+    → suc zero Nat.≤ wlen {m} (w List.∷ ts)
+  ≥1-of w ts = m≤n⇒m≤n+o (wlen {m} ts) (len≥1 nε w)
+  tl : ( a : ℕ ) → U s
+  tl a with at-dec s a
+  ...   | no ¬at      = anyTree s
+  ...   | yes ( w , _ ) = w
+  tl-eq : ( a : ℕ ) → ( u : U s ) → lenU {s} u ≡ a → lenU {s} (tl a) ≡ a
+  tl-eq a u eu with at-dec s a
+  ...   | no ¬at         = ⊥-elim (¬at ( u , eu ))
+  ...   | yes ( w , ew ) = ew
+  rlist : List ( U r )
+  rlist = allTrees r sf
+  ∈-rlist : ( u : U r ) → u MinGap.∈l rlist
+  ∈-rlist u = allTrees∈ r sf u
+  rppool : List ( U r × U r )
+  rppool = allPairs rlist
+  ∈-rppool : ( u v : U r ) → ( u , v ) MinGap.∈l rppool
+  ∈-rppool u v = allPairs∈ rlist (∈-rlist u) (∈-rlist v)
+
+  -- the records. The flag picks the constructed pair: false = the
+  --   seq₁-at-`● r` record (star-cons-nil forest on the left, EMPTY
+  --   right forest, the r-trees and right trees carried); true = the
+  --   seq₂-at-`● r` record (the SAME SHORTEST star tree both sides,
+  --   weight cancelled, an ordered r-pair — its derivation lives IN
+  --   the admissibility).
+  Rec : Set
+  Rec = Bool × ( Fc × ( ( U r × U r ) × ( U s × U s ) ) )
+  rec-val : Rec → ℕ
+  rec-val ( false , ( fg , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) )
+    = (fc-l fg Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} w))
+        Nat.∸ (lenU {r} ρ₂ Nat.+ lenU {s} w′)
+  rec-val ( true  , ( _  , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) )
+    = (lenU {r} ρ₁ Nat.+ lenU {s} w)
+        Nat.∸ (lenU {r} ρ₂ Nat.+ lenU {s} w′)
+  rec-P : Rec → Set
+  rec-P ( false , ( fg , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) )
+    = lenU {r} ρ₂ Nat.+ lenU {s} w′
+        Nat.≤ fc-l fg Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} w)
+  rec-P ( true  , ( _  , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) )
+    = Σ[ d ∈ ( r ⊢ ρ₁ >ᵍ ρ₂ ) ]
+        ( lenU {r} ρ₂ Nat.+ lenU {s} w′
+            Nat.≤ lenU {r} ρ₁ Nat.+ lenU {s} w )
+  rec-P? : ( rq : Rec ) → Dec (rec-P rq)
+  rec-P? ( false , ( fg , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) )
+      with ( lenU {r} ρ₂ Nat.+ lenU {s} w′ ) Nat.≤?
+           ( fc-l fg Nat.+ ( lenU {r} ρ₁ Nat.+ lenU {s} w ) )
+  ...   | yes le = yes le
+  ...   | no ¬le = no ¬le
+  rec-P? ( true , ( _ , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) )
+      with dec-ᵍ r sf ρ₁ ρ₂
+  ...   | no ¬d = no ( λ p → ¬d (proj₁ p) )
+  ...   | yes d with ( lenU {r} ρ₂ Nat.+ lenU {s} w′ ) Nat.≤?
+                       ( lenU {r} ρ₁ Nat.+ lenU {s} w )
+  ...     | yes le = yes ( d , le )
+  ...     | no ¬le = no ( λ ( _ , le₁ ) → ¬le le₁ )
+  blist : List Bool
+  blist = false List.∷ true List.∷ List.[]
+  flist : List Fc
+  flist = List.map fc (nums nmax)
+  tlist : List (U s)
+  tlist = List.map tl (nums j)
+  pool : List Rec
+  pool = pr blist (pr flist (pr rppool (pr tlist tlist)))
+  ∈-flist : ( n : ℕ ) → n MinGap.∈l nums nmax → fc n MinGap.∈l flist
+  ∈-flist n n∈ = ∈l-map fc (nums nmax) n∈
+  ∈-tlist : ( a : ℕ ) → a MinGap.∈l nums j → tl a MinGap.∈l tlist
+  ∈-tlist a a∈ = ∈l-map tl (nums j) a∈
+
+  -- the length of a record pair projection: the node tree of a star
+  --   forest carried through BOTH paddings (r and s).
+  -- Used by: rec-nrp, rec-gap, famR/famA transports, min-q.
+  len-sp : ( xs : List ( U m ) ) → ( ρ : U r ) → ( w : U s )
+    → length (proj₁ (flat {node}
+          (PairU {★r} {s} {loc}
+             (PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} xs) ρ) w)))
+        ≡ wlen {m} xs Nat.+ (lenU {r} ρ Nat.+ lenU {s} w)
+  len-sp xs ρ w
+    = trans (flat-PairU-len {★r} {s} {loc}
+               {PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} xs) ρ} {w})
+        (trans (cong ( _+ lenU {s} w )
+          (trans (flat-PairU-len {★} {r} {loc₃}
+                    {ListU {m} {nε} {loc₂} xs} {ρ})
+                 (cong ( _+ lenU {r} ρ ) (len-ListU {m} {nε} {loc₂} xs))))
+          (+-assoc (wlen {m} xs) (lenU {r} ρ) (lenU {s} w)))
+
+  rec-nrp : ( rq : Rec ) → ( rec-P rq ) → NRP node
+  rec-nrp ( false , ( ( v , ts ) , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) ) ad
+    = PairU {★r} {s} {loc}
+        (PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} (v List.∷ ts)) ρ₁) w
+      , ( PairU {★r} {s} {loc}
+            (PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} List.[]) ρ₂) w′
+        , ( GreedyOrder.sub (GreedyOrder.seq₁ {★r} {s} {loc}
+              {PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} (v List.∷ ts)) ρ₁}
+              {PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} List.[]) ρ₂}
+              {w} {w′}
+              (GreedyOrder.sub (GreedyOrder.seq₁ {★} {r} {loc₃}
+                 {ListU {m} {nε} {loc₂} (v List.∷ ts)}
+                 {ListU {m} {nε} {loc₂} List.[]} {ρ₁} {ρ₂}
+                 (GreedyOrder.sub
+                    (GreedyOrder.star-cons-nil
+                       {m} {loc₂} {nε} {v} {ts})))))
+          , subst₂ _≤_ (sym (len-sp List.[] ρ₂ w′))
+              (sym (len-sp (v List.∷ ts) ρ₁ w)) ad ) )
+  rec-nrp ( true , ( _ , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) ) ( d₂ , ad )
+    = PairU {★r} {s} {loc}
+        (PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} (vb List.∷ List.[])) ρ₁)
+        w
+      , ( PairU {★r} {s} {loc}
+            (PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} (vb List.∷ List.[]))
+               ρ₂) w′
+        , ( GreedyOrder.sub (GreedyOrder.seq₁ {★r} {s} {loc}
+              {PairU {★} {r} {loc₃}
+                 (ListU {m} {nε} {loc₂} (vb List.∷ List.[])) ρ₁}
+              {PairU {★} {r} {loc₃}
+                 (ListU {m} {nε} {loc₂} (vb List.∷ List.[])) ρ₂}
+              {w} {w′}
+              (GreedyOrder.sub (GreedyOrder.seq₂ {★} {r} {loc₃}
+                 {ListU {m} {nε} {loc₂} (vb List.∷ List.[])}
+                 {ListU {m} {nε} {loc₂} (vb List.∷ List.[])}
+                 {ρ₁} {ρ₂} refl d₂)))
+          , subst₂ _≤_ (sym (len-sp (vb List.∷ List.[]) ρ₂ w′))
+              (sym (len-sp (vb List.∷ List.[]) ρ₁ w))
+              (+-monoʳ-≤ (wlen {m} (vb List.∷ List.[])) ad) ) )
+  rec-gap : ( rq : Rec ) → ( ad : rec-P rq )
+    → keyN {node} (rec-nrp rq ad) ≡ rec-val rq
+  rec-gap ( false , ( ( v , ts ) , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) ) ad
+    = trans (cong₂ _∸_ (len-sp (v List.∷ ts) ρ₁ w)
+               (len-sp List.[] ρ₂ w′))
+        (refl {x = (wlen {m} (v List.∷ ts)
+                     Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} w))
+                  Nat.∸ (lenU {r} ρ₂ Nat.+ lenU {s} w′)})
+  rec-gap ( true , ( _ , ( ( ρ₁ , ρ₂ ) , ( w , w′ ) ) ) ) ad
+    = trans (cong₂ _∸_ (len-sp (vb List.∷ List.[]) ρ₁ w)
+               (len-sp (vb List.∷ List.[]) ρ₂ w′))
+        ([m+n]∸[m+o]≡n∸o (wlen {m} (vb List.∷ List.[]))
+           (lenU {r} ρ₁ Nat.+ lenU {s} w) (lenU {r} ρ₂ Nat.+ lenU {s} w′))
+
+  -- arithmetic: the equal left weights CANCEL (`★-min-bound` puts the
+  --   left forest heavier), exactly as §6.2.
+  cancel-gap : ( A B a b : ℕ ) → B Nat.≤ A
+    → ( A Nat.+ a ) Nat.∸ ( B Nat.+ b ) ≡ ( ( A Nat.∸ B ) Nat.+ a ) Nat.∸ b
+  cancel-gap A B a b B≤A
+    = trans (cong ( λ z → z Nat.∸ ( B Nat.+ b ) ) E)
+        ([m+n]∸[m+o]≡n∸o B (( A Nat.∸ B ) Nat.+ a ) b)
+    where
+    E : A Nat.+ a ≡ B Nat.+ ( ( A Nat.∸ B ) Nat.+ a )
+    E = trans (cong ( _+ a ) (sym (m∸n+n≡m B≤A)))
+        (trans (cong ( _+ a ) (+-comm ( A Nat.∸ B ) B))
+               (+-assoc B ( A Nat.∸ B ) a))
+
+  -- the seed: a false-flagged record at the body's minimum forest,
+  --   the SAME r-tree both sides (the padding difference cancels) and
+  --   the right factor's minimum-length tree twice. Its value is b₀.
+  i≤j : i Nat.≤ j
+  i≤j = ≤-trans (len-MinLen mi sb) (len-MaxLen mj sb)
+  seedR : Rec
+  seedR = false , ( fc zero , ( ( anyTree r , anyTree r )
+                              , ( tl i , tl i ) ) )
+  seed∈ : seedR MinGap.∈l pool
+  seed∈ = ∈-pr blist (pr flist (pr rppool (pr tlist tlist)))
+            false ( ( fc zero , ( ( anyTree r , anyTree r )
+                                , ( tl i , tl i ) ) ) )
+            ∈l-ˡ
+            (∈-pr flist (pr rppool (pr tlist tlist))
+               (fc zero) ( ( anyTree r , anyTree r ) , ( tl i , tl i ) )
+               (∈-flist zero (z∈-nums nmax))
+               (∈-pr rppool (pr tlist tlist)
+                  ( anyTree r , anyTree r ) ( tl i , tl i )
+                  (∈-rppool (anyTree r) (anyTree r))
+                  (∈-pr tlist tlist (tl i) (tl i)
+                     (∈-tlist i (∈-nums i j i≤j))
+                     (∈-tlist i (∈-nums i j i≤j)))))
+  seed-adm : rec-P seedR
+  seed-adm = m≤n+m ( lenU {r} (anyTree r) Nat.+ lenU {s} (tl i) )
+               (wlen {m} (vb List.∷ List.[]))
+  seed-val : rec-val seedR ≡ b₀
+  seed-val = m+n∸n≡m (wlen {m} (vb List.∷ List.[]))
+               ( lenU {r} (anyTree r) Nat.+ lenU {s} (tl i) )
+
+  -- the record of the seq₁-at-`● r` branch: the pool forest at the
+  --   pair's CANCELLED weight, the pair's OWN r-trees (they are in
+  --   the complete list), the trees `tl` picks at the pair's own
+  --   right lengths. As §6.2's rw-* family, with the r-trees carried.
+  rwA-rec : ( w : U m ) → ( ts : List ( U m ) ) → ( ρ₁ ρ₂ : U r )
+    → ( u₂ v₂ : U s ) → Rec
+  rwA-rec w ts ρ₁ ρ₂ u₂ v₂
+    = false , ( fc (wlen {m} (w List.∷ ts))
+              , ( ( ρ₁ , ρ₂ ) , ( tl (lenU {s} u₂) , tl (lenU {s} v₂) ) ) )
+  rwA-∈ : ( w : U m ) → ( ts : List ( U m ) ) → ( ρ₁ ρ₂ : U r )
+    → ( u₂ v₂ : U s ) → ( w≤ : wlen {m} (w List.∷ ts) Nat.≤ nmax )
+    → rwA-rec w ts ρ₁ ρ₂ u₂ v₂ MinGap.∈l pool
+  rwA-∈ w ts ρ₁ ρ₂ u₂ v₂ w≤
+    = ∈-pr blist (pr flist (pr rppool (pr tlist tlist)))
+        false ( ( fc G , ( ( ρ₁ , ρ₂ ) , ( tl a , tl b ) ) ) )
+        ∈l-ˡ
+        (∈-pr flist (pr rppool (pr tlist tlist))
+           (fc G) ( ( ρ₁ , ρ₂ ) , ( tl a , tl b ) )
+           (∈-flist G (∈-nums G nmax w≤))
+           (∈-pr rppool (pr tlist tlist)
+              ( ρ₁ , ρ₂ ) ( tl a , tl b )
+              (∈-rppool ρ₁ ρ₂)
+              (∈-pr tlist tlist (tl a) (tl b)
+                 (∈-tlist a (∈-nums a j (len-MaxLen mj u₂)))
+                 (∈-tlist b (∈-nums b j (len-MaxLen mj v₂))))))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  rwA-adm : ( xs ys : List ( U m ) ) → ( w : U m ) → ( ts : List ( U m ) )
+    → ( ρ₁ ρ₂ : U r ) → ( u₂ v₂ : U s )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( leN : ( wlen {m} ys Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) )
+            Nat.≤ ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) ) )
+    → rec-P (rwA-rec w ts ρ₁ ρ₂ u₂ v₂)
+  rwA-adm xs ys w ts ρ₁ ρ₂ u₂ v₂ eqd B≤ leN
+    = subst (λ z → (lenU {r} ρ₂ Nat.+ z)
+               Nat.≤ fc-l (fc G) Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} (tl a)))
+        (sym (tl-eq b v₂ refl))
+        (subst (λ z → (lenU {r} ρ₂ Nat.+ b)
+                   Nat.≤ z Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} (tl a)))
+           (sym (fc-lt G (sem-of w ts) (≥1-of w ts)))
+           (subst (λ z → (lenU {r} ρ₂ Nat.+ b)
+                      Nat.≤ G Nat.+ (lenU {r} ρ₁ Nat.+ z))
+              (sym (tl-eq a u₂ refl))
+              (+-cancelˡ-≤ wsY (lenU {r} ρ₂ Nat.+ b)
+                 (G Nat.+ (lenU {r} ρ₁ Nat.+ a))
+                 (subst ( λ z → (wsY Nat.+ (lenU {r} ρ₂ Nat.+ b)) Nat.≤ z )
+                    (trans (cong ( _+ (lenU {r} ρ₁ Nat.+ a) )
+                               (sym (trans (sym (+-comm G wsY))
+                                     (trans (cong ( _+ wsY ) (sym eqd))
+                                            (m∸n+n≡m {wsX} {wsY} B≤)))))
+                           (+-assoc wsY G (lenU {r} ρ₁ Nat.+ a)))
+                    leN))))
+    where
+    wsX = wlen {m} xs
+    wsY = wlen {m} ys
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  rwA-val : ( xs ys : List ( U m ) ) → ( ρ₁ ρ₂ : U r ) → ( u₂ v₂ : U s )
+    → ( w : U m ) → ( ts : List ( U m ) )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → rec-val (rwA-rec w ts ρ₁ ρ₂ u₂ v₂)
+        ≡ ( ( wlen {m} xs Nat.∸ wlen {m} ys )
+              Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) )
+            Nat.∸ (lenU {r} ρ₂ Nat.+ lenU {s} v₂)
+  rwA-val xs ys ρ₁ ρ₂ u₂ v₂ w ts eqd
+    = trans (cong₂ ( λ p q → (p Nat.+ (lenU {r} ρ₁ Nat.+ q))
+                            Nat.∸ (lenU {r} ρ₂ Nat.+ lenU {s} (tl b)) )
+               (fc-lt G (sem-of w ts) (≥1-of w ts)) (tl-eq a u₂ refl))
+            (trans (cong ( λ z → (G Nat.+ (lenU {r} ρ₁ Nat.+ a))
+                              Nat.∸ (lenU {r} ρ₂ Nat.+ z) )
+                       (tl-eq b v₂ refl))
+                   (sym (cong ( λ z → (z Nat.+ (lenU {r} ρ₁ Nat.+ a))
+                                     Nat.∸ (lenU {r} ρ₂ Nat.+ b) ) eqd)))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+
+  -- the record of the seq₂-at-`● r` branch: the pair's OWN r-pair and
+  --   the trees at its own right lengths; the forest component is the
+  --   seed's (never read — the flag drops it from the value).
+  rwB-rec : ( ρ₁ ρ₂ : U r ) → ( u₂ v₂ : U s ) → Rec
+  rwB-rec ρ₁ ρ₂ u₂ v₂
+    = true , ( fc zero , ( ( ρ₁ , ρ₂ )
+                         , ( tl (lenU {s} u₂) , tl (lenU {s} v₂) ) ) )
+  rwB-∈ : ( ρ₁ ρ₂ : U r ) → ( u₂ v₂ : U s )
+    → rwB-rec ρ₁ ρ₂ u₂ v₂ MinGap.∈l pool
+  rwB-∈ ρ₁ ρ₂ u₂ v₂
+    = ∈-pr blist (pr flist (pr rppool (pr tlist tlist)))
+        true ( ( fc zero , ( ( ρ₁ , ρ₂ ) , ( tl a , tl b ) ) ) )
+        (∈l-ʳ {y = false} ∈l-ˡ)
+        (∈-pr flist (pr rppool (pr tlist tlist))
+           (fc zero) ( ( ρ₁ , ρ₂ ) , ( tl a , tl b ) )
+           (∈-flist zero (z∈-nums nmax))
+           (∈-pr rppool (pr tlist tlist)
+              ( ρ₁ , ρ₂ ) ( tl a , tl b )
+              (∈-rppool ρ₁ ρ₂)
+              (∈-pr tlist tlist (tl a) (tl b)
+                 (∈-tlist a (∈-nums a j (len-MaxLen mj u₂)))
+                 (∈-tlist b (∈-nums b j (len-MaxLen mj v₂))))))
+    where
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  rwB-adm : ( ρ₁ ρ₂ : U r ) → ( u₂ v₂ : U s )
+    → ( d₂ : r ⊢ ρ₁ >ᵍ ρ₂ )
+    → ( ws : ℕ )
+    → ( leN : ( ws Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) )
+            Nat.≤ ( ws Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) ) )
+    → rec-P (rwB-rec ρ₁ ρ₂ u₂ v₂)
+  rwB-adm ρ₁ ρ₂ u₂ v₂ d₂ ws leN
+    = d₂ , (subst₂ (λ X Y → lenU {r} ρ₂ Nat.+ Y Nat.≤ lenU {r} ρ₁ Nat.+ X)
+             (sym (tl-eq (lenU {s} u₂) u₂ refl))
+             (sym (tl-eq (lenU {s} v₂) v₂ refl))
+             (+-cancelˡ-≤ ws (lenU {r} ρ₂ Nat.+ lenU {s} v₂)
+                (lenU {r} ρ₁ Nat.+ lenU {s} u₂) leN))
+  rwB-val : ( ρ₁ ρ₂ : U r ) → ( u₂ v₂ : U s )
+    → rec-val (rwB-rec ρ₁ ρ₂ u₂ v₂)
+        ≡ ( lenU {r} ρ₁ Nat.+ lenU {s} u₂ )
+            Nat.∸ ( lenU {r} ρ₂ Nat.+ lenU {s} v₂ )
+  rwB-val ρ₁ ρ₂ u₂ v₂
+    = trans (cong₂ ( λ p q → (lenU {r} ρ₁ Nat.+ p)
+                          Nat.∸ (lenU {r} ρ₂ Nat.+ q) )
+               (tl-eq (lenU {s} u₂) u₂ refl) (tl-eq (lenU {s} v₂) v₂ refl))
+        refl
+
+  build : SR rec-val rec-P pool → MGP node
+  build (found rwin r∈ adwin best) = proj₁ wg , (λ q → min-q ks f₂ f₁
+                                                        eq-wg q)
+    where
+    c₁ : NRP-Cand node
+    c₁ = rec-nrp rwin adwin , ( rec-val rwin , rec-gap rwin adwin )
+    liftC-●ʳ : ( pS : MGP s ) → NRP-Cand node
+    liftC-●ʳ pS = nrp-●ʳ-pad {l = ★r} {s} {loc} {anyTree ★r} (proj₁ pS)
+                , ( keyN {s} (proj₁ pS)
+                  , gap-●-pad {l = ★r} {s} {loc} {anyTree ★r} (proj₁ pS) )
+    c₂? : ( ksc : KGap s ) → Maybe ( NRP-Cand node )
+    c₂? ksc with ksc
+    ...   | inj₁ pS  = just ( liftC-●ʳ pS )
+    ...   | inj₂ ¬rs = nothing
+    pk : Σ[ c ∈ NRP-Cand node ]
+           ( belowG (c₂? ks) (numG c) × numG c Nat.≤ numG c₁ )
+    pk = pick₁m {A = NRP node} {key = keyN {node}} (c₂? ks) c₁
+    wg : NRP-Cand node
+    wg = proj₁ pk
+    f₂ : belowG (c₂? ks) (numG wg)
+    f₂ = proj₁ (proj₂ pk)
+    f₁ : numG wg Nat.≤ numG c₁
+    f₁ = proj₂ (proj₂ pk)
+    eq-wg : keyN {node} (proj₁ wg) ≡ numG wg
+    eq-wg = proj₂ (proj₂ wg)
+
+    -- the seq₁-at-`● r` family: as §6.2's fam1 — the cancelled forest
+    --   points at a pool record whose value IS the pair's gap
+    --   (in-range), or the pair beats the seed (out of range, the
+    --   r-trees and right trees together shift by at most jr + j).
+    famA-core : ( xs ys : List ( U m ) ) → ( ρ₁ ρ₂ : U r )
+      → ( u₂ v₂ : U s ) → ( w : U m ) → ( ts : List ( U m ) )
+      → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys
+              ≡ wlen {m} (w List.∷ ts) )
+      → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+      → ( leN : ( wlen {m} ys Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) )
+              Nat.≤ ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( wlen {m} ys
+                           Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) ) )
+    famA-core xs ys ρ₁ ρ₂ u₂ v₂ w ts eqd B≤ leN
+        with (wlen {m} (w List.∷ ts)) Nat.≤? nmax
+    ...   | no ¬w≤
+        = subst (numG wg Nat.≤_)
+            (sym (trans (cancel-gap (wlen {m} xs) (wlen {m} ys)
+                            (lenU {r} ρ₁ Nat.+ lenU {s} u₂)
+                            (lenU {r} ρ₂ Nat.+ lenU {s} v₂) B≤)
+                   (cong ( λ z → (z Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂))
+                                  Nat.∸ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) )
+                         eqd)))
+            (≤-trans
+              (subst (numG wg Nat.≤_) seed-val
+                 (≤-trans f₁ (best seedR seed∈ seed-adm)))
+              (≤-trans
+                (subst ( λ z → z Nat.≤ wlen {m} (w List.∷ ts)
+                                       Nat.∸ (jr Nat.+ j) )
+                   (m+n∸n≡m b₀ (jr Nat.+ j))
+                   (∸-monoˡ-≤ (jr Nat.+ j)
+                     (≤-trans (m≤n⇒m≤1+n (≤-refl {x = b₀ Nat.+ (jr Nat.+ j)}))
+                        (≰⇒> ¬w≤))))
+                (≤-trans
+                  (∸-monoʳ-≤ (wlen {m} (w List.∷ ts))
+                    (+-mono-≤ (len-MaxLen mr ρ₂) (len-MaxLen mj v₂)))
+                  (∸-monoˡ-≤ ( lenU {r} ρ₂ Nat.+ lenU {s} v₂ )
+                     (m≤m+n (wlen {m} (w List.∷ ts))
+                        ( lenU {r} ρ₁ Nat.+ lenU {s} u₂ ))))))
+    ...   | yes w≤
+        = subst (numG wg Nat.≤_)
+            (trans (rwA-val xs ys ρ₁ ρ₂ u₂ v₂ w ts eqd)
+                   (sym (cancel-gap (wlen {m} xs) (wlen {m} ys)
+                              (lenU {r} ρ₁ Nat.+ lenU {s} u₂)
+                              (lenU {r} ρ₂ Nat.+ lenU {s} v₂) B≤)))
+            (≤-trans f₁
+               (best (rwA-rec w ts ρ₁ ρ₂ u₂ v₂)
+                 (rwA-∈ w ts ρ₁ ρ₂ u₂ v₂ w≤)
+                 (rwA-adm xs ys w ts ρ₁ ρ₂ u₂ v₂ eqd B≤ leN)))
+
+    famA : ( xs ys : List ( U m ) ) → ( ρ₁ ρ₂ : U r ) → ( u₂ v₂ : U s )
+      → ( sp : ★ ⊢ ListU {m} {nε} {loc₂} xs
+                 >ᵍ ListU {m} {nε} {loc₂} ys )
+      → ( leN : ( wlen {m} ys Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) )
+              Nat.≤ ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( wlen {m} ys
+                           Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) ) )
+    famA xs ys ρ₁ ρ₂ u₂ v₂ sp leN
+      with ★-der-diff {m} {nε} {loc₂} ¬rp xs ys sp
+    ...   | ( w , ( ts , eqd ) )
+        = famA-core xs ys ρ₁ ρ₂ u₂ v₂ w ts eqd
+            (≤-trans (m≤m+n (wlen {m} ys) b₀)
+               (★-min-bound {m} {nε} {loc₂} mb ¬rp xs ys sp))
+            leN
+
+    -- the seq₂-at-`● r` family: equal star trees cancel, the record
+    --   carries the pair's OWN r-pair and right lengths, and its
+    --   value is the gap exactly (no range condition — the forest
+    --   component is never read).
+    len-eq : ( xs xs′ : List ( U m ) )
+      → ( eq : ListU {m} {nε} {loc₂} xs ≡ ListU {m} {nε} {loc₂} xs′ )
+      → wlen {m} xs ≡ wlen {m} xs′
+    len-eq xs xs′ eq
+      = trans (sym (len-ListU {m} {nε} {loc₂} xs))
+          (trans (cong (lenU {★}) eq) (len-ListU {m} {nε} {loc₂} xs′))
+    famB : ( xs xs′ : List ( U m ) ) → ( ρ₁ ρ₂ : U r ) → ( u₂ v₂ : U s )
+      → ( eq : ListU {m} {nε} {loc₂} xs ≡ ListU {m} {nε} {loc₂} xs′ )
+      → ( d₂ : r ⊢ ρ₁ >ᵍ ρ₂ )
+      → ( leN : ( wlen {m} xs′ Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) )
+              Nat.≤ ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( wlen {m} xs′
+                           Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) ) )
+    famB xs xs′ ρ₁ ρ₂ u₂ v₂ eq d₂ leN
+      = subst (λ z → numG wg Nat.≤
+                  ( ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) )
+                  Nat.∸ ( z Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) ) ) )
+          (len-eq xs xs′ eq)
+          (subst (numG wg Nat.≤_)
+             (trans (rwB-val ρ₁ ρ₂ u₂ v₂)
+                    (sym ([m+n]∸[m+o]≡n∸o (wlen {m} xs)
+                       (lenU {r} ρ₁ Nat.+ lenU {s} u₂)
+                       (lenU {r} ρ₂ Nat.+ lenU {s} v₂))))
+             (≤-trans f₁
+                (best (rwB-rec ρ₁ ρ₂ u₂ v₂)
+                  (rwB-∈ ρ₁ ρ₂ u₂ v₂)
+                  (rwB-adm ρ₁ ρ₂ u₂ v₂ d₂ (wlen {m} xs)
+                    (subst (λ z → (z Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂))
+                                Nat.≤
+                                (wlen {m} xs
+                                Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂)))
+                       (sym (len-eq xs xs′ eq)) leN)))))
+
+    -- the split at the left `● r` node: seq₁ carries the STAR pair
+    --   (arbitrary r-trees), seq₂ the r-pair (equal star trees).
+    famR : ( xs ys : List ( U m ) ) → ( ρ₁ ρ₂ : U r ) → ( u₂ v₂ : U s )
+      → ( dR : ★r ⊢ PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} xs) ρ₁
+                 >ᵍ PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} ys) ρ₂ )
+      → ( leN : ( wlen {m} ys Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) )
+              Nat.≤ ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( wlen {m} xs Nat.+ (lenU {r} ρ₁ Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( wlen {m} ys
+                           Nat.+ (lenU {r} ρ₂ Nat.+ lenU {s} v₂) ) )
+    famR xs ys ρ₁ ρ₂ u₂ v₂
+        (GreedyOrder.sub (GreedyOrder.seq₁ {★} {r} {loc₃}
+            {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} ys}
+            {ρ₁} {ρ₂} sp))
+        leN
+      = famA xs ys ρ₁ ρ₂ u₂ v₂ sp leN
+    famR xs ys ρ₁ ρ₂ u₂ v₂
+        (GreedyOrder.sub (GreedyOrder.seq₂ {★} {r} {loc₃}
+            {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} xs′}
+            {ρ₁} {ρ₂} eq d₂))
+        leN
+      = famB xs xs′ ρ₁ ρ₂ u₂ v₂ eq d₂ leN
+
+    -- the seq₂ inversion at the top node (MinGap `inv-NRP-●ˢ`).
+    inv2 : ( e e′ : U ★r ) → ( u₂ v₂ : U s )
+      → ( d₂ : s ⊢ u₂ >ᵍ v₂ ) → ( eq : e ≡ e′ )
+      → ( le : length (proj₁ (flat {node}
+                    (PairU {★r} {s} {loc} e′ v₂)))
+             Nat.≤
+             length (proj₁ (flat {node}
+                    (PairU {★r} {s} {loc} e u₂))) )
+      → Σ[ q₂ ∈ NRP s ]
+          ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+          Nat.≤ gapP node ( PairU {★r} {s} {loc} e u₂
+                          , PairU {★r} {s} {loc} e′ v₂ ) )
+    inv2 e e′ u₂ v₂ d₂ eq le
+      = inv-NRP-●ˢ {l = ★r} {s} {loc} {e} {e′} {u₂} {v₂}
+          (subst₂ _≤_
+             (flat-PairU-len {★r} {s} {loc} {e′} {v₂})
+             (flat-PairU-len {★r} {s} {loc} {e} {u₂}) le)
+          eq d₂
+
+    -- the split of a node pair is on the DERIVATION: seq₁ at the top
+    --   hands the pair to `famR` (which splits the left `● r` node),
+    --   seq₂ is the right factor's own pair (its winner, or a
+    --   contradiction at `inj₂ ¬rs`) — as §6.2.
+    min-q : ( ksc : KGap s )
+      → ( f₂c : belowG ( c₂? ksc ) (numG wg) )
+      → ( f₁c : numG wg Nat.≤ numG c₁ )
+      → ( eq-c : keyN {node} (proj₁ wg) ≡ numG wg )
+      → ( q : NRP node )
+      → keyN {node} (proj₁ wg) Nat.≤ keyN {node} q
+    min-q ksc f₂c f₁c eq-c ( u , ( v , ( d , le ) ) )
+      with d | ksc
+    ...   | GreedyOrder.sub (GreedyOrder.seq₁ {★r} {s} {loc}
+                {PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} xs) ρ₁}
+                {PairU {★} {r} {loc₃} (ListU {m} {nε} {loc₂} ys) ρ₂}
+                {u₂} {v₂} dR)
+              | _
+              = subst₂ ( λ A B → keyN {node} (proj₁ wg) Nat.≤ A Nat.∸ B )
+                  (sym (len-sp xs ρ₁ u₂))
+                  (sym (len-sp ys ρ₂ v₂))
+                  (ineqA eq-c
+                    (famR xs ys ρ₁ ρ₂ u₂ v₂ dR
+                      (subst₂ _≤_ (len-sp ys ρ₂ v₂)
+                         (len-sp xs ρ₁ u₂) le)))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {★r} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+              | inj₁ pS
+              = ineqA eq-c
+                  (≤-trans (below-mp {a? = c₂? (inj₁ pS)} {g = numG wg}
+                              f₂c (liftC-●ʳ pS) refl)
+                     (≤-trans (proj₂ pS (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+                        (proj₂ (inv2 e e′ u₂ v₂ d₂ eq le))))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {★r} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+              | inj₂ ¬rs
+              = ⊥-elim (¬rs (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+  build (none noq) = ⊥-elim (noq seedR seed∈ seed-adm)
+
+-- the §6.2-bis rule READY FOR THE DISPATCH: the left is matched
+--   against the PADDED-STAR shape; the body's pair-freeness, the
+--   padding's star-freeness and both bounds are decided on the spot.
+-- Used by: ●-goM-r0.
+●-min-★seq-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-min-★seq-go {s} {loc} ( ( m * nε ` loc₂ ) ● r ` loc₃ ) ks
+    with rp? m | sf? r
+...   | no ¬rp | yes sf = ●-min-★seq m nε loc₂ loc₃ loc ¬rp r sf s ks
+...   | _      | _      = nothing
+●-min-★seq-go {s} {loc} l ks = nothing
+
+-- ===== POSITIVE MINIMUM at ● over a TRAILING STAR `X ● (m ★)` whose
+--   spine `X` has NO related pair (§6.2-ter) =====
+
+-- Purpose: the node is `(X ● (m ★)) ● s`: the star is the RIGHT
+--   factor of the left spine — neither the whole left (§6.2) nor a
+--   padded one (§6.2-bis). The left spine's pair status splits its
+--   own derivations: `rp? X = no` makes the seq₁-at-`X ● ★` shape
+--   impossible (its premise IS a pair of `X`), so EVERY related pair
+--   of `X ● (m ★)` is a seq₂ over EQUAL spine trees and a star pair.
+--   `★-der-diff` collapses that star pair to ONE non-empty forest
+--   (as §6.2), and the equal spine cancels through `[m+n]∸[m+o]`:
+--     records = (star forests) × (right trees at 0..maxLen s)
+--     value   = (wlen ws + |u₂|) ∸ |v₂|
+--   An out-of-range forest BEATS the seed: the record value is at
+--   least `wlen ws ∸ maxLen s`, and §6.2's seed (the body's minimum
+--   forest, value `b₀`) sits inside the range `b₀ + maxLen s`. The
+--   seq₂ family at the top is the right's KNOWN status, as everywhere
+--   at `●`.
+-- SCOPE: BOUNDED right with KNOWN status, pair-free star body — and
+--   a pair-free spine `X`. With a RELATED pair of `X` the seq₁
+--   records at the spine carry TWO INDEPENDENT star forests (seq₁
+--   places no condition on the right components), and the minimum
+--   over PAIRS of forest lengths is exactly the pair-set question of
+--   open item 1(b); the record scan does not reach it, so the rule
+--   refuses that input. (This rule does NOT decide the padded-star
+--   left at an unbounded right either: §6.2-bis requires a BOUNDED
+--   right factor and only the zero-minimum rule `mgp-●-0ʳ` settles
+--   such nodes when the right's own minimum is 0.)
+-- Used by: ●-min-★tail-go, ●-goM-r0.
+-- Proof idea: as §6.2: one exhaustive record pool with a seed, plus
+--   the pair-status inversion of the left spine.
+●-min-★tail : ( X : RE ) → ( ¬rpX : ¬ RP X ) → ( m : RE ) → ( nε : ε∉ m )
+  → ( loc₂ loc₃ loc : ℕ ) → ( ¬rp : ¬ RP m )
+  → ( s : RE ) → ( ks : KGap s )
+  → Maybe ( MGP ( ( X ● ( m * nε ` loc₂ ) ` loc₃ ) ● s ` loc ) )
+●-min-★tail X ¬rpX m nε loc₂ loc₃ loc ¬rp s ks with bounds s
+...   | inj₁ _ = nothing
+...   | inj₂ ( j , ( _ , ( mj , _ ) ) )
+    with minTree s
+...   | ( i , ( sb , ( mi , esb ) ) )
+    = just ( build (srch Rec rec-val rec-P rec-P? pool) )
+  where
+  ★ : RE
+  ★ = m * nε ` loc₂
+  X★ : RE
+  X★ = X ● ★ ` loc₃
+  node : RE
+  node = X★ ● s ` loc
+
+  -- the body's minimum forest (the scan seed), exactly as §6.2; the
+  --   scan bound only ADDS `maxLen s` — the spine trees cancel, there
+  --   is no padding shift term.
+  vb : U m
+  vb = proj₁ (proj₂ (minTree m))
+  b₀ : ℕ
+  b₀ = wlen {m} (vb List.∷ List.[])
+  evb₀ : b₀ ≡ proj₁ (minTree m)
+  evb₀ = trans (+-identityʳ (length (proj₁ (flat {m} vb))))
+               (proj₂ (proj₂ (proj₂ (minTree m))))
+  mb : MinLen m b₀
+  mb = subst (MinLen m) (sym evb₀) (proj₁ (proj₂ (proj₂ (minTree m))))
+  nmax = b₀ Nat.+ j
+
+  -- the scan witnesses: a forest per scanned weight, a tree of `s`
+  --   per scanned length (both as §6.2).
+  Fc : Set
+  Fc = Σ[ v ∈ U m ] ( List (U m) )
+  fc-w : Fc → List (U m)
+  fc-w ( v , ts ) = v List.∷ ts
+  fc-l : Fc → ℕ
+  fc-l fg = wlen {m} (fc-w fg)
+  fc : ( n : ℕ ) → Fc
+  fc zero = vb , List.[]
+  fc (suc n) with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = vb , List.[]
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , _ = x , ts
+  fc-lt : ( n : ℕ ) → Sem (lenSL ★) n → suc zero Nat.≤ n
+    → fc-l (fc n) ≡ n
+  fc-lt zero _ ()
+  fc-lt (suc n) p _ with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = ⊥-elim (¬p p)
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , tot′
+          = sym (Tot-unique tot′ (Tot-wlen (x List.∷ ts)))
+  sem-of : ( w : U m ) → ( ts : List ( U m ) )
+    → Sem (lenSL ★) (wlen {m} (w List.∷ ts))
+  sem-of w ts = subst (Sem (lenSL ★))
+                  (len-ListU {m} {nε} {loc₂} (w List.∷ ts))
+                  (len∈ {★} (ListU {m} {nε} {loc₂} (w List.∷ ts)))
+  ≥1-of : ( w : U m ) → ( ts : List ( U m ) )
+    → suc zero Nat.≤ wlen {m} (w List.∷ ts)
+  ≥1-of w ts = m≤n⇒m≤n+o (wlen {m} ts) (len≥1 nε w)
+  tl : ( a : ℕ ) → U s
+  tl a with at-dec s a
+  ...   | no ¬at      = anyTree s
+  ...   | yes ( w , _ ) = w
+  tl-eq : ( a : ℕ ) → ( u : U s ) → lenU {s} u ≡ a → lenU {s} (tl a) ≡ a
+  tl-eq a u eu with at-dec s a
+  ...   | no ¬at         = ⊥-elim (¬at ( u , eu ))
+  ...   | yes ( w , ew ) = ew
+
+  -- a spine tree for the constructed pairs — ANY tree of `X` works,
+  --   the value does not read it (equal both sides).
+  x₀ : U X
+  x₀ = anyTree X
+
+  -- the records: one non-empty star forest against the right trees.
+  Rec : Set
+  Rec = Fc × ( U s × U s )
+  rec-val : Rec → ℕ
+  rec-val ( fg , ( w , w′ ) )
+    = (fc-l fg Nat.+ lenU {s} w) Nat.∸ lenU {s} w′
+  rec-P : Rec → Set
+  rec-P ( fg , ( w , w′ ) )
+    = lenU {s} w′ Nat.≤ fc-l fg Nat.+ lenU {s} w
+  rec-P? : ( rq : Rec ) → Dec (rec-P rq)
+  rec-P? ( fg , ( w , w′ ) )
+    with lenU {s} w′ Nat.≤? ( fc-l fg Nat.+ lenU {s} w )
+  ...   | yes le = yes le
+  ...   | no ¬le = no ¬le
+  flist : List Fc
+  flist = List.map fc (nums nmax)
+  tlist : List (U s)
+  tlist = List.map tl (nums j)
+  pool : List Rec
+  pool = pr flist (pr tlist tlist)
+  ∈-flist : ( n : ℕ ) → n MinGap.∈l nums nmax → fc n MinGap.∈l flist
+  ∈-flist n n∈ = ∈l-map fc (nums nmax) n∈
+  ∈-tlist : ( a : ℕ ) → a MinGap.∈l nums j → tl a MinGap.∈l tlist
+  ∈-tlist a a∈ = ∈l-map tl (nums j) a∈
+
+  -- the length of a record pair projection: the node tree of a star
+  --   forest over the fixed spine tree, through the right factor.
+  -- Used by: rec-nrp, rec-gap, famA transports, min-q.
+  len-sp : ( xs : List ( U m ) ) → ( x : U X ) → ( w : U s )
+    → length (proj₁ (flat {node}
+          (PairU {X★} {s} {loc}
+             (PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)) w)))
+        ≡ (lenU {X} x Nat.+ wlen {m} xs) Nat.+ lenU {s} w
+  len-sp xs x w
+    = trans (flat-PairU-len {X★} {s} {loc}
+               {PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)} {w})
+        (cong ( λ p → p Nat.+ lenU {s} w )
+           (trans (flat-PairU-len {X} {★} {loc₃}
+                     {x} {ListU {m} {nε} {loc₂} xs})
+                  (cong ( lenU {X} x Nat.+_ )
+                     (len-ListU {m} {nε} {loc₂} xs))))
+
+  -- the record admissibility, PADDED through the spine tree and the
+  --   empty forest (the spine terms and the zero weight cancel).
+  -- Used by: rec-nrp.
+  sp-ad : ( A : ℕ ) → ( w w′ : U s )
+    → ( lenU {s} w′ Nat.≤ A Nat.+ lenU {s} w )
+    → ( ( lenU {X} x₀ Nat.+ wlen {m} List.[] ) Nat.+ lenU {s} w′ )
+      Nat.≤ ( ( lenU {X} x₀ Nat.+ A ) Nat.+ lenU {s} w )
+  sp-ad A w w′ ad
+    = subst₂ ( λ P Q → P Nat.≤ Q )
+        (trans (cong ( lenU {X} x₀ Nat.+_ )
+                 (sym (NatProperties.+-identityˡ (lenU {s} w′))))
+           (sym (+-assoc (lenU {X} x₀) (wlen {m} List.[]) (lenU {s} w′))))
+        (sym (+-assoc (lenU {X} x₀) A (lenU {s} w)))
+        (+-mono-≤ ≤-refl ad)
+  rec-nrp : ( rq : Rec ) → ( rec-P rq ) → NRP node
+  rec-nrp ( ( v , ts ) , ( w , w′ ) ) ad
+    = PairU {X★} {s} {loc}
+        (PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} (v List.∷ ts))) w
+      , ( PairU {X★} {s} {loc}
+            (PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} List.[])) w′
+        , ( GreedyOrder.sub (GreedyOrder.seq₁ {X★} {s} {loc}
+              {PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} (v List.∷ ts))}
+              {PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} List.[])}
+              {w} {w′}
+              (GreedyOrder.sub (GreedyOrder.seq₂ {X} {★} {loc₃}
+                 {x₀} {x₀} {ListU {m} {nε} {loc₂} (v List.∷ ts)}
+                 {ListU {m} {nε} {loc₂} List.[]} refl
+                 (GreedyOrder.sub
+                    (GreedyOrder.star-cons-nil
+                       {m} {loc₂} {nε} {v} {ts})))))
+          , subst₂ ( λ P Q → P Nat.≤ Q )
+              (sym (len-sp List.[] x₀ w′))
+              (sym (len-sp (v List.∷ ts) x₀ w))
+              (sp-ad (wlen {m} (v List.∷ ts)) w w′ ad) ) )
+  cancel-sp : ( A a b : ℕ )
+    → ((lenU {X} x₀ Nat.+ A) Nat.+ a) Nat.∸ ((lenU {X} x₀ Nat.+ 0) Nat.+ b)
+      ≡ (A Nat.+ a) Nat.∸ b
+  cancel-sp A a b
+    = trans (cong ( λ z → ((lenU {X} x₀ Nat.+ A) Nat.+ a) Nat.∸ z )
+             (cong ( λ z → z Nat.+ b ) (+-identityʳ (lenU {X} x₀))))
+        (trans (cong ( λ z → z Nat.∸ (lenU {X} x₀ Nat.+ b) )
+                 (+-assoc (lenU {X} x₀) A a))
+               ([m+n]∸[m+o]≡n∸o (lenU {X} x₀) (A Nat.+ a) b))
+  rec-gap : ( rq : Rec ) → ( ad : rec-P rq )
+    → keyN {node} (rec-nrp rq ad) ≡ rec-val rq
+  rec-gap ( ( v , ts ) , ( w , w′ ) ) ad
+    = trans (cong₂ _∸_ (len-sp (v List.∷ ts) x₀ w) (len-sp List.[] x₀ w′))
+        (cancel-sp (wlen {m} (v List.∷ ts)) (lenU {s} w) (lenU {s} w′))
+
+  -- the seed: the body's minimum forest against the right factor's
+  --   minimum-length tree TWICE (the right shift cancels). Its value
+  --   is b₀ — same as §6.2.
+  i≤j : i Nat.≤ j
+  i≤j = ≤-trans (len-MinLen mi sb) (len-MaxLen mj sb)
+  seedR : Rec
+  seedR = fc zero , ( tl i , tl i )
+  seed∈ : seedR MinGap.∈l pool
+  seed∈ = ∈-pr flist (pr tlist tlist) (fc zero) ( tl i , tl i )
+            (∈-flist zero (z∈-nums nmax))
+            (∈-pr tlist tlist (tl i) (tl i)
+               (∈-tlist i (∈-nums i j i≤j)) (∈-tlist i (∈-nums i j i≤j)))
+  seed-adm : rec-P seedR
+  seed-adm = m≤n+m (lenU {s} (tl i)) (wlen {m} (vb List.∷ List.[]))
+  seed-val : rec-val seedR ≡ b₀
+  seed-val = m+n∸n≡m (wlen {m} (vb List.∷ List.[]) ) (lenU {s} (tl i))
+
+  -- the record of a node pair: the collapsed forest at its own
+  --   weight, the trees `tl` picks at the pair's OWN right lengths.
+  -- arithmetic: the equal left weights CANCEL (as §6.2-bis), and the
+  --   collapsed star difference substitutes in.
+  -- Used by: gap-sp.
+  cancel-gap : ( A B a b : ℕ ) → B Nat.≤ A
+    → ( A Nat.+ a ) Nat.∸ ( B Nat.+ b )
+      ≡ ( ( A Nat.∸ B ) Nat.+ a ) Nat.∸ b
+  cancel-gap A B a b B≤
+    = trans (cong ( λ z → z Nat.∸ ( B Nat.+ b ) ) E)
+        ([m+n]∸[m+o]≡n∸o B (( A Nat.∸ B ) Nat.+ a ) b)
+    where
+    E : A Nat.+ a ≡ B Nat.+ ( ( A Nat.∸ B ) Nat.+ a )
+    E = trans (cong ( _+ a ) (sym (m∸n+n≡m B≤)))
+        (trans (cong ( _+ a ) (+-comm ( A Nat.∸ B ) B))
+               (+-assoc B ( A Nat.∸ B ) a))
+
+  -- the gap of a spine pair: the equal spine trees cancel through
+  --   `[m+n]∸[m+o]`, the star pair collapses through `eqd`.
+  gap-sp : ( x x′ : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+    → ( w : U m ) → ( ts : List ( U m ) )
+    → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys
+            ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+        Nat.∸ ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) ) )
+      ≡ ( ( wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂ )
+          Nat.∸ lenU {s} v₂ )
+  gap-sp x x′ xs ys u₂ v₂ w ts eqx eqd B≤
+    = trans (cong ( λ z → (lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂))
+                      Nat.∸ (z Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂)) )
+               (sym eqx))
+        (trans ([m+n]∸[m+o]≡n∸o (lenU {X} x)
+                  (wlen {m} xs Nat.+ lenU {s} u₂)
+                  (wlen {m} ys Nat.+ lenU {s} v₂))
+               (trans (cancel-gap (wlen {m} xs) (wlen {m} ys)
+                          (lenU {s} u₂) (lenU {s} v₂) B≤)
+                      (cong ( λ z → (z Nat.+ lenU {s} u₂)
+                                    Nat.∸ lenU {s} v₂ ) eqd)))
+
+  rwA-rec : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s ) → Rec
+  rwA-rec w ts u₂ v₂ = fc (wlen {m} (w List.∷ ts))
+                       , ( tl (lenU {s} u₂) , tl (lenU {s} v₂) )
+  rwA-∈ : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s )
+    → ( w≤ : wlen {m} (w List.∷ ts) Nat.≤ nmax )
+    → rwA-rec w ts u₂ v₂ MinGap.∈l pool
+  rwA-∈ w ts u₂ v₂ w≤
+    = ∈-pr flist (pr tlist tlist) (fc G) ( tl a , tl b )
+        (∈-flist G (∈-nums G nmax w≤))
+        (∈-pr tlist tlist (tl a) (tl b)
+           (∈-tlist a (∈-nums a j (len-MaxLen mj u₂)))
+           (∈-tlist b (∈-nums b j (len-MaxLen mj v₂))))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  rwA-adm : ( xs ys : List ( U m ) ) → ( w : U m ) → ( ts : List ( U m ) )
+    → ( x x′ : U X ) → ( u₂ v₂ : U s )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( leN : ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+            Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+    → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+    → rec-P (rwA-rec w ts u₂ v₂)
+  rwA-adm xs ys w ts x x′ u₂ v₂ eqd B≤ leN eqx
+    = subst₂ ( λ P Q → P Nat.≤ Q )
+        (sym (tl-eq (lenU {s} v₂) v₂ refl))
+        (trans (cong ( λ z → z Nat.+ lenU {s} u₂ )
+                 (sym (fc-lt G (sem-of w ts) (≥1-of w ts))))
+           (cong ( fc-l (fc G) Nat.+_ )
+              (sym (tl-eq (lenU {s} u₂) u₂ refl))))
+        (subst ( λ z → lenU {s} v₂ Nat.≤ z Nat.+ lenU {s} u₂ ) eqd
+           (ad-core xs ys u₂ v₂ B≤
+              (subst ( λ z → (z Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂))
+                           Nat.≤
+                           (lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂)) )
+                 (sym eqx) leN)))
+    where
+    G : ℕ
+    G = wlen {m} (w List.∷ ts)
+    -- admissibility, read as the DEFICIT bound `v₂ ≤ (xs ∸ ys) + u₂`.
+    ad-core : ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+      → ( lenU {X} x Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂)
+          Nat.≤ lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+      → lenU {s} v₂ Nat.≤ (wlen {m} xs Nat.∸ wlen {m} ys) Nat.+ lenU {s} u₂
+    ad-core xs ys u₂ v₂ B≤ leN
+      = +-cancelˡ-≤ (wlen {m} ys) (lenU {s} v₂)
+          ((wlen {m} xs Nat.∸ wlen {m} ys) Nat.+ lenU {s} u₂)
+          (subst (λ z → (wlen {m} ys Nat.+ lenU {s} v₂) Nat.≤ z)
+             (trans (cong ( λ z → z Nat.+ lenU {s} u₂ )
+                      (trans (sym (m∸n+n≡m B≤))
+                         (+-comm (wlen {m} xs Nat.∸ wlen {m} ys)
+                            (wlen {m} ys))))
+                    (+-assoc (wlen {m} ys)
+                       (wlen {m} xs Nat.∸ wlen {m} ys) (lenU {s} u₂)))
+             (+-cancelˡ-≤ (lenU {X} x)
+                (wlen {m} ys Nat.+ lenU {s} v₂)
+                (wlen {m} xs Nat.+ lenU {s} u₂) leN))
+  rwA-val : ( xs ys : List ( U m ) ) → ( x x′ : U X ) → ( u₂ v₂ : U s )
+    → ( w : U m ) → ( ts : List ( U m ) )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+    → rec-val (rwA-rec w ts u₂ v₂)
+        ≡ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+              Nat.∸ ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) ) )
+  rwA-val xs ys x x′ u₂ v₂ w ts eqd B≤ eqx
+    = trans rwL (sym (gap-sp x x′ xs ys u₂ v₂ w ts eqx eqd B≤))
+    where
+    rwL : rec-val (rwA-rec w ts u₂ v₂)
+        ≡ ( wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂ )
+            Nat.∸ lenU {s} v₂
+    rwL
+      = trans (cong₂ ( λ p q → (p Nat.+ q)
+                          Nat.∸ lenU {s} (tl (lenU {s} v₂)) )
+                 (fc-lt (wlen {m} (w List.∷ ts)) (sem-of w ts) (≥1-of w ts))
+                 (tl-eq (lenU {s} u₂) u₂ refl))
+          (cong ( (wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂) Nat.∸_ )
+             (tl-eq (lenU {s} v₂) v₂ refl))
+
+  build : SR rec-val rec-P pool → MGP node
+  build (found rwin r∈ adwin best) = proj₁ wg , (λ q → min-q ks f₂ f₁
+                                                        eq-wg q)
+    where
+    c₁ : NRP-Cand node
+    c₁ = rec-nrp rwin adwin , ( rec-val rwin , rec-gap rwin adwin )
+    liftC-●ʳ : ( pS : MGP s ) → NRP-Cand node
+    liftC-●ʳ pS = nrp-●ʳ-pad {l = X★} {s} {loc} {anyTree X★} (proj₁ pS)
+                , ( keyN {s} (proj₁ pS)
+                  , gap-●-pad {l = X★} {s} {loc} {anyTree X★} (proj₁ pS) )
+    c₂? : ( ksc : KGap s ) → Maybe ( NRP-Cand node )
+    c₂? ksc with ksc
+    ...   | inj₁ pS  = just ( liftC-●ʳ pS )
+    ...   | inj₂ ¬rs = nothing
+    pk : Σ[ c ∈ NRP-Cand node ]
+           ( belowG (c₂? ks) (numG c) × numG c Nat.≤ numG c₁ )
+    pk = pick₁m {A = NRP node} {key = keyN {node}} (c₂? ks) c₁
+    wg : NRP-Cand node
+    wg = proj₁ pk
+    f₂ : belowG (c₂? ks) (numG wg)
+    f₂ = proj₁ (proj₂ pk)
+    f₁ : numG wg Nat.≤ numG c₁
+    f₁ = proj₂ (proj₂ pk)
+    eq-wg : keyN {node} (proj₁ wg) ≡ numG wg
+    eq-wg = proj₂ (proj₂ wg)
+
+    -- the seq₁-at-the-top family, split at the left spine: seq₁ at
+    --   `X ● ★` is refuted by ¬rpX; seq₂ carries the star pair,
+    --   collapsed by `★-der-diff` into ONE forest — in range the
+    --   record reproduces the gap, out of range the pair beats the
+    --   seed (the forest weight dominates the right shift `j`).
+    famA-core : ( x x′ : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( w : U m ) → ( ts : List ( U m ) )
+      → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+      → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys
+              ≡ wlen {m} (w List.∷ ts) )
+      → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+      → ( leN : ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+              Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( lenU {X} x′ Nat.+ (wlen {m} ys
+                           Nat.+ lenU {s} v₂) ) )
+    famA-core x x′ xs ys u₂ v₂ w ts eqx eqd B≤ leN
+        with (wlen {m} (w List.∷ ts)) Nat.≤? nmax
+    ...   | no ¬w≤
+        = subst (numG wg Nat.≤_)
+            (sym (gap-sp x x′ xs ys u₂ v₂ w ts eqx eqd B≤))
+            (≤-trans
+              (≤-trans
+                (subst (numG wg Nat.≤_) seed-val
+                   (≤-trans f₁ (best seedR seed∈ seed-adm)))
+                (≤-trans
+                  (subst ( λ z → z Nat.≤ wlen {m} (w List.∷ ts) Nat.∸ j )
+                     (m+n∸n≡m b₀ j)
+                     (∸-monoˡ-≤ j
+                       (≤-trans (m≤n⇒m≤1+n (≤-refl {x = b₀ Nat.+ j}))
+                          (≰⇒> ¬w≤))))
+                  (∸-monoʳ-≤ (wlen {m} (w List.∷ ts))
+                     (len-MaxLen mj v₂))))
+              (∸-monoˡ-≤ (lenU {s} v₂)
+                 (m≤m+n (wlen {m} (w List.∷ ts)) (lenU {s} u₂))))
+    ...   | yes w≤
+        = subst (numG wg Nat.≤_)
+            (rwA-val xs ys x x′ u₂ v₂ w ts eqd B≤ eqx)
+            (≤-trans f₁
+               (best (rwA-rec w ts u₂ v₂)
+                 (rwA-∈ w ts u₂ v₂ w≤)
+                 (rwA-adm xs ys w ts x x′ u₂ v₂ eqd B≤ leN eqx)))
+
+    famA : ( x y : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( dR : X★ ⊢ PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)
+                 >ᵍ PairU {X} {★} {loc₃} y (ListU {m} {nε} {loc₂} ys) )
+      → ( leN : ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+              Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys
+                           Nat.+ lenU {s} v₂) ) )
+    famA x y xs ys u₂ v₂
+        (GreedyOrder.sub (GreedyOrder.seq₁ {X} {★} {loc₃} {x} {y}
+            {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} ys} dX))
+        leN
+      = ⊥-elim (¬rpX ( x , ( y , dX ) ))
+    famA x x′ xs ys u₂ v₂
+        (GreedyOrder.sub (GreedyOrder.seq₂ {X} {★} {loc₃} {x} {x′}
+            {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} ys} eq sp))
+        leN
+      with ★-der-diff {m} {nε} {loc₂} ¬rp xs ys sp
+    ...   | ( w , ( ts , eqd ) )
+        = famA-core x x′ xs ys u₂ v₂ w ts (cong (lenU {X}) eq) eqd
+            (≤-trans (m≤m+n (wlen {m} ys) b₀)
+               (★-min-bound {m} {nε} {loc₂} mb ¬rp xs ys sp))
+            leN
+
+    -- the seq₂ inversion at the top node (MinGap `inv-NRP-●ˢ`).
+    inv2 : ( e e′ : U X★ ) → ( u₂ v₂ : U s )
+      → ( d₂ : s ⊢ u₂ >ᵍ v₂ ) → ( eq : e ≡ e′ )
+      → ( le : length (proj₁ (flat {node}
+                    (PairU {X★} {s} {loc} e′ v₂)))
+             Nat.≤
+             length (proj₁ (flat {node}
+                    (PairU {X★} {s} {loc} e u₂))) )
+      → Σ[ q₂ ∈ NRP s ]
+          ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+          Nat.≤ gapP node ( PairU {X★} {s} {loc} e u₂
+                          , PairU {X★} {s} {loc} e′ v₂ ) )
+    inv2 e e′ u₂ v₂ d₂ eq le
+      = inv-NRP-●ˢ {l = X★} {s} {loc} {e} {e′} {u₂} {v₂}
+          (subst₂ _≤_
+             (flat-PairU-len {X★} {s} {loc} {e′} {v₂})
+             (flat-PairU-len {X★} {s} {loc} {e} {u₂}) le)
+          eq d₂
+
+    -- the split of a node pair is on the DERIVATION: seq₁ at the top
+    --   hands the pair to `famA` (which splits the left spine), seq₂
+    --   is the right factor's own pair (its winner, or a
+    --   contradiction at `inj₂ ¬rs`) — as §6.2.
+    min-q : ( ksc : KGap s )
+      → ( f₂c : belowG ( c₂? ksc ) (numG wg) )
+      → ( f₁c : numG wg Nat.≤ numG c₁ )
+      → ( eq-c : keyN {node} (proj₁ wg) ≡ numG wg )
+      → ( q : NRP node )
+      → keyN {node} (proj₁ wg) Nat.≤ keyN {node} q
+    min-q ksc f₂c f₁c eq-c ( u , ( v , ( d , le ) ) )
+      with d | ksc
+    ...   | GreedyOrder.sub (GreedyOrder.seq₁ {X★} {s} {loc}
+                {PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)}
+                {PairU {X} {★} {loc₃} y (ListU {m} {nε} {loc₂} ys)}
+                {u₂} {v₂} dR)
+              | _
+              = subst₂ ( λ A B → keyN {node} (proj₁ wg) Nat.≤ A Nat.∸ B )
+                  (trans (sym (+-assoc (lenU {X} x) (wlen {m} xs)
+                              (lenU {s} u₂)))
+                     (sym (len-sp xs x u₂)))
+                  (trans (sym (+-assoc (lenU {X} y) (wlen {m} ys)
+                              (lenU {s} v₂)))
+                     (sym (len-sp ys y v₂)))
+                  (ineqA eq-c
+                    (famA x y xs ys u₂ v₂ dR
+                      (subst₂ _≤_
+                         (trans (len-sp ys y v₂)
+                            (+-assoc (lenU {X} y) (wlen {m} ys)
+                               (lenU {s} v₂)))
+                         (trans (len-sp xs x u₂)
+                            (+-assoc (lenU {X} x) (wlen {m} xs)
+                               (lenU {s} u₂)))
+                         le)))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {X★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+              | inj₁ pS
+              = ineqA eq-c
+                  (≤-trans (below-mp {a? = c₂? (inj₁ pS)} {g = numG wg}
+                              f₂c (liftC-●ʳ pS) refl)
+                     (≤-trans (proj₂ pS (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+                        (proj₂ (inv2 e e′ u₂ v₂ d₂ eq le))))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {X★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+              | inj₂ ¬rs
+              = ⊥-elim (¬rs (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+  build (none noq) = ⊥-elim (noq seedR seed∈ seed-adm)
+
+-- the §6.2-ter rule READY FOR THE DISPATCH: the left is matched
+--   against the TRAILING-STAR shape; both pair-freenesses are decided
+--   on the spot.
+-- Used by: ●-goM-r0.
+●-min-★tail-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-min-★tail-go {s} {loc} ( X ● ( m * nε ` loc₂ ) ` loc₃ ) ks
+    with rp? X | rp? m
+...   | no ¬rpX | no ¬rp = ●-min-★tail X ¬rpX m nε loc₂ loc₃ loc ¬rp s ks
+...   | _       | _      = nothing
+●-min-★tail-go {s} {loc} l ks = nothing
+
+-- ===== POSITIVE MINIMUM at ● over a TRAILING STAR `X ● (m ★)` whose
+--   spine `X` is STAR-FREE and HAS related pairs (§6.2-quater) =====
+
+-- Purpose: the second open shape of §8 at a BOUNDED KNOWN right. The
+--   node is `((X ● (m ★)) ● s)` and the spine `X` is star-free WITH
+--   related pairs — exactly the input §6.2-ter refuses. seq₁ at
+--   `X ● ★` now APPLIES, and its records carry an ordered pair (u, v)
+--   of `X` and TWO INDEPENDENT star forests (seq₁ places no condition
+--   on the right components):
+--     records = (pairs of `X`) × (forests at 0..F)² × (right trees at 0..j)
+--     value   = (|u| + A₁ + |x|) ∸ (|v| + A₂ + |y|)
+--   The pair list is COMPLETE (`allTrees`/`allPairs` list every tree
+--   and pair of a star-free regex, `dec-ᵍ` decides every pair — §6.3's
+--   shape). A forest pair matters only through its DIFFERENCE: a pair
+--   of forests at difference g DESCENDS by `dist-ub` over the star's
+--   length description (`Sem-side (lenSL (m ★))` is a pump — the mon
+--   period is positive because `ε ∉ m`) to a forest pair at the SAME
+--   difference with the SMALLER weight at most the head bound `hb`,
+--   and the record at the descended witnesses reproduces the pair's
+--   gap EXACTLY. The difference is bounded: admissibility caps
+--   `A₂ ∸ A₁` by `jX + j` (the pair's own length field), and an
+--   `A₁ ∸ A₂` above
+--     G = suc b₀ + (jX + j)
+--   only ever BEATS the §6.2-ter seed (the body's minimum forest at
+--   the right's minimum tree twice, value b₀) — so
+--     F = hb + G
+--   loses no gap, and it also covers §6.2-ter's range `b₀ + j`. The
+--   seq₂ family at the spine (EQUAL spine, ONE collapsed forest,
+--   `★-der-diff`) is §6.2-ter's pool verbatim; the seq₂ family at
+--   the top is the right's KNOWN status, folded through `pick₁m` as
+--   everywhere.
+-- SCOPE: a STAR-FREE spine `X` WITH related pairs (the pair-free
+--   spine is §6.2-ter, which the dispatch runs FIRST); a pair-free
+--   star body `m`; a BOUNDED right with a KNOWN status. A
+--   star-shaped spine keeps the item open — `dec-ᵍ` has no pair
+--   decision there, so the pair list cannot even be enumerated.
+-- Used by: ●-min-★spine-go, ●-goM-r0.
+-- Proof idea: one exhaustive record pool (the pair-set family plus
+--   §6.2-ter's collapsed-forest family) with §6.2-ter's seed; the
+--   derivation split at the spine routes seq₁ records to the descent
+--   (`famP`) and seq₂ records to §6.2-ter's `famA` argument verbatim.
+●-min-★spine : ( X : RE ) → ( sfX : StarFree X ) → ( m : RE )
+  → ( nε : ε∉ m ) → ( loc₂ loc₃ loc : ℕ ) → ( ¬rp : ¬ RP m )
+  → ( s : RE ) → ( ks : KGap s )
+  → Maybe ( MGP ( ( X ● ( m * nε ` loc₂ ) ` loc₃ ) ● s ` loc ) )
+●-min-★spine X sfX m nε loc₂ loc₃ loc ¬rp s ks
+    with bounds X | bounds s | Sem-side (lenSL (m * nε ` loc₂))
+...   | inj₁ _ | _ | _ = nothing
+...   | inj₂ ( jX , ( _ , ( MX , _ ) ) ) | inj₁ _ | _ = nothing
+...   | inj₂ ( jX , ( _ , ( MX , _ ) ) )
+          | inj₂ ( j , ( _ , ( mj , _ ) ) ) | nothing = nothing
+...   | _ | _ | just (sdd-bdd _ _) = nothing
+...   | inj₂ ( jX , ( _ , ( MX , _ ) ) )
+          | inj₂ ( j , ( _ , ( mj , _ ) ) )
+          | just (sdd-pmp per ( p+ , cl ) hb hA) with minTree s
+...       | ( i , ( sb , ( mi , esb ) ) )
+          = just ( build (srch Rec rec-val rec-P rec-P? pool) )
+  where
+  ★ : RE
+  ★ = m * nε ` loc₂
+  X★ : RE
+  X★ = X ● ★ ` loc₃
+  node : RE
+  node = X★ ● s ` loc
+
+  -- the body's minimum forest (the seed's forest), exactly as §6.2.
+  vb : U m
+  vb = proj₁ (proj₂ (minTree m))
+  b₀ : ℕ
+  b₀ = wlen {m} (vb List.∷ List.[])
+  evb₀ : b₀ ≡ proj₁ (minTree m)
+  evb₀ = trans (+-identityʳ (length (proj₁ (flat {m} vb))))
+               (proj₂ (proj₂ (proj₂ (minTree m))))
+  mb : MinLen m b₀
+  mb = subst (MinLen m) (sym evb₀) (proj₁ (proj₂ (proj₂ (minTree m))))
+
+  -- the scan bounds: `G` caps every forest difference a pair-set
+  --   record can need, and `F = hb + G` covers the descended
+  --   witnesses (smaller weight at most `hb`) plus the collapsed
+  --   forests of §6.2-ter up to `b₀ + j` (anything larger beats the
+  --   seed, see `bigF` and `bigG` below).
+  G : ℕ
+  G = suc b₀ Nat.+ (jX Nat.+ j)
+  F : ℕ
+  F = ((hb Nat.+ suc b₀) Nat.+ jX) Nat.+ j
+  FG : hb Nat.+ G ≡ F
+  FG = trans (sym (+-assoc hb (suc b₀) (jX Nat.+ j)))
+             (sym (+-assoc (hb Nat.+ suc b₀) jX j))
+
+  -- the scan witnesses. `fc` is §6.2-ter's NON-EMPTY forest witness
+  --   (the seed and the collapsed seq₂ differences read it); `fw` is
+  --   the pair-set witness — it also realizes the EMPTY forest
+  --   (weight zero), which the pair-set records genuinely use.
+  Fc : Set
+  Fc = Σ[ v ∈ U m ] ( List (U m) )
+  fc-w : Fc → List (U m)
+  fc-w ( v , ts ) = v List.∷ ts
+  fc-l : Fc → ℕ
+  fc-l fg = wlen {m} (fc-w fg)
+  fc : ( n : ℕ ) → Fc
+  fc zero = vb , List.[]
+  fc (suc n) with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = vb , List.[]
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , _ = x , ts
+  fc-lt : ( n : ℕ ) → Sem (lenSL ★) n → suc zero Nat.≤ n
+    → fc-l (fc n) ≡ n
+  fc-lt zero _ ()
+  fc-lt (suc n) p _ with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = ⊥-elim (¬p p)
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | List.[] , ()
+  ...     | ( x List.∷ ts ) , tot′
+          = sym (Tot-unique tot′ (Tot-wlen (x List.∷ ts)))
+  sem-of : ( w : U m ) → ( ts : List ( U m ) )
+    → Sem (lenSL ★) (wlen {m} (w List.∷ ts))
+  sem-of w ts = subst (Sem (lenSL ★))
+                  (len-ListU {m} {nε} {loc₂} (w List.∷ ts))
+                  (len∈ {★} (ListU {m} {nε} {loc₂} (w List.∷ ts)))
+  ≥1-of : ( w : U m ) → ( ts : List ( U m ) )
+    → suc zero Nat.≤ wlen {m} (w List.∷ ts)
+  ≥1-of w ts = m≤n⇒m≤n+o (wlen {m} ts) (len≥1 nε w)
+
+  -- every forest of body trees denotes its own weight (the EMPTY one
+  --   included — the pair-set records use it).
+  -- Used by: famP (the descent inputs).
+  sem-ofL : ( ts : List ( U m ) ) → Sem (lenSL ★) (wlen {m} ts)
+  sem-ofL ts = subst (Sem (lenSL ★))
+                 (len-ListU {m} {nε} {loc₂} ts)
+                 (len∈ {★} (ListU {m} {nε} {loc₂} ts))
+  fw : ( n : ℕ ) → List ( U m )
+  fw zero = List.[]
+  fw (suc n) with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = List.[]
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | ws , _ = ws
+  fw-lt : ( n : ℕ ) → ( p : Sem (lenSL ★) n )
+    → wlen {m} (fw n) ≡ n
+  fw-lt zero _ = refl
+  fw-lt (suc n) p with Sem-dec (lenSL ★) (suc n)
+  ...   | no ¬p = ⊥-elim (¬p p)
+  ...   | yes ( xs , ( ap , tot ) )
+      with realize-Tot m (realize m) xs ap tot
+  ...     | ws , tot′ = sym (Tot-unique tot′ (Tot-wlen ws))
+
+  -- a tree of `s` per scanned length, and a spine tree for the
+  --   §6.2-ter records (the value does not read it, equal both sides).
+  tl : ( a : ℕ ) → U s
+  tl a with at-dec s a
+  ...   | no ¬at      = anyTree s
+  ...   | yes ( w , _ ) = w
+  tl-eq : ( a : ℕ ) → ( u : U s ) → lenU {s} u ≡ a → lenU {s} (tl a) ≡ a
+  tl-eq a u eu with at-dec s a
+  ...   | no ¬at         = ⊥-elim (¬at ( u , eu ))
+  ...   | yes ( w , ew ) = ew
+  x₀ : U X
+  x₀ = anyTree X
+
+  -- the length of a record pair projection through the spine
+  --   (ARBITRARY spine tree and forest, as §6.2-ter's `len-sp`).
+  -- Used by: recA-nrp, recB-nrp transports, famA in min-q.
+  len-sp : ( xs : List ( U m ) ) → ( x : U X ) → ( w : U s )
+    → length (proj₁ (flat {node}
+          (PairU {X★} {s} {loc}
+             (PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)) w)))
+        ≡ (lenU {X} x Nat.+ wlen {m} xs) Nat.+ lenU {s} w
+  len-sp xs x w
+    = trans (flat-PairU-len {X★} {s} {loc}
+               {PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)} {w})
+        (cong ( λ p → p Nat.+ lenU {s} w )
+           (trans (flat-PairU-len {X} {★} {loc₃}
+                     {x} {ListU {m} {nε} {loc₂} xs})
+                  (cong ( lenU {X} x Nat.+_ )
+                     (len-ListU {m} {nε} {loc₂} xs))))
+
+  -- the §6.2-ter records verbatim: ONE non-empty collapsed forest
+  --   against the empty forest over the fixed spine tree, against the
+  --   right trees (the seq₂-at-the-spine family, `★-der-diff`).
+  RecB : Set
+  RecB = Fc × ( U s × U s )
+  recB-val : RecB → ℕ
+  recB-val ( fg , ( w , w′ ) )
+    = (fc-l fg Nat.+ lenU {s} w) Nat.∸ lenU {s} w′
+  recB-P : RecB → Set
+  recB-P ( fg , ( w , w′ ) )
+    = lenU {s} w′ Nat.≤ fc-l fg Nat.+ lenU {s} w
+  recB-P? : ( rq : RecB ) → Dec (recB-P rq)
+  recB-P? ( fg , ( w , w′ ) )
+    with lenU {s} w′ Nat.≤? ( fc-l fg Nat.+ lenU {s} w )
+  ...   | yes le = yes le
+  ...   | no ¬le = no ¬le
+
+  -- the pair-set records: a spine PAIR (the derivation is data,
+  --   decided by `dec-ᵍ`), two INDEPENDENT forests, and the right
+  --   trees; P carries the spine pair plus the admissibility (the
+  --   pair's own length field).
+  RecA : Set
+  RecA = Σ[ p ∈ ( U X × U X ) ]
+           ( ( List (U m) × List (U m) ) × ( U s × U s ) )
+  recA-val : RecA → ℕ
+  recA-val ( ( u , v ) , ( ( xs , ys ) , ( w , w′ ) ) )
+    = ( lenU {X} u Nat.+ (wlen {m} xs Nat.+ lenU {s} w) )
+        Nat.∸ ( lenU {X} v Nat.+ (wlen {m} ys Nat.+ lenU {s} w′) )
+  recA-P : RecA → Set
+  recA-P ( ( u , v ) , ( ( xs , ys ) , ( w , w′ ) ) )
+    = Σ[ d ∈ ( X ⊢ u >ᵍ v ) ]
+        ( lenU {X} v Nat.+ (wlen {m} ys Nat.+ lenU {s} w′)
+            Nat.≤ lenU {X} u Nat.+ (wlen {m} xs Nat.+ lenU {s} w) )
+  recA-P? : ( r : RecA ) → Dec (recA-P r)
+  recA-P? ( ( u , v ) , ( ( xs , ys ) , ( w , w′ ) ) )
+      with dec-ᵍ X sfX u v
+  ...   | no ¬d  = no ( λ p → ¬d (proj₁ p) )
+  ...   | yes d with ( lenU {X} v Nat.+ (wlen {m} ys Nat.+ lenU {s} w′) )
+                         Nat.≤? ( lenU {X} u Nat.+ (wlen {m} xs Nat.+ lenU {s} w) )
+  ...     | yes le = yes ( d , le )
+  ...     | no ¬le = no ( λ p → ¬le (proj₂ p) )
+
+  -- the pair list is COMPLETE (`allTrees∈`/`allPairs∈` — §6.3).
+  llist : List ( U X )
+  llist = allTrees X sfX
+  ppool : List ( U X × U X )
+  ppool = allPairs llist
+  ∈-ppool : ( u v : U X ) → ( u , v ) MinGap.∈l ppool
+  ∈-ppool u v = allPairs∈ llist (allTrees∈ X sfX u) (allTrees∈ X sfX v)
+  flistB : List Fc
+  flistB = List.map fc (nums F)
+  ∈-flistB : ( n : ℕ ) → n MinGap.∈l nums F → fc n MinGap.∈l flistB
+  ∈-flistB n n∈ = ∈l-map fc (nums F) n∈
+  flistA : List ( List (U m) )
+  flistA = List.[] List.∷ List.map fw (nums F)
+  ∈-fw : ( n : ℕ ) → n MinGap.∈l nums F → fw n MinGap.∈l flistA
+  ∈-fw n n∈ = ∈l-ʳ (∈l-map fw (nums F) n∈)
+  z∈-flistA : List.[] {A = U m} MinGap.∈l flistA
+  z∈-flistA = ∈l-ˡ
+  tlist : List (U s)
+  tlist = List.map tl (nums j)
+  ∈-tlist : ( a : ℕ ) → a MinGap.∈l nums j → tl a MinGap.∈l tlist
+  ∈-tlist a a∈ = ∈l-map tl (nums j) a∈
+  poolB : List RecB
+  poolB = pr flistB (pr tlist tlist)
+  poolA : List RecA
+  poolA = pr ppool (pr (pr flistA flistA) (pr tlist tlist))
+
+  -- the combined pool: §6.2-ter's records FIRST (the seed is one of
+  --   them), then the pair-set records.
+  Rec : Set
+  Rec = RecB ⊎ RecA
+  rec-val : Rec → ℕ
+  rec-val (inj₁ rq) = recB-val rq
+  rec-val (inj₂ rq) = recA-val rq
+  rec-P : Rec → Set
+  rec-P (inj₁ rq) = recB-P rq
+  rec-P (inj₂ rq) = recA-P rq
+  rec-P? : ( rq : Rec ) → Dec (rec-P rq)
+  rec-P? (inj₁ rq) with recB-P? rq
+  ...   | yes ad = yes ad
+  ...   | no ¬ad = no ¬ad
+  rec-P? (inj₂ rq) with recA-P? rq
+  ...   | yes ad = yes ad
+  ...   | no ¬ad = no ¬ad
+  pool : List Rec
+  pool = List.map inj₁ poolB List.++ List.map inj₂ poolA
+
+  -- the seed: §6.2-ter's record — the body's minimum forest against
+  --   the right's minimum tree TWICE (the right shift cancels, value
+  --   b₀). The pool winner is bounded by it, and both out-of-range
+  --   cases (`bigF`, `bigG`) are measured against it.
+  i≤j : i Nat.≤ j
+  i≤j = ≤-trans (len-MinLen mi sb) (len-MaxLen mj sb)
+  seedB : RecB
+  seedB = fc zero , ( tl i , tl i )
+  seedR : Rec
+  seedR = inj₁ seedB
+  seedB∈ : seedB MinGap.∈l poolB
+  seedB∈ = ∈-pr flistB (pr tlist tlist) (fc zero) ( tl i , tl i )
+             (∈-flistB zero (z∈-nums F))
+             (∈-pr tlist tlist (tl i) (tl i)
+                (∈-tlist i (∈-nums i j i≤j)) (∈-tlist i (∈-nums i j i≤j)))
+  seed∈ : seedR MinGap.∈l pool
+  seed∈ = MinGap.∈l-++ˡ (List.map inj₁ poolB) (List.map inj₂ poolA)
+            (∈l-map inj₁ poolB seedB∈)
+  seed-adm : rec-P seedR
+  seed-adm = m≤n+m (lenU {s} (tl i)) (wlen {m} (vb List.∷ List.[]))
+  seed-val : rec-val seedR ≡ b₀
+  seed-val = m+n∸n≡m (wlen {m} (vb List.∷ List.[]) ) (lenU {s} (tl i))
+
+  -- the ordered pair a §6.2-ter record builds (spine tree, collapsed
+  --   forest against the empty one, `star-cons-nil`), verbatim.
+  sp-ad : ( A : ℕ ) → ( w w′ : U s )
+    → ( lenU {s} w′ Nat.≤ A Nat.+ lenU {s} w )
+    → ( ( lenU {X} x₀ Nat.+ wlen {m} List.[] ) Nat.+ lenU {s} w′ )
+      Nat.≤ ( ( lenU {X} x₀ Nat.+ A ) Nat.+ lenU {s} w )
+  sp-ad A w w′ ad
+    = subst₂ ( λ P Q → P Nat.≤ Q )
+        (trans (cong ( lenU {X} x₀ Nat.+_ )
+                 (sym (NatProperties.+-identityˡ (lenU {s} w′))))
+           (sym (+-assoc (lenU {X} x₀) (wlen {m} List.[]) (lenU {s} w′))))
+        (sym (+-assoc (lenU {X} x₀) A (lenU {s} w)))
+        (+-mono-≤ ≤-refl ad)
+  recB-nrp : ( rq : RecB ) → ( recB-P rq ) → NRP node
+  recB-nrp ( ( v , ts ) , ( w , w′ ) ) ad
+    = PairU {X★} {s} {loc}
+        (PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} (v List.∷ ts))) w
+      , ( PairU {X★} {s} {loc}
+            (PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} List.[])) w′
+        , ( GreedyOrder.sub (GreedyOrder.seq₁ {X★} {s} {loc}
+              {PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} (v List.∷ ts))}
+              {PairU {X} {★} {loc₃} x₀ (ListU {m} {nε} {loc₂} List.[])}
+              {w} {w′}
+              (GreedyOrder.sub (GreedyOrder.seq₂ {X} {★} {loc₃}
+                 {x₀} {x₀} {ListU {m} {nε} {loc₂} (v List.∷ ts)}
+                 {ListU {m} {nε} {loc₂} List.[]} refl
+                 (GreedyOrder.sub
+                    (GreedyOrder.star-cons-nil
+                       {m} {loc₂} {nε} {v} {ts})))))
+          , subst₂ ( λ P Q → P Nat.≤ Q )
+              (sym (len-sp List.[] x₀ w′))
+              (sym (len-sp (v List.∷ ts) x₀ w))
+              (sp-ad (wlen {m} (v List.∷ ts)) w w′ ad) ) )
+  cancel-sp : ( A a b : ℕ )
+    → ((lenU {X} x₀ Nat.+ A) Nat.+ a) Nat.∸ ((lenU {X} x₀ Nat.+ 0) Nat.+ b)
+      ≡ (A Nat.+ a) Nat.∸ b
+  cancel-sp A a b
+    = trans (cong ( λ z → ((lenU {X} x₀ Nat.+ A) Nat.+ a) Nat.∸ z )
+             (cong ( λ z → z Nat.+ b ) (+-identityʳ (lenU {X} x₀))))
+        (trans (cong ( λ z → z Nat.∸ (lenU {X} x₀ Nat.+ b) )
+                 (+-assoc (lenU {X} x₀) A a))
+               ([m+n]∸[m+o]≡n∸o (lenU {X} x₀) (A Nat.+ a) b))
+  recB-gap : ( rq : RecB ) → ( ad : recB-P rq )
+    → keyN {node} (recB-nrp rq ad) ≡ recB-val rq
+  recB-gap ( ( v , ts ) , ( w , w′ ) ) ad
+    = trans (cong₂ _∸_ (len-sp (v List.∷ ts) x₀ w) (len-sp List.[] x₀ w′))
+        (cancel-sp (wlen {m} (v List.∷ ts)) (lenU {s} w) (lenU {s} w′))
+
+  -- the ordered pair a pair-set record builds (seq₁ at the top, seq₁
+  --   at the spine — no condition on the forests or the right trees).
+  recA-nrp : ( r : RecA ) → recA-P r → NRP node
+  recA-nrp ( ( u , v ) , ( ( xs , ys ) , ( w , w′ ) ) ) ( d , le )
+    = PairU {X★} {s} {loc}
+        (PairU {X} {★} {loc₃} u (ListU {m} {nε} {loc₂} xs)) w
+      , ( PairU {X★} {s} {loc}
+            (PairU {X} {★} {loc₃} v (ListU {m} {nε} {loc₂} ys)) w′
+        , ( GreedyOrder.sub (GreedyOrder.seq₁ {X★} {s} {loc}
+              {PairU {X} {★} {loc₃} u (ListU {m} {nε} {loc₂} xs)}
+              {PairU {X} {★} {loc₃} v (ListU {m} {nε} {loc₂} ys)}
+              {w} {w′}
+              (GreedyOrder.sub (GreedyOrder.seq₁ {X} {★} {loc₃}
+                  {u} {v} {ListU {m} {nε} {loc₂} xs}
+                  {ListU {m} {nε} {loc₂} ys} d)))
+          , subst₂ ( λ P Q → P Nat.≤ Q )
+              (trans (sym (+-assoc (lenU {X} v) (wlen {m} ys)
+                             (lenU {s} w′)))
+                 (sym (len-sp ys v w′)))
+              (trans (sym (+-assoc (lenU {X} u) (wlen {m} xs)
+                             (lenU {s} w)))
+                 (sym (len-sp xs u w)))
+              le ) )
+  recA-gap : ( r : RecA ) → ( ad : recA-P r )
+    → keyN {node} (recA-nrp r ad) ≡ recA-val r
+  recA-gap ( ( u , v ) , ( ( xs , ys ) , ( w , w′ ) ) ) ad
+    = trans (cong₂ ( Nat._∸_ )
+              (trans (len-sp xs u w) (+-assoc (lenU {X} u) (wlen {m} xs)
+                                              (lenU {s} w)))
+              (trans (len-sp ys v w′) (+-assoc (lenU {X} v) (wlen {m} ys)
+                                              (lenU {s} w′))))
+             refl
+
+  rec-nrp : ( rq : Rec ) → rec-P rq → NRP node
+  rec-nrp (inj₁ rq) ad = recB-nrp rq ad
+  rec-nrp (inj₂ rq) ad = recA-nrp rq ad
+  rec-gap : ( rq : Rec ) → ( ad : rec-P rq )
+    → keyN {node} (rec-nrp rq ad) ≡ rec-val rq
+  rec-gap (inj₁ rq) ad = recB-gap rq ad
+  rec-gap (inj₂ rq) ad = recA-gap rq ad
+
+  -- the collapsed-forest record of a spine pair at its own weight and
+  --   lengths — §6.2-ter's `rwA-*` verbatim, with the pool bound `F`
+  --   in place of `nmax`.
+  gap-sp : ( x x′ : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+    → ( w : U m ) → ( ts : List ( U m ) )
+    → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys
+            ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+        Nat.∸ ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) ) )
+      ≡ ( ( wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂ )
+          Nat.∸ lenU {s} v₂ )
+  gap-sp x x′ xs ys u₂ v₂ w ts eqx eqd B≤
+    = trans (cong ( λ z → (lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂))
+                      Nat.∸ (z Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂)) )
+               (sym eqx))
+        (trans ([m+n]∸[m+o]≡n∸o (lenU {X} x)
+                  (wlen {m} xs Nat.+ lenU {s} u₂)
+                  (wlen {m} ys Nat.+ lenU {s} v₂))
+               (trans (cancel-gap (wlen {m} xs) (wlen {m} ys)
+                          (lenU {s} u₂) (lenU {s} v₂) B≤)
+                      (cong ( λ z → (z Nat.+ lenU {s} u₂)
+                                    Nat.∸ lenU {s} v₂ ) eqd)))
+    where
+    cancel-gap : ( A B a b : ℕ ) → B Nat.≤ A
+      → ( A Nat.+ a ) Nat.∸ ( B Nat.+ b )
+        ≡ ( ( A Nat.∸ B ) Nat.+ a ) Nat.∸ b
+    cancel-gap A B a b B≤
+      = trans (cong ( λ z → z Nat.∸ ( B Nat.+ b ) ) E)
+          ([m+n]∸[m+o]≡n∸o B (( A Nat.∸ B ) Nat.+ a ) b)
+      where
+      E : A Nat.+ a ≡ B Nat.+ ( ( A Nat.∸ B ) Nat.+ a )
+      E = trans (cong ( _+ a ) (sym (m∸n+n≡m B≤)))
+          (trans (cong ( _+ a ) (+-comm ( A Nat.∸ B ) B))
+                 (+-assoc B ( A Nat.∸ B ) a))
+  rwA-rec : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s ) → RecB
+  rwA-rec w ts u₂ v₂ = fc (wlen {m} (w List.∷ ts))
+                       , ( tl (lenU {s} u₂) , tl (lenU {s} v₂) )
+  rwA-∈ : ( w : U m ) → ( ts : List ( U m ) ) → ( u₂ v₂ : U s )
+    → ( w≤ : wlen {m} (w List.∷ ts) Nat.≤ F )
+    → inj₁ (rwA-rec w ts u₂ v₂) MinGap.∈l pool
+  rwA-∈ w ts u₂ v₂ w≤
+    = MinGap.∈l-++ˡ (List.map inj₁ poolB) (List.map inj₂ poolA)
+        (∈l-map inj₁ poolB
+          (∈-pr flistB (pr tlist tlist) (fc Gw) ( tl a , tl b )
+           (∈-flistB Gw (∈-nums Gw F w≤))
+           (∈-pr tlist tlist (tl a) (tl b)
+              (∈-tlist a (∈-nums a j (len-MaxLen mj u₂)))
+              (∈-tlist b (∈-nums b j (len-MaxLen mj v₂))))))
+    where
+    Gw : ℕ
+    Gw = wlen {m} (w List.∷ ts)
+    a : ℕ
+    a = lenU {s} u₂
+    b : ℕ
+    b = lenU {s} v₂
+  rwA-adm : ( xs ys : List ( U m ) ) → ( w : U m ) → ( ts : List ( U m ) )
+    → ( x x′ : U X ) → ( u₂ v₂ : U s )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( leN : ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+            Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+    → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+    → recB-P (rwA-rec w ts u₂ v₂)
+  rwA-adm xs ys w ts x x′ u₂ v₂ eqd B≤ leN eqx
+    = subst₂ ( λ P Q → P Nat.≤ Q )
+        (sym (tl-eq (lenU {s} v₂) v₂ refl))
+        (trans (cong ( λ z → z Nat.+ lenU {s} u₂ )
+                 (sym (fc-lt Wg (sem-of w ts) (≥1-of w ts))))
+           (cong ( fc-l (fc Wg) Nat.+_ )
+              (sym (tl-eq (lenU {s} u₂) u₂ refl))))
+        (subst ( λ z → lenU {s} v₂ Nat.≤ z Nat.+ lenU {s} u₂ ) eqd
+           (ad-core xs ys u₂ v₂ B≤
+              (subst ( λ z → (z Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂))
+                           Nat.≤
+                           (lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂)) )
+                  (sym eqx) leN)))
+    where
+    Wg : ℕ
+    Wg = wlen {m} (w List.∷ ts)
+    -- admissibility, read as the DEFICIT bound `v₂ ≤ (xs ∸ ys) + u₂`.
+    ad-core : ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+      → ( lenU {X} x Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂)
+          Nat.≤ lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+      → lenU {s} v₂ Nat.≤ (wlen {m} xs Nat.∸ wlen {m} ys) Nat.+ lenU {s} u₂
+    ad-core xs ys u₂ v₂ B≤ leN
+      = +-cancelˡ-≤ (wlen {m} ys) (lenU {s} v₂)
+          ((wlen {m} xs Nat.∸ wlen {m} ys) Nat.+ lenU {s} u₂)
+          (subst (λ z → (wlen {m} ys Nat.+ lenU {s} v₂) Nat.≤ z)
+             (trans (cong ( λ z → z Nat.+ lenU {s} u₂ )
+                      (trans (sym (m∸n+n≡m B≤))
+                         (+-comm (wlen {m} xs Nat.∸ wlen {m} ys)
+                            (wlen {m} ys))))
+                    (+-assoc (wlen {m} ys)
+                       (wlen {m} xs Nat.∸ wlen {m} ys) (lenU {s} u₂)))
+             (+-cancelˡ-≤ (lenU {X} x)
+                (wlen {m} ys Nat.+ lenU {s} v₂)
+                (wlen {m} xs Nat.+ lenU {s} u₂) leN))
+  rwA-val : ( xs ys : List ( U m ) ) → ( x x′ : U X ) → ( u₂ v₂ : U s )
+    → ( w : U m ) → ( ts : List ( U m ) )
+    → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys ≡ wlen {m} (w List.∷ ts) )
+    → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+    → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+    → rec-val (inj₁ (rwA-rec w ts u₂ v₂))
+        ≡ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+              Nat.∸ ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) ) )
+  rwA-val xs ys x x′ u₂ v₂ w ts eqd B≤ eqx
+    = trans rwL (sym (gap-sp x x′ xs ys u₂ v₂ w ts eqx eqd B≤))
+    where
+    rwL : rec-val (inj₁ (rwA-rec w ts u₂ v₂))
+        ≡ ( wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂ )
+            Nat.∸ lenU {s} v₂
+    rwL
+      = trans (cong₂ ( λ p q → (p Nat.+ q)
+                          Nat.∸ lenU {s} (tl (lenU {s} v₂)) )
+                 (fc-lt (wlen {m} (w List.∷ ts)) (sem-of w ts) (≥1-of w ts))
+                 (tl-eq (lenU {s} u₂) u₂ refl))
+           (cong ( (wlen {m} (w List.∷ ts) Nat.+ lenU {s} u₂) Nat.∸_ )
+              (tl-eq (lenU {s} v₂) v₂ refl))
+
+  build : SR rec-val rec-P pool → MGP node
+  build (found rwin r∈ adwin best) = proj₁ wg , (λ q → min-q ks f₂ f₁
+                                                          eq-wg q)
+    where
+    c₁ : NRP-Cand node
+    c₁ = rec-nrp rwin adwin , ( rec-val rwin , rec-gap rwin adwin )
+    liftC-●ʳ : ( pS : MGP s ) → NRP-Cand node
+    liftC-●ʳ pS = nrp-●ʳ-pad {l = X★} {s} {loc} {anyTree X★} (proj₁ pS)
+                , ( keyN {s} (proj₁ pS)
+                  , gap-●-pad {l = X★} {s} {loc} {anyTree X★} (proj₁ pS) )
+    c₂? : ( ksc : KGap s ) → Maybe ( NRP-Cand node )
+    c₂? ksc with ksc
+    ...   | inj₁ pS  = just ( liftC-●ʳ pS )
+    ...   | inj₂ ¬rs = nothing
+    pk : Σ[ c ∈ NRP-Cand node ]
+           ( belowG (c₂? ks) (numG c) × numG c Nat.≤ numG c₁ )
+    pk = pick₁m {A = NRP node} {key = keyN {node}} (c₂? ks) c₁
+    wg : NRP-Cand node
+    wg = proj₁ pk
+    f₂ : belowG (c₂? ks) (numG wg)
+    f₂ = proj₁ (proj₂ pk)
+    f₁ : numG wg Nat.≤ numG c₁
+    f₁ = proj₂ (proj₂ pk)
+    eq-wg : keyN {node} (proj₁ wg) ≡ numG wg
+    eq-wg = proj₂ (proj₂ wg)
+
+    -- the two out-of-range comparisons, against the seed: a collapsed
+    --   forest above `F` costs at least `b₀` MORE than the seed (its
+    --   weight survives the right shift `j`), and a pair-set forest
+    --   difference above `G` does the same through `jX + j`.
+    bigF : ( W : ℕ ) → suc F Nat.≤ W → b₀ Nat.≤ W Nat.∸ j
+    bigF W W≥ = ≤-trans b₀F (∸-monoˡ-≤ j ≤F)
+      where
+      ≤F : F Nat.≤ W
+      ≤F = ≤-trans (m≤n⇒m≤1+n (≤-refl {F})) W≥
+      b₀F : b₀ Nat.≤ F Nat.∸ j
+      b₀F = subst ( λ z → b₀ Nat.≤ z )
+              (sym (m+n∸n≡m ((hb Nat.+ suc b₀) Nat.+ jX) j))
+              (≤-trans (m≤n⇒m≤1+n (≤-refl {b₀}))
+                 (≤-trans (m≤n+m (suc b₀) hb) (m≤m+n (hb Nat.+ suc b₀) jX)))
+    bigG : ( W : ℕ ) → suc G Nat.≤ W → b₀ Nat.≤ W Nat.∸ (jX Nat.+ j)
+    bigG W W≥ = ≤-trans b₀G (∸-monoˡ-≤ (jX Nat.+ j) ≤G)
+      where
+      ≤G : G Nat.≤ W
+      ≤G = ≤-trans (m≤n⇒m≤1+n (≤-refl {G})) W≥
+      b₀G : b₀ Nat.≤ G Nat.∸ (jX Nat.+ j)
+      b₀G = subst ( λ z → b₀ Nat.≤ z )
+              (sym (m+n∸n≡m (suc b₀) (jX Nat.+ j)))
+              (m≤n⇒m≤1+n (≤-refl {b₀}))
+
+    -- the seq₂-at-the-spine family, §6.2-ter's argument verbatim
+    --   with the wider scan bound: in range the collapsed-forest
+    --   record reproduces the gap, out of range the pair beats the
+    --   seed (`bigF` — the forest weight dominates the right
+    --   shift `j`).
+    famA-core : ( x x′ : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( w : U m ) → ( ts : List ( U m ) )
+      → ( eqx : lenU {X} x ≡ lenU {X} x′ )
+      → ( eqd : wlen {m} xs Nat.∸ wlen {m} ys
+              ≡ wlen {m} (w List.∷ ts) )
+      → ( B≤ : wlen {m} ys Nat.≤ wlen {m} xs )
+      → ( leN : ( lenU {X} x′ Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+              Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( lenU {X} x′ Nat.+ (wlen {m} ys
+                           Nat.+ lenU {s} v₂) ) )
+    famA-core x x′ xs ys u₂ v₂ w ts eqx eqd B≤ leN
+        with (wlen {m} (w List.∷ ts)) Nat.≤? F
+    ...   | no ¬w≤
+        = subst (numG wg Nat.≤_)
+            (sym (gap-sp x x′ xs ys u₂ v₂ w ts eqx eqd B≤))
+            (≤-trans
+              (≤-trans
+                (subst (numG wg Nat.≤_) seed-val
+                   (≤-trans f₁ (best seedR seed∈ seed-adm)))
+                (bigF (wlen {m} (w List.∷ ts)) (≰⇒> ¬w≤)))
+              (≤-trans (∸-monoʳ-≤ (wlen {m} (w List.∷ ts))
+                         (len-MaxLen mj v₂))
+                       (∸-monoˡ-≤ (lenU {s} v₂)
+                          (m≤m+n (wlen {m} (w List.∷ ts))
+                             (lenU {s} u₂)))))
+    ...   | yes w≤
+        = subst (numG wg Nat.≤_)
+            (rwA-val xs ys x x′ u₂ v₂ w ts eqd B≤ eqx)
+            (≤-trans f₁
+               (best (inj₁ (rwA-rec w ts u₂ v₂))
+                 (rwA-∈ w ts u₂ v₂ w≤)
+                 (rwA-adm xs ys w ts x x′ u₂ v₂ eqd B≤ leN eqx)))
+
+    -- arithmetic: the two summands of a monus argument may be swapped.
+    swp : ( x y z : ℕ ) → x Nat.+ ( y Nat.+ z ) ≡ y Nat.+ ( x Nat.+ z )
+    swp x y z = trans (+-comm x (y Nat.+ z))
+            (trans (+-assoc y z x) (cong ( λ w → y Nat.+ w ) (+-comm z x)))
+    -- the shared rearrangement: the common addend `n` moves INSIDE,
+    --   to the left of the difference summand.
+    -- Used by: nf₁, nf₂.
+    eqA : ( a b c n : ℕ )
+      → ( ( a Nat.+ b ) Nat.+ c ) Nat.+ n
+        ≡ a Nat.+ ( ( n Nat.+ c ) Nat.+ b )
+    eqA a b c n
+      = trans (cong ( λ z → z Nat.+ n ) (+-assoc a b c))
+          (trans (+-assoc a (b Nat.+ c) n)
+             (cong ( a Nat.+_ )
+                (trans (trans (+-assoc b c n) (swp b c n))
+                   (trans (cong ( c Nat.+_ ) (+-comm b n))
+                      (trans (sym (+-assoc c n b))
+                         (cong ( λ z → z Nat.+ b ) (+-comm c n)))))))
+    -- shifting BOTH forest weights of a record by the same amount
+    --   preserves its value (the difference is what survives); the
+    --   difference sits on the RIGHT (`valS`) or the LEFT (`valS2`).
+    valS : ( lx ly u v g s : ℕ )
+      → ( lx Nat.+ (s Nat.+ u) ) Nat.∸ ( ly Nat.+ ((s Nat.+ g) Nat.+ v) )
+        ≡ ( lx Nat.+ u ) Nat.∸ ( ly Nat.+ (g Nat.+ v) )
+    valS lx ly u v g s
+      = trans (cong₂ ( Nat._∸_ ) (swp lx s u)
+                (trans (cong ( ly Nat.+_ ) (+-assoc s g v))
+                       (swp ly s (g Nat.+ v))))
+                ([m+n]∸[m+o]≡n∸o s (lx Nat.+ u) (ly Nat.+ (g Nat.+ v)))
+    valS2 : ( lx ly u v g s : ℕ )
+      → ( lx Nat.+ ((s Nat.+ g) Nat.+ u) ) Nat.∸ ( ly Nat.+ (s Nat.+ v) )
+        ≡ ( lx Nat.+ (g Nat.+ u) ) Nat.∸ ( ly Nat.+ v )
+    valS2 lx ly u v g s
+      = trans (cong₂ ( Nat._∸_ )
+                (trans (cong ( lx Nat.+_ ) (+-assoc s g u))
+                       (swp lx s (g Nat.+ u)))
+                (swp ly s v))
+                ([m+n]∸[m+o]≡n∸o s (lx Nat.+ (g Nat.+ u)) (ly Nat.+ v))
+
+    -- the pair of forests the pair-set record is built FROM at index
+    --   pair (aL, aR), against the pair's own right lengths.
+    recP2 : ( x y : U X ) → ( aL aR : ℕ ) → ( u₂ v₂ : U s ) → RecA
+    recP2 x y aL aR u₂ v₂
+      = ( ( x , y ) , ( ( fw aL , fw aR )
+                      , ( tl (lenU {s} u₂) , tl (lenU {s} v₂) ) ) )
+    recP2∈ : ( x y : U X ) → ( aL aR : ℕ ) → ( u₂ v₂ : U s )
+      → aL MinGap.∈l nums F → aR MinGap.∈l nums F
+      → inj₂ (recP2 x y aL aR u₂ v₂) MinGap.∈l pool
+    recP2∈ x y aL aR u₂ v₂ aL∈ aR∈
+      = MinGap.∈l-++ʳ (List.map inj₁ poolB) (List.map inj₂ poolA)
+          (∈l-map inj₂ poolA
+            (∈-pr ppool (pr (pr flistA flistA) (pr tlist tlist))
+               ( x , y )
+               ( ( fw aL , fw aR )
+               , ( tl (lenU {s} u₂) , tl (lenU {s} v₂) ) )
+               (∈-ppool x y)
+               (∈-pr (pr flistA flistA) (pr tlist tlist)
+                  ( fw aL , fw aR ) ( tl (lenU {s} u₂) , tl (lenU {s} v₂) )
+                  (∈-pr flistA flistA (fw aL) (fw aR)
+                     (∈-fw aL aL∈) (∈-fw aR aR∈))
+                  (∈-pr tlist tlist (tl (lenU {s} u₂)) (tl (lenU {s} v₂))
+                     (∈-tlist (lenU {s} u₂)
+                        (∈-nums (lenU {s} u₂) j (len-MaxLen mj u₂)))
+                     (∈-tlist (lenU {s} v₂)
+                        (∈-nums (lenU {s} v₂) j (len-MaxLen mj v₂)))))))
+
+    -- an admissible difference never exceeds the opposite span.
+    -- Used by: famP (the descent bound).
+    ∸-cross : ( n m a b : ℕ ) → n Nat.+ b Nat.≤ m Nat.+ a
+            → b Nat.∸ a Nat.≤ m Nat.∸ n
+    ∸-cross n m a b le with b Nat.≤? a
+    ...   | yes b≤a = subst ( λ z → z Nat.≤ m Nat.∸ n )
+                      (sym (m≤n⇒m∸n≡0 b≤a)) z≤n
+    ...   | no ¬b≤a
+        = subst ( λ z → z Nat.≤ m Nat.∸ n ) (m+n∸n≡m δ n)
+            (∸-monoˡ-≤ n
+               (subst ( λ z → z Nat.≤ m ) (sym (+-comm δ n)) step3))
+      where
+      δ : ℕ
+      δ = b Nat.∸ a
+      a≤b : a Nat.≤ b
+      a≤b = <⇒≤ (≰⇒> ¬b≤a)
+      eqδ : a Nat.+ δ ≡ b
+      eqδ = trans (+-comm a δ) (m∸n+n≡m a≤b)
+      step1 : n Nat.+ (a Nat.+ δ) Nat.≤ m Nat.+ a
+      step1 = subst ( λ z → n Nat.+ z Nat.≤ m Nat.+ a ) (sym eqδ) le
+      step2 : (a Nat.+ n) Nat.+ δ Nat.≤ a Nat.+ m
+      step2 = subst₂ ( λ P Q → P Nat.≤ Q )
+                (sym (trans (cong ( λ w → w Nat.+ δ ) (+-comm a n))
+                            (+-assoc n a δ)))
+                (+-comm m a) step1
+      step3 : n Nat.+ δ Nat.≤ m
+      step3 = +-cancelˡ-≤ a (n Nat.+ δ) m
+                (subst ( λ z → z Nat.≤ a Nat.+ m ) (+-assoc a n δ) step2)
+
+    -- CASE 1: the RIGHT forest is the larger one. Its difference is
+    --   capped by `jX + j` (`∸-cross` on the pair's length field), so
+    --   the descended witnesses are inside the scan range.
+    famP₁ : ( x y : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( dX : X ⊢ x >ᵍ y )
+      → ( leN : ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+              Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+      → ( x≤y : wlen {m} xs Nat.≤ wlen {m} ys )
+      → numG wg Nat.≤ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys
+                           Nat.+ lenU {s} v₂) ) )
+    famP₁ x y xs ys u₂ v₂ dX leN x≤y
+      with dist-ub (lenSL ★) per p+ cl hb hA
+          (wlen {m} ys Nat.∸ wlen {m} xs) (wlen {m} xs) (sem-ofL xs)
+          (subst (Sem (lenSL ★))
+             (sym (trans (+-comm (wlen {m} xs)
+                        (wlen {m} ys Nat.∸ wlen {m} xs))
+                    (m∸n+n≡m x≤y)))
+             (sem-ofL ys))
+    ...   | ( n′ , ( nm , ( ng , n≤hb ) ) )
+          = subst ( numG wg Nat.≤_ ) (valP₁ n′ nm ng)
+              (≤-trans f₁
+                 (best (inj₂ (recP2 x y n′ (n′ Nat.+ g₁) u₂ v₂))
+                    (recP2∈ x y n′ (n′ Nat.+ g₁) u₂ v₂ n′∈ n′g∈)
+                    (dX , adP₁ n′ nm ng)))
+      where
+      g₁ : ℕ
+      g₁ = wlen {m} ys Nat.∸ wlen {m} xs
+      eqW₁ : wlen {m} xs Nat.+ g₁ ≡ wlen {m} ys
+      eqW₁ = trans (+-comm (wlen {m} xs) g₁) (m∸n+n≡m x≤y)
+      semR₁ : Sem (lenSL ★) (wlen {m} xs Nat.+ g₁)
+      semR₁ = subst (Sem (lenSL ★)) (sym eqW₁) (sem-ofL ys)
+      assoc₁ : ( lenU {X} y Nat.+ lenU {s} v₂ ) Nat.+ wlen {m} ys
+             Nat.≤ ( lenU {X} x Nat.+ lenU {s} u₂ ) Nat.+ wlen {m} xs
+      assoc₁ = subst₂ ( λ P Q → P Nat.≤ Q )
+                 (sym (trans (+-assoc (lenU {X} y) (lenU {s} v₂)
+                                 (wlen {m} ys))
+                        (cong ( lenU {X} y Nat.+_ )
+                          (+-comm (lenU {s} v₂) (wlen {m} ys)))))
+                 (sym (trans (+-assoc (lenU {X} x) (lenU {s} u₂)
+                                 (wlen {m} xs))
+                        (cong ( lenU {X} x Nat.+_ )
+                          (+-comm (lenU {s} u₂) (wlen {m} xs)))))
+                 leN
+      g₁≤ : g₁ Nat.≤ jX Nat.+ j
+      g₁≤ = ≤-trans
+              (∸-cross (lenU {X} y Nat.+ lenU {s} v₂)
+                 (lenU {X} x Nat.+ lenU {s} u₂)
+                 (wlen {m} xs) (wlen {m} ys) assoc₁)
+              (≤-trans (m∸n≤m (lenU {X} x Nat.+ lenU {s} u₂)
+                          (lenU {X} y Nat.+ lenU {s} v₂))
+                       (+-mono-≤ (len-MaxLen MX x) (len-MaxLen mj u₂)))
+      n′∈ : n′ MinGap.∈l nums F
+      n′∈ = ∈-nums n′ F
+              (≤-trans n≤hb (≤-trans (m≤m+n hb G)
+                 (subst ( λ z → hb Nat.+ G Nat.≤ z ) FG ≤-refl)))
+      n′g∈ : (n′ Nat.+ g₁) MinGap.∈l nums F
+      n′g∈ = ∈-nums (n′ Nat.+ g₁) F
+               (≤-trans (+-mono-≤ n≤hb g₁≤)
+                  (subst ( λ z → hb Nat.+ (jX Nat.+ j) Nat.≤ z ) FG
+                     (+-monoʳ-≤ hb
+                        (m≤n+m (jX Nat.+ j) (suc b₀)))))
+      -- strip the common `wlen xs` from the rearranged length field
+      --   (after substituting `wlen ys ≡ wlen xs + g₁`).
+      eqL₁ : wlen {m} xs
+              Nat.+ ( ( lenU {X} y Nat.+ lenU {s} v₂ ) Nat.+ g₁ )
+             ≡ ( lenU {X} y Nat.+ lenU {s} v₂ )
+                 Nat.+ ( wlen {m} xs Nat.+ g₁ )
+      eqL₁ = trans (sym (+-assoc (wlen {m} xs)
+                     (lenU {X} y Nat.+ lenU {s} v₂) g₁))
+               (trans (cong ( λ z → z Nat.+ g₁ )
+                        (+-comm (wlen {m} xs)
+                           (lenU {X} y Nat.+ lenU {s} v₂)))
+                      (+-assoc ( lenU {X} y Nat.+ lenU {s} v₂ )
+                         (wlen {m} xs) g₁))
+      eqR₁ : wlen {m} xs Nat.+ ( lenU {X} x Nat.+ lenU {s} u₂ )
+           ≡ ( lenU {X} x Nat.+ lenU {s} u₂ ) Nat.+ wlen {m} xs
+      eqR₁ = +-comm (wlen {m} xs) ( lenU {X} x Nat.+ lenU {s} u₂ )
+      core₁ : ( lenU {X} y Nat.+ lenU {s} v₂ ) Nat.+ g₁
+            Nat.≤ lenU {X} x Nat.+ lenU {s} u₂
+      core₁ = +-cancelˡ-≤ (wlen {m} xs)
+                ( ( lenU {X} y Nat.+ lenU {s} v₂ ) Nat.+ g₁ )
+                ( lenU {X} x Nat.+ lenU {s} u₂ )
+                (subst₂ ( λ P Q → P Nat.≤ Q )
+                   (trans (cong ( λ z → ( lenU {X} y Nat.+ lenU {s} v₂ )
+                                          Nat.+ z )
+                              (sym eqW₁))
+                          (sym eqL₁))
+                   (sym eqR₁)
+                   assoc₁)
+      nf₁ : ( n : ℕ )
+        → lenU {X} y Nat.+ ((n Nat.+ g₁) Nat.+ lenU {s} v₂)
+          Nat.≤ lenU {X} x Nat.+ (n Nat.+ lenU {s} u₂)
+      nf₁ n
+        = subst₂ ( λ P Q → P Nat.≤ Q )
+            (eqA (lenU {X} y) (lenU {s} v₂) g₁ n)
+            (trans (+-assoc (lenU {X} x) (lenU {s} u₂) n)
+               (cong ( lenU {X} x Nat.+_ )
+                  (+-comm (lenU {s} u₂) n)))
+            (+-monoˡ-≤ n core₁)
+      adP₁ : ( n : ℕ ) → ( p : Sem (lenSL ★) n )
+        → ( q : Sem (lenSL ★) (n Nat.+ g₁) )
+        → lenU {X} y Nat.+ (wlen {m} (fw (n Nat.+ g₁))
+                            Nat.+ lenU {s} (tl (lenU {s} v₂)))
+          Nat.≤ lenU {X} x Nat.+ (wlen {m} (fw n)
+                                  Nat.+ lenU {s} (tl (lenU {s} u₂)))
+      adP₁ n p q
+        = subst₂ ( λ P Q → lenU {X} y Nat.+ P Nat.≤ lenU {X} x Nat.+ Q )
+            (sym (cong₂ ( Nat._+_ ) (fw-lt (n Nat.+ g₁) q)
+                            (tl-eq (lenU {s} v₂) v₂ refl)))
+            (sym (cong₂ ( Nat._+_ ) (fw-lt n p)
+                            (tl-eq (lenU {s} u₂) u₂ refl)))
+            (nf₁ n)
+      valP₁ : ( n : ℕ ) → ( p : Sem (lenSL ★) n )
+        → ( q : Sem (lenSL ★) (n Nat.+ g₁) )
+        → recA-val (recP2 x y n (n Nat.+ g₁) u₂ v₂)
+            ≡ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+      valP₁ n p q
+        = trans (trans
+              (cong₂ ( Nat._∸_ )
+                (cong ( lenU {X} x Nat.+_ )
+                  (cong₂ ( Nat._+_ ) (fw-lt n p)
+                     (tl-eq (lenU {s} u₂) u₂ refl)))
+                (cong ( lenU {X} y Nat.+_ )
+                  (cong₂ ( Nat._+_ ) (fw-lt (n Nat.+ g₁) q)
+                     (tl-eq (lenU {s} v₂) v₂ refl))))
+              (valS (lenU {X} x) (lenU {X} y) (lenU {s} u₂)
+                 (lenU {s} v₂) g₁ n))
+            (trans (sym (valS (lenU {X} x) (lenU {X} y) (lenU {s} u₂)
+                          (lenU {s} v₂) g₁ (wlen {m} xs)))
+                   (cong₂ ( Nat._∸_ ) refl
+                     (cong ( lenU {X} y Nat.+_ )
+                       (cong ( λ z → z Nat.+ lenU {s} v₂ ) eqW₁))))
+
+    -- CASE 2: the LEFT forest is the larger one. Its difference is
+    --   capped only by the seed comparison: above `G` the pair's own
+    --   value dominates `b₀` (`bigG`); inside `G` the descended
+    --   witnesses reproduce the gap EXACTLY, the big weight first.
+    famP₂ : ( x y : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( dX : X ⊢ x >ᵍ y )
+      → ( leN : ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+              Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+      → ( x<y : wlen {m} ys Nat.< wlen {m} xs )
+      → numG wg Nat.≤ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys
+                           Nat.+ lenU {s} v₂) ) )
+    famP₂ x y xs ys u₂ v₂ dX leN x<y
+        with (wlen {m} xs Nat.∸ wlen {m} ys) Nat.≤? G
+    ...   | no ¬g≤G
+        = subst ( numG wg Nat.≤_ ) (sym eqT₂)
+            (≤-trans
+              (≤-trans (subst ( numG wg Nat.≤_ ) seed-val
+                         (≤-trans f₁ (best seedR seed∈ seed-adm)))
+                       (bigG g₂ (≰⇒> ¬g≤G)))
+              (≤-trans (∸-monoʳ-≤ g₂ yb≤)
+                 (∸-monoˡ-≤ ( lenU {X} y Nat.+ lenU {s} v₂ ) g₂≤)))
+      where
+      g₂ : ℕ
+      g₂ = wlen {m} xs Nat.∸ wlen {m} ys
+      y≤x : wlen {m} ys Nat.≤ wlen {m} xs
+      y≤x = <⇒≤ x<y
+      eqW₂ : wlen {m} ys Nat.+ g₂ ≡ wlen {m} xs
+      eqW₂ = trans (+-comm (wlen {m} ys) g₂) (m∸n+n≡m y≤x)
+      eqT₂ : ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+              Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+            ≡ ( lenU {X} x Nat.+ (g₂ Nat.+ lenU {s} u₂) )
+                Nat.∸ ( lenU {X} y Nat.+ lenU {s} v₂ )
+      eqT₂ = trans (cong₂ ( Nat._∸_ )
+                    (cong ( lenU {X} x Nat.+_ )
+                      (cong ( λ z → z Nat.+ lenU {s} u₂ ) (sym eqW₂)))
+                    (refl {x = lenU {X} y
+                              Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂)}))
+                 (valS2 (lenU {X} x) (lenU {X} y) (lenU {s} u₂)
+                    (lenU {s} v₂) g₂ (wlen {m} ys))
+      yb≤ : lenU {X} y Nat.+ lenU {s} v₂ Nat.≤ jX Nat.+ j
+      yb≤ = +-mono-≤ (len-MaxLen MX y) (len-MaxLen mj v₂)
+      g₂≤ : g₂ Nat.≤ lenU {X} x Nat.+ (g₂ Nat.+ lenU {s} u₂)
+      g₂≤ = subst ( g₂ Nat.≤_ )
+                (trans (+-assoc (lenU {X} x) (lenU {s} u₂) g₂)
+                   (cong ( lenU {X} x Nat.+_ )
+                      (+-comm (lenU {s} u₂) g₂)))
+                (m≤n+m g₂ ( lenU {X} x Nat.+ lenU {s} u₂ ))
+    ...   | yes g≤G
+        with dist-ub (lenSL ★) per p+ cl hb hA
+            (wlen {m} xs Nat.∸ wlen {m} ys) (wlen {m} ys) (sem-ofL ys)
+            (subst (Sem (lenSL ★))
+               (sym (trans (+-comm (wlen {m} ys)
+                          (wlen {m} xs Nat.∸ wlen {m} ys))
+                      (m∸n+n≡m (<⇒≤ x<y))))
+               (sem-ofL xs))
+    ...     | ( n′ , ( nm , ( ng , n≤hb ) ) )
+          = subst ( numG wg Nat.≤_ ) (valP₂ n′ nm ng)
+              (≤-trans f₁
+                 (best (inj₂ (recP2 x y (n′ Nat.+ g₂) n′ u₂ v₂))
+                    (recP2∈ x y (n′ Nat.+ g₂) n′ u₂ v₂ n′g∈ n′∈)
+                    (dX , adP₂ n′ nm ng)))
+      where
+      g₂ : ℕ
+      g₂ = wlen {m} xs Nat.∸ wlen {m} ys
+      y≤x : wlen {m} ys Nat.≤ wlen {m} xs
+      y≤x = <⇒≤ x<y
+      eqW₂ : wlen {m} ys Nat.+ g₂ ≡ wlen {m} xs
+      eqW₂ = trans (+-comm (wlen {m} ys) g₂) (m∸n+n≡m y≤x)
+      assoc₂ : ( lenU {X} y Nat.+ lenU {s} v₂ ) Nat.+ wlen {m} ys
+             Nat.≤ ( lenU {X} x Nat.+ lenU {s} u₂ ) Nat.+ wlen {m} xs
+      assoc₂ = subst₂ ( λ P Q → P Nat.≤ Q )
+                 (sym (trans (+-assoc (lenU {X} y) (lenU {s} v₂)
+                                 (wlen {m} ys))
+                        (cong ( lenU {X} y Nat.+_ )
+                          (+-comm (lenU {s} v₂) (wlen {m} ys)))))
+                 (sym (trans (+-assoc (lenU {X} x) (lenU {s} u₂)
+                                 (wlen {m} xs))
+                        (cong ( lenU {X} x Nat.+_ )
+                          (+-comm (lenU {s} u₂) (wlen {m} xs)))))
+                 leN
+      eqT₂ : ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+              Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+            ≡ ( lenU {X} x Nat.+ (g₂ Nat.+ lenU {s} u₂) )
+                Nat.∸ ( lenU {X} y Nat.+ lenU {s} v₂ )
+      eqT₂ = trans (cong₂ ( Nat._∸_ )
+                    (cong ( lenU {X} x Nat.+_ )
+                      (cong ( λ z → z Nat.+ lenU {s} u₂ ) (sym eqW₂)))
+                    (refl {x = lenU {X} y
+                              Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂)}))
+                 (valS2 (lenU {X} x) (lenU {X} y) (lenU {s} u₂)
+                    (lenU {s} v₂) g₂ (wlen {m} ys))
+      n′∈ : n′ MinGap.∈l nums F
+      n′∈ = ∈-nums n′ F
+              (≤-trans n≤hb (≤-trans (m≤m+n hb G)
+                 (subst ( λ z → hb Nat.+ G Nat.≤ z ) FG ≤-refl)))
+      n′g∈ : (n′ Nat.+ g₂) MinGap.∈l nums F
+      n′g∈ = ∈-nums (n′ Nat.+ g₂) F
+               (≤-trans (+-mono-≤ n≤hb g≤G)
+                  (subst ( λ z → hb Nat.+ G Nat.≤ z ) FG ≤-refl))
+      eqL₂ : wlen {m} ys Nat.+ ( lenU {X} y Nat.+ lenU {s} v₂ )
+           ≡ ( lenU {X} y Nat.+ lenU {s} v₂ ) Nat.+ wlen {m} ys
+      eqL₂ = +-comm (wlen {m} ys) ( lenU {X} y Nat.+ lenU {s} v₂ )
+      eqR₂ : wlen {m} ys
+              Nat.+ ( ( lenU {X} x Nat.+ lenU {s} u₂ ) Nat.+ g₂ )
+             ≡ ( lenU {X} x Nat.+ lenU {s} u₂ )
+                 Nat.+ ( wlen {m} ys Nat.+ g₂ )
+      eqR₂ = sym
+                 (trans (sym (+-assoc ( lenU {X} x Nat.+ lenU {s} u₂ )
+                            (wlen {m} ys) g₂))
+                    (trans (cong ( λ z → z Nat.+ g₂ )
+                             (+-comm ( lenU {X} x Nat.+ lenU {s} u₂ )
+                                (wlen {m} ys)))
+                           (+-assoc (wlen {m} ys)
+                              ( lenU {X} x Nat.+ lenU {s} u₂ ) g₂)))
+      core₂ : lenU {X} y Nat.+ lenU {s} v₂
+            Nat.≤ ( lenU {X} x Nat.+ lenU {s} u₂ ) Nat.+ g₂
+      core₂ = +-cancelˡ-≤ (wlen {m} ys)
+                ( lenU {X} y Nat.+ lenU {s} v₂ )
+                ( ( lenU {X} x Nat.+ lenU {s} u₂ ) Nat.+ g₂ )
+                (subst₂ ( λ P Q → P Nat.≤ Q )
+                   (sym eqL₂)
+                   (trans (cong ( λ z → ( lenU {X} x Nat.+ lenU {s} u₂ )
+                                          Nat.+ z )
+                              (sym eqW₂))
+                          (sym eqR₂))
+                   assoc₂)
+      nf₂ : ( n : ℕ )
+        → lenU {X} y Nat.+ (n Nat.+ lenU {s} v₂)
+          Nat.≤ lenU {X} x Nat.+ ((n Nat.+ g₂) Nat.+ lenU {s} u₂)
+      nf₂ n
+        = subst₂ ( λ P Q → P Nat.≤ Q )
+            (trans (+-assoc (lenU {X} y) (lenU {s} v₂) n)
+               (cong ( lenU {X} y Nat.+_ )
+                  (+-comm (lenU {s} v₂) n)))
+            (eqA (lenU {X} x) (lenU {s} u₂) g₂ n)
+            (+-monoˡ-≤ n core₂)
+      adP₂ : ( n : ℕ ) → ( p : Sem (lenSL ★) n )
+        → ( q : Sem (lenSL ★) (n Nat.+ g₂) )
+        → lenU {X} y Nat.+ (wlen {m} (fw n)
+                            Nat.+ lenU {s} (tl (lenU {s} v₂)))
+          Nat.≤ lenU {X} x Nat.+ (wlen {m} (fw (n Nat.+ g₂))
+                                  Nat.+ lenU {s} (tl (lenU {s} u₂)))
+      adP₂ n p q
+        = subst₂ ( λ P Q → lenU {X} y Nat.+ P Nat.≤ lenU {X} x Nat.+ Q )
+            (sym (cong₂ ( Nat._+_ ) (fw-lt n p)
+                            (tl-eq (lenU {s} v₂) v₂ refl)))
+            (sym (cong₂ ( Nat._+_ ) (fw-lt (n Nat.+ g₂) q)
+                            (tl-eq (lenU {s} u₂) u₂ refl)))
+            (nf₂ n)
+      valP₂ : ( n : ℕ ) → ( p : Sem (lenSL ★) n )
+        → ( q : Sem (lenSL ★) (n Nat.+ g₂) )
+        → recA-val (recP2 x y (n Nat.+ g₂) n u₂ v₂)
+            ≡ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+      valP₂ n p q
+        = trans (trans
+              (cong₂ ( Nat._∸_ )
+                (cong ( lenU {X} x Nat.+_ )
+                  (cong₂ ( Nat._+_ ) (fw-lt (n Nat.+ g₂) q)
+                     (tl-eq (lenU {s} u₂) u₂ refl)))
+                (cong ( lenU {X} y Nat.+_ )
+                  (cong₂ ( Nat._+_ ) (fw-lt n p)
+                     (tl-eq (lenU {s} v₂) v₂ refl))))
+              (valS2 (lenU {X} x) (lenU {X} y) (lenU {s} u₂)
+                 (lenU {s} v₂) g₂ n))
+            (sym eqT₂)
+
+    -- the pair-set family: a spine pair (x, y) with an INDEPENDENT
+    --   forest pair, against the pair's own right lengths; the split
+    --   on which forest is the larger one lives in `famP₁`/`famP₂`.
+    famP : ( x y : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( dX : X ⊢ x >ᵍ y )
+      → ( leN : ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+              Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys
+                           Nat.+ lenU {s} v₂) ) )
+    famP x y xs ys u₂ v₂ dX leN with wlen {m} xs Nat.≤? wlen {m} ys
+    ...   | yes x≤y = famP₁ x y xs ys u₂ v₂ dX leN x≤y
+    ...   | no ¬x≤y = famP₂ x y xs ys u₂ v₂ dX leN (≰⇒> ¬x≤y)
+
+    -- the seq₁-at-the-spine split: seq₁ is the PAIR-SET family
+    --   (`famP`), seq₂ carries the star pair and collapses
+    --   (`★-der-diff`) to ONE forest — §6.2-ter's `famA` shape.
+    famA : ( x y : U X ) → ( xs ys : List ( U m ) ) → ( u₂ v₂ : U s )
+      → ( dR : X★ ⊢ PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)
+                 >ᵍ PairU {X} {★} {loc₃} y (ListU {m} {nε} {loc₂} ys) )
+      → ( leN : ( lenU {X} y Nat.+ (wlen {m} ys Nat.+ lenU {s} v₂) )
+              Nat.≤ ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) ) )
+      → numG wg Nat.≤ ( ( lenU {X} x Nat.+ (wlen {m} xs Nat.+ lenU {s} u₂) )
+                      Nat.∸ ( lenU {X} y Nat.+ (wlen {m} ys
+                           Nat.+ lenU {s} v₂) ) )
+    famA x y xs ys u₂ v₂
+        (GreedyOrder.sub (GreedyOrder.seq₁ {X} {★} {loc₃} {x} {y}
+            {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} ys} dX))
+        leN
+      = famP x y xs ys u₂ v₂ dX leN
+    famA x x′ xs ys u₂ v₂
+        (GreedyOrder.sub (GreedyOrder.seq₂ {X} {★} {loc₃} {x} {x′}
+            {ListU {m} {nε} {loc₂} xs} {ListU {m} {nε} {loc₂} ys} eq sp))
+        leN
+      with ★-der-diff {m} {nε} {loc₂} ¬rp xs ys sp
+    ...   | ( w , ( ts , eqd ) )
+        = famA-core x x′ xs ys u₂ v₂ w ts (cong (lenU {X}) eq) eqd
+            (≤-trans (m≤m+n (wlen {m} ys) b₀)
+               (★-min-bound {m} {nε} {loc₂} mb ¬rp xs ys sp))
+            leN
+
+    -- the seq₂ inversion at the top node (MinGap `inv-NRP-●ˢ`), the
+    --   pair's own length field read through the embedding equations —
+    --   §6.2-ter verbatim.
+    inv2 : ( e e′ : U X★ ) → ( u₂ v₂ : U s )
+      → ( d₂ : s ⊢ u₂ >ᵍ v₂ ) → ( eq : e ≡ e′ )
+      → ( le : length (proj₁ (flat {node}
+                    (PairU {X★} {s} {loc} e′ v₂)))
+               Nat.≤
+               length (proj₁ (flat {node}
+                    (PairU {X★} {s} {loc} e u₂))) )
+      → Σ[ q₂ ∈ NRP s ]
+          ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+          Nat.≤ gapP node ( PairU {X★} {s} {loc} e u₂
+                          , PairU {X★} {s} {loc} e′ v₂ ) )
+    inv2 e e′ u₂ v₂ d₂ eq le
+      = inv-NRP-●ˢ {l = X★} {s} {loc} {e} {e′} {u₂} {v₂}
+          (subst₂ _≤_
+             (flat-PairU-len {X★} {s} {loc} {e′} {v₂})
+             (flat-PairU-len {X★} {s} {loc} {e} {u₂}) le)
+          eq d₂
+
+    -- the split of a node pair is on the DERIVATION: seq₁ at the top
+    --   hands the pair to `famA` (which splits at the spine), seq₂ is
+    --   the right factor's own pair (its winner, or a contradiction at
+    --   `inj₂ ¬rs`) — as §6.2-ter.
+    min-q : ( ksc : KGap s )
+      → ( f₂c : belowG ( c₂? ksc ) (numG wg) )
+      → ( f₁c : numG wg Nat.≤ numG c₁ )
+      → ( eq-c : keyN {node} (proj₁ wg) ≡ numG wg )
+      → ( q : NRP node )
+      → keyN {node} (proj₁ wg) Nat.≤ keyN {node} q
+    min-q ksc f₂c f₁c eq-c ( u , ( v , ( d , le ) ) )
+      with d | ksc
+    ...   | GreedyOrder.sub (GreedyOrder.seq₁ {X★} {s} {loc}
+                {PairU {X} {★} {loc₃} x (ListU {m} {nε} {loc₂} xs)}
+                {PairU {X} {★} {loc₃} y (ListU {m} {nε} {loc₂} ys)}
+                {u₂} {v₂} dR)
+              | _
+              = subst₂ ( λ A B → keyN {node} (proj₁ wg) Nat.≤ A Nat.∸ B )
+                  (trans (sym (+-assoc (lenU {X} x) (wlen {m} xs)
+                              (lenU {s} u₂)))
+                     (sym (len-sp xs x u₂)))
+                  (trans (sym (+-assoc (lenU {X} y) (wlen {m} ys)
+                              (lenU {s} v₂)))
+                     (sym (len-sp ys y v₂)))
+                  (ineqA eq-c
+                    (famA x y xs ys u₂ v₂ dR
+                      (subst₂ _≤_
+                         (trans (len-sp ys y v₂)
+                            (+-assoc (lenU {X} y) (wlen {m} ys)
+                               (lenU {s} v₂)))
+                         (trans (len-sp xs x u₂)
+                            (+-assoc (lenU {X} x) (wlen {m} xs)
+                               (lenU {s} u₂)))
+                         le)))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {X★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+              | inj₁ pS
+              = ineqA eq-c
+                  (≤-trans (below-mp {a? = c₂? (inj₁ pS)} {g = numG wg}
+                              f₂c (liftC-●ʳ pS) refl)
+                     (≤-trans (proj₂ pS (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+                        (proj₂ (inv2 e e′ u₂ v₂ d₂ eq le))))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {X★} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+              | inj₂ ¬rs
+              = ⊥-elim (¬rs (proj₁ (inv2 e e′ u₂ v₂ d₂ eq le)))
+  build (none noq) = ⊥-elim (noq seedR seed∈ seed-adm)
+
+-- the §6.2-quater rule READY FOR THE DISPATCH: the left is matched
+--   against the TRAILING-STAR shape; the star body's pair-freeness
+--   and the spine's star-freeness are decided on the spot, and the
+--   spine is required to HAVE an ordered pair — the PAIR-FREE spine
+--   is §6.2-ter, which the dispatch runs FIRST.
+-- Used by: ●-goM-r0.
+●-min-★spine-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-min-★spine-go {s} {loc} ( X ● ( m * nε ` loc₂ ) ` loc₃ ) ks
+    with rp? m | sf? X | rp? X
+...   | no ¬rp | yes sfX | yes rpX
+        = ●-min-★spine X sfX m nε loc₂ loc₃ loc ¬rp s ks
+...   | _      | _       | _       = nothing
+●-min-★spine-go {s} {loc} l ks = nothing
+
+-- ===== RE-ASSOCIATION of a left-nested `●` spine (§6.2-quinquies) =====
+
+-- The record-scan engines read the left factor by SHAPE, and the
+-- shapes they cover stop at ONE padding factor. A spine `((x ● y) ● z)`
+-- is however the same regex as `(x ● (y ● z))` up to PARENTHESES: the
+-- tree maps `rn3`/`ln3` are a length-preserving bijection (the flat
+-- word is unchanged: `flat-PairU-len` + `+-assoc`) and an order
+-- isomorphism (three constructor cases each way — the case split of
+-- ExtendedOrder's `inv-assoc->`, copied locally through the qualified
+-- constructors). An MGP record computed at the RIGHT-nested form —
+-- where the left is a BARE star over a bigger right factor, exactly
+-- §6.2 — therefore transfers back to the left-nested form, and
+-- iterating the step covers ANY number of padding factors.
+rn3 : ∀ { x y z loc₁ loc₂ }
+  → U ( ( x ● y ` loc₁ ) ● z ` loc₂ ) → U ( x ● ( y ● z ` loc₂ ) ` loc₁ )
+rn3 (PairU (PairU u₁ u₂) u₃) = PairU u₁ (PairU u₂ u₃)
+
+-- the inverse direction (PDInstance's `inv-assoc`, local copy)
+ln3 : ∀ { x y z loc₁ loc₂ }
+  → U ( x ● ( y ● z ` loc₂ ) ` loc₁ ) → U ( ( x ● y ` loc₁ ) ● z ` loc₂ )
+ln3 (PairU u₁ (PairU u₂ u₃)) = PairU (PairU u₁ u₂) u₃
+
+
+rn3-len : ∀ { x y z loc₁ loc₂ }
+  → ( u : U ( ( x ● y ` loc₁ ) ● z ` loc₂ ) )
+  → length (proj₁ (flat (rn3 u))) ≡ length (proj₁ (flat u))
+rn3-len {x} {y} {z} {loc₁} {loc₂} (PairU {l = .( x ● y ` loc₁ )} {z} {loc₂}
+    (PairU {x} {y} {loc₁} u₁ u₂) u₃)
+  = trans (trans
+             (flat-PairU-len {x} {( y ● z ` loc₂ )} {loc₁} {u₁} {(PairU u₂ u₃)})
+             (cong (length (proj₁ (flat u₁)) +_)
+                   (flat-PairU-len {y} {z} {loc₂} {u₂} {u₃})))
+          (trans (sym (+-assoc (length (proj₁ (flat u₁)))
+                               (length (proj₁ (flat u₂)))
+                               (length (proj₁ (flat u₃)))))
+                 (sym (trans
+                        (flat-PairU-len {( x ● y ` loc₁ )} {z} {loc₂}
+                                        {(PairU u₁ u₂)} {u₃})
+                        (cong (_+ length (proj₁ (flat u₃)))
+                              (flat-PairU-len {x} {y} {loc₁} {u₁} {u₂})))))
+
+ln3-len : ∀ { x y z loc₁ loc₂ }
+  → ( u : U ( x ● ( y ● z ` loc₂ ) ` loc₁ ) )
+  → length (proj₁ (flat (ln3 u))) ≡ length (proj₁ (flat u))
+ln3-len {x} {y} {z} {loc₁} {loc₂} (PairU {x} {.( y ● z ` loc₂ )} {loc₁}
+    u₁ (PairU {y} {z} {loc₂} u₂ u₃))
+  = trans (trans
+             (flat-PairU-len {( x ● y ` loc₁ )} {z} {loc₂} {(PairU u₁ u₂)}
+                             {u₃})
+             (cong (_+ length (proj₁ (flat u₃)))
+                   (flat-PairU-len {x} {y} {loc₁} {u₁} {u₂})))
+          (trans (+-assoc (length (proj₁ (flat u₁))) (length (proj₁ (flat u₂)))
+                          (length (proj₁ (flat u₃))))
+                 (trans (cong (length (proj₁ (flat u₁)) +_)
+                              (sym (flat-PairU-len {y} {z} {loc₂} {u₂} {u₃})))
+                        (sym (flat-PairU-len {x} {( y ● z ` loc₂ )} {loc₁}
+                                             {u₁} {(PairU u₂ u₃)}))))
+
+-- the order maps: the `seq₁`/`seq₂` case split, both directions.
+rn3-> : ∀ { x y z loc₁ loc₂ }
+  → { p q : U ( ( x ● y ` loc₁ ) ● z ` loc₂ ) }
+  → ( ( x ● y ` loc₁ ) ● z ` loc₂ ) ⊢ p >ᵍ q
+  → ( x ● ( y ● z ` loc₂ ) ` loc₁ ) ⊢ rn3 p >ᵍ rn3 q
+rn3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU (PairU u₁ u₂) u₃)}
+    {q = (PairU (PairU w₁ w₂) w₃)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( x ● y ` loc₁ )} {z} {loc₂}
+        {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃}
+        (GreedyOrder.sub (GreedyOrder.seq₁ {x} {y} {loc₁} {u₁} {w₁}
+            {u₂} {w₂} d))))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {x} {( y ● z ` loc₂ )} {loc₁} {u₁}
+      {w₁} {PairU u₂ u₃} {PairU w₂ w₃} d)
+rn3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU (PairU u₁ u₂) u₃)}
+    {q = (PairU (PairU w₁ w₂) w₃)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( x ● y ` loc₁ )} {z} {loc₂}
+        {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃}
+        (GreedyOrder.sub (GreedyOrder.seq₂ {x} {y} {loc₁} {u₁} {w₁}
+            {u₂} {w₂} e d))))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {x} {y ● z ` loc₂} {loc₁} {u₁} {w₁}
+      {PairU u₂ u₃} {PairU w₂ w₃} e
+      (GreedyOrder.sub (GreedyOrder.seq₁ {y} {z} {loc₂} {u₂} {w₂}
+          {u₃} {w₃} d)))
+rn3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU (PairU u₁ u₂) u₃)}
+    {q = (PairU (PairU w₁ w₂) w₃)}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {.( x ● y ` loc₁ )} {z} {loc₂}
+        {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃} eq d))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {x} {y ● z ` loc₂} {loc₁} {u₁} {w₁}
+      {PairU u₂ u₃} {PairU w₂ w₃}
+      (proj₁ (ParseTree.inv-pairU {l = x} {r = y} {loc = loc₁} u₁ u₂ w₁ w₂ eq))
+      (GreedyOrder.sub (GreedyOrder.seq₂ {y} {z} {loc₂} {u₂} {w₂} {u₃} {w₃}
+          (proj₂ (ParseTree.inv-pairU {l = x} {r = y} {loc = loc₁}
+             u₁ u₂ w₁ w₂ eq))
+          d)))
+
+ln3-> : ∀ { x y z loc₁ loc₂ }
+  → { p q : U ( x ● ( y ● z ` loc₂ ) ` loc₁ ) }
+  → ( x ● ( y ● z ` loc₂ ) ` loc₁ ) ⊢ p >ᵍ q
+  → ( ( x ● y ` loc₁ ) ● z ` loc₂ ) ⊢ ln3 p >ᵍ ln3 q
+ln3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU u₁ (PairU u₂ u₃))}
+    {q = (PairU w₁ (PairU w₂ w₃))}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {x} {.( y ● z ` loc₂ )} {loc₁}
+        {u₁} {w₁} {PairU u₂ u₃} {PairU w₂ w₃} d))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( x ● y ` loc₁ )} {z} {loc₂}
+      {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃}
+      (GreedyOrder.sub (GreedyOrder.seq₁ {x} {y} {loc₁} {u₁} {w₁}
+          {u₂} {w₂} d)))
+ln3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU u₁ (PairU u₂ u₃))}
+    {q = (PairU w₁ (PairU w₂ w₃))}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {x} {.( y ● z ` loc₂ )} {loc₁}
+        {u₁} {w₁} {PairU u₂ u₃} {PairU w₂ w₃} e₁
+        (GreedyOrder.sub (GreedyOrder.seq₁ {y} {z} {loc₂} {u₂} {w₂}
+            {u₃} {w₃} d₂))))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( x ● y ` loc₁ )} {z} {loc₂}
+      {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃}
+      (GreedyOrder.sub (GreedyOrder.seq₂ {x} {y} {loc₁} {u₁} {w₁}
+          {u₂} {w₂} e₁ d₂)))
+ln3-> {x} {y} {z} {loc₁} {loc₂} {p = (PairU u₁ (PairU u₂ u₃))}
+    {q = (PairU w₁ (PairU w₂ w₃))}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {x} {.( y ● z ` loc₂ )} {loc₁}
+        {u₁} {w₁} {PairU u₂ u₃} {PairU w₂ w₃} e₁
+        (GreedyOrder.sub (GreedyOrder.seq₂ {y} {z} {loc₂} {u₂} {w₂}
+            {u₃} {w₃} e₂ d))))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {( x ● y ` loc₁ )} {z} {loc₂}
+      {PairU u₁ u₂} {PairU w₁ w₂} {u₃} {w₃} (cong₂ PairU e₁ e₂) d)
+
+-- the MGP transport through the bridge: an MGP of the RIGHT-nested
+--   node is an MGP of the left-nested one. The witness goes through
+--   `ln3->`; minimality reads any left-nested pair back through
+--   `rn3->` — and the gap of a pair is INVARIANT across the bridge
+--   (`gapP` is built from lengths, `ln3-len`/`rn3-len`).
+-- Used by: ●-min-★rn-go.
+mgp-inv-assoc : ∀ { x y z loc₁ loc₂ }
+  → MGP ( x ● ( y ● z ` loc₂ ) ` loc₁ ) → MGP ( ( x ● y ` loc₁ ) ● z ` loc₂ )
+mgp-inv-assoc {x} {y} {z} {loc₁} {loc₂} ( ( u , ( v , ( d , le ) ) ) , min )
+  = ( ln3 u , ( ln3 v , ( ln3-> d , le′ ) ) ) , min′
+  where
+  ln : RE
+  ln = ( x ● y ` loc₁ ) ● z ` loc₂
+  rn : RE
+  rn = x ● ( y ● z ` loc₂ ) ` loc₁
+  le′ : length (proj₁ (flat {ln} (ln3 v))) Nat.≤
+        length (proj₁ (flat {ln} (ln3 u)))
+  le′ = subst₂ _≤_ (sym (ln3-len {x} {y} {z} {loc₁} {loc₂} v))
+                   (sym (ln3-len {x} {y} {z} {loc₁} {loc₂} u)) le
+  gap≡ : ( a b : U rn ) → gapP ln ( ln3 a , ln3 b ) ≡ gapP rn ( a , b )
+  gap≡ a b = cong₂ _∸_ (ln3-len {x} {y} {z} {loc₁} {loc₂} a)
+                        (ln3-len {x} {y} {z} {loc₁} {loc₂} b)
+  min′ : ( q : NRP ln ) → gapP ln ( ln3 u , ln3 v )
+                      Nat.≤ gapP ln ( proj₁ q , proj₁ (proj₂ q) )
+  min′ ( a , ( b , ( d₁ , le₁ ) ) )
+    = subst₂ _≤_ (sym (gap≡ u v))
+        (trans (sym (gap≡ (rn3 a) (rn3 b)))
+               (cong₂ ( λ A B → gapP ln ( A , B ) )
+                      (ln3-rn3 a) (ln3-rn3 b)))
+        (min ( rn3 a , ( rn3 b , ( rn3-> d₁
+                , subst₂ _≤_ (sym (rn3-len b)) (sym (rn3-len a)) le₁ ) ) ))
+    where
+    ln3-rn3 : ( w : U ln ) → ln3 (rn3 w) ≡ w
+    ln3-rn3 (PairU (PairU w₁ w₂) w₃) = refl
+
+-- the related-PAIR transport through the bridge (both verdicts of a
+--   KGap ride it: the record `mgp-inv-assoc` and the emptiness below).
+-- Used by: ●-min-★rn-go.
+rn3-NRP : ∀ { x y z loc₁ loc₂ }
+  → NRP ( ( x ● y ` loc₁ ) ● z ` loc₂ ) → NRP ( x ● ( y ● z ` loc₂ ) ` loc₁ )
+rn3-NRP ( u , ( v , ( d , le ) ) )
+  = rn3 u , ( rn3 v , ( rn3-> d , subst₂ _≤_ (sym (rn3-len v))
+                                                 (sym (rn3-len u)) le ) )
+
+-- ===== RIGHT-DISTRIBUTION of a `+` far left over the right factor (§6.2-sexies) =====
+
+-- The §6.2-quinquies BRIDGE peels `●` factors; the shape it leaves is
+-- a far left that is itself a `+`, ` ( a + b ` loc₁ ) ` — none of the
+-- scans reads that shape. But the two regexes
+--     ( ( a + b ` loc₁ ) ● s ` loc₂ )   and
+--     ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅
+-- have the same trees up to a PATH RELABELING: `PairU (LeftU u) w`
+-- maps to `LeftU (PairU u w)` and `PairU (RightU v) w` to
+-- `RightU (PairU v w)` — `rdist`, inverted by `ldist`, a constructor
+-- bijection, and the flat word's LENGTH is unchanged (the three
+-- StarBound length lemmas, no `+-assoc` needed: the concatenation
+-- bracketing does not move). The ORDER is preserved in both
+-- directions by the mirrored case split (`seq₁` over `choice-ll`/
+-- `choice-lr`/`choice-rr`, and the two `seq₂` cases through
+-- `inv-leftU`/`inv-rightU`; the `RightU`/`LeftU` cross is RELATED at
+-- NEITHER node to begin with — `no-ᵍ-+RL`), so the PAIR SETS are
+-- isomorphic and a status of the DISTRIBUTED node — computed by the
+-- `+` dispatch itself (`+-goM`, the proven window fold over the two
+-- branch statuses) — is a status of the original node
+-- (`mgp-ldist` carries a record back, `rdist-NRP` carries a pair
+-- across for the emptiness verdict).
+rdist : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → U ( ( a + b ` loc₁ ) ● s ` loc₂ )
+  → U ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ )
+rdist (PairU (LeftU u) w) = LeftU (PairU u w)
+rdist (PairU (RightU v) w) = RightU (PairU v w)
+
+ldist : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → U ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ )
+  → U ( ( a + b ` loc₁ ) ● s ` loc₂ )
+ldist (LeftU (PairU u w)) = PairU (LeftU u) w
+ldist (RightU (PairU v w)) = PairU (RightU v) w
+
+ldist-rdist : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → ( u : U ( ( a + b ` loc₁ ) ● s ` loc₂ ) )
+  → ldist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+      (rdist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} u) ≡ u
+ldist-rdist (PairU (LeftU u) w) = refl
+ldist-rdist (PairU (RightU v) w) = refl
+
+-- the length congruences (every gap, and every `NRP` bound, rides them)
+rdist-len : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → ( u : U ( ( a + b ` loc₁ ) ● s ` loc₂ ) )
+  → length (proj₁ (flat (rdist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                     {loc₅} u)))
+      ≡ length (proj₁ (flat u))
+rdist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    (PairU {l = .( a + b ` loc₁ )} {s} {loc₂} (LeftU {a} {b} {loc₁} u) w)
+  = trans (flat-LeftU-len {( a ● s ` loc₃ )} {( b ● s ` loc₄ )} {loc₅}
+            {(PairU u w)})
+          (trans (flat-PairU-len {a} {s} {loc₃} {u} {w})
+                 (sym (trans (flat-PairU-len {( a + b ` loc₁ )} {s} {loc₂}
+                                         {(LeftU u)} {w})
+                             (cong (_+ length (proj₁ (flat w)))
+                                   (flat-LeftU-len {a} {b} {loc₁} {u})))))
+rdist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    (PairU {l = .( a + b ` loc₁ )} {s} {loc₂} (RightU {a} {b} {loc₁} v) w)
+  = trans (flat-RightU-len {( a ● s ` loc₃ )} {( b ● s ` loc₄ )} {loc₅}
+            {(PairU v w)})
+          (trans (flat-PairU-len {b} {s} {loc₄} {v} {w})
+                 (sym (trans (flat-PairU-len {( a + b ` loc₁ )} {s} {loc₂}
+                                         {(RightU v)} {w})
+                             (cong (_+ length (proj₁ (flat w)))
+                                   (flat-RightU-len {a} {b} {loc₁} {v})))))
+
+ldist-len : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → ( u : U ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ ) )
+  → length (proj₁ (flat (ldist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                     {loc₅} u)))
+      ≡ length (proj₁ (flat u))
+ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    (LeftU {l = .( a ● s ` loc₃ )} {r = .( b ● s ` loc₄ )} {loc₅}
+      (PairU {a} {s} {loc₃} u w))
+  = trans (trans (flat-PairU-len {( a + b ` loc₁ )} {s} {loc₂} {(LeftU u)} {w})
+                 (cong (_+ length (proj₁ (flat w)))
+                       (flat-LeftU-len {a} {b} {loc₁} {u})))
+          (sym (trans (flat-LeftU-len {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+                                {loc₅} {(PairU u w)})
+                      (flat-PairU-len {a} {s} {loc₃} {u} {w})))
+ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    (RightU {l = .( a ● s ` loc₃ )} {r = .( b ● s ` loc₄ )} {loc₅}
+      (PairU {b} {s} {loc₄} v w))
+  = trans (trans (flat-PairU-len {( a + b ` loc₁ )} {s} {loc₂} {(RightU v)} {w})
+                 (cong (_+ length (proj₁ (flat w)))
+                       (flat-RightU-len {a} {b} {loc₁} {v})))
+          (sym (trans (flat-RightU-len {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+                                {loc₅} {(PairU v w)})
+                      (flat-PairU-len {b} {s} {loc₄} {v} {w})))
+
+-- the order maps: `seq₁` over the three reachable choice rules, and
+--   the two `seq₂` cases (the equal left trees read by
+--   `inv-leftU`/`inv-rightU`); five clauses each way, the
+--   `RightU`/`LeftU` cross deriving at NEITHER node (`no-ᵍ-+RL`).
+rdist-> : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → { p q : U ( ( a + b ` loc₁ ) ● s ` loc₂ ) }
+  → ( ( a + b ` loc₁ ) ● s ` loc₂ ) ⊢ p >ᵍ q
+  → ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ ) ⊢ rdist p >ᵍ rdist q
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (LeftU u) w)} {q = (PairU (LeftU u₁) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( a + b ` loc₁ )} {s} {loc₂}
+        {LeftU u} {LeftU u₁} {w} {w₁}
+        (GreedyOrder.sub (GreedyOrder.choice-ll {a} {b} {loc₁} {u} {u₁} d))))
+  = GreedyOrder.sub (GreedyOrder.choice-ll {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU u w} {PairU u₁ w₁}
+      (GreedyOrder.sub (GreedyOrder.seq₁ {a} {s} {loc₃} {u} {u₁} {w} {w₁} d)))
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (LeftU u) w)} {q = (PairU (RightU v) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( a + b ` loc₁ )} {s} {loc₂}
+        {LeftU u} {RightU v} {w} {w₁}
+        (GreedyOrder.sub (GreedyOrder.choice-lr {a} {b} {loc₁} {u} {v}))))
+  = GreedyOrder.sub (GreedyOrder.choice-lr {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU u w} {PairU v w₁})
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (RightU v) w)} {q = (PairU (RightU v₁) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₁ {.( a + b ` loc₁ )} {s} {loc₂}
+        {RightU v} {RightU v₁} {w} {w₁}
+        (GreedyOrder.sub (GreedyOrder.choice-rr {a} {b} {loc₁} {v} {v₁} d))))
+  = GreedyOrder.sub (GreedyOrder.choice-rr {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU v w} {PairU v₁ w₁}
+      (GreedyOrder.sub (GreedyOrder.seq₁ {b} {s} {loc₄} {v} {v₁} {w} {w₁} d)))
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (LeftU u) w)} {q = (PairU (LeftU u₁) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {.( a + b ` loc₁ )} {s} {loc₂}
+        {LeftU u} {LeftU u₁} {w} {w₁} eq d))
+  = GreedyOrder.sub (GreedyOrder.choice-ll {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU u w} {PairU u₁ w₁}
+      (GreedyOrder.sub (GreedyOrder.seq₂ {a} {s} {loc₃} {u} {u₁} {w} {w₁}
+          (ParseTree.inv-leftU {a} {b} {loc₁} u u₁ eq) d)))
+rdist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (PairU (RightU v) w)} {q = (PairU (RightU v₁) w₁)}
+    (GreedyOrder.sub (GreedyOrder.seq₂ {.( a + b ` loc₁ )} {s} {loc₂}
+        {RightU v} {RightU v₁} {w} {w₁} eq d))
+  = GreedyOrder.sub (GreedyOrder.choice-rr {( a ● s ` loc₃ )} {( b ● s ` loc₄ )}
+      {loc₅} {PairU v w} {PairU v₁ w₁}
+      (GreedyOrder.sub (GreedyOrder.seq₂ {b} {s} {loc₄} {v} {v₁} {w} {w₁}
+          (ParseTree.inv-rightU {a} {b} {loc₁} v v₁ eq) d)))
+
+ldist-> : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → { p q : U ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ ) }
+  → ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ ) ⊢ p >ᵍ q
+  → ( ( a + b ` loc₁ ) ● s ` loc₂ ) ⊢ ldist p >ᵍ ldist q
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (LeftU (PairU u w))} {q = (LeftU (PairU u₁ w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-ll {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU u w} {PairU u₁ w₁}
+        (GreedyOrder.sub (GreedyOrder.seq₁ {a} {s} {loc₃} {u} {u₁} {w} {w₁} d))))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( a + b ` loc₁ )} {s} {loc₂}
+      {LeftU u} {LeftU u₁} {w} {w₁}
+      (GreedyOrder.sub (GreedyOrder.choice-ll {a} {b} {loc₁} {u} {u₁} d)))
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (LeftU (PairU u w))} {q = (LeftU (PairU u₁ w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-ll {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU u w} {PairU u₁ w₁}
+        (GreedyOrder.sub (GreedyOrder.seq₂ {a} {s} {loc₃} {u} {u₁} {w} {w₁} e d))))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {( a + b ` loc₁ )} {s} {loc₂}
+      {LeftU u} {LeftU u₁} {w} {w₁} (cong LeftU e) d)
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (LeftU (PairU u w))} {q = (RightU (PairU v w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-lr {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU u w} {PairU v w₁}))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( a + b ` loc₁ )} {s} {loc₂}
+      {LeftU u} {RightU v} {w} {w₁}
+      (GreedyOrder.sub (GreedyOrder.choice-lr {a} {b} {loc₁} {u} {v})))
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (RightU (PairU v w))} {q = (RightU (PairU v₁ w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-rr {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU v w} {PairU v₁ w₁}
+        (GreedyOrder.sub (GreedyOrder.seq₁ {b} {s} {loc₄} {v} {v₁} {w} {w₁} d))))
+  = GreedyOrder.sub (GreedyOrder.seq₁ {( a + b ` loc₁ )} {s} {loc₂}
+      {RightU v} {RightU v₁} {w} {w₁}
+      (GreedyOrder.sub (GreedyOrder.choice-rr {a} {b} {loc₁} {v} {v₁} d)))
+ldist-> {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅} {p = (RightU (PairU v w))} {q = (RightU (PairU v₁ w₁))}
+    (GreedyOrder.sub (GreedyOrder.choice-rr {.( a ● s ` loc₃ )}
+        {.( b ● s ` loc₄ )} {loc₅} {PairU v w} {PairU v₁ w₁}
+        (GreedyOrder.sub (GreedyOrder.seq₂ {b} {s} {loc₄} {v} {v₁} {w} {w₁} e d))))
+  = GreedyOrder.sub (GreedyOrder.seq₂ {( a + b ` loc₁ )} {s} {loc₂}
+      {RightU v} {RightU v₁} {w} {w₁} (cong RightU e) d)
+
+-- the related-PAIR transport across the bridge (the emptiness verdict
+--   reads it: a pair at the ORIGINAL node is a pair at the distributed
+--   one). Used by: ●-min-★rn-go.
+rdist-NRP : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → NRP ( ( a + b ` loc₁ ) ● s ` loc₂ )
+  → NRP ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ )
+rdist-NRP ( u , ( v , ( d , le ) ) )
+  = rdist u , ( rdist v , ( rdist-> d
+      , subst₂ _≤_ (sym (rdist-len v)) (sym (rdist-len u)) le ) )
+
+-- the MGP transport back: a record of the DISTRIBUTED node is a
+--   record of the original one — witness through `ldist->`, minimality
+--   reads any original pair forward through `rdist-NRP`, gaps
+--   invariant by `ldist-len`.
+-- Used by: ●-min-★rn-go.
+mgp-ldist : ∀ { a b s loc₁ loc₂ loc₃ loc₄ loc₅ }
+  → MGP ( ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅ )
+  → MGP ( ( a + b ` loc₁ ) ● s ` loc₂ )
+mgp-ldist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄} {loc₅}
+    ( ( u , ( v , ( d , le ) ) ) , min )
+  = ( ldist u , ( ldist v , ( ldist-> d , le′ ) ) ) , min′
+  where
+  or : RE
+  or = ( a + b ` loc₁ ) ● s ` loc₂
+  ds : RE
+  ds = ( a ● s ` loc₃ ) + ( b ● s ` loc₄ ) ` loc₅
+  le′ : length (proj₁ (flat {or} (ldist v))) Nat.≤
+        length (proj₁ (flat {or} (ldist u)))
+  le′ = subst₂ _≤_ (sym (ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} v))
+                   (sym (ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} u)) le
+  gap≡ : ( x y : U ds ) → gapP or ( ldist x , ldist y ) ≡ gapP ds ( x , y )
+  gap≡ x y = cong₂ _∸_ (ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} x)
+                        (ldist-len {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} y)
+  min′ : ( q : NRP or ) → gapP or ( ldist u , ldist v )
+                      Nat.≤ gapP or ( proj₁ q , proj₁ (proj₂ q) )
+  min′ ( x , ( y , ( d₁ , le₁ ) ) )
+    = subst₂ _≤_ (sym (gap≡ u v))
+        (trans (sym (gap≡ (rdist x) (rdist y)))
+               (cong₂ ( λ A B → gapP or ( A , B ) )
+                      (ldist-rdist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} x)
+                      (ldist-rdist {a} {b} {s} {loc₁} {loc₂} {loc₃} {loc₄}
+                        {loc₅} y)))
+        (min ( rdist-NRP ( x , ( y , ( d₁ , le₁ ) ) ) ))
+
+-- ===== POSITIVE MINIMUM at ● over a STAR-FREE left: the PAIR SET (§6.3) =====
+
+-- §6.2 gets away with a scan over LENGTHS because the bare star's
+-- pair set collapses into forest weights. The honest item-1(b) object
+-- is the PAIR SET of the left factor — the pairs (u, v) with a
+-- derivation. For a STAR-FREE left that set is completely enumerable
+-- (`allTrees` lists every tree of `l`, `dec-ᵍ` decides every pair) and
+-- the pool needs no inversion at all:
+--     records = (pairs of left trees) × (right trees at 0..B)
+--     value   = (|u| + |x|) ∸ (|v| + |y|)
+-- every ADMISSIBLE record being an ordered pair of the node (`seq₁`
+-- places no condition on the right trees, and admissibility is exactly
+-- the pair's own length field). The seq₂ family is bounded by the
+-- right's KNOWN status exactly as in §6.2, every node derivation is
+-- one of the two, so the record minimum folded with that bound IS the
+-- node minimum.
+-- The right factor is UNBOUNDED here: with a star-free left and a
+-- bounded right the whole node is star-free, and the §5 enumeration
+-- already answers it. An unbounded factor has no finite tree list, so
+-- the scan bound comes from its LENGTH DESCRIPTION instead. Over a
+-- PUMP side (period p, head bound hb — `Sem-side`), a pair of right
+-- trees at DIFFERENCE c descends by `dist-ub` to a pair at the SAME
+-- difference whose SMALLER value is at most hb, and that difference is
+-- bounded by the left's `maxLen` through the pair's own
+-- admissibility. Hence
+--     B = hb + p · (suc (maxLen l))
+-- loses no gap. A LENGTH-ORDERED left pair (|v| ≤ |u|): its right
+-- trees sit at (a, b) with a ≤ b and are matched EXACTLY (same gap) by
+-- the descended record (x ≤ hb, x + c); with a > b its gap is at least
+-- the left pair's own, which the same left pair at EQUAL right padding
+-- realises. A DEFICIT pair (|v| = |u| + suc δ) can only be padded
+-- TOWARD the deficit: its right trees sit at (a + e, a) with
+-- e ≥ suc δ, and its gap is `e ∸ suc δ` — independent of WHERE the
+-- pair sits. Either the descended pair is inside the scan range and the
+-- record again reproduces the gap exactly, or e is above the range, and
+-- then it is above the distance `p · suc δ` that `Semilinear` `dist-ge`
+-- realizes at the head bound for this very pair — an admissible record
+-- whose value is smaller. The scan bound covers that distance, and no
+-- KNOWN status for the LEFT is needed: the seed is built from the
+-- `rp?` witness itself.
+-- SCOPE: a star-free left and ANY of its ordered pairs — the
+-- length-ordered ones (|v| ≤ |u|) and the DEFICIT ones (|v| > |u|, a
+-- shape no other ● rule reaches: a deficit pair is no pair of the LEFT
+-- at all, so the left's own status says nothing about it); a right
+-- whose side is a PUMP, or a MIXED UNION — ONE pumped branch beside
+-- one bounded one, or NESTED along the `+` spine with one pumped LEAF
+-- and every other branch bounded (the union clause: `Sem-side` merges
+-- two pumps into one pump and two bounds into one bound, so a nested
+-- union of computable branches is one of PUMP, BOUND, MIXED, a
+-- single-pumped-leaf `sdd-sum` of that shape — which runs the same
+-- search at the LARGER bound through `●-min-pair-∪` below — or a
+-- `sdd-sum` with TWO pumped leaves, which never needs a scan: both
+-- halves of its top union are stars with an ε-tree, the right's own
+-- status is 0 (`mgp-+-0`) and the zero rule `mgp-●-0ʳ` settles the
+-- node first — §7 `mgap-●-mix₅`); and a KNOWN status for the
+-- right factor. A
+-- star-shaped left has no pair decision at all (`dec-ᵍ` needs the
+-- star-free proof).
+
+-- helper: the TWO shapes an ordered pair of the left factor can have,
+--   read off the pair's own lengths (both are computed numbers): the
+--   LENGTH-ORDERED case is the comparison itself, the DEFICIT case
+--   states how much MORE its second tree measures.
+-- Used by: ●-min-pair (the seed and the seq₁ family).
+prk : ( l : RE ) → ( u v : U l )
+    → ( lenU {l} v Nat.≤ lenU {l} u )
+      ⊎ ( Σ[ δ ∈ ℕ ] ( lenU {l} v ≡ lenU {l} u Nat.+ suc δ ) )
+prk l u v with lenU {l} v Nat.≤? lenU {l} u
+...   | yes le = inj₁ le
+...   | no ¬le
+    = inj₂ ( ( lenU {l} v Nat.∸ suc (lenU {l} u) )
+           , trans (sym (m+[n∸m]≡n (≰⇒> ¬le)))
+               (sym (+-suc (lenU {l} u)
+                   ( lenU {l} v Nat.∸ suc (lenU {l} u) ))) )
+
+-- Purpose: the PUMP data of a side description (period, its closure,
+--   head bound), if it has one: a bounded or MIXED-UNION side has no
+--   such descent bound.
+-- Used by: ●-min-pair.
+pmp-side : ( A : SL ) → ( sd : Side A )
+  → Maybe ( Σ[ p ∈ ℕ ] Σ[ hb ∈ ℕ ] ( zero < p × Closed A p
+                                  × head-bdd A p hb ) )
+pmp-side A (sdd-bdd _ _)                 = nothing
+pmp-side A (sdd-sum _ _ _ _)             = nothing
+pmp-side A (sdd-cat _ _ _ _)             = nothing
+pmp-side A (sdd-pmp p ( p+ , cl ) hb hA) = just ( p , ( hb , ( p+ , ( cl , hA ) ) ) )
+
+-- helper: the BOUNDED side data of a side description: a computed upper
+--   bound on every realised length, if it has one. The `sdd-cat` arm
+--   declines: the component bounds would add, but no instance needs
+--   that sum yet, so it stays unimplemented (§8 audit).
+-- Used by: mix2 (the mixed-side decision below reads the bounded side
+--   here). The `Maybe`-side wrapper `bnd-go` under it has NO caller: the
+--   (163) audit checked it, and that wrapper's own header records it.
+bnd-side : ( A : SL ) → ( sd : Side A )
+  → Maybe ( Σ[ u ∈ ℕ ] ( ( n : ℕ ) → Sem A n → n Nat.≤ u ) )
+bnd-side A (sdd-bdd u b)     = just ( u , b )
+bnd-side A (sdd-pmp _ _ _ _) = nothing
+bnd-side A (sdd-sum _ _ _ _) = nothing
+bnd-side A (sdd-cat _ _ _ _) = nothing
+
+-- the same on a MAYBE side (the `Sem-side` result).
+-- NO CALLER (the (163) audit checked every module): the mixed-union scan
+--   is `mix-union-go`/`●-min-pair-∪`, and it reaches `bnd-side` through
+--   `mix2`, not through this wrapper. Kept as the `Maybe`-side form of
+--   `bnd-side`; nothing reads it.
+bnd-go : ( A : SL ) → ( sd : Maybe ( Side A ) )
+  → Maybe ( Σ[ u ∈ ℕ ] ( ( n : ℕ ) → Sem A n → n Nat.≤ u ) )
+bnd-go A (just sd) = bnd-side A sd
+bnd-go A nothing   = nothing
+
+-- the PUMP data of a description, the shape `pmp-side` computes.
+-- Used by: mix-side, mix-union-go, ●-min-pair-∪.
+PMPD : SL → Set
+PMPD A = Σ[ p ∈ ℕ ] Σ[ hb ∈ ℕ ] ( zero < p × Closed A p × head-bdd A p hb )
+
+-- Purpose: the DATA of a MIXED UNION side: one branch PUMPED (its
+--   description with period, closure and head bound), the other branch
+--   bounded (every realised length at most `ub`). `Sem-side` merges two
+--   pumped branches into ONE pump and two bounds into ONE bound, so a
+--   mixed union side (`sdd-sum` from two computable sides) is exactly
+--   this shape. The `mi-pb`/`mi-bp` injection marks which branch is
+--   pumped.
+-- Used by: mix-side, mix-union-go (the flat case).
+data MixD : ( A₁ A₂ : SL ) → Set where
+  mi-pb : ∀ { A₁ A₂ } → ( pd : PMPD A₁ ) → ( ub : ℕ )
+    → ( ( n : ℕ ) → Sem A₂ n → n Nat.≤ ub ) → MixD A₁ A₂
+  mi-bp : ∀ { A₁ A₂ } → ( ub : ℕ )
+    → ( ( n : ℕ ) → Sem A₁ n → n Nat.≤ ub ) → ( pd : PMPD A₂ )
+    → MixD A₁ A₂
+
+-- the MIXED-side decision on two computed sides (pumped + bounded,
+--   either way round); nothing for two bounds, two pumps (merged
+--   already by `Sem-side`) or a side that is itself a union.
+-- Used by: mix-union-go (the flat case).
+mix2 : ( A₁ A₂ : SL ) → ( sd₁ : Side A₁ ) → ( sd₂ : Side A₂ )
+     → Maybe ( MixD A₁ A₂ )
+mix2 A₁ A₂ sd₁ sd₂ with pmp-side A₁ sd₁ | pmp-side A₂ sd₂
+                     | bnd-side A₁ sd₁ | bnd-side A₂ sd₂
+...   | just pd₁ | nothing | _       | just ( ub , b ) = just ( mi-pb pd₁ ub b )
+...   | nothing  | just pd₂ | just ( ub , b ) | _      = just ( mi-bp ub b pd₂ )
+...   | _ | _ | _ | _ = nothing
+
+mix-side : ( A₁ A₂ : SL ) → ( sd₁ : Maybe ( Side A₁ ) )
+         → ( sd₂ : Maybe ( Side A₂ ) ) → Maybe ( MixD A₁ A₂ )
+mix-side A₁ A₂ (just sd₁) (just sd₂) = mix2 A₁ A₂ sd₁ sd₂
+mix-side A₁ A₂ nothing    _         = nothing
+mix-side A₁ A₂ _          nothing   = nothing
+
+-- Purpose: a BRANCH VIEW of the membership of a union right factor:
+--   which branch a realised length comes from (`brk`), and the reading
+--   of a branch member back as a member of the whole (`useA`, `useB`)
+--   — the trees `atT` are built from those. `brk∪`/`brk∪swap` are the
+--   two flat orientations, `nest∪ˡ`/`nest∪ʳ` below glue a branch's
+--   view into the larger union.
+-- Used by: ●-min-pair-∪ (its branch parameter), mix-union-go.
+record SplitOf ( s : RE ) : Set₁ where
+  field
+    A    : SL
+    B    : SL
+    brk  : ( n : ℕ ) → Sem (lenSL s) n → Sem A n ⊎ Sem B n
+    useA : ( n : ℕ ) → Sem A n → Sem (lenSL s) n
+    useB : ( n : ℕ ) → Sem B n → Sem (lenSL s) n
+
+brk∪ : ( s₁ s₂ : RE ) → ( loc : ℕ ) → SplitOf ( s₁ + s₂ ` loc )
+brk∪ s₁ s₂ loc = record
+  { A    = lenSL s₁
+  ; B    = lenSL s₂
+  ; brk  = λ { n (inj₁ m) → inj₁ m ; n (inj₂ m) → inj₂ m }
+  ; useA = λ n m → inj₁ m
+  ; useB = λ n m → inj₂ m }
+
+brk∪swap : ( s₁ s₂ : RE ) → ( loc : ℕ ) → SplitOf ( s₁ + s₂ ` loc )
+brk∪swap s₁ s₂ loc = record
+  { A    = lenSL s₂
+  ; B    = lenSL s₁
+  ; brk  = λ { n (inj₁ m) → inj₂ m ; n (inj₂ m) → inj₁ m }
+  ; useA = λ n m → inj₂ m
+  ; useB = λ n m → inj₁ m }
+
+-- the NESTED branch view: given a view of the LEFT (resp. RIGHT)
+--   branch of a union, the view of the WHOLE with the SAME pumped
+--   branch and the whole complement — the other branch plus the inner
+--   bounded one. `brk` composes the inner case split with the
+--   injection.
+-- Used by: mix-union-go.
+brk-∪ˡ : ( t s₂ : RE ) → ( loc : ℕ ) → ( tv : SplitOf t )
+  → ( n : ℕ ) → Sem (lenSL ( t + s₂ ` loc )) n
+  → Sem (SplitOf.A tv) n ⊎ Sem (SplitOf.B tv ∪ lenSL s₂) n
+brk-∪ˡ t s₂ loc tv n (inj₁ m) with SplitOf.brk tv n m
+... | inj₁ a = inj₁ a
+... | inj₂ b = inj₂ (inj₁ b)
+brk-∪ˡ t s₂ loc tv n (inj₂ m) = inj₂ (inj₂ m)
+
+brk-∪ʳ : ( s₁ t : RE ) → ( loc : ℕ ) → ( tv : SplitOf t )
+  → ( n : ℕ ) → Sem (lenSL ( s₁ + t ` loc )) n
+  → Sem (SplitOf.A tv) n ⊎ Sem (lenSL s₁ ∪ SplitOf.B tv) n
+brk-∪ʳ s₁ t loc tv n (inj₁ m) = inj₂ (inj₁ m)
+brk-∪ʳ s₁ t loc tv n (inj₂ m) with SplitOf.brk tv n m
+... | inj₁ a = inj₁ a
+... | inj₂ b = inj₂ (inj₂ b)
+
+nest∪ˡ : ( t s₂ : RE ) → ( loc : ℕ ) → ( tv : SplitOf t )
+  → SplitOf ( t + s₂ ` loc )
+nest∪ˡ t s₂ loc tv = record
+  { A    = SplitOf.A tv
+  ; B    = SplitOf.B tv ∪ lenSL s₂
+  ; brk  = brk-∪ˡ t s₂ loc tv
+  ; useA = λ n a → inj₁ (SplitOf.useA tv n a)
+  ; useB = λ { n (inj₁ b) → inj₁ (SplitOf.useB tv n b)
+            ; n (inj₂ m) → inj₂ m } }
+
+nest∪ʳ : ( s₁ t : RE ) → ( loc : ℕ ) → ( tv : SplitOf t )
+  → SplitOf ( s₁ + t ` loc )
+nest∪ʳ s₁ t loc tv = record
+  { A    = SplitOf.A tv
+  ; B    = lenSL s₁ ∪ SplitOf.B tv
+  ; brk  = brk-∪ʳ s₁ t loc tv
+  ; useA = λ n a → inj₂ (SplitOf.useA tv n a)
+  ; useB = λ { n (inj₁ m) → inj₁ m
+            ; n (inj₂ b) → inj₂ (SplitOf.useB tv n b) } }
+
+-- Purpose: the PUMP-BOUNDED view of a (possibly NESTED) union: ONE
+--   leaf branch PUMPED (its pump data) with every OTHER branch
+--   BOUNDED (a common bound on the complement `SplitOf.B`). `Sem-side`
+--   merges two bounds and two pumps at a node whose two sides merge,
+--   so a side that is a `sdd-sum` of computable branches and is
+--   neither ONE pump nor ONE bound has exactly this shape: exactly one
+--   pumped leaf. `MixD` is the flat case; `mix-union-go` walks the `+`
+--   spine and glues the nested views with `nest∪ˡ`/`nest∪ʳ`.
+-- Used by: mix-union-go, ●-min-pair-∪-go.
+data MixN : ( s : RE ) → Set₁ where
+  mn : ∀ { s : RE } → ( sp : SplitOf s ) → ( pd : PMPD (SplitOf.A sp) )
+    → ( ub : ℕ ) → ( ( n : ℕ ) → Sem (SplitOf.B sp) n → n Nat.≤ ub )
+    → MixN s
+
+-- the pump-bounded decision along the `+` spine: the FLAT mixed shape
+--   (`mix-side` of the two branch sides) or ONE side NESTED
+--   (`mix-union-go` of that branch) beside the other side BOUNDED
+--   (`bnd-go`) — the views glue along the spine, the bounds merge by
+--   `⊔`. A nested branch that is not mixed is bounded already
+--   (`Sem-side` merged its bounded branches into one bound); any
+--   other regex shape has none.
+-- Used by: ●-min-pair-∪-go.
+mix-union-go : ( s : RE ) → Maybe ( MixN s )
+mix-union-go ( s₁ + s₂ ` loc )
+    with mix-side (lenSL s₁) (lenSL s₂)
+           (Sem-side (lenSL s₁)) (Sem-side (lenSL s₂))
+     | mix-union-go s₁ | bnd-go (lenSL s₂) (Sem-side (lenSL s₂))
+     | mix-union-go s₂ | bnd-go (lenSL s₁) (Sem-side (lenSL s₁))
+...   | just (mi-pb pd ub bB) | _ | _ | _ | _
+      = just ( mn (brk∪ s₁ s₂ loc) pd ub bB )
+...   | just (mi-bp ub bB pd) | _ | _ | _ | _
+      = just ( mn (brk∪swap s₁ s₂ loc) pd ub bB )
+...   | nothing | just (mn sp pd ub bB) | just ( ub₂ , bnd₂ ) | _ | _
+      = just ( mn (nest∪ˡ s₁ s₂ loc sp) pd (ub Nat.⊔ ub₂)
+          λ { n (inj₁ m) → ≤-trans (bB n m) (m≤m⊔n ub ub₂)
+            ; n (inj₂ k) → ≤-trans (bnd₂ n k) (m≤n⊔m ub ub₂) } )
+...   | nothing | _ | _ | just (mn sp pd ub bB) | just ( ub₁ , bnd₁ )
+      = just ( mn (nest∪ʳ s₁ s₂ loc sp) pd (ub₁ Nat.⊔ ub)
+          λ { n (inj₁ k) → ≤-trans (bnd₁ n k) (m≤m⊔n ub₁ ub)
+            ; n (inj₂ m) → ≤-trans (bB n m) (m≤n⊔m ub₁ ub) } )
+...   | _ | _ | _ | _ | _ = nothing
+mix-union-go _ = nothing
+
+-- Purpose: the exact positive minimum at `l ● s` over a STAR-FREE left
+--   and a right factor carrying a PUMP-BOUNDED view (`MixN`: one
+--   pumped branch, every other branch BOUNDED — a flat MIXED UNION or
+--   a NESTED one through a view glued by `nest∪ˡ`/`nest∪ʳ`): the same
+--   record search as `●-min-pair`, at the bound
+--   made from the LARGER of the branch bounds. Every node pair is
+--   covered: inside the scan range by its own lengths (`fam-T`), at a
+--   shared pumped branch by the §6.3 descent/pump argument AT THAT
+--   BRANCH, and split across the branches by the bounded side's own
+--   bound (which sits inside the scan) or, for a deficit pair, by the
+--   record at the top pump distance (`fam-X`).
+-- Used by: ●-min-pair (the union clause, through ●-min-pair-∪-go).
+●-min-pair-∪ : (l s : RE) → (sf : StarFree l) → (loc : ℕ)
+  → (rpW : RP l) → (ks : KGap s) → (j : ℕ) → (mj : MaxLen l j)
+  → ( sp : SplitOf s )
+  → ( pd : PMPD (SplitOf.A sp) )
+  → ( ub : ℕ ) → ( bB : ( n : ℕ ) → Sem (SplitOf.B sp) n → n Nat.≤ ub )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-min-pair-∪ l s sf loc rpW ks j mj sp
+  ( per , ( hb , ( p+ , ( cl , hA ) ) ) ) ub bB
+  = just ( buildP (srch RecP recP-val recP-P recP-P? poolP) )
+  where
+  node : RE
+  node = l ● s ` loc
+
+  -- the BRANCH view: the clause supplies the split of the union's
+  --   membership (`brkV`) and the reading of a pumped-branch member
+  --   back as a member of the whole (`uA`) — the trees `atT` are built
+  --   from those. `Ap` is the PUMPED branch, `Ab` the bounded one.
+  Ap : SL
+  Ap = SplitOf.A sp
+  Ab : SL
+  Ab = SplitOf.B sp
+  brkV : ( n : ℕ ) → Sem (lenSL s) n → Sem Ap n ⊎ Sem Ab n
+  brkV = SplitOf.brk sp
+  uA : ( n : ℕ ) → Sem Ap n → Sem (lenSL s) n
+  uA = SplitOf.useA sp
+
+  -- the scan bound: the LARGEST of the two branch bounds (the pumped
+  --   branch's head bound, the bounded branch's length bound), plus the
+  --   largest distance a record ever needs. `maxLen l` bounds every
+  --   left tree, so a length-ordered pair's padding carries a
+  --   difference of at most `j` (`gap-bd` below), the deficit pair at
+  --   deficit δ is recorded at the pump distance `per · suc δ` with
+  --   `suc δ ≤ suc j`, and a pair split across the branches keeps its
+  --   bounded side inside the first term.
+  B : ℕ
+  B = (hb Nat.⊔ ub) Nat.+ (per Nat.* suc j)
+
+  -- both branch bounds sit inside the scan range.
+  -- Used by: fam-A, fam-C, fam-X, the branch contradictions in fam1P.
+  hb≤B : hb Nat.≤ B
+  hb≤B = ≤-trans (m≤m⊔n hb ub) (m≤m+n (hb Nat.⊔ ub) (per Nat.* suc j))
+  ub≤B : ub Nat.≤ B
+  ub≤B = ≤-trans (m≤n⊔m hb ub) (m≤m+n (hb Nat.⊔ ub) (per Nat.* suc j))
+  hb+P≤B : hb Nat.+ (per Nat.* suc j) Nat.≤ B
+  hb+P≤B = +-mono-≤ (m≤m⊔n hb ub) ≤-refl
+  ub+P≤B : ub Nat.+ (per Nat.* suc j) Nat.≤ B
+  ub+P≤B = +-mono-≤ (m≤n⊔m hb ub) ≤-refl
+
+  -- the pump range covers `maxLen l` itself: the period is positive.
+  -- Used by: fam-A (the padding difference is inside the scan range).
+  j≤pj : j Nat.≤ per Nat.* suc j
+  j≤pj = ≤-trans (m≤n⇒m≤1+n ≤-refl) (d≤p*d per p+ (suc j))
+
+  -- the pair list and the tree list: the first is COMPLETE (`allTrees∈`
+  --   and `allPairs∈` — a star-free regex has finitely many trees, all
+  --   listed), the second carries a tree at every scanned length.
+  llist : List ( U l )
+  llist = allTrees l sf
+  ppool : List ( U l × U l )
+  ppool = allPairs llist
+  ∈-ppool : ( u v : U l ) → ( u , v ) MinGap.∈l ppool
+  ∈-ppool u v = allPairs∈ llist (allTrees∈ l sf u) (allTrees∈ l sf v)
+  tlist : List ( U s )
+  tlist = List.map (atT s) (nums B)
+  ∈-tlist : ( a : ℕ ) → a MinGap.∈l nums B → atT s a MinGap.∈l tlist
+  ∈-tlist a a∈ = ∈l-map (atT s) (nums B) a∈
+
+  -- the records: a left pair plus the two right trees; P carries the
+  --   left PAIR (the derivation is data now, decided by `dec-ᵍ`) and
+  --   the admissibility (the pair's length field).
+  RecP : Set
+  RecP = Σ[ p ∈ ( U l × U l ) ] ( ( U s × U s ) )
+  recP-val : RecP → ℕ
+  recP-val ( ( u , v ) , ( w , w′ ) )
+    = ( lenU {l} u Nat.+ lenU {s} w ) Nat.∸ ( lenU {l} v Nat.+ lenU {s} w′ )
+  recP-P : RecP → Set
+  recP-P ( ( u , v ) , ( w , w′ ) )
+    = Σ[ d ∈ ( l ⊢ u >ᵍ v ) ]
+        ( lenU {l} v Nat.+ lenU {s} w′ Nat.≤ lenU {l} u Nat.+ lenU {s} w )
+  recP-P? : ( r : RecP ) → Dec (recP-P r)
+  recP-P? ( ( u , v ) , ( w , w′ ) ) with dec-ᵍ l sf u v
+  ...   | no ¬d  = no ( λ p → ¬d (proj₁ p) )
+  ...   | yes d with (lenU {l} v Nat.+ lenU {s} w′) Nat.≤?
+                       (lenU {l} u Nat.+ lenU {s} w)
+  ...     | yes le = yes ( d , le )
+  ...     | no ¬le = no ( λ p → ¬le (proj₂ p) )
+  poolP : List RecP
+  poolP = pr ppool (pr tlist tlist)
+
+  -- the ordered pair a record builds at the node (seq₁, no condition
+  --   on the right trees); its gap IS the record value.
+  recP-nrp : ( r : RecP ) → recP-P r → NRP node
+  recP-nrp ( ( u , v ) , ( w , w′ ) ) ( d , le )
+    = PairU {l} {s} {loc} u w
+      , ( PairU {l} {s} {loc} v w′
+        , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc}
+                               {u} {v} {w} {w′} d)
+          , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {v} {w′}))
+              (sym (flat-PairU-len {l} {s} {loc} {u} {w})) le ) )
+  recP-gap : ( r : RecP ) → ( ad : recP-P r )
+    → keyN {node} (recP-nrp r ad) ≡ recP-val r
+  recP-gap ( ( u , v ) , ( w , w′ ) ) ad
+    = trans (cong₂ ( Nat._∸_ )
+              (flat-PairU-len {l} {s} {loc} {u} {w})
+              (flat-PairU-len {l} {s} {loc} {v} {w′}))
+            refl
+
+  -- the record of a left pair at two SCAN LENGTHS (`atT` picks the
+  --   tree at each, and `atT-eq` reproduces a realised length exactly).
+  recL : ( u v : U l ) → ( x y : ℕ ) → RecP
+  recL u v x y = ( ( u , v ) , ( atT s x , atT s y ) )
+  recL-∈ : ( u v : U l ) → ( x y : ℕ )
+    → x MinGap.∈l nums B → y MinGap.∈l nums B
+    → recL u v x y MinGap.∈l poolP
+  recL-∈ u v x y x∈ y∈
+    = ∈-pr ppool (pr tlist tlist) ( u , v ) ( atT s x , atT s y )
+        (∈-ppool u v)
+        (∈-pr tlist tlist (atT s x) (atT s y) (∈-tlist x x∈) (∈-tlist y y∈))
+  recL-P : ( u v : U l ) → ( x y : ℕ ) → ( d : l ⊢ u >ᵍ v )
+    → ( lenU {l} v Nat.+ lenU {s} (atT s y)
+       Nat.≤ lenU {l} u Nat.+ lenU {s} (atT s x) )
+    → recP-P (recL u v x y)
+  recL-P u v x y d le = d , le
+
+  -- the tree `atT` picks at a REALISED length measures exactly that
+  --   length (`at-dec` is the complete existence test).
+  atT-len : ( a : ℕ ) → ( m : Sem (lenSL s) a ) → lenU {s} (atT s a) ≡ a
+  atT-len a m = atT-eq s a (proj₁ (realize s a m)) (proj₂ (realize s a m))
+
+  -- the arithmetic of a DEFICIT padding: at a left pair with
+  --   |v| = |u| + suc δ and right lengths (n + e, n) whose difference e
+  --   covers the deficit, the record IS admissible.
+  -- Used by: seed-▷, fam-C.
+  rw-pad : ( a e n : ℕ ) → ( a Nat.+ e ) Nat.+ n
+         ≡ a Nat.+ ( n Nat.+ e )
+  rw-pad a e n = trans (+-assoc a e n) (cong ( a Nat.+_ ) (+-comm e n))
+  ad-def : ( u v : U l ) → ( n e δ : ℕ )
+         → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+         → ( e≥ : suc δ Nat.≤ e )
+         → lenU {l} v Nat.+ n Nat.≤ lenU {l} u Nat.+ ( n Nat.+ e )
+  ad-def u v n e δ eq e≥
+       = subst ( lenU {l} v Nat.+ n Nat.≤_ ) (rw-pad (lenU {l} u) e n)
+           (+-mono-≤ (subst ( λ z → z Nat.≤ lenU {l} u Nat.+ e ) (sym eq)
+                          (+-monoʳ-≤ (lenU {l} u) e≥))
+                   ≤-refl)
+
+  -- the seed: an admissible record for the left's own ordered pair (the
+  --   `rp?` witness). A length-ordered pair takes EQUAL right padding —
+  --   it cancels in the length field, so the record is always
+  --   admissible. A DEFICIT pair must be padded TOWARD the deficit, and
+  --   `dist-ge` realizes a distance of at least `suc δ` inside the head
+  --   bound, hence inside the scan range. Either way the search never
+  --   comes back `none`.
+  SeedP : Set
+  SeedP = Σ[ r ∈ RecP ] ( r MinGap.∈l poolP × recP-P r )
+
+  seed-◁ : ( u v : U l ) → ( d : l ⊢ u >ᵍ v )
+         → ( le : lenU {l} v Nat.≤ lenU {l} u ) → SeedP
+  seed-◁ u v d le = recL u v zero zero
+                  , ( recL-∈ u v zero zero (z∈-nums B) (z∈-nums B)
+                    , ( d , +-mono-≤ le ≤-refl ) )
+
+  seed-▷ : ( u v : U l ) → ( δ : ℕ ) → ( d : l ⊢ u >ᵍ v )
+         → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ ) → SeedP
+  seed-▷ u v δ d eq = recL u v (k Nat.+ e) k
+                    , ( recL-∈ u v (k Nat.+ e) k
+                          (∈-nums (k Nat.+ e) B k+e≤B) (∈-nums k B k≤B)
+                      , ( d , subst₂ ( λ X Y → lenU {l} v Nat.+ X
+                                            Nat.≤ lenU {l} u Nat.+ Y )
+                                (sym (atT-len k k∈)) (sym (atT-len (k Nat.+ e) kg))
+                                (ad-def u v k e δ eq e≥) ) )
+    where
+    -- the pump distance at the pair's deficit and the facts that put it
+    --   inside the scan range: the deficit is a difference of left
+    --   trees, hence at most `maxLen l`.
+    dge  = dist-ge Ap per p+ cl hb hA (suc δ)
+    e    = proj₁ dge
+    ed   = proj₂ dge
+    e-def = proj₁ ed
+    inn  = proj₂ ed
+    k    = proj₁ inn
+    e≥   = proj₁ (proj₂ inn)
+    k∈   = uA k (proj₁ (proj₂ (proj₂ inn)))
+    kg   = uA (k Nat.+ e) (proj₁ (proj₂ (proj₂ (proj₂ inn))))
+    k≤hb = proj₂ (proj₂ (proj₂ (proj₂ inn)))
+    -- the pair's deficit is no more than the second tree's length, and
+    --   every left tree is at most `maxLen l`, so the pump distance
+    --   `per · suc δ` is inside the scan range.
+    δ≤v : suc δ Nat.≤ lenU {l} v
+    δ≤v rewrite eq = m≤n+m (suc δ) (lenU {l} u)
+    δ≤j : suc δ Nat.≤ suc j
+    δ≤j = ≤-trans δ≤v (m≤n⇒m≤1+n (len-MaxLen mj v))
+
+    e≤ : e Nat.≤ per Nat.* suc j
+    e≤ rewrite e-def = *-monoʳ-≤ per δ≤j
+    k≤B : k Nat.≤ B
+    k≤B = ≤-trans k≤hb hb≤B
+    k+e≤B : k Nat.+ e Nat.≤ B
+    k+e≤B = ≤-trans (+-mono-≤ k≤hb e≤) hb+P≤B
+
+  seed : SeedP
+  seed with prk l ( proj₁ rpW ) ( proj₁ (proj₂ rpW) )
+  ...   | inj₁ le
+      = seed-◁ ( proj₁ rpW ) ( proj₁ (proj₂ rpW) ) ( proj₂ (proj₂ rpW) ) le
+  ...   | inj₂ ( δ , eq )
+      = seed-▷ ( proj₁ rpW ) ( proj₁ (proj₂ rpW) ) δ
+               ( proj₂ (proj₂ rpW) ) eq
+  seedR : RecP
+  seedR = proj₁ seed
+  seed∈ : seedR MinGap.∈l poolP
+  seed∈ = proj₁ (proj₂ seed)
+  seed-P : recP-P seedR
+  seed-P = proj₂ (proj₂ seed)
+
+  -- the seq₂ inversion at the node (MinGap `inv-NRP-●ˢ`), the pair's
+  --   own length field read through the embedding equations.
+  inv2P : ( e e′ : U l ) → ( u₂ v₂ : U s )
+    → ( d₂ : s ⊢ u₂ >ᵍ v₂ ) → ( eq : e ≡ e′ )
+    → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} e′ v₂)))
+           Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} e u₂))) )
+    → Σ[ q₂ ∈ NRP s ]
+        ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+        Nat.≤ gapP node ( PairU {l} {s} {loc} e u₂
+                        , PairU {l} {s} {loc} e′ v₂ ) )
+  inv2P e e′ u₂ v₂ d₂ eq le
+    = inv-NRP-●ˢ {l = l} {s} {loc} {e} {e′} {u₂} {v₂}
+        (subst₂ _≤_
+           (flat-PairU-len {l} {s} {loc} {e′} {v₂})
+           (flat-PairU-len {l} {s} {loc} {e} {u₂}) le)
+        eq d₂
+
+  buildP : SR recP-val recP-P poolP → MGP node
+  buildP (found rwin r∈ adwin best) = proj₁ wg , (λ q → min-qP ks f₂ f₁
+                                                          eq-wg q)
+    where
+    -- the pool winner as a node candidate, and the right factor's
+    --   status candidate (seq₂-lift of ITS winner; nothing when `s`
+    --   has no ordered pairs at all).
+    c₁ : NRP-Cand node
+    c₁ = recP-nrp rwin adwin , ( recP-val rwin , recP-gap rwin adwin )
+    liftC-●ʳ : ( pS : MGP s ) → NRP-Cand node
+    liftC-●ʳ pS = nrp-●ʳ-pad {l = l} {s} {loc} {anyTree l} (proj₁ pS)
+                , ( keyN {s} (proj₁ pS)
+                  , gap-●-pad {l = l} {s} {loc} {anyTree l} (proj₁ pS) )
+    c₂? : ( ksc : KGap s ) → Maybe ( NRP-Cand node )
+    c₂? ksc with ksc
+    ...   | inj₁ pS  = just ( liftC-●ʳ pS )
+    ...   | inj₂ ¬rs = nothing
+    pk : Σ[ c ∈ NRP-Cand node ]
+           ( belowG (c₂? ks) (numG c) × numG c Nat.≤ numG c₁ )
+    pk = pick₁m {A = NRP node} {key = keyN {node}} (c₂? ks) c₁
+    wg : NRP-Cand node
+    wg = proj₁ pk
+    f₂ : belowG (c₂? ks) (numG wg)
+    f₂ = proj₁ (proj₂ pk)
+    f₁ : numG wg Nat.≤ numG c₁
+    f₁ = proj₂ (proj₂ pk)
+    eq-wg : keyN {node} (proj₁ wg) ≡ numG wg
+    eq-wg = proj₂ (proj₂ wg)
+
+    -- arithmetic: the two summands of a monus argument may be swapped,
+    --   and a COMMON padding cancels on either side.
+    swp : ( x y z : ℕ ) → x Nat.+ ( y Nat.+ z ) ≡ y Nat.+ ( x Nat.+ z )
+    swp x y z = trans (+-comm x (y Nat.+ z))
+            (trans (+-assoc y z x) (cong ( λ w → y Nat.+ w ) (+-comm z x)))
+    cancelˡ : ( m n o : ℕ )
+      → ( m Nat.+ n ) Nat.∸ ( m Nat.+ o ) ≡ n Nat.∸ o
+    cancelˡ = [m+n]∸[m+o]≡n∸o
+    cancelʳ : ( m n o : ℕ )
+      → ( n Nat.+ m ) Nat.∸ ( o Nat.+ m ) ≡ n Nat.∸ o
+    cancelʳ m n o = trans (cong₂ ( Nat._∸_ ) (+-comm n m) (+-comm o m))
+                      (cancelˡ m n o)
+
+    -- the difference of an admissible right padding is bounded by the
+    --   left pair's OWN gap (which `maxLen l` then bounds).
+    gap-bd : ( n m a b : ℕ ) → n Nat.+ b Nat.≤ m Nat.+ a → n Nat.≤ m
+      → b Nat.∸ a Nat.≤ m Nat.∸ n
+    gap-bd n m a b le n≤m
+      = subst₂ _≤_ eq₁ eq₂ (∸-monoˡ-≤ a (∸-monoˡ-≤ n le))
+      where
+      eq₁ : ( ( n Nat.+ b ) Nat.∸ n ) Nat.∸ a ≡ b Nat.∸ a
+      eq₁ = cong ( λ w → w Nat.∸ a ) (m+n∸m≡n n b)
+      rhs : ( m Nat.+ a ) Nat.∸ n ≡ ( m Nat.∸ n ) Nat.+ a
+      rhs = trans (cong ( λ w → w Nat.∸ n )
+                  (cong ( λ w → w Nat.+ a ) (sym (m+[n∸m]≡n n≤m))))
+                (trans (cong ( λ w → w Nat.∸ n ) (+-assoc n (m Nat.∸ n) a))
+                       (m+n∸m≡n n ((m Nat.∸ n) Nat.+ a)))
+      eq₂ : ( ( m Nat.+ a ) Nat.∸ n ) Nat.∸ a ≡ m Nat.∸ n
+      eq₂ = trans (cong ( λ w → w Nat.∸ a ) rhs) (m+n∸n≡m (m Nat.∸ n) a)
+
+    -- equal right padding is CHEAPER for a pair whose own trees run
+    --   the other way (|v₂| < |u₂|).
+    pad-min : ( lu lv a b L : ℕ ) → lv Nat.≤ lu → b Nat.≤ a
+      → ( lu Nat.+ L ) Nat.∸ ( lv Nat.+ L )
+      Nat.≤ ( lu Nat.+ a ) Nat.∸ ( lv Nat.+ b )
+    pad-min lu lv a b L lv≤lu b≤a
+      = ≤-trans (subst₂ _≤_ (sym (cancelʳ L lu lv)) (sym (cancelʳ a lu lv))
+                       ≤-refl)
+                  (∸-monoʳ-≤ {m = lv Nat.+ b} {n = lv Nat.+ a}
+                     ( lu Nat.+ a ) (+-mono-≤ ≤-refl b≤a))
+
+    -- the pair's own length field, read through the embeddings.
+    ad₀ : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → lenU {l} v Nat.+ lenU {s} v₂ Nat.≤ lenU {l} u Nat.+ lenU {s} u₂
+    ad₀ u v u₂ v₂ le
+      = subst₂ _≤_ (flat-PairU-len {l} {s} {loc} {v} {v₂})
+          (flat-PairU-len {l} {s} {loc} {u} {u₂}) le
+
+    -- the seq₁ family, CASE A: the pair's right padding sits at
+    --   (a, b) with a ≤ b. That pair of right LENGTHS descends
+    --   (`dist-ub`) to one inside the scan range at the SAME
+    --   difference c, and the record built from it has EXACTLY the
+    --   pair's gap — both paddings cancel to `|u| ∸ (|v| + c)`.
+    fam-A : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
+      → ( a≤b : lenU {s} u₂ Nat.≤ lenU {s} v₂ )
+      → ( ma : Sem Ap (lenU {s} u₂) ) → ( mb : Sem Ap (lenU {s} v₂) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam-A u v u₂ v₂ d le ord a≤b ma mb
+        with dist-ub Ap per p+ cl hb hA
+            ( lenU {s} v₂ Nat.∸ lenU {s} u₂ ) (lenU {s} u₂) ma
+            ( subst ( Sem Ap ) (sym (m+[n∸m]≡n a≤b)) mb )
+    ...   | x , ( xm , ( xmg , x≤hb ) )
+        = subst ( numG wg Nat.≤_ ) val-A
+            (≤-trans f₁
+               (best (recL u v x y)
+                  (recL-∈ u v x y (∈-nums x B x∈B) (∈-nums y B y∈B))
+                  (recL-P u v x y d adm)))
+      where
+      c : ( u₂ v₂ : U s ) → ℕ
+      c u₂ v₂ = lenU {s} v₂ Nat.∸ lenU {s} u₂
+      y : ℕ
+      y = x Nat.+ c u₂ v₂
+
+      -- the descent stays inside the scan range: the difference of an
+      --   admissible padding is at most the left pair's own gap, and
+      --   that is at most `maxLen l`.
+      c≤ : c u₂ v₂ Nat.≤ lenU {l} u Nat.∸ lenU {l} v
+      c≤ = gap-bd (lenU {l} v) (lenU {l} u) (lenU {s} u₂) (lenU {s} v₂)
+             (ad₀ u v u₂ v₂ le) ord
+      c≤u : c u₂ v₂ Nat.≤ lenU {l} u
+      c≤u = ≤-trans c≤ (m∸n≤m (lenU {l} u) (lenU {l} v))
+      c≤j : c u₂ v₂ Nat.≤ j
+      c≤j = ≤-trans c≤u (len-MaxLen mj u)
+      x∈B : x Nat.≤ B
+      x∈B = ≤-trans x≤hb hb≤B
+      y∈B : y Nat.≤ B
+      y∈B = ≤-trans (+-mono-≤ x≤hb (≤-trans c≤j j≤pj)) hb+P≤B
+
+      -- the record is admissible (the padding is no longer than the
+      --   left pair's gap) and its value IS the pair's gap.
+      atT-x : lenU {s} (atT s x) ≡ x
+      atT-x = atT-eq s x (proj₁ (realize s x (uA x xm)))
+                  (proj₂ (realize s x (uA x xm)))
+      atT-y : lenU {s} (atT s y) ≡ y
+      atT-y = atT-eq s y (proj₁ (realize s y (uA y xmg)))
+                  (proj₂ (realize s y (uA y xmg)))
+      aux : lenU {l} v Nat.+ c u₂ v₂ Nat.≤ lenU {l} u
+      aux = subst ( lenU {l} v Nat.+ c u₂ v₂ Nat.≤_ )
+              (m+[n∸m]≡n ord) (+-mono-≤ ≤-refl c≤)
+      swl : lenU {l} v Nat.+ ( x Nat.+ c u₂ v₂ )
+            ≡ ( lenU {l} v Nat.+ c u₂ v₂ ) Nat.+ x
+      swl = trans (swp (lenU {l} v) x (c u₂ v₂))
+              (+-comm x (lenU {l} v Nat.+ c u₂ v₂))
+      adm : lenU {l} v Nat.+ lenU {s} (atT s y)
+            Nat.≤ lenU {l} u Nat.+ lenU {s} (atT s x)
+      adm = subst₂ ( λ A B → lenU {l} v Nat.+ A Nat.≤ lenU {l} u Nat.+ B )
+              (sym atT-y) (sym atT-x)
+              (subst ( λ w → w Nat.≤ lenU {l} u Nat.+ x ) (sym swl)
+                 (+-mono-≤ aux ≤-refl))
+      val₁ : recP-val (recL u v x y)
+             ≡ ( lenU {l} u Nat.+ x ) Nat.∸ ( lenU {l} v Nat.+ y )
+      val₁ = cong₂ ( Nat._∸_ ) (cong ( λ w → lenU {l} u Nat.+ w ) atT-x)
+               (cong ( λ w → lenU {l} v Nat.+ w ) atT-y)
+      val₂ : ( lenU {l} u Nat.+ x ) Nat.∸ ( lenU {l} v Nat.+ y )
+             ≡ lenU {l} u Nat.∸ ( lenU {l} v Nat.+ c u₂ v₂ )
+      val₂ = trans (cong₂ ( Nat._∸_ ) (+-comm (lenU {l} u) x)
+                     (swp (lenU {l} v) x (c u₂ v₂)))
+                     (cancelˡ x (lenU {l} u) (lenU {l} v Nat.+ c u₂ v₂))
+      val₃ : ( lenU {l} u Nat.+ lenU {s} u₂ )
+               Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+             ≡ lenU {l} u Nat.∸ ( lenU {l} v Nat.+ c u₂ v₂ )
+      val₃ = trans
+               (trans (cong₂ ( Nat._∸_ ) refl
+                       (cong ( λ w → lenU {l} v Nat.+ w )
+                          (sym (m+[n∸m]≡n a≤b))))
+                      (cong₂ ( Nat._∸_ ) (+-comm (lenU {l} u) (lenU {s} u₂))
+                        (swp (lenU {l} v) (lenU {s} u₂) (c u₂ v₂))))
+               (cancelˡ (lenU {s} u₂) (lenU {l} u)
+                  (lenU {l} v Nat.+ c u₂ v₂))
+      val-A : recP-val (recL u v x y)
+              ≡ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                  Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+      val-A = trans (trans val₁ val₂) (sym val₃)
+
+    -- the seq₁ family, CASE B: the padding runs the OTHER way
+    --   (|v₂| < |u₂|), so the pair's gap is at least the left pair's
+    --   own — and the equal-padding record of the SAME left pair
+    --   realises that gap: the padding cancels, no special right tree
+    --   is needed.
+    fam-B : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
+      → ( ¬ab : ¬ ( lenU {s} u₂ Nat.≤ lenU {s} v₂ ) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam-B u v u₂ v₂ d le ord ¬ab
+      = ≤-trans (≤-trans f₁
+                   (best (recL u v zero zero)
+                      (recL-∈ u v zero zero (z∈-nums B) (z∈-nums B))
+                      (recL-P u v zero zero d (+-mono-≤ ord ≤-refl))))
+                  (pad-min ( lenU {l} u ) ( lenU {l} v ) ( lenU {s} u₂ )
+                     ( lenU {s} v₂ ) ( lenU {s} (atT s zero) )
+                     ord (<⇒≤ (≰⇒> ¬ab)))
+
+    -- the DEFICIT padding difference: an admissible deficit pair is
+    --   padded TOWARD the deficit, so its right padding has this
+    --   positive difference.
+    -- Used by: fam-C.
+    fam-C-c : ( u₂ v₂ : U s ) → ℕ
+    fam-C-c u₂ v₂ = lenU {s} u₂ Nat.∸ lenU {s} v₂
+
+    -- an admissible DEFICIT pair's right padding difference covers its
+    --   deficit: `suc δ + |v₂| ≤ |u₂|`.
+    -- Used by: fam-C-ord, fam-C.
+    ad-cov : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ ) → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → suc δ Nat.+ lenU {s} v₂ Nat.≤ lenU {s} u₂
+    ad-cov u v u₂ v₂ le δ eq
+        = +-cancelˡ-≤ (lenU {l} u) ( suc δ Nat.+ lenU {s} v₂ ) (lenU {s} u₂)
+            (subst ( λ w → w Nat.≤ lenU {l} u Nat.+ lenU {s} u₂ )
+               (+-assoc (lenU {l} u) (suc δ) (lenU {s} v₂))
+               (subst ( λ w → w Nat.+ lenU {s} v₂
+                           Nat.≤ lenU {l} u Nat.+ lenU {s} u₂ )
+                  eq (ad₀ u v u₂ v₂ le)))
+
+    -- the other padding direction is impossible: it would need
+    --   `|v| ≤ |u|`, and a deficit pair has `|v| = |u| + suc δ`.
+    -- Used by: fam-C.
+    fam-C-ord : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ ) → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → lenU {s} v₂ Nat.≤ lenU {s} u₂
+    fam-C-ord u v u₂ v₂ le δ eq with (lenU {s} v₂) Nat.≤? (lenU {s} u₂)
+    ...   | yes v₂≤u₂ = v₂≤u₂
+    ...   | no ¬v₂≤u₂
+        = ⊥-elim (¬v₂≤u₂ (≤-trans (m≤n+m (lenU {s} v₂) (suc δ))
+                           (ad-cov u v u₂ v₂ le δ eq)))
+
+    -- CASE C — the DEFICIT pair (`|v| = |u| + suc δ`). Its right
+    --   padding must run TOWARD the deficit, and its gap is then
+    --   EXACTLY `c ∸ suc δ` where `c` is the difference of the right
+    --   lengths: no position of the pair changes it, so the record
+    --   family has to contain a record at a SMALL difference. The
+    --   descent (`dist-ub`) keeps the difference `c`; while the
+    --   descended pair stays inside the scan range its OWN record
+    --   reproduces the gap. When it does not, the pair sits far above
+    --   the head bound — its difference `c` exceeds the whole pump
+    --   range `per · suc (maxLen l)` — and the pump distance
+    --   `per · suc δ`, which `Semilinear.dist-ge` realizes below the
+    --   head bound, gives an admissible record of strictly smaller
+    --   value.
+    fam-C : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ )
+      → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → ( ma : Sem Ap (lenU {s} u₂) ) → ( mb : Sem Ap (lenU {s} v₂) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam-C u v u₂ v₂ d le δ eq ma mb
+        with dist-ub Ap per p+ cl hb hA (fam-C-c u₂ v₂)
+            ( lenU {s} v₂ ) mb
+            ( subst ( Sem Ap )
+                (sym (m+[n∸m]≡n (fam-C-ord u v u₂ v₂ le δ eq))) ma )
+    ...   | x , ( xm , ( xg , x≤hb ) )
+        = case-≤ ( ( x Nat.+ c ) Nat.≤? B )
+      where
+      c : ℕ
+      c = fam-C-c u₂ v₂
+
+      -- the pump distance at the deficit: `dist-ge` states it (`e-def`)
+      --   and realizes it with its first value at or below the head
+      --   bound.
+      dge = dist-ge Ap per p+ cl hb hA (suc δ)
+      e = proj₁ dge
+      e-def = proj₁ (proj₂ dge)
+      inn = proj₂ (proj₂ dge)
+      k = proj₁ inn
+      e≥ = proj₁ (proj₂ inn)
+      k∈ = uA k (proj₁ (proj₂ (proj₂ inn)))
+      kg = uA (k Nat.+ e) (proj₁ (proj₂ (proj₂ (proj₂ inn))))
+      k≤hb = proj₂ (proj₂ (proj₂ (proj₂ inn)))
+
+      -- the pair's deficit is a difference of left trees, hence at most
+      --   `maxLen l`, and the pump distance is inside the scan bound.
+      δ≤v : suc δ Nat.≤ lenU {l} v
+      δ≤v rewrite eq = m≤n+m (suc δ) (lenU {l} u)
+      δ≤j : suc δ Nat.≤ suc j
+      δ≤j = ≤-trans δ≤v (m≤n⇒m≤1+n (len-MaxLen mj v))
+      e≤pd : e Nat.≤ per Nat.* suc j
+      e≤pd rewrite e-def = *-monoʳ-≤ per δ≤j
+      x∈B : x Nat.≤ B
+      x∈B = ≤-trans x≤hb hb≤B
+      k≤B : k Nat.≤ B
+      k≤B = ≤-trans k≤hb hb≤B
+      k+e≤B : k Nat.+ e Nat.≤ B
+      k+e≤B = ≤-trans (+-mono-≤ k≤hb e≤pd) hb+P≤B
+
+      -- admissibility bounds the padding difference BELOW by the deficit.
+      δ≤c : suc δ Nat.≤ c
+      δ≤c = subst ( λ w → w Nat.≤ c )
+                (m+n∸n≡m (suc δ) (lenU {s} v₂))
+                (∸-monoˡ-≤ (lenU {s} v₂) (ad-cov u v u₂ v₂ le δ eq))
+
+      -- the DEFICIT length rewrite: the padding moves to the right side.
+      rw-l : ( n : ℕ ) → ( lenU {l} v Nat.+ n )
+                 ≡ ( lenU {l} u Nat.+ n ) Nat.+ suc δ
+      rw-l n = trans (cong ( λ w → w Nat.+ n ) eq)
+               (trans (+-assoc (lenU {l} u) (suc δ) n)
+                 (trans (cong ( lenU {l} u Nat.+_ ) (+-comm (suc δ) n))
+                   (sym (+-assoc (lenU {l} u) n (suc δ)))))
+      -- the node pair's gap is the difference MINUS the deficit.
+      gap-C : ( lenU {l} u Nat.+ lenU {s} u₂ )
+              Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+            ≡ c Nat.∸ suc δ
+      gap-C = trans (cong₂ ( Nat._∸_ ) refl
+                      (trans (rw-l (lenU {s} v₂))
+                        (+-assoc (lenU {l} u) (lenU {s} v₂) (suc δ))))
+                (trans (cancelˡ (lenU {l} u) (lenU {s} u₂)
+                          (lenU {s} v₂ Nat.+ suc δ))
+                  (sym (∸-+-assoc (lenU {s} u₂) (lenU {s} v₂) (suc δ))))
+
+      -- INSIDE the scan range: the descended record, whose value IS the
+      --   pair's gap.
+      val-C : recP-val (recL u v (x Nat.+ c) x) ≡ c Nat.∸ suc δ
+      val-C rewrite atT-len x (uA x xm) | atT-len (x Nat.+ c) (uA (x Nat.+ c) xg)
+        = trans (cong₂ ( Nat._∸_ ) (sym (+-assoc (lenU {l} u) x c)) (rw-l x))
+                (cancelˡ (lenU {l} u Nat.+ x) c (suc δ))
+      ad-C : recP-P (recL u v (x Nat.+ c) x)
+      ad-C = recL-P u v (x Nat.+ c) x d
+               (subst₂ ( λ X Y → lenU {l} v Nat.+ X Nat.≤ lenU {l} u Nat.+ Y )
+                  (sym (atT-len x (uA x xm)))
+                  (sym (atT-len (x Nat.+ c) (uA (x Nat.+ c) xg)))
+                  (ad-def u v x c δ eq δ≤c))
+      yes-◁ : x Nat.+ c Nat.≤ B → numG wg Nat.≤ c Nat.∸ suc δ
+      yes-◁ x≤B = subst ( numG wg Nat.≤_ ) val-C
+                    (≤-trans f₁
+                       (best (recL u v (x Nat.+ c) x)
+                          (recL-∈ u v (x Nat.+ c) x
+                             (∈-nums (x Nat.+ c) B x≤B)
+                             (∈-nums x B (≤-trans (m≤m+n x c) x≤B))) ad-C))
+
+      -- OUTSIDE it: the pair's own difference `c` is above the whole
+      --   pump range, so the record at the pump distance wins.
+      val-ge : recP-val (recL u v (k Nat.+ e) k) ≡ e Nat.∸ suc δ
+      val-ge rewrite atT-len k k∈ | atT-len (k Nat.+ e) kg
+        = trans (cong₂ ( Nat._∸_ ) (sym (+-assoc (lenU {l} u) k e)) (rw-l k))
+                (cancelˡ (lenU {l} u Nat.+ k) e (suc δ))
+      ad-ge : recP-P (recL u v (k Nat.+ e) k)
+      ad-ge = recL-P u v (k Nat.+ e) k d
+                (subst₂ ( λ X Y → lenU {l} v Nat.+ X Nat.≤ lenU {l} u Nat.+ Y )
+                   (sym (atT-len k k∈)) (sym (atT-len (k Nat.+ e) kg))
+                   (ad-def u v k e δ eq e≥))
+      pool-ge : recL u v (k Nat.+ e) k MinGap.∈l poolP
+      pool-ge = recL-∈ u v (k Nat.+ e) k
+                  (∈-nums (k Nat.+ e) B k+e≤B) (∈-nums k B k≤B)
+      e-bd : ¬ ( x Nat.+ c Nat.≤ B ) → e Nat.∸ suc δ < c Nat.∸ suc δ
+      e-bd ¬x≤B = ∸-monoˡ-< (≤-<-trans e≤pd
+                        (+-cancelˡ-< x (per Nat.* suc j) c
+                           (≤-<-trans (≤-trans (+-mono-≤ x≤hb ≤-refl) hb+P≤B) (≰⇒> ¬x≤B)))) e≥
+      no-◁ : ¬ ( x Nat.+ c Nat.≤ B ) → numG wg Nat.≤ c Nat.∸ suc δ
+      no-◁ ¬x≤B =
+        <⇒≤ (≤-<-trans (subst ( numG wg Nat.≤_ ) val-ge
+                        (≤-trans f₁
+                           (best (recL u v (k Nat.+ e) k) pool-ge ad-ge)))
+                   (e-bd ¬x≤B))
+
+      -- the two cases of the scan bound.
+      case-≤ : Dec ( x Nat.+ c Nat.≤ B )
+        → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                         Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+      case-≤ (yes x≤B) = subst ( numG wg Nat.≤_ ) (sym gap-C) (yes-◁ x≤B)
+      case-≤ (no ¬x≤B) = subst ( numG wg Nat.≤_ ) (sym gap-C) (no-◁ ¬x≤B)
+    -- the LENGTH-ORDERED branch: which way the right padding runs.
+    -- Used by: fam1P.
+    fam1P-ord : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
+      → ( ma : Sem Ap (lenU {s} u₂) ) → ( mb : Sem Ap (lenU {s} v₂) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P-ord u v u₂ v₂ d le ord ma mb
+        with (lenU {s} u₂) Nat.≤? (lenU {s} v₂)
+    ...   | yes a≤b = fam-A u v u₂ v₂ d le ord a≤b ma mb
+    ...   | no ¬ab  = fam-B u v u₂ v₂ d le ord ¬ab
+
+    -- the seq₁ family AT THE PUMPED BRANCH (both right trees realized
+    --   there): first the shape of the LEFT pair — length-ordered (then
+    --   its padding runs one way, CASE A the descended record of the
+    --   branch's own descent, or the other, CASE B the equal record) or
+    --   DEFICIT (CASE C at the branch's pump data).
+    -- Used by: fam1P.
+    fam1P-b : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ma : Sem Ap (lenU {s} u₂) ) → ( mb : Sem Ap (lenU {s} v₂) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P-b u v u₂ v₂ d le ma mb with prk l u v
+    ...   | inj₁ ord        = fam1P-ord u v u₂ v₂ d le ord ma mb
+    ...   | inj₂ ( δ , eq ) = fam-C u v u₂ v₂ d le δ eq ma mb
+
+    -- the TRIVIAL arm: both right trees are at scanned lengths, so the
+    --   pair's OWN lengths are in the pool and `atT` reproduces them
+    --   exactly — a record with exactly the pair's gap, no matter which
+    --   branches carry the lengths.
+    -- Used by: fam1P.
+    fam-T : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( u₂≤B : lenU {s} u₂ Nat.≤ B ) → ( v₂≤B : lenU {s} v₂ Nat.≤ B )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam-T u v u₂ v₂ d le u₂≤B v₂≤B
+        = subst ( numG wg Nat.≤_ ) val-T
+            (≤-trans f₁
+               (best (recL u v (lenU {s} u₂) (lenU {s} v₂))
+                  (recL-∈ u v (lenU {s} u₂) (lenU {s} v₂)
+                     (∈-nums (lenU {s} u₂) B u₂≤B)
+                     (∈-nums (lenU {s} v₂) B v₂≤B))
+                  (recL-P u v (lenU {s} u₂) (lenU {s} v₂) d
+                     (subst₂ ( λ X Y → lenU {l} v Nat.+ X
+                                  Nat.≤ lenU {l} u Nat.+ Y )
+                        (sym (atT-len (lenU {s} v₂) (len∈ v₂)))
+                        (sym (atT-len (lenU {s} u₂) (len∈ u₂)))
+                        (ad₀ u v u₂ v₂ le)))))
+      where
+      val-T : recP-val (recL u v (lenU {s} u₂) (lenU {s} v₂))
+              ≡ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                  Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+      val-T = cong₂ ( Nat._∸_ )
+                (cong ( λ w → lenU {l} u Nat.+ w )
+                   (atT-len (lenU {s} u₂) (len∈ u₂)))
+                (cong ( λ w → lenU {l} v Nat.+ w )
+                   (atT-len (lenU {s} v₂) (len∈ v₂)))
+
+    -- the arm for a DEFICIT pair whose right trees land in DIFFERENT
+    --   branches: the first in the pumped branch OUTSIDE the scan, the
+    --   second at a bounded length. Admissibility then makes its
+    --   padding difference EXCEED the whole pump range (the first
+    --   length is past the scan, the second inside the bound), and the
+    --   record AT the pump distance `per · suc j` — realized by
+    --   `dist-ge` below the head bound, admissible since `suc δ ≤
+    --   suc j` — has value `per · suc j ∸ suc δ`, no more than the
+    --   pair's gap `(|u₂| ∸ |v₂|) ∸ suc δ`.
+    -- Used by: fam1P.
+    fam-X : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ ) → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → ( u₂>B : ¬ ( lenU {s} u₂ Nat.≤ B ) )
+      → ( v₂≤u : lenU {s} v₂ Nat.≤ ub )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam-X u v u₂ v₂ d le δ eq u₂>B v₂≤u
+        = subst ( numG wg Nat.≤_ ) gap-eq
+            (≤-trans (subst ( numG wg Nat.≤_ ) val-X
+                       (≤-trans f₁
+                          (best (recL u v (k Nat.+ e) k) pool-ge ad-ge)))
+               (∸-monoˡ-≤ (suc δ) e≤D))
+      where
+      -- the pump distance at the top of the range, with its witness
+      --   below the head bound.
+      dge = dist-ge Ap per p+ cl hb hA (suc j)
+      e = proj₁ dge
+      e-def = proj₁ (proj₂ dge)
+      inn = proj₂ (proj₂ dge)
+      k = proj₁ inn
+      sj≤e = proj₁ (proj₂ inn)
+      k∈ = uA k (proj₁ (proj₂ (proj₂ inn)))
+      kg = uA (k Nat.+ e) (proj₁ (proj₂ (proj₂ (proj₂ inn))))
+      k≤hb = proj₂ (proj₂ (proj₂ (proj₂ inn)))
+      e≤ : e Nat.≤ per Nat.* suc j
+      e≤ rewrite e-def = ≤-refl
+      k≤B : k Nat.≤ B
+      k≤B = ≤-trans k≤hb hb≤B
+      k+e≤B : k Nat.+ e Nat.≤ B
+      k+e≤B = ≤-trans (+-mono-≤ k≤hb e≤) hb+P≤B
+      pool-ge : recL u v (k Nat.+ e) k MinGap.∈l poolP
+      pool-ge = recL-∈ u v (k Nat.+ e) k
+                  (∈-nums (k Nat.+ e) B k+e≤B) (∈-nums k B k≤B)
+
+      -- the pair's deficit is at most `maxLen l`, so the pump distance
+      --   covers it: the record is admissible.
+      δ≤v : suc δ Nat.≤ lenU {l} v
+      δ≤v rewrite eq = m≤n+m (suc δ) (lenU {l} u)
+      δ≤j : suc δ Nat.≤ suc j
+      δ≤j = ≤-trans δ≤v (m≤n⇒m≤1+n (len-MaxLen mj v))
+      rw-lX : ( n : ℕ ) → ( lenU {l} v Nat.+ n )
+              ≡ ( lenU {l} u Nat.+ n ) Nat.+ suc δ
+      rw-lX n = trans (cong ( λ w → w Nat.+ n ) eq)
+                (trans (+-assoc (lenU {l} u) (suc δ) n)
+                  (trans (cong ( λ z → lenU {l} u Nat.+ z )
+                          (+-comm (suc δ) n))
+                    (sym (+-assoc (lenU {l} u) n (suc δ)))))
+      val-X : recP-val (recL u v (k Nat.+ e) k) ≡ e Nat.∸ suc δ
+      val-X rewrite atT-len k k∈ | atT-len (k Nat.+ e) kg
+        = trans (cong₂ ( Nat._∸_ ) (sym (+-assoc (lenU {l} u) k e)) (rw-lX k))
+                (cancelˡ (lenU {l} u Nat.+ k) e (suc δ))
+      ad-ge : recP-P (recL u v (k Nat.+ e) k)
+      ad-ge = recL-P u v (k Nat.+ e) k d
+                (subst₂ ( λ X Y → lenU {l} v Nat.+ X Nat.≤ lenU {l} u Nat.+ Y )
+                   (sym (atT-len k k∈)) (sym (atT-len (k Nat.+ e) kg))
+                   (ad-def u v k e δ eq (≤-trans δ≤j sj≤e)))
+
+      -- the pair's own padding difference exceeds the pump range: the
+      --   first length is beyond the scan and the second is bounded.
+      ub≤⊔ : ub Nat.≤ hb Nat.⊔ ub
+      ub≤⊔ = m≤n⊔m hb ub
+      eq-sucB : suc (per Nat.* suc j) Nat.+ (hb Nat.⊔ ub) ≡ suc B
+      eq-sucB = trans (+-comm (suc (per Nat.* suc j)) (hb Nat.⊔ ub))
+                  (+-suc (hb Nat.⊔ ub) (per Nat.* suc j))
+      e≤D : e Nat.≤ lenU {s} u₂ Nat.∸ lenU {s} v₂
+      e≤D = ≤-trans
+              (≤-trans (≤-trans e≤
+                          (m≤n⇒m≤1+n (≤-refl {x = per Nat.* suc j})))
+                 (m≤m+n (suc (per Nat.* suc j)) ((hb Nat.⊔ ub) Nat.∸ ub)))
+              (≤-trans (subst ( suc (per Nat.* suc j)
+                              Nat.+ ((hb Nat.⊔ ub) Nat.∸ ub) Nat.≤_ )
+                         eq-sub ≤-refl)
+                 (≤-trans (∸-monoʳ-≤ (suc B) v₂≤u)
+                    (∸-monoˡ-≤ (lenU {s} v₂) (≰⇒> u₂>B))))
+        where
+        eq-sub : suc (per Nat.* suc j) Nat.+ ((hb Nat.⊔ ub) Nat.∸ ub)
+               ≡ suc B Nat.∸ ub
+        eq-sub = trans (sym (+-∸-assoc (suc (per Nat.* suc j)) ub≤⊔))
+                   (cong ( λ w → w Nat.∸ ub ) eq-sucB)
+
+      -- the pump record's value is the pair's gap with a smaller
+      --   padding difference.
+      gap-eq : ( lenU {s} u₂ Nat.∸ lenU {s} v₂ ) Nat.∸ suc δ
+             ≡ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                 Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+      gap-eq = trans (∸-+-assoc (lenU {s} u₂) (lenU {s} v₂) (suc δ))
+               (trans (cong ( lenU {s} u₂ Nat.∸_ )
+                      (+-comm (lenU {s} v₂) (suc δ)))
+                 (sym (trans
+                   (cong ( λ w → ( lenU {l} u Nat.+ lenU {s} u₂ ) Nat.∸ w )
+                     (trans (cong ( λ w → w Nat.+ lenU {s} v₂ ) eq)
+                        (+-assoc (lenU {l} u) (suc δ) (lenU {s} v₂))))
+                   ([m+n]∸[m+o]≡n∸o (lenU {l} u) (lenU {s} u₂)
+                      (suc δ Nat.+ lenU {s} v₂)))))
+
+    -- the ordered PAIR in the bounded-first split: the padding
+    --   difference `|v₂| ∸ |u₂|` is at most `|u| ∸ |v|`, hence at most
+    --   `maxLen l`, inside the pump range; then the pumped length
+    --   `|v₂| ≤ |u₂| + (|v₂| ∸ |u₂|)` is bounded after all.
+    -- Used by: fam1P-ΔB.
+    fam1P-ΔB-ord : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
+      → ( ¬≤B : ¬ ( lenU {s} u₂ Nat.⊔ lenU {s} v₂ Nat.≤ B ) )
+      → ( na : Sem Ab (lenU {s} u₂) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P-ΔB-ord u v u₂ v₂ d le ord ¬≤B na = ⊥-elim (¬≤B (⊔-lub u₂≤B v₂≤B))
+      where
+      u₂≤B : lenU {s} u₂ Nat.≤ B
+      u₂≤B = ≤-trans (bB (lenU {s} u₂) na) ub≤B
+      c≤ : lenU {s} v₂ Nat.∸ lenU {s} u₂ Nat.≤ per Nat.* suc j
+      c≤ = ≤-trans (gap-bd (lenU {l} v) (lenU {l} u)
+                        (lenU {s} u₂) (lenU {s} v₂)
+                        (ad₀ u v u₂ v₂ le) ord)
+                 (≤-trans (m∸n≤m (lenU {l} u) (lenU {l} v))
+                    (≤-trans (len-MaxLen mj u) j≤pj))
+      sum≤B : lenU {s} u₂ Nat.+ ( lenU {s} v₂ Nat.∸ lenU {s} u₂ )
+              Nat.≤ B
+      sum≤B = ≤-trans (+-mono-≤ (bB (lenU {s} u₂) na) c≤) ub+P≤B
+      v₂≤B : lenU {s} v₂ Nat.≤ B
+      v₂≤B with (lenU {s} u₂) Nat.≤? (lenU {s} v₂)
+      ...   | yes u₂≤v₂ = subst ( λ w → w Nat.≤ B )
+                        (m+[n∸m]≡n u₂≤v₂) sum≤B
+      ...   | no ¬u₂≤v₂ = ≤-trans (<⇒≤ (≰⇒> ¬u₂≤v₂))
+                      (≤-trans (bB (lenU {s} u₂) na) ub≤B)
+
+    -- the SPLIT arm, BOUNDED branch first: IMPOSSIBLE. An ordered pair
+    --   has its padding difference bounded by `maxLen l` (admissibility),
+    --   so the pumped length is inside the scan after all; a DEFICIT
+    --   pair has its SECOND tree the longer one (admissibility again),
+    --   and that length is bounded.
+    -- Used by: fam1P.
+    fam1P-ΔB : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ¬≤B : ¬ ( lenU {s} u₂ Nat.⊔ lenU {s} v₂ Nat.≤ B ) )
+      → ( na : Sem Ab (lenU {s} u₂) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P-ΔB u v u₂ v₂ d le ¬≤B na with prk l u v
+    ...   | inj₁ ord        = fam1P-ΔB-ord u v u₂ v₂ d le ord ¬≤B na
+    ...   | inj₂ ( δ , eq ) = ⊥-elim (¬≤B
+            (⊔-lub (≤-trans (bB (lenU {s} u₂) na) ub≤B)
+               (≤-trans (≤-trans (m≤n+m (lenU {s} v₂) (suc δ))
+                  (ad-cov u v u₂ v₂ le δ eq))
+                  (≤-trans (bB (lenU {s} u₂) na) ub≤B))))
+
+    -- the ordered PAIR in the pumped-first split: at most the bounded
+    --   second length both lengths are bounded, against the split test;
+    --   beyond it, the equal-padding arm `fam-B`.
+    -- Used by: fam1P-ΔA.
+    fam1P-ΔA-ord : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
+      → ( ¬≤B : ¬ ( lenU {s} u₂ Nat.⊔ lenU {s} v₂ Nat.≤ B ) )
+      → ( nb : Sem Ab (lenU {s} v₂) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P-ΔA-ord u v u₂ v₂ d le ord ¬≤B nb
+        with (lenU {s} u₂) Nat.≤? (lenU {s} v₂)
+    ...   | yes u₂≤v₂ = ⊥-elim (¬≤B
+                (⊔-lub (≤-trans u₂≤v₂ (≤-trans (bB (lenU {s} v₂) nb) ub≤B))
+                       (≤-trans (bB (lenU {s} v₂) nb) ub≤B)))
+    ...   | no ¬u₂≤v₂ = fam-B u v u₂ v₂ d le ord ¬u₂≤v₂
+
+    -- the SPLIT arm, PUMPED branch first. A DEFICIT pair takes the
+    --   pump-distance arm `fam-X` (its first length is beyond the scan:
+    --   the split test failed and the second length is bounded). An
+    --   ordered pair with the first length at most the second is
+    --   contradicted (then both lengths are bounded); otherwise the
+    --   equal-padding arm `fam-B`.
+    -- Used by: fam1P.
+    fam1P-ΔA : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ¬≤B : ¬ ( lenU {s} u₂ Nat.⊔ lenU {s} v₂ Nat.≤ B ) )
+      → ( nb : Sem Ab (lenU {s} v₂) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P-ΔA u v u₂ v₂ d le ¬≤B nb with prk l u v
+    ...   | inj₁ ord        = fam1P-ΔA-ord u v u₂ v₂ d le ord ¬≤B nb
+    ...   | inj₂ ( δ , eq )
+        = fam-X u v u₂ v₂ d le δ eq
+            (λ u₂≤B → ¬≤B (⊔-lub u₂≤B
+              (≤-trans (bB (lenU {s} v₂) nb) ub≤B)))
+            (bB (lenU {s} v₂) nb)
+
+    -- the seq₁ family at a PUMP-BOUNDED right (flat or nested view):
+    --   first the trivial arm
+    --   (both right lengths inside the scan range, any branches);
+    --   otherwise the branch view of the two derivations. SAME pumped
+    --   branch: the §6.3 argument at that branch's pump data. SAME
+    --   bounded branch: contradicted, its bound sits inside the scan.
+    --   SPLIT across the branches: a length-ordered pair either has
+    --   both lengths bounded (contradicted again, admissibility bounds
+    --   the padding difference by `maxLen l`) or takes the
+    --   equal-padding arm; a DEFICIT pair takes the pump-distance arm
+    --   `fam-X` (the other split direction is contradicted: an
+    --   admissible deficit pair has its FIRST tree the longer one).
+    -- Used by: min-qP.
+    fam1P : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P u v u₂ v₂ d le
+        with (lenU {s} u₂ Nat.⊔ lenU {s} v₂) Nat.≤? B
+    ...   | yes ≤B
+        = fam-T u v u₂ v₂ d le
+            (≤-trans (m≤m⊔n (lenU {s} u₂) (lenU {s} v₂)) ≤B)
+            (≤-trans (m≤n⊔m (lenU {s} u₂) (lenU {s} v₂)) ≤B)
+    ...   | no ¬≤B with brkV (lenU {s} u₂) (len∈ u₂)
+                      | brkV (lenU {s} v₂) (len∈ v₂)
+    ...     | inj₁ ma | inj₁ mb = fam1P-b u v u₂ v₂ d le ma mb
+    ...     | inj₂ na | inj₂ nb = ⊥-elim (¬≤B
+            (⊔-lub (≤-trans (bB (lenU {s} u₂) na) ub≤B)
+                   (≤-trans (bB (lenU {s} v₂) nb) ub≤B)))
+    ...     | inj₁ ma | inj₂ nb = fam1P-ΔA u v u₂ v₂ d le ¬≤B nb
+    ...     | inj₂ na | inj₁ mb = fam1P-ΔB u v u₂ v₂ d le ¬≤B na
+
+
+    -- the split of a node pair on the DERIVATION: seq₁ (the pair,
+    --   matched by a pool record) or seq₂ (the right factor's own
+    --   pair, bounded by its KNOWN status, or contradicted when `s`
+    --   has no pairs).
+    min-qP : ( ksc : KGap s )
+      → ( f₂c : belowG ( c₂? ksc ) (numG wg) )
+      → ( f₁c : numG wg Nat.≤ numG c₁ )
+      → ( eq-c : keyN {node} (proj₁ wg) ≡ numG wg )
+      → ( q : NRP node )
+      → keyN {node} (proj₁ wg) Nat.≤ keyN {node} q
+    min-qP ksc f₂c f₁c eq-c ( u , ( v , ( d , le ) ) )
+      with d | ksc
+    ...   | GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc}
+                {u₁} {v₁} {u₂} {v₂} d₁)
+          | _
+          = subst₂ ( λ A B → keyN {node} (proj₁ wg) Nat.≤ A Nat.∸ B )
+              (sym (flat-PairU-len {l} {s} {loc} {u₁} {u₂}))
+              (sym (flat-PairU-len {l} {s} {loc} {v₁} {v₂}))
+              (ineqA eq-c (fam1P u₁ v₁ u₂ v₂ d₁ le))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+          | inj₁ pS
+          = ineqA eq-c
+              (≤-trans (below-mp {a? = c₂? (inj₁ pS)} {g = numG wg}
+                            f₂c (liftC-●ʳ pS) refl)
+                 (≤-trans (proj₂ pS (proj₁ (inv2P e e′ u₂ v₂ d₂ eq le)))
+                    (proj₂ (inv2P e e′ u₂ v₂ d₂ eq le))))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+          | inj₂ ¬rs
+          = ⊥-elim (¬rs (proj₁ (inv2P e e′ u₂ v₂ d₂ eq le)))
+  buildP (none noq) = ⊥-elim (noq seedR seed∈ seed-P)
+-- Purpose: dispatch the MIXED-UNION arms of §6.3: find the PUMP-BOUNDED
+--   view of the right factor's side — FLAT (one pumped branch beside one
+--   bounded one) or NESTED (one pumped leaf anywhere in the `+` spine,
+--   every other branch bounded, the branch views glued by
+--   `nest∪ˡ`/`nest∪ʳ`) — and run the mixed search with that view. A
+--   side already merged to ONE pump (or one bound) is decided by
+--   `●-min-pair` itself.
+-- Used by: ●-min-pair (the union clause).
+●-min-pair-∪-go : ( l s : RE ) → ( loc : ℕ )
+  → ( sf : StarFree l ) → ( rpW : RP l )
+  → ( ks : KGap s ) → ( j : ℕ ) → ( mj : MaxLen l j )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-min-pair-∪-go l s loc sf rpW ks j mj with mix-union-go s
+...   | just ( mn sp pd ub bB ) = ●-min-pair-∪ l s sf loc rpW ks j mj
+                                    sp pd ub bB
+...   | nothing = nothing
+
+-- Purpose: the exact positive minimum at `l ● s` over a STAR-FREE left
+--   (ordered pairs of EITHER length shape) and an unbounded right: a
+--   PUMP side runs the record minimum over the pair-set pool here,
+--   folded against the right factor's KNOWN status; a MIXED-UNION side
+--   — one pumped branch beside a bounded one, or one pumped LEAF
+--   anywhere in a NESTED `+` spine with the other branches bounded —
+--   hands the same search to
+--   `●-min-pair-∪` through the `●-min-pair-∪-go` dispatch, at the
+--   LARGER of the branch bounds. `nothing` when the right's side has
+--   neither shape (no computable description at all, or TWO pumped
+--   leaves — immaterial there: the right's own status is 0 and the
+--   zero rule `mgp-●-0ʳ` settles the node before this dispatch) or
+--   the left has
+--   no known maximum tree length. No status
+--   for the LEFT is asked for: the pool covers every pair of it.
+-- Used by: ●-min-pair-go.
+●-min-pair : ( l s : RE ) → ( sf : StarFree l ) → ( loc : ℕ )
+  → ( rpW : RP l ) → ( ks : KGap s )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-min-pair l s sf loc rpW ks with Sem-side (lenSL s) | bounds l
+...   | nothing | _ = nothing
+...   | _ | inj₁ u¬ = nothing
+...   | just sd | inj₂ ( j , ( _ , ( mj , _ ) ) )
+      with s | pmp-side (lenSL s) sd
+...     | s@ ( _ + _ ` _ ) | nothing
+          = ●-min-pair-∪-go l s loc sf rpW ks j mj
+...     | _ | nothing = nothing
+...     | s | just ( per , ( hb , ( p+ , ( cl , hA ) ) ) )
+          = just ( buildP (srch RecP recP-val recP-P recP-P? poolP) )
+  where
+  node : RE
+  node = l ● s ` loc
+
+  -- the scan bound: the side's head bound, plus the largest distance a
+  --   record ever needs. `maxLen l` bounds every left tree, so a
+  --   length-ordered pair's padding carries a difference of at most `j`
+  --   (`gap-bd` below), and the deficit pair at deficit δ is recorded at
+  --   the pump distance `per · suc δ` with `suc δ ≤ suc j`.
+  B : ℕ
+  B = hb Nat.+ (per Nat.* suc j)
+
+  -- the pump range covers `maxLen l` itself: the period is positive.
+  -- Used by: fam-A (the padding difference is inside the scan range).
+  j≤pj : j Nat.≤ per Nat.* suc j
+  j≤pj = ≤-trans (m≤n⇒m≤1+n ≤-refl) (d≤p*d per p+ (suc j))
+
+  -- the pair list and the tree list: the first is COMPLETE (`allTrees∈`
+  --   and `allPairs∈` — a star-free regex has finitely many trees, all
+  --   listed), the second carries a tree at every scanned length.
+  llist : List ( U l )
+  llist = allTrees l sf
+  ppool : List ( U l × U l )
+  ppool = allPairs llist
+  ∈-ppool : ( u v : U l ) → ( u , v ) MinGap.∈l ppool
+  ∈-ppool u v = allPairs∈ llist (allTrees∈ l sf u) (allTrees∈ l sf v)
+  tlist : List ( U s )
+  tlist = List.map (atT s) (nums B)
+  ∈-tlist : ( a : ℕ ) → a MinGap.∈l nums B → atT s a MinGap.∈l tlist
+  ∈-tlist a a∈ = ∈l-map (atT s) (nums B) a∈
+
+  -- the records: a left pair plus the two right trees; P carries the
+  --   left PAIR (the derivation is data now, decided by `dec-ᵍ`) and
+  --   the admissibility (the pair's length field).
+  RecP : Set
+  RecP = Σ[ p ∈ ( U l × U l ) ] ( ( U s × U s ) )
+  recP-val : RecP → ℕ
+  recP-val ( ( u , v ) , ( w , w′ ) )
+    = ( lenU {l} u Nat.+ lenU {s} w ) Nat.∸ ( lenU {l} v Nat.+ lenU {s} w′ )
+  recP-P : RecP → Set
+  recP-P ( ( u , v ) , ( w , w′ ) )
+    = Σ[ d ∈ ( l ⊢ u >ᵍ v ) ]
+        ( lenU {l} v Nat.+ lenU {s} w′ Nat.≤ lenU {l} u Nat.+ lenU {s} w )
+  recP-P? : ( r : RecP ) → Dec (recP-P r)
+  recP-P? ( ( u , v ) , ( w , w′ ) ) with dec-ᵍ l sf u v
+  ...   | no ¬d  = no ( λ p → ¬d (proj₁ p) )
+  ...   | yes d with (lenU {l} v Nat.+ lenU {s} w′) Nat.≤?
+                       (lenU {l} u Nat.+ lenU {s} w)
+  ...     | yes le = yes ( d , le )
+  ...     | no ¬le = no ( λ p → ¬le (proj₂ p) )
+  poolP : List RecP
+  poolP = pr ppool (pr tlist tlist)
+
+  -- the ordered pair a record builds at the node (seq₁, no condition
+  --   on the right trees); its gap IS the record value.
+  recP-nrp : ( r : RecP ) → recP-P r → NRP node
+  recP-nrp ( ( u , v ) , ( w , w′ ) ) ( d , le )
+    = PairU {l} {s} {loc} u w
+      , ( PairU {l} {s} {loc} v w′
+        , ( GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc}
+                               {u} {v} {w} {w′} d)
+          , subst₂ _≤_ (sym (flat-PairU-len {l} {s} {loc} {v} {w′}))
+              (sym (flat-PairU-len {l} {s} {loc} {u} {w})) le ) )
+  recP-gap : ( r : RecP ) → ( ad : recP-P r )
+    → keyN {node} (recP-nrp r ad) ≡ recP-val r
+  recP-gap ( ( u , v ) , ( w , w′ ) ) ad
+    = trans (cong₂ ( Nat._∸_ )
+              (flat-PairU-len {l} {s} {loc} {u} {w})
+              (flat-PairU-len {l} {s} {loc} {v} {w′}))
+            refl
+
+  -- the record of a left pair at two SCAN LENGTHS (`atT` picks the
+  --   tree at each, and `atT-eq` reproduces a realised length exactly).
+  recL : ( u v : U l ) → ( x y : ℕ ) → RecP
+  recL u v x y = ( ( u , v ) , ( atT s x , atT s y ) )
+  recL-∈ : ( u v : U l ) → ( x y : ℕ )
+    → x MinGap.∈l nums B → y MinGap.∈l nums B
+    → recL u v x y MinGap.∈l poolP
+  recL-∈ u v x y x∈ y∈
+    = ∈-pr ppool (pr tlist tlist) ( u , v ) ( atT s x , atT s y )
+        (∈-ppool u v)
+        (∈-pr tlist tlist (atT s x) (atT s y) (∈-tlist x x∈) (∈-tlist y y∈))
+  recL-P : ( u v : U l ) → ( x y : ℕ ) → ( d : l ⊢ u >ᵍ v )
+    → ( lenU {l} v Nat.+ lenU {s} (atT s y)
+       Nat.≤ lenU {l} u Nat.+ lenU {s} (atT s x) )
+    → recP-P (recL u v x y)
+  recL-P u v x y d le = d , le
+
+  -- the tree `atT` picks at a REALISED length measures exactly that
+  --   length (`at-dec` is the complete existence test).
+  atT-len : ( a : ℕ ) → ( m : Sem (lenSL s) a ) → lenU {s} (atT s a) ≡ a
+  atT-len a m = atT-eq s a (proj₁ (realize s a m)) (proj₂ (realize s a m))
+
+  -- the arithmetic of a DEFICIT padding: at a left pair with
+  --   |v| = |u| + suc δ and right lengths (n + e, n) whose difference e
+  --   covers the deficit, the record IS admissible.
+  -- Used by: seed-▷, fam-C.
+  rw-pad : ( a e n : ℕ ) → ( a Nat.+ e ) Nat.+ n
+         ≡ a Nat.+ ( n Nat.+ e )
+  rw-pad a e n = trans (+-assoc a e n) (cong ( a Nat.+_ ) (+-comm e n))
+  ad-def : ( u v : U l ) → ( n e δ : ℕ )
+         → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+         → ( e≥ : suc δ Nat.≤ e )
+         → lenU {l} v Nat.+ n Nat.≤ lenU {l} u Nat.+ ( n Nat.+ e )
+  ad-def u v n e δ eq e≥
+       = subst ( lenU {l} v Nat.+ n Nat.≤_ ) (rw-pad (lenU {l} u) e n)
+           (+-mono-≤ (subst ( λ z → z Nat.≤ lenU {l} u Nat.+ e ) (sym eq)
+                          (+-monoʳ-≤ (lenU {l} u) e≥))
+                   ≤-refl)
+
+  -- the seed: an admissible record for the left's own ordered pair (the
+  --   `rp?` witness). A length-ordered pair takes EQUAL right padding —
+  --   it cancels in the length field, so the record is always
+  --   admissible. A DEFICIT pair must be padded TOWARD the deficit, and
+  --   `dist-ge` realizes a distance of at least `suc δ` inside the head
+  --   bound, hence inside the scan range. Either way the search never
+  --   comes back `none`.
+  SeedP : Set
+  SeedP = Σ[ r ∈ RecP ] ( r MinGap.∈l poolP × recP-P r )
+
+  seed-◁ : ( u v : U l ) → ( d : l ⊢ u >ᵍ v )
+         → ( le : lenU {l} v Nat.≤ lenU {l} u ) → SeedP
+  seed-◁ u v d le = recL u v zero zero
+                  , ( recL-∈ u v zero zero (z∈-nums B) (z∈-nums B)
+                    , ( d , +-mono-≤ le ≤-refl ) )
+
+  seed-▷ : ( u v : U l ) → ( δ : ℕ ) → ( d : l ⊢ u >ᵍ v )
+         → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ ) → SeedP
+  seed-▷ u v δ d eq = recL u v (k Nat.+ e) k
+                    , ( recL-∈ u v (k Nat.+ e) k
+                          (∈-nums (k Nat.+ e) B k+e≤B) (∈-nums k B k≤B)
+                      , ( d , subst₂ ( λ X Y → lenU {l} v Nat.+ X
+                                            Nat.≤ lenU {l} u Nat.+ Y )
+                                (sym (atT-len k k∈)) (sym (atT-len (k Nat.+ e) kg))
+                                (ad-def u v k e δ eq e≥) ) )
+    where
+    -- the pump distance at the pair's deficit and the facts that put it
+    --   inside the scan range: the deficit is a difference of left
+    --   trees, hence at most `maxLen l`.
+    dge  = dist-ge (lenSL s) per p+ cl hb hA (suc δ)
+    e    = proj₁ dge
+    ed   = proj₂ dge
+    e-def = proj₁ ed
+    inn  = proj₂ ed
+    k    = proj₁ inn
+    e≥   = proj₁ (proj₂ inn)
+    k∈   = proj₁ (proj₂ (proj₂ inn))
+    kg   = proj₁ (proj₂ (proj₂ (proj₂ inn)))
+    k≤hb = proj₂ (proj₂ (proj₂ (proj₂ inn)))
+    -- the pair's deficit is no more than the second tree's length, and
+    --   every left tree is at most `maxLen l`, so the pump distance
+    --   `per · suc δ` is inside the scan range.
+    δ≤v : suc δ Nat.≤ lenU {l} v
+    δ≤v rewrite eq = m≤n+m (suc δ) (lenU {l} u)
+    δ≤j : suc δ Nat.≤ suc j
+    δ≤j = ≤-trans δ≤v (m≤n⇒m≤1+n (len-MaxLen mj v))
+
+    e≤ : e Nat.≤ per Nat.* suc j
+    e≤ rewrite e-def = *-monoʳ-≤ per δ≤j
+    k≤B : k Nat.≤ B
+    k≤B = ≤-trans k≤hb (m≤m+n hb (per Nat.* suc j))
+    k+e≤B : k Nat.+ e Nat.≤ B
+    k+e≤B = +-mono-≤ k≤hb e≤
+
+  seed : SeedP
+  seed with prk l ( proj₁ rpW ) ( proj₁ (proj₂ rpW) )
+  ...   | inj₁ le
+      = seed-◁ ( proj₁ rpW ) ( proj₁ (proj₂ rpW) ) ( proj₂ (proj₂ rpW) ) le
+  ...   | inj₂ ( δ , eq )
+      = seed-▷ ( proj₁ rpW ) ( proj₁ (proj₂ rpW) ) δ
+               ( proj₂ (proj₂ rpW) ) eq
+  seedR : RecP
+  seedR = proj₁ seed
+  seed∈ : seedR MinGap.∈l poolP
+  seed∈ = proj₁ (proj₂ seed)
+  seed-P : recP-P seedR
+  seed-P = proj₂ (proj₂ seed)
+
+  -- the seq₂ inversion at the node (MinGap `inv-NRP-●ˢ`), the pair's
+  --   own length field read through the embedding equations.
+  inv2P : ( e e′ : U l ) → ( u₂ v₂ : U s )
+    → ( d₂ : s ⊢ u₂ >ᵍ v₂ ) → ( eq : e ≡ e′ )
+    → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} e′ v₂)))
+           Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} e u₂))) )
+    → Σ[ q₂ ∈ NRP s ]
+        ( gapP s ( proj₁ q₂ , proj₁ (proj₂ q₂) )
+        Nat.≤ gapP node ( PairU {l} {s} {loc} e u₂
+                        , PairU {l} {s} {loc} e′ v₂ ) )
+  inv2P e e′ u₂ v₂ d₂ eq le
+    = inv-NRP-●ˢ {l = l} {s} {loc} {e} {e′} {u₂} {v₂}
+        (subst₂ _≤_
+           (flat-PairU-len {l} {s} {loc} {e′} {v₂})
+           (flat-PairU-len {l} {s} {loc} {e} {u₂}) le)
+        eq d₂
+
+  buildP : SR recP-val recP-P poolP → MGP node
+  buildP (found rwin r∈ adwin best) = proj₁ wg , (λ q → min-qP ks f₂ f₁
+                                                          eq-wg q)
+    where
+    -- the pool winner as a node candidate, and the right factor's
+    --   status candidate (seq₂-lift of ITS winner; nothing when `s`
+    --   has no ordered pairs at all).
+    c₁ : NRP-Cand node
+    c₁ = recP-nrp rwin adwin , ( recP-val rwin , recP-gap rwin adwin )
+    liftC-●ʳ : ( pS : MGP s ) → NRP-Cand node
+    liftC-●ʳ pS = nrp-●ʳ-pad {l = l} {s} {loc} {anyTree l} (proj₁ pS)
+                , ( keyN {s} (proj₁ pS)
+                  , gap-●-pad {l = l} {s} {loc} {anyTree l} (proj₁ pS) )
+    c₂? : ( ksc : KGap s ) → Maybe ( NRP-Cand node )
+    c₂? ksc with ksc
+    ...   | inj₁ pS  = just ( liftC-●ʳ pS )
+    ...   | inj₂ ¬rs = nothing
+    pk : Σ[ c ∈ NRP-Cand node ]
+           ( belowG (c₂? ks) (numG c) × numG c Nat.≤ numG c₁ )
+    pk = pick₁m {A = NRP node} {key = keyN {node}} (c₂? ks) c₁
+    wg : NRP-Cand node
+    wg = proj₁ pk
+    f₂ : belowG (c₂? ks) (numG wg)
+    f₂ = proj₁ (proj₂ pk)
+    f₁ : numG wg Nat.≤ numG c₁
+    f₁ = proj₂ (proj₂ pk)
+    eq-wg : keyN {node} (proj₁ wg) ≡ numG wg
+    eq-wg = proj₂ (proj₂ wg)
+
+    -- arithmetic: the two summands of a monus argument may be swapped,
+    --   and a COMMON padding cancels on either side.
+    swp : ( x y z : ℕ ) → x Nat.+ ( y Nat.+ z ) ≡ y Nat.+ ( x Nat.+ z )
+    swp x y z = trans (+-comm x (y Nat.+ z))
+            (trans (+-assoc y z x) (cong ( λ w → y Nat.+ w ) (+-comm z x)))
+    cancelˡ : ( m n o : ℕ )
+      → ( m Nat.+ n ) Nat.∸ ( m Nat.+ o ) ≡ n Nat.∸ o
+    cancelˡ = [m+n]∸[m+o]≡n∸o
+    cancelʳ : ( m n o : ℕ )
+      → ( n Nat.+ m ) Nat.∸ ( o Nat.+ m ) ≡ n Nat.∸ o
+    cancelʳ m n o = trans (cong₂ ( Nat._∸_ ) (+-comm n m) (+-comm o m))
+                      (cancelˡ m n o)
+
+    -- the difference of an admissible right padding is bounded by the
+    --   left pair's OWN gap (which `maxLen l` then bounds).
+    gap-bd : ( n m a b : ℕ ) → n Nat.+ b Nat.≤ m Nat.+ a → n Nat.≤ m
+      → b Nat.∸ a Nat.≤ m Nat.∸ n
+    gap-bd n m a b le n≤m
+      = subst₂ _≤_ eq₁ eq₂ (∸-monoˡ-≤ a (∸-monoˡ-≤ n le))
+      where
+      eq₁ : ( ( n Nat.+ b ) Nat.∸ n ) Nat.∸ a ≡ b Nat.∸ a
+      eq₁ = cong ( λ w → w Nat.∸ a ) (m+n∸m≡n n b)
+      rhs : ( m Nat.+ a ) Nat.∸ n ≡ ( m Nat.∸ n ) Nat.+ a
+      rhs = trans (cong ( λ w → w Nat.∸ n )
+                  (cong ( λ w → w Nat.+ a ) (sym (m+[n∸m]≡n n≤m))))
+                (trans (cong ( λ w → w Nat.∸ n ) (+-assoc n (m Nat.∸ n) a))
+                       (m+n∸m≡n n ((m Nat.∸ n) Nat.+ a)))
+      eq₂ : ( ( m Nat.+ a ) Nat.∸ n ) Nat.∸ a ≡ m Nat.∸ n
+      eq₂ = trans (cong ( λ w → w Nat.∸ a ) rhs) (m+n∸n≡m (m Nat.∸ n) a)
+
+    -- equal right padding is CHEAPER for a pair whose own trees run
+    --   the other way (|v₂| < |u₂|).
+    pad-min : ( lu lv a b L : ℕ ) → lv Nat.≤ lu → b Nat.≤ a
+      → ( lu Nat.+ L ) Nat.∸ ( lv Nat.+ L )
+      Nat.≤ ( lu Nat.+ a ) Nat.∸ ( lv Nat.+ b )
+    pad-min lu lv a b L lv≤lu b≤a
+      = ≤-trans (subst₂ _≤_ (sym (cancelʳ L lu lv)) (sym (cancelʳ a lu lv))
+                       ≤-refl)
+                  (∸-monoʳ-≤ {m = lv Nat.+ b} {n = lv Nat.+ a}
+                     ( lu Nat.+ a ) (+-mono-≤ ≤-refl b≤a))
+
+    -- the pair's own length field, read through the embeddings.
+    ad₀ : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → lenU {l} v Nat.+ lenU {s} v₂ Nat.≤ lenU {l} u Nat.+ lenU {s} u₂
+    ad₀ u v u₂ v₂ le
+      = subst₂ _≤_ (flat-PairU-len {l} {s} {loc} {v} {v₂})
+          (flat-PairU-len {l} {s} {loc} {u} {u₂}) le
+
+    -- the seq₁ family, CASE A: the pair's right padding sits at
+    --   (a, b) with a ≤ b. That pair of right LENGTHS descends
+    --   (`dist-ub`) to one inside the scan range at the SAME
+    --   difference c, and the record built from it has EXACTLY the
+    --   pair's gap — both paddings cancel to `|u| ∸ (|v| + c)`.
+    fam-A : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
+      → ( a≤b : lenU {s} u₂ Nat.≤ lenU {s} v₂ )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam-A u v u₂ v₂ d le ord a≤b
+        with dist-ub (lenSL s) per p+ cl hb hA
+            ( lenU {s} v₂ Nat.∸ lenU {s} u₂ ) (lenU {s} u₂) (len∈ u₂)
+            ( subst ( Sem (lenSL s) ) (sym (m+[n∸m]≡n a≤b)) (len∈ v₂) )
+    ...   | x , ( xm , ( xmg , x≤hb ) )
+        = subst ( numG wg Nat.≤_ ) val-A
+            (≤-trans f₁
+               (best (recL u v x y)
+                  (recL-∈ u v x y (∈-nums x B x∈B) (∈-nums y B y∈B))
+                  (recL-P u v x y d adm)))
+      where
+      c : ( u₂ v₂ : U s ) → ℕ
+      c u₂ v₂ = lenU {s} v₂ Nat.∸ lenU {s} u₂
+      y : ℕ
+      y = x Nat.+ c u₂ v₂
+
+      -- the descent stays inside the scan range: the difference of an
+      --   admissible padding is at most the left pair's own gap, and
+      --   that is at most `maxLen l`.
+      c≤ : c u₂ v₂ Nat.≤ lenU {l} u Nat.∸ lenU {l} v
+      c≤ = gap-bd (lenU {l} v) (lenU {l} u) (lenU {s} u₂) (lenU {s} v₂)
+             (ad₀ u v u₂ v₂ le) ord
+      c≤u : c u₂ v₂ Nat.≤ lenU {l} u
+      c≤u = ≤-trans c≤ (m∸n≤m (lenU {l} u) (lenU {l} v))
+      c≤j : c u₂ v₂ Nat.≤ j
+      c≤j = ≤-trans c≤u (len-MaxLen mj u)
+      x∈B : x Nat.≤ B
+      x∈B = ≤-trans x≤hb (m≤m+n hb (per Nat.* suc j))
+      y∈B : y Nat.≤ B
+      y∈B = +-mono-≤ x≤hb (≤-trans c≤j j≤pj)
+
+      -- the record is admissible (the padding is no longer than the
+      --   left pair's gap) and its value IS the pair's gap.
+      atT-x : lenU {s} (atT s x) ≡ x
+      atT-x = atT-eq s x (proj₁ (realize s x xm)) (proj₂ (realize s x xm))
+      atT-y : lenU {s} (atT s y) ≡ y
+      atT-y = atT-eq s y (proj₁ (realize s y xmg)) (proj₂ (realize s y xmg))
+      aux : lenU {l} v Nat.+ c u₂ v₂ Nat.≤ lenU {l} u
+      aux = subst ( lenU {l} v Nat.+ c u₂ v₂ Nat.≤_ )
+              (m+[n∸m]≡n ord) (+-mono-≤ ≤-refl c≤)
+      swl : lenU {l} v Nat.+ ( x Nat.+ c u₂ v₂ )
+            ≡ ( lenU {l} v Nat.+ c u₂ v₂ ) Nat.+ x
+      swl = trans (swp (lenU {l} v) x (c u₂ v₂))
+              (+-comm x (lenU {l} v Nat.+ c u₂ v₂))
+      adm : lenU {l} v Nat.+ lenU {s} (atT s y)
+            Nat.≤ lenU {l} u Nat.+ lenU {s} (atT s x)
+      adm = subst₂ ( λ A B → lenU {l} v Nat.+ A Nat.≤ lenU {l} u Nat.+ B )
+              (sym atT-y) (sym atT-x)
+              (subst ( λ w → w Nat.≤ lenU {l} u Nat.+ x ) (sym swl)
+                 (+-mono-≤ aux ≤-refl))
+      val₁ : recP-val (recL u v x y)
+             ≡ ( lenU {l} u Nat.+ x ) Nat.∸ ( lenU {l} v Nat.+ y )
+      val₁ = cong₂ ( Nat._∸_ ) (cong ( λ w → lenU {l} u Nat.+ w ) atT-x)
+               (cong ( λ w → lenU {l} v Nat.+ w ) atT-y)
+      val₂ : ( lenU {l} u Nat.+ x ) Nat.∸ ( lenU {l} v Nat.+ y )
+             ≡ lenU {l} u Nat.∸ ( lenU {l} v Nat.+ c u₂ v₂ )
+      val₂ = trans (cong₂ ( Nat._∸_ ) (+-comm (lenU {l} u) x)
+                     (swp (lenU {l} v) x (c u₂ v₂)))
+                     (cancelˡ x (lenU {l} u) (lenU {l} v Nat.+ c u₂ v₂))
+      val₃ : ( lenU {l} u Nat.+ lenU {s} u₂ )
+               Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+             ≡ lenU {l} u Nat.∸ ( lenU {l} v Nat.+ c u₂ v₂ )
+      val₃ = trans
+               (trans (cong₂ ( Nat._∸_ ) refl
+                       (cong ( λ w → lenU {l} v Nat.+ w )
+                          (sym (m+[n∸m]≡n a≤b))))
+                      (cong₂ ( Nat._∸_ ) (+-comm (lenU {l} u) (lenU {s} u₂))
+                        (swp (lenU {l} v) (lenU {s} u₂) (c u₂ v₂))))
+               (cancelˡ (lenU {s} u₂) (lenU {l} u)
+                  (lenU {l} v Nat.+ c u₂ v₂))
+      val-A : recP-val (recL u v x y)
+              ≡ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                  Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+      val-A = trans (trans val₁ val₂) (sym val₃)
+
+    -- the seq₁ family, CASE B: the padding runs the OTHER way
+    --   (|v₂| < |u₂|), so the pair's gap is at least the left pair's
+    --   own — and the equal-padding record of the SAME left pair
+    --   realises that gap: the padding cancels, no special right tree
+    --   is needed.
+    fam-B : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
+      → ( ¬ab : ¬ ( lenU {s} u₂ Nat.≤ lenU {s} v₂ ) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam-B u v u₂ v₂ d le ord ¬ab
+      = ≤-trans (≤-trans f₁
+                   (best (recL u v zero zero)
+                      (recL-∈ u v zero zero (z∈-nums B) (z∈-nums B))
+                      (recL-P u v zero zero d (+-mono-≤ ord ≤-refl))))
+                  (pad-min ( lenU {l} u ) ( lenU {l} v ) ( lenU {s} u₂ )
+                     ( lenU {s} v₂ ) ( lenU {s} (atT s zero) )
+                     ord (<⇒≤ (≰⇒> ¬ab)))
+
+    -- the DEFICIT padding difference: an admissible deficit pair is
+    --   padded TOWARD the deficit, so its right padding has this
+    --   positive difference.
+    -- Used by: fam-C.
+    fam-C-c : ( u₂ v₂ : U s ) → ℕ
+    fam-C-c u₂ v₂ = lenU {s} u₂ Nat.∸ lenU {s} v₂
+
+    -- an admissible DEFICIT pair's right padding difference covers its
+    --   deficit: `suc δ + |v₂| ≤ |u₂|`.
+    -- Used by: fam-C-ord, fam-C.
+    ad-cov : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ ) → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → suc δ Nat.+ lenU {s} v₂ Nat.≤ lenU {s} u₂
+    ad-cov u v u₂ v₂ le δ eq
+        = +-cancelˡ-≤ (lenU {l} u) ( suc δ Nat.+ lenU {s} v₂ ) (lenU {s} u₂)
+            (subst ( λ w → w Nat.≤ lenU {l} u Nat.+ lenU {s} u₂ )
+               (+-assoc (lenU {l} u) (suc δ) (lenU {s} v₂))
+               (subst ( λ w → w Nat.+ lenU {s} v₂
+                           Nat.≤ lenU {l} u Nat.+ lenU {s} u₂ )
+                  eq (ad₀ u v u₂ v₂ le)))
+
+    -- the other padding direction is impossible: it would need
+    --   `|v| ≤ |u|`, and a deficit pair has `|v| = |u| + suc δ`.
+    -- Used by: fam-C.
+    fam-C-ord : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ ) → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → lenU {s} v₂ Nat.≤ lenU {s} u₂
+    fam-C-ord u v u₂ v₂ le δ eq with (lenU {s} v₂) Nat.≤? (lenU {s} u₂)
+    ...   | yes v₂≤u₂ = v₂≤u₂
+    ...   | no ¬v₂≤u₂
+        = ⊥-elim (¬v₂≤u₂ (≤-trans (m≤n+m (lenU {s} v₂) (suc δ))
+                           (ad-cov u v u₂ v₂ le δ eq)))
+
+    -- CASE C — the DEFICIT pair (`|v| = |u| + suc δ`). Its right
+    --   padding must run TOWARD the deficit, and its gap is then
+    --   EXACTLY `c ∸ suc δ` where `c` is the difference of the right
+    --   lengths: no position of the pair changes it, so the record
+    --   family has to contain a record at a SMALL difference. The
+    --   descent (`dist-ub`) keeps the difference `c`; while the
+    --   descended pair stays inside the scan range its OWN record
+    --   reproduces the gap. When it does not, the pair sits far above
+    --   the head bound — its difference `c` exceeds the whole pump
+    --   range `per · suc (maxLen l)` — and the pump distance
+    --   `per · suc δ`, which `Semilinear.dist-ge` realizes below the
+    --   head bound, gives an admissible record of strictly smaller
+    --   value.
+    fam-C : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( δ : ℕ )
+      → ( eq : lenU {l} v ≡ lenU {l} u Nat.+ suc δ )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam-C u v u₂ v₂ d le δ eq
+        with dist-ub (lenSL s) per p+ cl hb hA (fam-C-c u₂ v₂)
+            ( lenU {s} v₂ ) (len∈ v₂)
+            ( subst ( Sem (lenSL s) )
+                (sym (m+[n∸m]≡n (fam-C-ord u v u₂ v₂ le δ eq))) (len∈ u₂) )
+    ...   | x , ( xm , ( xg , x≤hb ) )
+        = case-≤ ( ( x Nat.+ c ) Nat.≤? B )
+      where
+      c : ℕ
+      c = fam-C-c u₂ v₂
+
+      -- the pump distance at the deficit: `dist-ge` states it (`e-def`)
+      --   and realizes it with its first value at or below the head
+      --   bound.
+      dge = dist-ge (lenSL s) per p+ cl hb hA (suc δ)
+      e = proj₁ dge
+      e-def = proj₁ (proj₂ dge)
+      inn = proj₂ (proj₂ dge)
+      k = proj₁ inn
+      e≥ = proj₁ (proj₂ inn)
+      k∈ = proj₁ (proj₂ (proj₂ inn))
+      kg = proj₁ (proj₂ (proj₂ (proj₂ inn)))
+      k≤hb = proj₂ (proj₂ (proj₂ (proj₂ inn)))
+
+      -- the pair's deficit is a difference of left trees, hence at most
+      --   `maxLen l`, and the pump distance is inside the scan bound.
+      δ≤v : suc δ Nat.≤ lenU {l} v
+      δ≤v rewrite eq = m≤n+m (suc δ) (lenU {l} u)
+      δ≤j : suc δ Nat.≤ suc j
+      δ≤j = ≤-trans δ≤v (m≤n⇒m≤1+n (len-MaxLen mj v))
+      e≤pd : e Nat.≤ per Nat.* suc j
+      e≤pd rewrite e-def = *-monoʳ-≤ per δ≤j
+      x∈B : x Nat.≤ B
+      x∈B = ≤-trans x≤hb (m≤m+n hb (per Nat.* suc j))
+      k≤B : k Nat.≤ B
+      k≤B = ≤-trans k≤hb (m≤m+n hb (per Nat.* suc j))
+      k+e≤B : k Nat.+ e Nat.≤ B
+      k+e≤B = +-mono-≤ k≤hb e≤pd
+
+      -- admissibility bounds the padding difference BELOW by the deficit.
+      δ≤c : suc δ Nat.≤ c
+      δ≤c = subst ( λ w → w Nat.≤ c )
+                (m+n∸n≡m (suc δ) (lenU {s} v₂))
+                (∸-monoˡ-≤ (lenU {s} v₂) (ad-cov u v u₂ v₂ le δ eq))
+
+      -- the DEFICIT length rewrite: the padding moves to the right side.
+      rw-l : ( n : ℕ ) → ( lenU {l} v Nat.+ n )
+                 ≡ ( lenU {l} u Nat.+ n ) Nat.+ suc δ
+      rw-l n = trans (cong ( λ w → w Nat.+ n ) eq)
+               (trans (+-assoc (lenU {l} u) (suc δ) n)
+                 (trans (cong ( lenU {l} u Nat.+_ ) (+-comm (suc δ) n))
+                   (sym (+-assoc (lenU {l} u) n (suc δ)))))
+      -- the node pair's gap is the difference MINUS the deficit.
+      gap-C : ( lenU {l} u Nat.+ lenU {s} u₂ )
+              Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+            ≡ c Nat.∸ suc δ
+      gap-C = trans (cong₂ ( Nat._∸_ ) refl
+                      (trans (rw-l (lenU {s} v₂))
+                        (+-assoc (lenU {l} u) (lenU {s} v₂) (suc δ))))
+                (trans (cancelˡ (lenU {l} u) (lenU {s} u₂)
+                          (lenU {s} v₂ Nat.+ suc δ))
+                  (sym (∸-+-assoc (lenU {s} u₂) (lenU {s} v₂) (suc δ))))
+
+      -- INSIDE the scan range: the descended record, whose value IS the
+      --   pair's gap.
+      val-C : recP-val (recL u v (x Nat.+ c) x) ≡ c Nat.∸ suc δ
+      val-C rewrite atT-len x xm | atT-len (x Nat.+ c) xg
+        = trans (cong₂ ( Nat._∸_ ) (sym (+-assoc (lenU {l} u) x c)) (rw-l x))
+                (cancelˡ (lenU {l} u Nat.+ x) c (suc δ))
+      ad-C : recP-P (recL u v (x Nat.+ c) x)
+      ad-C = recL-P u v (x Nat.+ c) x d
+               (subst₂ ( λ X Y → lenU {l} v Nat.+ X Nat.≤ lenU {l} u Nat.+ Y )
+                  (sym (atT-len x xm)) (sym (atT-len (x Nat.+ c) xg))
+                  (ad-def u v x c δ eq δ≤c))
+      yes-◁ : x Nat.+ c Nat.≤ B → numG wg Nat.≤ c Nat.∸ suc δ
+      yes-◁ x≤B = subst ( numG wg Nat.≤_ ) val-C
+                    (≤-trans f₁
+                       (best (recL u v (x Nat.+ c) x)
+                          (recL-∈ u v (x Nat.+ c) x
+                             (∈-nums (x Nat.+ c) B x≤B)
+                             (∈-nums x B (≤-trans (m≤m+n x c) x≤B))) ad-C))
+
+      -- OUTSIDE it: the pair's own difference `c` is above the whole
+      --   pump range, so the record at the pump distance wins.
+      val-ge : recP-val (recL u v (k Nat.+ e) k) ≡ e Nat.∸ suc δ
+      val-ge rewrite atT-len k k∈ | atT-len (k Nat.+ e) kg
+        = trans (cong₂ ( Nat._∸_ ) (sym (+-assoc (lenU {l} u) k e)) (rw-l k))
+                (cancelˡ (lenU {l} u Nat.+ k) e (suc δ))
+      ad-ge : recP-P (recL u v (k Nat.+ e) k)
+      ad-ge = recL-P u v (k Nat.+ e) k d
+                (subst₂ ( λ X Y → lenU {l} v Nat.+ X Nat.≤ lenU {l} u Nat.+ Y )
+                   (sym (atT-len k k∈)) (sym (atT-len (k Nat.+ e) kg))
+                   (ad-def u v k e δ eq e≥))
+      pool-ge : recL u v (k Nat.+ e) k MinGap.∈l poolP
+      pool-ge = recL-∈ u v (k Nat.+ e) k
+                  (∈-nums (k Nat.+ e) B k+e≤B) (∈-nums k B k≤B)
+      e-bd : ¬ ( x Nat.+ c Nat.≤ B ) → e Nat.∸ suc δ < c Nat.∸ suc δ
+      e-bd ¬x≤B = ∸-monoˡ-< (≤-<-trans e≤pd
+                        (+-cancelˡ-< x (per Nat.* suc j) c
+                           (≤-<-trans (+-mono-≤ x≤hb ≤-refl) (≰⇒> ¬x≤B)))) e≥
+      no-◁ : ¬ ( x Nat.+ c Nat.≤ B ) → numG wg Nat.≤ c Nat.∸ suc δ
+      no-◁ ¬x≤B =
+        <⇒≤ (≤-<-trans (subst ( numG wg Nat.≤_ ) val-ge
+                        (≤-trans f₁
+                           (best (recL u v (k Nat.+ e) k) pool-ge ad-ge)))
+                   (e-bd ¬x≤B))
+
+      -- the two cases of the scan bound.
+      case-≤ : Dec ( x Nat.+ c Nat.≤ B )
+        → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                         Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+      case-≤ (yes x≤B) = subst ( numG wg Nat.≤_ ) (sym gap-C) (yes-◁ x≤B)
+      case-≤ (no ¬x≤B) = subst ( numG wg Nat.≤_ ) (sym gap-C) (no-◁ ¬x≤B)
+    -- the LENGTH-ORDERED branch: which way the right padding runs.
+    -- Used by: fam1P.
+    fam1P-ord : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → ( ord : lenU {l} v Nat.≤ lenU {l} u )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P-ord u v u₂ v₂ d le ord with (lenU {s} u₂) Nat.≤? (lenU {s} v₂)
+    ...   | yes a≤b = fam-A u v u₂ v₂ d le ord a≤b
+    ...   | no ¬ab  = fam-B u v u₂ v₂ d le ord ¬ab
+
+    -- the seq₁ family: first the shape of the LEFT pair — length-ordered
+    --   (then its padding runs one way, CASE A the descended record, or
+    --   the other, CASE B the equal record) or DEFICIT (CASE C).
+    -- Used by: min-qP.
+    fam1P : ( u v : U l ) → ( u₂ v₂ : U s )
+      → ( d : l ⊢ u >ᵍ v )
+      → ( le : length (proj₁ (flat {node} (PairU {l} {s} {loc} v v₂)))
+             Nat.≤ length (proj₁ (flat {node} (PairU {l} {s} {loc} u u₂))) )
+      → numG wg Nat.≤ ( lenU {l} u Nat.+ lenU {s} u₂ )
+                       Nat.∸ ( lenU {l} v Nat.+ lenU {s} v₂ )
+    fam1P u v u₂ v₂ d le with prk l u v
+    ...   | inj₁ ord        = fam1P-ord u v u₂ v₂ d le ord
+    ...   | inj₂ ( δ , eq ) = fam-C u v u₂ v₂ d le δ eq
+
+    -- the split of a node pair on the DERIVATION: seq₁ (the pair,
+    --   matched by a pool record) or seq₂ (the right factor's own
+    --   pair, bounded by its KNOWN status, or contradicted when `s`
+    --   has no pairs).
+    min-qP : ( ksc : KGap s )
+      → ( f₂c : belowG ( c₂? ksc ) (numG wg) )
+      → ( f₁c : numG wg Nat.≤ numG c₁ )
+      → ( eq-c : keyN {node} (proj₁ wg) ≡ numG wg )
+      → ( q : NRP node )
+      → keyN {node} (proj₁ wg) Nat.≤ keyN {node} q
+    min-qP ksc f₂c f₁c eq-c ( u , ( v , ( d , le ) ) )
+      with d | ksc
+    ...   | GreedyOrder.sub (GreedyOrder.seq₁ {l} {s} {loc}
+                {u₁} {v₁} {u₂} {v₂} d₁)
+          | _
+          = subst₂ ( λ A B → keyN {node} (proj₁ wg) Nat.≤ A Nat.∸ B )
+              (sym (flat-PairU-len {l} {s} {loc} {u₁} {u₂}))
+              (sym (flat-PairU-len {l} {s} {loc} {v₁} {v₂}))
+              (ineqA eq-c (fam1P u₁ v₁ u₂ v₂ d₁ le))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+          | inj₁ pS
+          = ineqA eq-c
+              (≤-trans (below-mp {a? = c₂? (inj₁ pS)} {g = numG wg}
+                            f₂c (liftC-●ʳ pS) refl)
+                 (≤-trans (proj₂ pS (proj₁ (inv2P e e′ u₂ v₂ d₂ eq le)))
+                    (proj₂ (inv2P e e′ u₂ v₂ d₂ eq le))))
+    ...   | GreedyOrder.sub (GreedyOrder.seq₂ {l} {s} {loc}
+                {e} {e′} {u₂} {v₂} eq d₂)
+          | inj₂ ¬rs
+          = ⊥-elim (¬rs (proj₁ (inv2P e e′ u₂ v₂ d₂ eq le)))
+  buildP (none noq) = ⊥-elim (noq seedR seed∈ seed-P)
+
+-- the §6.3 rule READY FOR THE DISPATCH: the left factor is decided
+--   star-free by `sf?` and DOES have an ordered pair (the `rp?` witness
+--   is BOTH the seed and the completeness input — its trees range over
+--   every pair of the left, `allPairs`); no status of the left is
+--   asked for, and every other left is left to the other rules.
+-- Used by: ●-goM-r0.
+●-min-pair-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( kl : Maybe ( KGap l ) ) → ( ks : KGap s )
+  → Maybe ( MGP ( l ● s ` loc ) )
+●-min-pair-go {s} {loc} l kl ks with sf? l | rp? l
+...   | yes sf | yes rpW = ●-min-pair l s sf loc rpW ks
+...   | _      | _       = nothing
+
+-- the last structural clause at a related left: exact distance first,
+--   the pair-set spectrum scan at a left built over a star, the
+--   star-free enumeration last.
+-- Used by: ●-goM-r0.
+●-goM-d : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( p : RP l )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-goM-d {l} {s} {loc} kl p with ●-dist {l} {s} {loc} kl p
+... | just m = just ( inj₁ m )
+... | nothing with ●-goM-★ {s} {loc} l
+...   | just m = just ( inj₁ m )
+...   | nothing with sfM-go ( l ● s ` loc )
+...     | just k = just k
+...     | nothing = nothing
+
+-- the exact lift at a SINGLE-VALUED right factor (flatVal-go, MinGap):
+-- when every tree of `s` has one flat length and `s` has NO related
+-- pair (the complete `rp?`), the node's ordered pairs are exactly the
+-- seq₁-lifts of the left's (inv-●-der + the cancelling padding):
+-- the left status transports WHOLESALE (mgp-●ˡ-flat / inv-NRP-●ˡ-flat).
+-- No window, no distance search, no enumeration. `nothing` only when
+-- the left status is unknown — the old dispatch then continues.
+-- Used by: ●-goM-r.
+●-goM-flat : ∀ { l s : RE } { loc : ℕ } { n : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ¬rs : ¬ ( RP s ) ) → ( flatVal s n )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-goM-flat {l} {s} {loc} {n} (just (inj₁ q)) ¬rs fv
+  = just ( inj₁ ( mgp-●ˡ-flat {l} {s} {loc} {n} q ¬rs fv ) )
+●-goM-flat {l} {s} {loc} {n} (just (inj₂ ¬ns)) ¬rs fv
+  = just ( inj₂ ( λ q → ¬ns ( proj₁ (inv-NRP-●ˡ-flat {l} {s} {loc} {n} ¬rs fv q) ) ) )
+●-goM-flat {l} {s} {loc} nothing ¬rs fv = nothing
+
+-- the dispatch before the exact lift: the zero minimum of the RIGHT,
+-- then the exact-distance search, the spectrum scan and the star-free
+-- enumeration (in ●-goM-d), then the POSITIVE minimum over the
+-- star-pair records (§6.2, a bare-star left with a pair-free body and
+-- a KNOWN right status), at a PADDED-star left `(m ★) ● r` (§6.2-bis:
+-- pair-free body, star-free BOUNDED padding, BOUNDED KNOWN right),
+-- THE ZERO AT A PAIR-FREE STAR LEFT OVER ANY DESCRIPTOR-DESCRIBED,
+--   PERIODIC RIGHT — THE (63) CRITERION AS A SEARCH RULE. The rule
+--   list above reads a zero only through a PUBLISHED CHILD RECORD
+--   (`zeroMin-go kl/ks`) or through a shape-specific scan; this one
+--   CONSTRUCTS the node's zero pair from data: the RIGHT's `Sem-side`
+--   descriptor (a period anywhere in its tree — `side-form?`), the
+--   star body's pair-freeness (the negative answer of `rp?`), and the
+--   engine's `len≥1` for the members-≥-1 bound. `Semilinear
+--   cat-zero-pmp-go` builds the pair (the (63) meet at `p · d`), and
+--   `zero-MGP` settles the record: a gap-0 pair is AUTOMATICALLY
+--   minimal, so a criterion zero IS a published minimum — the first
+--   search rule whose datum is the criterion's own construction.
+--   At a BOUNDED descriptor it declines (the (62) decision is trusted
+--   there — its NO needs the right's own zero question, not this
+--   data), and at a body WITH pairs the theorem's hypothesis fails.
+-- Used by: ●-goM-r0.
+●-min-★meet-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : KGap s ) → Maybe ( MGP ( l ● s ` loc ) )
+●-min-★meet-go {s} {loc} ( m * nε ` loc₂ ) ks with cat-zero-pmp-go m nε loc₂ loc s
+...   | just ( q , eq ) = just ( zero-MGP q eq )
+...   | nothing         = nothing
+●-min-★meet-go {s} {loc} l ks = nothing
+
+-- at a TRAILING-STAR left `X ● (m ★)` (§6.2-ter: PAIR-FREE spine X,
+-- pair-free body m, BOUNDED KNOWN right), at the same shape with a
+-- STAR-FREE spine that HAS related pairs (§6.2-quater: pair-set pool
+-- with INDEPENDENT star forests, descended by `dist-ub`, plus the
+-- §6.2-ter family, BOUNDED KNOWN right) and over the PAIR-SET pool
+-- (§6.3, any
+-- star-free left with an ordered pair, against an unbounded right
+-- with a PUMP side or a MIXED UNION — one pumped leaf beside
+-- bounded branches, possibly nested in the `+` spine — the left's
+-- own status is NOT an input there).
+-- Used by: ●-goM-r.
+●-goM-r0 : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-goM-r0 {l} {s} {loc} kl (just ks) p with zeroMin-go ks
+... | just ( q , eq ) = just ( inj₁ ( mgp-●-0ʳ {l} {s} {loc} q eq ) )
+... | nothing with ●-goM-d {l} {s} {loc} kl p
+...   | just k = just k
+...   | nothing with ●-min-★-go {s} {loc} l ks
+...     | just m  = just ( inj₁ m )
+...     | nothing with ●-min-★seq-go {s} {loc} l ks
+...       | just m  = just ( inj₁ m )
+...       | nothing with ●-min-★tail-go {s} {loc} l ks
+...         | just m  = just ( inj₁ m )
+...         | nothing with ●-min-★spine-go {s} {loc} l ks
+...           | just m  = just ( inj₁ m )
+...           | nothing with ●-min-★meet-go {s = s} {loc = loc} l ks
+...             | just m  = just ( inj₁ m )
+...             | nothing with ●-min-pair-go {s} {loc} l kl ks
+...             | just m  = just ( inj₁ m )
+...             | nothing = nothing
+●-goM-r0 {l} {s} {loc} kl nothing p = ●-goM-d {l} {s} {loc} kl p
+
+-- the rest of the `●` dispatch at a related left: FIRST the exact
+-- single-valued-right-factor lift; else the dispatch above.
+-- Used by: ●-goM.
+●-goM-r : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-goM-r {l} {s} {loc} kl ks p with rp? s | flatVal-go s
+...   | no ¬rs | just ( n , fv )
+    with ●-goM-flat {l} {s} {loc} {n} kl ¬rs fv
+...     | just k = just k
+...     | nothing = ●-goM-r0 {l} {s} {loc} kl ks p
+●-goM-r {l} {s} {loc} kl ks p | _ | _ = ●-goM-r0 {l} {s} {loc} kl ks p
+
+-- the `●` dispatch at a RELATED left factor (the item-1(b) shape): a
+-- zero minimum of the LEFT propagates through seq₁ (mgp-●-0), a zero
+-- minimum of the RIGHT propagates through seq₂ (mgp-●-0ʳ), the
+-- exact-distance rule (●-dist) balances a related left pair across the
+-- right factor — all without a window and without the enumeration,
+-- because a gap-0 pair is automatically minimal; otherwise the exact
+-- star-free search answers the node when it is star-free. The child
+-- statuses and the `rp?` witness are passed in (KnownM-go is not yet in
+-- scope here).
+-- Used by: KnownM-go.
+●-goM : ∀ { l s : RE } { loc : ℕ }
+  → ( kl : Maybe ( KGap l ) ) → ( ks : Maybe ( KGap s ) ) → ( p : RP l )
+  → Maybe ( KGap ( l ● s ` loc ) )
+●-goM {l} {s} {loc} (just kl) ks p with zeroMin-go kl
+... | just ( q , eq ) = just ( inj₁ ( mgp-●-0 {l} {s} {loc} q eq ) )
+... | nothing = ●-goM-r {l} {s} {loc} (just kl) ks p
+●-goM {l} {s} {loc} nothing ks p = ●-goM-r {l} {s} {loc} nothing ks p
+
+-- the §6.2-quinquies DISPATCH RULE, ready for the oracle: at a
+--   left-nested spine ` ( x ● y ` loc₂ ) ● s ` loc` the BRIDGE turns
+--   the node into ` x ● ( y ● s ` loc ) ` loc₂` — one peel at a
+--   time: the recursion first computes a status of the ACCUMULATOR
+--   ` y ● s ` loc` (the new right factor at the inner step — the
+--   right status is PRODUCED by the recursion, not an input), then
+--   runs itself at ` x ● ( y ● s ) `, and both verdicts come back
+--   through the bridge (`mgp-inv-assoc` for a record, `rn3-NRP` for
+--   the empty verdict). When the far left is a `+`, ` ( a + b ` loc₂ ) `,
+--   the §6.2-sexies BRIDGE instead distributes the right factor into
+--   the branches: the rule recurses at ` a ● s ` and ` b ● s ` (the
+--   far left strictly decreasing — the recursion's own descent), the
+--   two statuses compose through the `+` dispatch `+-goM` (the proven
+--   window fold — it contributes the CROSS pairs between the
+--   branches), and the verdict comes back through `mgp-ldist`/
+--   `rdist-NRP`; if the composition declines the plain chain runs at
+--   this node anyway. When the left is NO LONGER a `●` or a `+` the
+--   plain chain runs at the accumulated node with the accumulated
+--   status — with the far left's OWN status DON'T-KNOW, so an inner
+--   chain is weaker than the outer one. At a top-level non-`●` left
+--   the rule repeats work the oracle's chain already did (with a
+--   weaker left status): it adds nothing there, the base clause
+--   exists for the recursion.
+-- Used by: KnownM-go.
+●-min-★rn-go : ∀ { s : RE } { loc : ℕ }
+  → ( l : RE ) → ( ks : Maybe ( KGap s ) ) → Maybe ( KGap ( l ● s ` loc ) )
+●-min-★rn-go {s} {loc} ( x ● y ` loc₂ ) ks with ●-min-★rn-go {s} {loc} y ks
+...   | nothing = nothing
+...   | just ksr with ●-min-★rn-go {s = ( y ● s ` loc )} {loc = loc₂} x (just ksr)
+...     | nothing          = nothing
+...     | just (inj₁ m)    = just (inj₁ (mgp-inv-assoc {x} {y} {s} {loc₂} {loc} m))
+...     | just (inj₂ ¬nrp) =
+          just (inj₂ (λ q → ¬nrp (rn3-NRP {x} {y} {s} {loc₂} {loc} q)))
+●-min-★rn-go {s} {loc} ( a + b ` loc₂ ) ks
+    with rp? ( a + b ` loc₂ ) | ●-min-★rn-go {s} {loc} a ks
+    | ●-min-★rn-go {s} {suc loc} b ks
+...   | no ¬rl | _  | _
+    = ●-go {( a + b ` loc₂ )} {s} {loc} ¬rl ks
+...   | yes rl | qa | qb with +-goM {l = ( a ● s ` loc )}
+                                   {s = ( b ● s ` suc loc )}
+                                   {suc (suc loc)} qa qb
+...   | just (inj₁ m)    =
+        just (inj₁ (mgp-ldist {a} {b} {s} {loc₂} {loc} {loc} {suc loc}
+                           {suc (suc loc)} m))
+...   | just (inj₂ ¬nrp) =
+        just (inj₂ (λ q → ¬nrp (rdist-NRP {a} {b} {s} {loc₂} {loc} {loc}
+                                          {suc loc} {suc (suc loc)} q)))
+...   | nothing = ●-goM-r0 {( a + b ` loc₂ )} {s} {loc} nothing ks rl
+●-min-★rn-go {s} {loc} l ks with rp? l
+...   | no ¬rl = ●-go {l} {s} {loc} ¬rl ks
+...   | yes rl = ●-goM-r0 {l} {s} {loc} nothing ks rl
+
+-- What this decides, clause by clause (the case tree below): the M-side
+--   STATUS of a regex, `KGap r`, a two-verdict SUM:
+--     inj₁ mgp  = the regex HAS a related pair, and `mgp` names one of
+--                 MINIMAL gap (the record `MGP r`, MinGap §3/§6);
+--     inj₂ ¬nrp = the regex has NO related pair — a PROVED negative.
+--   `nothing` is a DON'T-KNOW. UNLIKE THE D SIDE it is NOT proved
+--   impossible: it can live at exactly ONE row, the RELATED-left `●`
+--   clause — every other case is CLOSED, see END OF NOTE.
+--
+--   WHY THIS IS CALLED `KnownM-go` AND RETURNS `Maybe ( KGap r )`: it is
+--     the DISPATCH, and its `Maybe` is an OBSERVATION, not a result
+--     carrier — §7 evaluates the engine and reads `nothing` as "the rule
+--     chain STOPPED HERE" (a `yes` but declining scrutinee at this node),
+--     a question no `Dec` answer can express. By the naming rule of this
+--     repository a `?` suffix means a DECIDABLE result (`Dec`/sum-of-
+--     verdicts, never `Maybe`), so the `Maybe` dispatch keeps the house
+--     `-go` suffix (like `●-go`/`+-go`/`sfM-go`). The TOTAL read of the
+--     same record is `IsoCheck` `knownM?`; its totality is `KnownM-known`
+--     (star-free rows by `KnownM-go-sf`, star rows by `●-row★-reduce`).
+--
+--   ★   `mgpZ-go`: a star root ALWAYS has the star minimum (MinGap §6);
+--       the clause never declines (`★-knownM`, TOTALITY-M).
+--   ●   no ordered pair on the LEFT (`rp? l` says no): `●-go` composes
+--       the two child statuses in BOTH right directions.
+--   ●   a RELATED left, `●-goM` in two steps:
+--         ZERO first: a zero minimum on EITHER factor settles the node,
+--           through seq₁ (`mgp-●-0`) or seq₂ (`●-goM-r`/`mgp-●-0ʳ`);
+--         then the EXACT-DISTANCE rule `●-dist` (§6.1): balance a
+--           related left pair — INCLUDING a DEFICIT pair, which no
+--           minimum carries — against a tree pair of the RIGHT factor
+--           at the needed distance (the pair-distance decision over
+--           the right's length description, Semilinear §8, else the
+--           complete tree test `at-dec` at the fixed anchors).
+--   ●   the BRIDGE, `●-min-★rn-go` (§6.2-quinquies/§6.2-sexies), which
+--       exists to reach the two RECORD SCANS' shapes: it FIRST peels a
+--       left-nested `●` spine one factor at a time — the tree maps
+--       `rn3`/`ln3` are a length-preserving order ISOMORPHISM, a local
+--       copy of PDInstance's `inv-assoc` — so the POSITIVE-minimum
+--       record scan `●-min-★` (§6.2: a BARE STAR left with a pair-FREE
+--       body and a BOUNDED known right) runs at the bare star over the
+--       ACCUMULATED right factor, and the verdict — record or
+--       emptiness — comes back through `mgp-inv-assoc`/`rn3-NRP` (§7
+--       `mgap-rn-2p`, `mgap-rn-3p`: ANY number of padding factors);
+--       at a `+` far left the DIST bridge `rdist`/`ldist` right-
+--       distributes the accumulated factor into the branches, merges
+--       the branch statuses through `+-goM` — the CROSS pairs between
+--       branches enter there — and carries either verdict back
+--       (`mgp-ldist`/`rdist-NRP`, §7 `mgap-dist-1`, `mgap-dist-2`).
+--   ●   the PAIR-SET scan `●-min-pair` (§6.3): a STAR-FREE left —
+--       EVERY one of its ordered pairs, LENGTH-ORDERED or DEFICIT —
+--       against an UNBOUNDED right whose side is a PUMP, or a MIXED
+--       UNION: one pumped leaf beside bounded branches, possibly nested
+--       in the `+` spine, walked by `mix-union-go`. The scan is against
+--       right trees up to `hb + per · suc (maxLen l)` at a single
+--       pump, `(hb ⊔ ub) + per · suc (maxLen l)` at a mixed union (`ub`
+--       the merged bound of the bounded branches) — complete by
+--       `dist-ub` and `dist-ge`.
+--   +   `+-goM` composes the children's statuses: the window decision
+--       when EITHER side is bounded, and gap 0 from a ZERO minimum
+--       whenever one is in reach (`mgp-+-0`: the ε-cross pair of two
+--       ε-trees; `mgp-+ˡ0`/`mgp-+ʳ0`: lifting a child's zero). The
+--       both-UNBOUNDED cross window is DECIDED too: `+-ub` runs the
+--       window through the description engine (`WindowSide-go`, scan
+--       bound `pair₂-ub` — Semilinear's wiring for two unbounded
+--       sides), and at a PAIR of CONCATENATION sides `win-cc` decides
+--       it from the sides' DESCENT DATA (`desc-cls`, Semilinear §8).
+--   else the exact star-free search: `sf? r` says yes and `sfM` answers
+--       with BOTH verdicts (MinGap §7).
+--
+-- END OF NOTE — WHERE a don't-know can still live. This is the
+--   TOTALITY-M picture of the §6.5 block of the `SumDriver` module, in
+--   one place:
+--   CLOSED OUTRIGHT, with NO hypothesis: the star row (`★-knownM`),
+--   the derivation-free-left `●` row, the star-free fallback, and the
+--   `+` row — the blanket theorem `+-row` (`+-rowM` is its weakening):
+--   the `+-ub` window leaf is total at EVERY pair of published sides
+--   (`WindowS-go-just` → `minDiff-ub-go-just`, Semilinear §8/§9), and a
+--   DECLINED-side child never reaches that leaf (the no-side theorem:
+--   a declined side forces a star below, the star's swap pair reads
+--   key 0, and the zero arms pre-empt the scan). The last pinned
+--   don't-knows of earlier increments — the `⊕` sides of §7 (24) and
+--   the concatenation-side window of §7 (25) — PUBLISH now. The §7
+--   (21) battery runs EVERY constructor combination — `+` at pump×pump
+--   sides with no zero minimum either side, `+` with an EMPTY-verdict
+--   child, `●` over bare-pump, mixed-union and two-pump-union rights,
+--   deep bridge peels into UNBOUNDED accumulated rights, stars inside
+--   `+` branches and over pair-carrying `+` bodies, RP-free `●` lefts
+--   over star-containing rights — and every one PUBLISHES a verdict,
+--   several at EXACT values. NO constructed `+` node declines.
+--   THE ONE OPEN CASE is the RELATED-left `●` row — exactly the
+--   hypothesis of `KnownM-known-sf`/`●-Row★` (the star-position
+--   analysis: the §7 (21)-(22) audit promoted to a PROOF). A node sits
+--   in that open case only when ALL of this holds:
+--     · its balance search (`●-dist`, fixed minTree anchors, §6.1)
+--       found NO pair of right trees at the needed distance, AND the
+--       pair-set spectrum scan (`●-mult`, §6.1) found none either —
+--       the scan RUNS at every left that syntactically reaches a star
+--       (the core search `CT-go`) and answers UNCONDITIONALLY at a PUMPED
+--       side, so a refutation there needs a BOUNDED right;
+--     · the node is not star-free, or the right status is UNKNOWN at a
+--       `●` where no balance rule fires.
+--   And NEITHER record scan applies to it:
+--     · §6.2 needs a bare star over a pair-free body with a BOUNDED
+--       right — the bridge reaches that shape through ANY `●` spine,
+--       and the DIST bridge descends a `+` at the far end; what could
+--       stall THERE is a branch whose OWN status declines, and NO such
+--       branch is constructible at a BOUNDED right: star-free branches
+--       are exact-decided, a star over a pair-CARRYING body reads 0
+--       through its swap pair and the zero lifts through every rule
+--       above, and a star over a pair-FREE body is §6.2 through the
+--       recursion (§7 (22));
+--     · §6.2-ter needs a PAIR-FREE spine beside a bare star over a
+--       pair-free body, with a BOUNDED known right; §6.2-quater is
+--       §6.2-ter with the spine's pair-freeness RELAXED to "carries
+--       an ordered pair" (PAIR-SET records with two independent star
+--       forests);
+--     · §6.3 needs a star-free left and a right whose side is a PUMP
+--       or a MIXED UNION with EXACTLY ONE pumped leaf per branch —
+--       branches nested in a `+` spine are walked by `mix-union-go`.
+--       A star at the HEAD of the right's `●`-spine (`m★ ● r`) is
+--       FLATTENED to a PUMP by `Sem-side` (`mon-side`), so it is
+--       COVERED (§7 `KnownM-●-monright` reads the POSITIVE minimum `1`
+--       at exactly that shape); a side with TWO pumped leaves needs no
+--       scan at all — its MGP is 0 and the zero rule settles the node
+--       (§7 `mgap-●-mix₅`).
+--   Two shapes LOOK open but are measured closed:
+--     · a side with no computable description is not reached, and a
+--       CONCATENATION side (`sdd-cat`, Semilinear's `⊕`) IS declined
+--       by `●-mult` — its values are sums of one value per component,
+--       so the union split the scan walks does not apply; and
+--       `●-min-pair`'s union dispatch reads the right as a `+` REGEX,
+--       so a mixed union UNDER a concatenation is not seen by it
+--       either. That shape is NOT an open instance: the §7 (28) node
+--       ` ( (b●b) + b ) ● ( ((d●d)★ + eee) ● f ) `, whose children
+--       both publish with POSITIVE minima, answers through the
+--       re-association/distribution bridge at FOUR taggings — the row
+--       is SUPPLIED by `cgp.robust.greedyposix.test.SumBattery`. MEASURED at
+--       six nodes of that right shape, §7 (44): `mix-union-go`
+--       recognises the union at TOP level and declines the identical
+--       one `●` deep (`g44-mu-is ≡ 4`), the scan follows suit
+--       (`g44-pair-is ≡ 4`, the top-level control publishing where the
+--       `●`-deep right declines it) — and the gap leaves NOTHING open:
+--       `●-dist` is the FIRST rule to publish at all six
+--       (`g44-rule-is ≡ 0`), the bridge publishes at the star-left
+--       ones as well (`g44-rn-is ≡ 7`), and the residual conjunction
+--       is false everywhere (`g44-resid-is ≡ 0`);
+--     · a `●` over a right factor that is SINGLE-VALUED (every tree
+--       has ONE FLAT LENGTH, `flatVal-go`) and has NO related pair never
+--       fails this way: the node's ordered pairs are EXACTLY the
+--       seq₁-lifts of the left's, so the left status transports
+--       WHOLESALE (`●-goM-flat`) — unknown left status or not.
+--   And NONE of this can be a STAR-FREE node: every declining dispatch
+--   (`●-go`, `●-goM` through `●-goM-d`, the `+` clause) falls through
+--   to the exact star-free search `sfM-go`, so a star-free regex
+--   ALWAYS gets a verdict — the EMPTY-family one when no pair of its
+--   (complete) tree list passes `nrp-go` (§7 `KnownM-sum₄?`,
+--   `KnownM-chain`).
+-- Used by: mgapSC, the §7 checks, the headline Dec (open).
+KnownM-go : ( r : RE ) → Maybe ( KGap r )
+KnownM-go ( m * nε ` loc ) with mgpZ-go ( m * nε ` loc )
+... | just p = just ( inj₁ p )
+... | nothing = nothing
+KnownM-go ( l ● s ` loc ) with rp? l | KnownM-go l | KnownM-go s
+... | no ¬rl | _ | ks = ●-go {l} {s} {loc} ¬rl ks
+... | yes rp | kl | ks with ●-goM {l} {s} {loc} kl ks rp
+...   | just k  = just k
+...   | nothing = ●-min-★rn-go {s} {loc} l ks
+KnownM-go ( l + s ` loc ) with +-goM (KnownM-go l) (KnownM-go s)
+... | just k  = just k
+... | nothing = sfM-go ( l + s ` loc )
+KnownM-go r with sf? r
+... | yes sf = just ( sfM r sf )
+... | no ¬sf = nothing
+
+-- What this decides, clause by clause (the case tree below): the D-side
+--   STATUS of a regex, `KLong r`, a two-verdict SUM:
+--     inj₁ dgp  = the regex HAS a DNP pair, and `dgp` names one whose
+--                 long-gap |v| ∸ |u| is MINIMAL among its DNP pairs
+--                 (the record `DGP r`, MinGap §6);
+--     inj₂ ¬dnp = the regex has NO DNP pair — a PROVED negative, not a
+--                 shrug: rules below read that proof as data.
+--   `nothing` would mean "cannot answer". It NEVER happens — the
+--   TOTALITY argument is at the END OF THIS NOTE.
+--
+--   WHY THIS IS CALLED `KnownD-go` AND RETURNS `Maybe ( KLong r )` even
+--     though `nothing` never happens: the `Maybe` shape is what makes the
+--     dispatch OBSERVABLE — the §7 D batteries evaluate the engine at a
+--     node and attribute a verdict to the arm that fires FIRST, and the
+--     D-side twin `KnownD-known` is a LITERAL COPY of this case tree, one
+--     with-level per level; changing the shape would move those
+--     measurements. Same naming rule as the M side: `?` = decidable, so
+--     the `Maybe` dispatch is `-go`-named. The TOTAL read of this record
+--     is `IsoCheck` `knownD?`.
+--
+--   ★   a star root always has a DGP: the body's pair or the star's
+--       own (`dgpZ-go`, MinGap §6).
+--   +   if both children's statuses are known, compose them
+--       UNCONDITIONALLY (`dgp-+`); otherwise the exact star-free search
+--       answers instead (`sfD-go`).
+--   ●   no ordered pair on the LEFT (`rp? l` says no): try the seq₂-
+--       lift `dgp-●ʳ` — its two hypotheses (¬ RP l and Uniq l) are
+--       exactly what `rp?` and `uniq?` decide (`●-goD`); if that
+--       declines, run the TAIL below.
+--   ●   an ordered pair on the LEFT: first try `●-goD-0ʳ` — if the
+--       RIGHT factor's own minimum sits at LONG-GAP 0, that pair
+--       lifts past ANY left tree: the padding CANCELS and 0 bounds
+--       every long-gap, so the node publishes 0 with NO related-pair
+--       test, NO uniqueness and NO left status asked, reading the
+--       computed number `dgapP` (`dgp-●-0ʳ`); if that declines, run
+--       the TAIL below.
+--   The TAIL (`●-goD-tail`) runs four probes on the RIGHT factor,
+--   computed from `bounds` / `minTree` / `bigTree`, first hit wins:
+--     FLAT   the right factor has ONE FLAT LENGTH (`flatVal-go`: every
+--            tree flattens to the same n). Its DNP pair then settles
+--            the node AT 0 (`dgp-●ˡ-flat0`); if it has no pair and
+--            only ONE TREE, the left verdict TRANSPORTS as it stands
+--            (`●-goD-uniq`: `dgp-●ˡ-uniq`, and `dgp-●ˡ-uniq-no` reads
+--            a proved ¬ DNP left). A right that is NOT flat in length
+--            exits the tail to the star-free search.
+--     FIT    the LEFT carries a DNP pair whose long-gap is ABSORBED by
+--            two right trees' length difference (padding the pair's
+--            shorter tree with the longer right tree, and conversely,
+--            makes both differences cancel). The node then publishes a
+--            DGP AT 0: the pair lifts past ANY two right trees (MinGap
+--            `dnp-●ˡ-pad²` — seq₁ reads the left pair, seq₂ equates
+--            its own trees, NOTHING is asked of the padding), so the
+--            left contributes its PAIR only, not its minimality, and
+--            the right contributes only its LENGTHS: the test is
+--            `pair difference + minLen ≤ maxLen` at a BOUNDED right,
+--            automatic at an UNBOUNDED one (`●-goD-fit`/`dgp-●-fit`).
+--     MIN    at a BOUNDED right whose OWN minimum `R` satisfies
+--            `R ≤ L ∸ M` (`L` = the left's published minimum, `M` =
+--            the right's maximum length from `bounds`), publish `R`:
+--            the right pair lifts past any left tree with its gap
+--            UNCHANGED, and a left pair padded by two right trees
+--            loses at most `M` (MinGap `lb-DNP-●`, a two-case
+--            inversion needing NO hypothesis on either regex)
+--            (`●-goD-min`/`dgp-●-min`).
+--     PAIR   the window MIN leaves open is closed by reading the
+--            right's WHOLE LENGTH RANGE `M ∸ m` (`m` = its MINIMUM
+--            length, `minTree`) instead of `M` — a left pair padded by
+--            TWO right trees loses at most their DIFFERENCE — and
+--            publishing the SMALLER family: when `R ≤ L ∸ (M ∸ m)`
+--            the right pair past any left tree, else the left record's
+--            pair padded at the right's two EXTREME trees, a gap
+--            EXACTLY `L ∸ (M ∸ m)` (`●-goD-pairR`/`dgp-●-pairR`/
+--            `dgp-●-pairRˡ`, MinGap `lb-DNP-●-pairR`, `∸-ext`,
+--            `∸-spread`).
+--   FIT, MIN and PAIR are the FIRST D rules that work at a `●` with a
+--   STAR-CONTAINING left and a MULTI-VALUED right; together they make
+--   the `●` family TOTAL at a BOUNDED right once BOTH child records
+--   CARRY A PAIR (`inj₁`, not the empty one): either FIT fires or PAIR
+--   fires. (The window PAIR finally closed was NUMERICALLY probed at
+--   §7 `dgap-pair-a1`/`dgap-pair-a2`, at the reached value
+--   `L ∸ (M ∸ m) = 1`; `dgap-pair-r`/`dgap-pair-l` bracket the new
+--   comparison at 2 and 1.)
+--
+--   The EXACT star-free search (`sfD`/`sfD-go`, MinGap §7, BOTH
+--   verdicts) is the fallback for EVERY declining dispatch — related
+--   left, non-unique derivation-free left (`●-goD`), non-flat right
+--   (`●-goD-flat`), a `+` whose children do not compose — so a
+--   STAR-FREE regex always gets a verdict: a DGP record or the proved
+--   "no DNP pair" (§7 `dgap-chain-+`, `dgap-chain`). FIT and MIN run
+--   only where that search has ALREADY been ruled out: a single-valued
+--   right whose `dnp-go`/`uniq?` tests declined carries an UNKNOWN left
+--   status — hence a star.
+--
+-- END OF NOTE — why `nothing` never happens: `KnownD-known` (the
+--   TOTALITY block of §6) proves `KnownD-go r ≡ nothing → ⊥` for EVERY
+--   regex. Every clause publishes given that its CHILDREN publish, and
+--   every answer of every test is covered: an EMPTY (`inj₂`) record is
+--   a record like any other — the rules that read a left without a
+--   pair read a PROVED ¬ DNP (`dgp-●ʳ`/`inv-DNP-●` at a derivation-
+--   free left, `dgp-●ˡ-uniq-no` at a single-valued right) — and the
+--   answers that would leave a gap CANNOT occur: an `inj₂` left WITH a
+--   related pair (`RP→DNP`), a right without a pair at a NON-flat
+--   factor (`not-flat→dnp`).
+--   WHAT CALLERS MAY THEREFORE READ: `dgapSC r ≡ nothing` means
+--   EXACTLY "the EMPTY record was published — this node has NO DNP
+--   pair", never "the record is missing".
+-- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
+KnownD-go : ( r : RE ) → Maybe ( KLong r )
+KnownD-go ( m * nε ` loc ) with dgpZ-go ( m * nε ` loc )
+... | just p = just ( inj₁ p )
+... | nothing = nothing
+KnownD-go ( l + s ` loc ) with KnownD-go l | KnownD-go s
+... | just kl | just ks = just ( inj₁ ( dgp-+ {l} {s} {loc} kl ks ) )
+... | _ | _ = sfD-go ( l + s ` loc )
+KnownD-go ( l ● s ` loc ) with rp? l | KnownD-go l | KnownD-go s
+... | no ¬rl | kl | ks with ●-goD {l} {s} {loc} ¬rl ks
+...   | just k = just k
+...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal-go s) (bounds s)
+                                        (minTree s)
+KnownD-go ( l ● s ` loc ) | yes rp | kl | ks with ●-goD-0ʳ {l} {s} {loc} ks
+...   | just k  = just k
+...   | nothing = ●-goD-tail {l} {s} {loc} kl ks (flatVal-go s) (bounds s)
+                                        (minTree s)
+KnownD-go r with sf? r
+... | yes sf = just ( sfD r sf )
+... | no ¬sf = nothing
+
+
+```
+
+## 6.1 `●` with a RELATED left factor: the balance equation (§8 item 1(b))
+
+At `(l ● s)` the `seq₁` premise is ONLY a derivation `l ⊢ u > v` — it
+places NO condition on the padding — and the record's length field of
+the NODE pair is an inequality between the TOTALS. So the whole
+`seq₁` family is described by one equation: for a related pair of `l`
+(signed length difference `len u ∸ len v`, which may be a DEFICIT pair
+`len v > len u` that no published minimum of `l` carries, or an
+ordered pair) and ANY pair of trees of `s`,
+
+    (PairU u w , PairU v w′) is an ordered node pair of gap 0
+    exactly when   len u + len w ≡ len v + len w′  as numbers.
+
+A gap-0 pair is automatically a MINIMUM (the length field of an `NRP`
+bounds its own gap below by `0`), so the equation is the whole rule —
+and it is NOT a fold of the children's published minima:
+
+* `ε + (b●b)` has NO ordered pair at all (its only related pair, the
+  ε-tree against the `b●b` tree, is a DEFICIT pair `0 < 2`), and
+  `(b●b)★` has minimum `2` — yet the balance `0 + 2 = 2 + 0` over the
+  star's own minimum pair gives a node pair of gap `0`
+  (`mgap-●-def`); likewise `b2b★ ● b2b★` balances at `2 + 0 = 0 + 2`
+  (`mgap-●-dist`). The node minimum is CREATED at the node.
+
+The rule `●-bal` implements the equation with the equality TESTED on
+computed numbers (`_≟_`, bridged by `flat-PairU-len`), and `●-dist`
+SEARCHES for the witnesses — for both left witnesses (the published
+minimum when known, and the structural `rp?` witness, which may be a
+deficit pair), for each signed difference `g`: FIRST the pair-distance
+decision over the right factor's LENGTH DESCRIPTION (`●-pad-sem` →
+Semilinear §8 `Dist-go` + `realize`), then the fixed-anchor fallback
+(one right tree at `minTree s`, the other sought by the complete
+tree-existence test `at-dec`). The zero-minimum rules of §6
+(`mgp-●-0` through `seq₁`, `mgp-●-0ʳ` through `seq₂`) are the `g = 0`
+instances with constructive witnesses and run FIRST; they need no
+search at all.
+
+What the witness search does NOT close is the completeness of the
+balance question: the balance exists exactly when the LENGTH SET of
+`s` realises the PAIR `(n, n + g)` for some signed difference `g` of
+a related pair of `l`. `Semilinear` §8 decides that PAIR-DISTANCE
+question COMPLETELY at every computable side — bounded scan,
+single-pump scan at the head bound (complete by `dist-ub`), and
+union crosses by the full union scan (the bounded component's
+bound, or the product-period head bound) — so at a right factor
+with computable side data a `●-pad-sem` `nothing` is a REFUTATION
+for that difference `g`. What keeps the balance question open is
+ENUMERATING the differences: the signed differences range over the
+PAIR sets of `l`, not its length set (item 1(b), MinGap §7; the
+two-dimensional construction is named in Semilinear §9). Note that
+the equation itself is ONE-DIMENSIONAL: it constrains only the number
+`g = len u ∸ len v`, so a pair set enters only through the differences
+it contains, and an enumeration of THOSE reduces the question to the
+decidable one above. One such enumeration is implemented below.
+
+One shape skips the enumeration entirely. If `s` is SINGLE-VALUED
+(`flatVal-go`: one flat length `n` for EVERY tree of `s` — decided for
+ε, letters, same-value sums and products; declined for a sum whose
+branches disagree; NEVER for a star, whose empty forest and one-tree
+forest differ) and has NO related pair (`rp? s = no`), then the
+`seq₂` case of `inv-●-der` is impossible and every ordered pair of
+the node is a `seq₁`-lift of an ordered pair of `l` — and the
+padding CANCELS in the node's length field (`[m+n]∸[m+o]≡n∸o`), so
+the node's gaps are exactly the left's. The left status therefore
+transports wholesale: `inv-NRP-●ˡ-flat` (inversion, gap-preserving)
+and `mgp-●ˡ-flat` (the MGP lifts), used by `●-goM-flat` before the
+search. This is not a fold of a published number either — it moves
+the whole status, and it decides a node whose left factor is itself
+starful: `(b●b)★ ● b` has minimum exactly the star's `2`
+(`mgap-●-lift`), which in turn settles the sum
+`(b●b)★ ● b + (b + b●b)★` at `0` (`mgap-+-noε`). Its scope is
+narrow by construction — a star right factor is never single-valued,
+and `flatVal-go` declines a sum whose branches disagree on length —
+but it decides concatenations over a one-length right factor, the
+shape §7's `mgap-+-noε` needs.
+
+The other half of the enumeration question — the PAIR SET of the
+LEFT — is tractable for one shape: a star `m ★`, and the same star
+followed by one more factor. A related pair of the star whose
+derivation reaches the EMPTY forest differs exactly by a FOREST of
+body trees, i.e. by a LENGTH of the star, and the length set of the
+star is exactly what the length description computes
+(`lenSL (m ★) = mon (lenSL m)`). So instead of enumerating the body's
+derivations, `●-mult` walks the DESCRIPTION: for every `ℓ` the star
+REALISES (`Sem-dec` on `lenSL (m ★)`) it turns a realising forest
+into trees (`realize-Tot`), makes it a related pair against the empty
+forest (`rp-★-list`, `star-cons-nil` has no premise) and asks the
+complete pair-distance decision of the right. That covers every
+difference of that form for ANY body, single-valued or not — an earlier
+version of this scan could only walk the multiples of one body length
+of a `flatVal` body, and it is gone. At a BOUNDED
+side (`sdd-bdd u`) a realised distance is at most `u`, so trying all
+`ℓ ≤ u` DECIDES the balance question; at a PUMPED side (period `q`)
+`q` copies of the SHORTEST body tree is a star length and a multiple
+of `q`, so `Dist-go`'s iteration branch realises it with no scan; a
+UNION side is scanned component-wise. For the padded left
+(`(m ★) ● r`) `rp-●-pad` transports the star's witnesses into the
+node: both sides are padded with the SAME tree (`anyTree r`),
+`seq₁` puts no condition on it, and the padding cancels in the
+difference, so the star's differences stay available at the node.
+For any deeper left the CORE SEARCH `CT-go` generalizes the transports:
+it walks the left's `●`/`+` spine to a star (left-most), returns the
+core, and builds the witness transport step by step — `rp-●-pad` or
+`rp-●-padˡ` through a `●` factor (one `anyTree` of the sibling pads
+BOTH sides, `seq₁`/`seq₂` put NO condition on it, the padding cancels
+in the difference), `rp-+ˡ`/`rp-+ʳ` through a sum branch (injection,
+the difference is untouched). Nothing of any factor on the path is
+asked — no pair, no star-freeness — so `CT-go l ≡ nothing` exactly when
+`l` is STAR-FREE (structural induction: the `●`/`+` clauses recurse
+into BOTH factors before declining). The PUMP branch of the scan needs
+no finite tree list, so a star-reaching left over an UNBOUNDED right
+is now settled at `0` at ANY depth of padding and through any sum
+spine (§7 (18) `mgap-●-core2`, `mgap-●-core+` — both answered
+`nothing` before this increment; the one-factor shapes stay read back
+as §7 (17) and (18)`mgap-●-core1`).
+
+`mgap-●-spectrum` reads the bare-star case the earlier rules must
+miss: `b2b★ ● (ε + (b●b)●(b●b))` — the right has lengths `{0,4}`, the
+star's own minimum difference `2` is not realised there and the fixed
+anchors find nothing, but difference `4` is realised at `(0,4)`, so
+`4 + 0 ≡ 0 + 4` gives a node pair of gap `0` and the node minimum is
+`0`. `mgap-●-spec-multi` reads the case the old single-length walk
+could not even state: left `((b●b) + (b●b●b)) ★`, body lengths
+`{2,3}`, against the right `ε + (b●b)●(b●b●b)` of lengths `{0,5}` — the
+difference `5` is a forest of two DIFFERENT body trees, and the walk
+over the description is what finds it. `mgap-●-spec-seq` and
+`mgap-●-spec-seq2` read the padded left:
+`(b●b)★ ● b` (and `((b●b) + b)` as the padding factor) against the
+same right. The left's published pairs are `seq₁`-lifts of the star's
+with difference `2`, which the right does not realise — only the
+two-copy forest balances: with a padding tree of length `1` the pair
+is `(5, 1)`, the distance `4` is realised at `(0,4)`, and
+`5 + 0 ≡ 1 + 4`. Both nodes answered `nothing` before the transport.
+What a REFUTATION buys is not a status: with no gap-`0` balance the
+minimum is positive, and its value needs a minimum over the PAIR
+records of the node. §6.2 implements that for one shape exactly: a
+BARE star `m ★` with a pair-free body against a BOUNDED right with
+KNOWN status — there the star inversion (`★-der-diff`, `★-min-bound`)
+collapses every `seq₁` pair's difference to ONE non-empty forest
+weight, so a finite scan over forest weights and right tree pairs is
+EXHAUSTIVE and the `seq₂` family is bounded by the right status. The
+general min-gap scan over pair sets for any other left is not
+implemented. The other two star rules do NOT add a family of
+differences to enumerate, and this is worth stating exactly.
+`star-head` requires only a body derivation `v₁ >ᵍ v₂` and puts NO
+condition on the tails, so `v₁ ∷ v₂ ∷ [] >ᵍ v₂ ∷ v₁ ∷ []` — a gap-`0`
+pair (`lift-swap`, MinGap §3, published by `mgpZ-go`): a star whose BODY
+has a related pair is settled at `0`, and so is any `●` over it
+(`mgap-●-bodypair`). When the body has NO related pair, the star
+inversion `★-min-bound` says every star derivation is a `star-tail`
+spine of equal heads ending in `star-cons-nil` — so its difference IS
+a forest weight, and the walked set is the whole difference set of the
+star: at a bounded right side the scan is EXHAUSTIVE. What is left at
+a star left is therefore only the POSITIVE value after a refutation,
+and §6.2 computes exactly that value at the BARE star over a
+pair-free body with a bounded right; a left factor that is not built
+over a star has no length set to walk at all.
+
+## 6.4 Min-gap fuel for the search's `ShortPair` residual
+
+The `●` residual of the witness search (Descend §7, `sp-●-right`)
+consumes an `NRP` pair of the LEFT factor as fuel and asks whether the
+right factor's length range absorbs the head pair's gap: the bounded
+test is `len u + minLen s < len v + maxLen s`. That test is MONOTONE
+in the fuel's gap, but `Descend.nrp-go` returns the FIRST pair its
+structural rules reach — a sum's inner pair before any outer cross
+pair — so a large-gap pair can FAIL the test while another pair of
+the same left factor would witness the node. The min-gap status
+publishes exactly the better fuel: `KnownM-go l = just (inj₁ mgp)`
+carries a pair MINIMIZING the gap at `l`, and the test on IT is the
+test on every pair (if the minimum pair fails, all fail; and an
+`inj₂` status is a COMPLETE refutation — no fuel exists). `minNrp-go`
+serves the search that fuel, falling back to the structural search
+only where the status is unknown; `sp-●-right-min` is the residual
+leg using it. Scope: the leg, not the whole search — Descend cannot
+import this module (the min-gap machinery imports Descend), so
+re-wiring `sp-go`/`find-witness-go` behind this fuel stays open. The §7
+checks exhibit the gap: at `lM = (d³ + d²) ● (e + e²)` the published
+minimum is `0` (a `●-dist` balance, `mgap-lM`), the structural pair
+has gap `1` and FAILS the bounds test at `rM = c + ε` (range `1`),
+and the minimum pair passes it (`resid-lM-new` vs. `resid-lM-old`).
+
+```agda
+
+```
+
+
 
 ## 6.5 The headline: a decision procedure (assembly)
 
-`Descend.find-witness-go` BUILDS a counterexample when its search finds
-one and never decides. `cgp.robust.greedyposix.IsoCheck` assembles the
-same recursion into a decision — TOTAL since (148), with no don't-know:
-
-    short? : (r) → Dec (ShortPair r)
-    long?  : (r) → Dec (LongPair r)
-    dec-Iso     : (r) → Dec (Iso r)
-
-STATUS: the two pair questions and the headline are DECISIONS, total at
-every regex with no hypothesis stated at the assembly. What makes them
-total is the ENGINE of this module: the M-driver `KnownM-known-sf` never
-declines because its one row hypothesis `●-Row★` is a theorem
-(`●-row★-reduce Row★-core-all`, (124)); the D-driver `KnownD-known`
-closes every regex outright (§3); and the two residual tests the legs
-read are read through the refutations `sp-●-resid-go-known` and
-`lp-●-resid-go-¬LP`, which say exactly why those tests cannot decline at
-the node where the leg consults them. Nothing about the decision is open.
-
-(148) UPDATE — THE PARTIAL LAYER IS GONE. `dec-Short?`/`dec-Long?`/
-`dec-Iso?` (the `Maybe`-valued versions), the per-clause decline lemmas
-they fed (`dec-Short?{+,●,★}-ok`, `dec-Long?{+-ok,●-total,★-ok}`,
-`minDnp?-rec`) and the BRIDGE that refuted their decline
-(`dec-Short?-known`, `dec-Long?-total`, `dec-Iso?-known`) are REMOVED.
-With a total pair of legs there is no `nothing` to refute: the bridge
-was a statement ABOUT the partial tests, and it has no subject once they
-are gone. The §7 readings that applied them — (1)-(4), parts of (5)-
-(11), (15)'s verdicts, (30) in full, the leg readings of (31), (66),
-and the `g91`/`g93`/`g94`/`g95` headline prints — go with them; the
-decision's machine checks are `dec-Iso` verdicts and picture sweeps in
-`test.IsoDecProbe`, which are unaffected.
-
-(147) UPDATE — THE STAR-FREE FORM OF THAT SENTENCE IS GONE. It used to
-read "TOTAL AT EVERY STAR-FREE REGEX with NO hypothesis", via
-`dec-Short?-sf`/`dec-Iso?-sf`. That was the strongest HYPOTHESIS-FREE
-statement available BEFORE the row was proved. The row IS proved now, so
-the same two conclusions follow from `dec-Short?-known`/`dec-Iso?-known`
-at `●-row★-reduce Row★-core-all` at EVERY regex, star-free or not: the
-star-free form is a weaker half of an unconditional statement, and its
-only reader (`SumTests` §7 (30)) is superseded there. What `★`-freeness
-still decides is in the ENGINE and stays untouched: `sf?`, `sfM`/`sfM-go`
-(the exact search `●-go`/`+-go` fall through to), `KnownM-go-sf` (the
-`sf?`-yes arm of the driver) and `KnownM-known-sf` (the driver itself).
-
-(124) UPDATE: that ONE hypothesis is now a THEOREM too. The shape
-dispatch (`shape-class`, `RowCover?`) proves the residual
-`Row★-core` at EVERY tree, `●-row★-reduce` turns it into `●-Row★`,
-and `dec-Iso : ( r ) → Dec (Iso r)` combines the two pair decisions
-at every input; §7 (125) — with the probe batteries now in
-`cgp.robust.greedyposix.test.IsoDecProbe` — computes the verdict at every node of
-the three probe batteries. The headline is a TOTAL decision
-procedure.
-
-(145) UPDATE — WHAT `dec-Iso` COMBINES TODAY. The two legs are
-`dec-Short?2`/`dec-Long?2` (143/144): the partial legs REBUILT at the
-instantiated status oracles (`knownM?` at this row, `knownD?` with no
-hypothesis at all), so NO `Maybe` appears anywhere in the assembly. The
-the earlier wrappers `dec-Short`/`dec-Long` — `dec-Short?`/`dec-Long?` with
-the decline refuted at the sub-lemma — are RETIRED: the rebuilt legs
-play their role, and `test.IsoDecProbe` MEASURES the substitution
-(polarity bits against the partial tests, and the publication counts,
-18/18 and 14/14). `dec-Short?`/`dec-Long?` THEMSELVES stay: they are
-what the bridge (`dec-Short?-known`, `dec-Iso?-known`), the star-free
-case and §7 read.
-
-The row is a THEOREM on the three shapes that `●` inspects BEFORE any
-scan rule, i.e. everything its dispatch reads off its two child records
-and the two engine tests `flatVal-go`/`rp?`: a ZERO minimum published by
-either side (`●-row★-0ˡ`, `●-row★-0ʳ`) and a single-valued, pair-free
-right (`●-row★-flat`). What stays open is the shape those tests all
-decline: both records publishing a POSITIVE minimum, the right
-multi-valued or pair-carrying. §7 (32) probes that region — seven lefts
-(concatenation, `+`, star, star under `●`) against eight
-star-containing rights, `sf?` declining at every node and both records
-published, the hard-half premises pinned in full at one instance (both
-minima POSITIVE, the right not single-valued). The oracle publishes at
-ALL EIGHTEEN nodes, and the reading is sharper than that: SIX of the
-seven lefts carry a related pair — the seventh is star-free with one tree
-per word, so its four nodes are the derivation-free clause `●-go`, not an
-instance of the row — and at EVERY one of the fourteen real instances one
-of the three record-level rules fires (`●-dist`, `●-goM-★`, the §6.3
-pair-set scan: `r32-cover-is` says their union is EXACTLY those
-fourteen). A FOURTH piece is a theorem too: `●-row★-rn` — wherever the
-re-association/distribution bridge `●-min-★rn-go` publishes, the node
-publishes, whatever the scans did. §7 (33) then hunts the residual shape
-(a `+` spine with a star in it, which no scan rule's shape matches) and
-finds it nowhere: at its fourteen nodes the bridge publishes at EVERY one
-(`r33-rn-is`), so that whole family is covered by a proof, and the row's
-hypothesis now means: an instance where NO record-level rule AND NOT the
-bridge fires. That IS a single conjunction: `●-goM` IS the whole
-record-level rule list, and `KnownM-go`'s `●` clause runs the bridge
-exactly when `●-goM` declines. §7 (34) asks a THIRD family — stars over
-`+` bodies, a star over a `+` of `●`-bodies, a star under `●` under a
-star — and all twenty of its nodes ARE row instances (related left,
-`sf?` declining, oracle publishing everywhere) while `r34-resid-is ≡ 0`
-says at NONE of them do `●-goM` and the bridge both decline. The
-conjecture is then measured UNIFORMLY: `r32-row✗?` (SumTests (32))
-computes "row instance AND both branches decline" — a counterexample to
-the row, as a bit — and over the three batteries `r32-inst-is ≡ 130623`
-/ `r32-cex-is ≡ 0`, `r33-inst-is ≡ 16383` / `r33-cex-is ≡ 0`, and (34)'s own
-`r34-resid-is ≡ 0` over its twenty instances: of FIFTY-TWO probed
-nodes, FORTY-EIGHT are row instances and NONE is a counterexample.
-MEASURED CAVEAT ON THAT BIT, FOUND LATER AND FIXED: `r32-row✗?`'s last
-clause returned `is-just (bridge)` — true when the bridge PUBLISHES, the
-opposite of the documented predicate and of (34)'s `r34-resid?`, which
-negates correctly. It was LATENT: that clause is reached only where
-`●-goM` declines, and `r32-goM✗-is ≡ 0` says that happens at NONE of the
-nodes, so the mask read 0 either way. The evidence for "no
-counterexample" in (32)/(33) therefore rests on `r32-goM✗-is ≡ 0` (the
-engine never declines) together with the oracle mask, not on that bit;
-the bit is now fixed to the documented predicate and both cex claims
-still pass. §7 (36) then probes a FOURTH family — shapes no earlier
-battery touched: a bare star over a `●` BODY (which `ε∉fst`/`ε∉snd` make
-constructible all along), a star over a `●` of `●`, a `+` with a star
-branch, against seven rights — FOURTEEN nodes, every one a row instance
-(`r36-inst-is ≡ 16383`), NONE a counterexample (`r36-cex-is ≡ 0`), the
-oracle publishing at all fourteen (`r36-stall-is ≡ 0`). §7 (37) then
-replaces HAND-PICKING by a GRID: ten lefts and ten rights, one per
-grammar rule — ● of two letters, + of two, a bare star over a letter / a
-`●` body / a `+` body, a `●` whose left is a `●`, a `+` whose left is a
-`+`, a trailing star, a star under `●`, a star inside a `+` branch under
-`●` — crossed ten by ten, one hundred nodes. The grammar IS the
-constructible space at this depth, so that is a SEARCH and not another
-batch: `g37-rel-is ≡ 990` (EIGHT of the ten lefts related; the two that
-are not — `( a ● b )` and `( ( a ● b ) ● c )` — have ONE tree per word,
-so `RP` fails by construction and their nodes belong to the
-derivation-free `●-go` clause), `g37-inst-is` says SEVENTY-FOUR of the
-hundred ARE row instances, and `g37-cex-is ≡ 0` / `g37-stall-is ≡ 0`
-say NONE is a counterexample and the oracle STALLS NOWHERE. Total: ONE
-HUNDRED AND SIXTY-SIX probed nodes, no counterexample. A star over a
-STAR stays
-unconstructible (`ε∉` has no star constructor), so this is the boundary
-of the CONSTRUCTIBLE space at this depth, not a guess about the other.
-The dispatch chain is measured PIECE BY PIECE now, and that is where the
-row's content actually sits: `r32-goM✗?` (the record-level list `●-goM`
-DECLINING) is ZERO at all fifty-two nodes — `●-goM` publishes at every
-one, so the bridge is never even REACHED in these batteries, and the row
-would follow from a theorem about `●-goM` alone. Peeling `●-goM`:
-`r32-bothZ?` isolates the nodes where NEITHER zero arm fires
-(`mgp-●-0`/`mgp-●-0ʳ`) AND the first dispatch block `●-goM-d`
-(`●-dist` + the star-spectrum lift + the star-free search) declines —
-THREE nodes in (32) (`r32-bothZ-is ≡ 2051` — bits {1, 2, 12} of the
-eighteen listed nodes, i.e. `r32-N01`, `r32-N02`, `r32-N12`), none in
-(33) or (34); and `r32-tail?` says the five-rule tail of `●-goM-r0` (the
-four star scans and the §6.3 pair-set scan) fires at `2111` — bits
-{1,2,3,4,5,6,12}, a SUPERSET of those three (the four extra nodes are
-ones a zero arm already answered).
-So the row's content at every probed instance is: one of the eight rules
-of `●-goM` fires. Measured caveat: the same battery at source locations 200-249
-lower has the bridge DECLINING at two of its nodes — the star scans
-compare AST source locations, so this coverage is a fact about the ASTs
-built, not about the shape. (CORRECTED, §7 (100) of `SumTests`: that
-probe was never kept and does not reconcile arithmetically; re-measured
-faithfully at −2000, the bridge publishes at ALL twenty — see the (100)
-audit entry.) The chain is now being converted into
-theorems link by link, and the SOUNDNESS half is COMPLETE: `●-goM-0ˡ` —
-a related left with a ZERO-minimum record makes `●-goM` publish outright,
-no hypothesis about the right needed — `●-goM-0ʳ`, the right's zero
-minimum past the left arm and past the single-valued-right lift,
-`●-goM-dist`, the exact-distance rule, `●-goM-block`, the first dispatch
-block `●-goM-d` taken WHOLE (`●-dist`, `●-goM-★` and the star-free search
-in one case split — the unit the batteries measure, publishing at all
-thirty-four nodes of (33) and (34)), and `●-goM-r0-publish`, ALL EIGHT
-rules at once, because the list's output is one subterm of the goal.
-§7 (35) instances them — the last at `r32-N01`, one of the three nodes
-where the block DECLINES, so the tail is what publishes there. The note
-after the second records the only hypothesis shape that works; what
-remains is the CONVERSE — and its FIRST STEP is now a theorem too: the
-star-core search `CT-go` declines EXACTLY at a star-free regex
-(`CT-go-decline`/`CT-go-sf`, SumCompose; measured on the (37) grid in §7
-(38), where the decline mask lands on exactly its four star-free lefts).
-So at a node whose left contains a star the spectrum rule `●-goM-★` is
-never skipped for SHAPE reasons: whatever stays open there is the right
-factor's description (`Sem-side`) and the scan (`●-mult`) — not the
-search for the core. THE CONVERSE WAS ASKED OF THE MACHINE AND IT FAILED
-ONCE: §7 (39) pinned a row instance at which the whole rule list declined,
-the bridge declined and `KnownM-go` published NOTHING (`g39-cex` and
-`g39-stall` were BOTH `9` = bits {0,3}) — the right is a `●` whose side IS
-computed, an `sdd-cat`, with a POSITIVE record (`g39-side-is ≡ 2100`,
-`g39-rec-is ≡ 66052`). The mask `g39-dist` (`54`) named the missing arm
-exactly: `●-dist` covered every control node and declined at the cat. THE
-ARM IS WRITTEN — `Semilinear §8 Dist-go` now LIFTS a pair that lives INSIDE
-one component of a concatenation through any member of the other — and the
-same battery now measures `g39-cex-is ≡ 0`, `g39-stall-is ≡ 0`,
-`g39-dist-is ≡ 63`: all six nodes publish, and with the TRUE minimum
-(`g39-nd-is`: every node's record minimum is `0`). THE CONVERSE ITSELF
-IS STILL OPEN: not
-having a counterexample is not having a proof. The search at a cat now
-reaches a pair INSIDE one component lifted through a member of the other,
-and a pair that pumps BOTH components when each side offers a pumpable
-member and the gap is `p₁ · k + p₂ · l` (Semilinear §9); a gap outside
-that form, or at a component with nothing to pump (a single letter), is
-still out of reach. REACHED AT REGEX LEVEL NOW, at a right of that shape
-(§7 (40): `g40-dist-is ≡ 1` — the exact-distance rule publishes at the
-two-pump cat and declines at its bounded-factor twin) — but at that node
-the row answers through a zero arm (`g40-zrm-is ≡ 3`,
-`g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )`). §7 (41) locates that zero: it is NOT a
-collision inside a component — at a cat whose components are both POSITIVE
-(`g41-crec-is ≡ 1027`, `g41-czrm-is ≡ 0`) the cat still answers `0`
-(`g41-rec-is ≡ 769`), and the record's own gap-0 pair splits the common
-multiple of the two periods (`g41-zsp-is`: left halves `12` and `0`), the
-pair the lemma `Semilinear ⊕-amb` constructs from the two pumps. So the
-zero is the arm's own hypothesis, not an artefact of the example. Which leg
-puts it there IS measured at that cat: `g41-rul-is ≡ 2` — the star-record
-spectrum lift `●-goM-★` answers and the exact-distance leg declines (it would
-need a right pair at the first factor's own minimum gap `2`); at the twin
-node no leg publishes and the dispatch answers from the children
-(`g41-rul2-is ≡ 0`). The PAIR half of that question is now a theorem for
-the shape (Semilinear `cross-NRP`): two branch members at the balance length
-plus a pump of the right star give an `NRP` of the cat with `keyN ≡ zero`,
-via `seq₁` over the derivation-free `choice-lr`, the second tree ending in
-the empty forest. What stays open is the RECORD half — that such a cat's
-`KnownM-go` publishes the zero, for every pair of pumpable components and any
-left shape — and whether arm (b) is therefore never the leg that decides a
-row. The row half has now been measured as far as a sample measures
-anything (`SumTests §7 (42)`, `(43)`): four two-pump cats, their components
-chosen zero-free and the target gap chosen so no component can supply it
-alone, all publish a KNOWN record with minimum `0` while every component
-publishes a positive one; the shape that would let the arm decide — a
-two-pump cat whose record the search leaves UNKNOWN — was built on purpose
-at (43) and publishes `0` as well. Since the dispatch tries the right's
-zero arm before `●-dist`, at every shape reached here the zero arm's
-hypothesis holds wherever the arm's does, and no row is known where arm (b)
-decides. The LEG is a different matter and is measured: `g42-rul1-is ≡ 3`
-shows `●-dist` deciding one of these cats' own records, through the
-single-component lift (arm (a)) rather than the two-pump arm — the arm in
-question lives inside `Dist-go` at a concatenation, one level below where that
-record is decided. PARTS OF THE GENERAL STATEMENT ARE THEOREMS NOW
-(`Semilinear cat-zeroˡ`/`★-pair-at`/`two★-zero-pair`/`cat-min-zero`/
-`two★-min-zero`, with `∪-pairˡ`/`two∪-zero-pair`/`two∪-min-zero` for unions):
-at a cat of two factors that are stars over ε-free bodies, OR unions whose
-left branch is such a star, a zero-gap ordered pair of the cat EXISTS, built
-at the product of the two body lengths, and any minimal pair there has
-gap `0`. That is the pair half, and
-the record half read backwards — `MGP`'s minimality quantified over all
-ordered pairs makes a built zero pin the number, and `zero-MGP` removes that
-hypothesis: an `NRP`'s own side condition makes every gap `≥ 0`, so a pair at
-`0` is minimal by `z≤n`, and `two★-MGP`/`two∪-MGP` supply `MGP` at those
-shapes (`MGP-uniq` fixes its number). The minimum of those regexes IS `0`,
-with no search in the statement. What no proof gives is still the same thing:
-that `KnownM-go r` publishes — the `inj₂` no-pair verdict, by contrast, is now
-refuted at those regexes, since `MGP r → NRP r`. The shared gap itself
-is no longer a syntactic artifact either: `★-pair-len`/`two★-zero-at` take
-ANY value the length description realises (`Sem-dec` decides it, `SumTests
-§7 (48)` runs the decision and builds the pair at `12`, not at the product
-`6`), so the least common value is in reach of the same machinery. The
-SHAPES are no longer restricted to the factor named at the cat either:
-`Semilinear Ctx`/`lift`/`pump-cat-zero`/`pump-cat-MGP` close pairs and
-gaps under any finite wrapping by concatenations and unions — at a cat of
-two factors that are stars over ε-free bodies UNDER SUCH A CONTEXT, the
-minimum exists and is `0`; `SumTests §7 (50)` measures it at a cat whose
-BOTH factors are concatenations with buried stars, where the search agrees
-(`g50-status-is`: `mgapSC ≡ just 0`), and at a mixed union whose star is
-the right branch — the two shape items (47) left open are closed. The
-PAIR SPECTRUM is now pinned, not just the minimum: `cap-●ˡ`/`cap-●ʳ`
-invert pairs back down through contexts whose other side is featureless
-(no pair, one length — a letter), `keyN` preserved; at a wrapped star the
-pair gaps are exactly the realised lengths in both directions, and the
-engine's OWN published pair at a wrapped factor inverts to the star's pair
-at the same gap while the descriptor decides those values and refuses the
-next one (`SumTests §7 (51)`: `2`/`3` yes, `1` no). The case tree is now
-complete and the MIX measured: `Inv-●`/`inv-cat-pair` and `Inv-+`/
-`inv-+-der` show every pair at a `●` is a left pair times right members
-or a `seq₂` descent, and every pair at a `+` descends or is the cross;
-`mix-●` reads (39)'s counterexample cat record as `( 1 , 1 )` — a zero
-that lives only in the balance between the sides (star period against a
-length difference of 1), while the wrapped factors of (50) read as the
-degenerate ends the `cap` lemmas already lower (`SumTests §7 (52)`). The
-spectrum at a MIXED cat — a minimum over a sum of two semilinear sets —
-stays undrawn. The case tree is now constructor-COMPLETE: `Inv-★`/
-`inv-★-der` run the star's own split and `arm-★`/`mix-★` read a
-published star record as collapsing (`0`) or needing a body pair (`1`);
-`MinGap ★-der-diff`'s hypothesis `¬ RP m` is TIGHT — at the body
-`( c c + d d )` the search publishes `just 0` at its star, the pair
-reads `1`, and no forest witnesses that gap, while at a `¬ RP` body the
-search's own pair reads `0`, exactly as `★-der-diff` proves
-(`SumTests §7 (53)`). The zero case is now a CRITERION: `cat-zero-arms`
-proves every zero pair of a cat is a zero pair of its right or a length
-equation between a left ORDER pair and two right MEMBERS, and
-`mix-zero` builds the converse; at (39)'s counterexample cat the
-witnesses are built from the (52) descriptor bits (`1 + 5 ≡ 0 + 6`,
-`refl`), the record exists and IS `0` unconditionally (`zero-MGP`, no
-engine run), and the constructed pair classifies computably as the
-mixed arm (`SumTests §7 (54)`). The criterion is now
-DESCRIPTOR-DRIVEN: `★-mix-zero` consumes only `Sem` bits — `k` a
-realized length of the left star's body, `B + k ≡ D` realized member
-lengths of the right — and at (39)'s cat its inputs are exactly the
-(52) bits via `from-yes`, re-deriving the same `0` by a third route
-(`SumTests §7 (55)`). A PUMP feeds the criterion automatically:
-`pump-★-zero` — a right that closed-shifts by `q` supplies its own
-second witness, so the inputs shrink to two `Sem-dec` bits; at a fresh
-node `a★ ● (b c d e)★`, where NEITHER side carries a zero inside, the
-search publishes and the record is built descriptor-only
-(`SumTests §7 (56)`). The NO SIDE has its first instance:
-`★-neq-len`/`★-nozero` — no order pair of a pair-free-body star
-relates equal-length trees — refutes BOTH arms of a hypothetical zero
-at `g50-l` without the search (`SumTests §7 (57)`), meeting the
-measured minimum `2` at the same node. And the NO side can never fire
-at a star ● star: `★-★-zero` — the universal YES, `k = x·y` realized
-by both stars — measured at a fresh node with search agreement
-(`SumTests §7 (58)`). The EXACT zero-cases at a star-left cat with a
-pair-free body are now proved in BOTH directions — `★-zero-cases`
-(zero ⟹ right-zero ∨ meet) and `★-zero-if` (meet ⟹ zero) — and
-measured at the (58) node, the gap computing to the predicted `6`
-(`SumTests §7 (59)`). The star side of the meet is settled BOTH ways
-as theorems (`★-gap-sem` + `★-forest`, `Sem-dec`-decidable), and the
-RIGID-RIGHT no side is generalized (`★-zero-none`: a right whose
-members all weigh the same and which has no pair forces NO zero at a
-star-left cat) — measured at a fresh `c★ ● d` where the theorem and
-the search's `just 1` agree (`SumTests §7 (60)`). And at BOUNDED
-rights the meet is now DECIDED — `meet-bdd-dec` scans finite `Sem-dec`
-bits under a bound certificate, `no` as a computation — with
-`meet-MGP` turning YES into the record: both outcomes measured at
-fresh nodes, agreeing with the search (`SumTests §7 (61)`). And the
-ZERO of a star-left bounded-right cat is itself DECIDED
-(`cat-zero-bdd?`: right-zero arm, meet arm, full NO — all three
-measured, all agreeing with the search, `SumTests §7 (62)`). And the
-CRITERION LINE NOW READS THE ENGINE'S OWN CLASSIFICATION:
-`cat-zero-side?` consumes the `Sem-side` descriptor (`side-form?` —
-period iterator transported through `∪`/`⊕`, or merged bound `⊔`/`+`),
-runs the (62) scan at a bound and CONSTRUCTS the meet at a period
-(`meet-pmp` at `k = p · d`): at periodic rights the meet NEVER FAILS,
-the zero always EXISTS (`cat-zero-pmp`); measured YES at fresh
-`( p q ) ★ ● ( g h ) ★` with the search at `just 0`, and (61)'s two
-nodes re-driven by the computed descriptor give the same NO/YES
-(`SumTests §7 (63)`). And THE CRITERION NOW RUNS WITH ALL DATA
-COMPUTED: `cat-zero-pmp-go` needs NO hypotheses — the no-pair
-certificate is the negative answer of the engine's `rp?` (`Descend RP`
-IS the Σ over `⊢ _ >ᵍ _`), the members-≥-1 bound is `StarBound
-len≥1` — and `SumCompose ●-min-★meet-go` runs it as a SEARCH RULE:
-the constructed pair goes to `zero-MGP` (a gap-0 pair is
-automatically minimal), so a criterion zero is a PUBLISHED record, and
-the `●` dispatch gains a NINTH rule at the end of the tail. THE
-MEASUREMENT IS HONEST ABOUT SHADOWING (attribution masks per node,
-`SumTests §7 (64)`): the rule ANSWERS at the periodic right
-`( ( a b ) ★ ● ( c d ) )` whose own record carries NO zero, and the
-node publishes `just 0` — but the exact-distance rule `●-dist` also
-answers there, earlier in the list; at a star over a pair-carrying
-body the right-zero arm fires first; at a bounded right the rule
-declines BY DESIGN and (62)'s decision, re-driven by the computed
-descriptor bound and the engine's `rp?`, says NO — agreeing with the
-`just 2` the star-scan publishes. The class where the new rule WOULD
-be the only route is named: a right `Sem-side` describes WITH A
-PERIOD while `Dist-go` declines on it. AND IT IS FOUND (next
-increment, `SumTests §7 (65)`): by the SIDE theory — `∪-merge`
-merges two pumps into one `sdd-pmp`, `⊕-merge` passes a pump
-through a bounded factor, so the only described form `●-mult`'s own
-pmp clause (the SAME meet, built by `repl b₀ q`) does not answer is
-the `sdd-cat` catch-all — the right
-` ( ( a ) + ( b ⋯ g )★ ) ● ( h i j ) ` has Side `sdd-cat(sdd-sum,
-bdd 3)`, its tree lengths {3,4} ∪ {3,9,15,…} make the left's
-balance 2 UNREALIZABLE (measured: `●-dist` declines), and the
-attribution mask is 510: EVERY rule declines EXCEPT `●-min-★meet-go`
-— which publishes `just 0` as the FIRST rule at the node; the
-disablement probe shows the node is otherwise `KnownM-go ≡ nothing`.
-A don't-know, decided by the criterion's construction — with its
-SCOPE pinned by the next increment (`SumTests §7 (66)`): the
-headline at that very node published NO (a ShortPair
-deficit witness and a LongPair, both POSITIVE; `short→noniso₁`)
-and the SAME verdict stands with the rule disabled — the pair-form
-machinery reaches the node without the M record. What the rule
-extends is THE MINIMUM RECORD (`KnownM-go`/`mgapSC`/`zeroMin-go`): the
-record domain, exactly where the headline's partial procedure is
-blind. THE HEADLINE'S OWN GAP IS NOW ONE TYPE (two increments):
-`SumDriver Row★-core` + `●-row★-reduce : Row★-core → ●-Row★` unfold
-`KnownM-go`'s `●` clause to a single residual case — related left,
-published records both sides, `●-goM` AND the bridge declining — and
-that case is exactly the shape of every don't-know the batteries
-measured (the (65) node pre-rule, the (39) pair). THE CASE THEN
-SHARPENS TO ONE DECLINE (`Row★-core-free` +
-`●-row★-reduce-free`): the left's record reaches the record-level list
-only at the two ZERO arms (whose shapes `●-row★-0ˡ`/`●-row★-flat`
-already settle), at `●-goM-flat`, and at `●-dist`'s pair pool where a
-record can only ADD a pair (`●-or-second`); the pair-set scan is
-record-free (`●-min-pair-go-record-free`) and so, by signature, are the
-star rules — while the bridge runs the whole list with NO left record.
-So a don't-know at such a node is witnessed by a single decline: the
-bridge's. Measured: the bridge ANSWERS at every node of the (64)
-family (§7 (68), `g68-rn ≡ 7`) — matching the (64) masks, whose
-answering arms are all record-free. Proving `Row★-core-free` — or
-finding a node where it fails — is now the headline's remaining
-question. (ANSWERED AT (89): a failing node was FOUND —
-`g89-cex✗`; the surviving open form is the two-hypothesis
-`Row★-core`, see (103).) That decline has now been DISCHARGED on the first node
-class: the bare-star left over a BOUNDED right. At that shape the
-bridge is not a recursion but the record-free chain at the star's
-STRUCTURAL pair (`●-min-★rn-base★`); two of that chain's arms are
-closed by general lemmas (`●-min-★rn★-zero`, `●-min-★rn★-block`), and
-§6.2's star-spectrum search publishes for EVERY body over a bounded
-right (§7 (69), `g69-★over`), refuting the decline at `g64-n1`
-(`g69-free1`). The class boundary is computed (`g69-bnd?` reads
-`bounds`), and it says the other two (64) rights — starred, hence
-`inj₁` — lie outside it. What §7 (70) adds is exactly there: at those
-two UNBOUNDED nodes the two general lemmas' HYPOTHESES hold (the
-exact-distance block answers at `g64-n3`, the right's own gap-zero
-minimum at `g64-n5`), so the bridge's publication there is DERIVED —
-the residual is discharged at every node of the (64) family, and the
-don't-know shape is now measured empty on a whole family rather than a
-single node. §7 (71) turns that discharge into a RECURSION STEP: the
-bridge's own `●` clause yields a composition law
-(`●-min-★rn-spine` — publishing legs, publishing node), and the law
-covers a NEW node class, padded-star lefts with one or two spine
-factors, whose inner legs run over the ACCUMULATED right the
-recursion builds — a right the class decider also calls bounded, over
-which §6.2's scan is total for every body (§7 (71), `g71-★over`).
-§7 (72) removes the SHAPE restriction from the statement itself: the
-bridge is Maybe-valued, so ONE equation about the bridge call at ANY
-left carries the whole discharge (`●-min-★rn-witness` — `Row★-core-
-free`'s `h` read the other way), and it is run at a class (71) had
-named as open terrain, SUM-node lefts `(a + b) ● s`: witnesses exist
-at all three measured nodes and the don't-know is refuted at each;
-the nine-rule picture reads what answers where (the exact-distance
-block at the bounded node, mask 63; the seq/tail arms over the
-starred right, 159; the star-spectrum, seq and tail arms at the
-zero-free right, 191). The cost of the general form is honest: the
-content moves entirely into PRODUCING the witness, and at these
-nodes that is computation, not law — the `+` clause still has no
-leg-level law. §7 (78) closes the RIGHT side of the row on a class, and
-the class is a TEST: right factors whose OWN record carries a gap-ZERO
-minimum (`zeroMin-go ks`/`zm?`). At such a right the bridge never
-declines — the proof recurses along the bridge's own clauses
-(`●-rn-go-0`), and the `+` arm goes through because the class is
-INVARIANT under that descent: the right factor is the same `s` in both
-branch calls. The corollary then asks nothing about the left factor,
-not even that its record exists (`●-row★-rn-0`). (78) stopped at the
-bridge's `●` clause, whose second call reads the PRODUCED accumulator
-as right factor, and named the one step needed (`Closure-0`); (79)
-PROVES it by changing the FORM of the class: as `ZeroGap` — the
-LANGUAGE carries an ordered pair at gap zero — padding carries the class
-across any factor (`ZeroGap-●ʳ` is `nrp-●ʳ-pad` plus `gap-●-pad`, and
-that equation IS key-preservation, so no shape computation is asked),
-and a record of such a language passes the test because its own
-minimality field bounds its minimum by that pair (`zeroMin-go-yes`); the
-two forms agree in both directions (`zeroMin-go-witness`). So the class
-theorem holds at EVERY left and the corollary retires all twenty §7
-(34) bits, and the residual of the row is now ONE kind: a right whose
-minimum is POSITIVE. (80) TURNS THAT INTO A CLASSIFICATION. A right
-factor's verdict is one of three kinds — `inj₂` (no related pair),
-`inj₁` at gap-ZERO minimum, `inj₁` at POSITIVE minimum — and §7 (80)
-computes it (`g80-kind`). The middle kind is (79); the first is settled
-by its OWN test and nothing else: `flatVal-go s ≡ just` is a recursion
-over the syntax with no star clause, so it builds star-freeness
-(`flat?-sf`), the star-free totality publishes the record
-(`flat?-known`), and `●-row★-flat-0` is the row at that class with the
-right's record hypothesis REMOVED (`flat?-¬zm` shows the classes are
-disjoint — an `inj₂` right can never feed the zero test, which is
-exactly the engine (79) runs, and why it keeps the left's record). So
-the row needs `Row★-core-free` at kind (iii) only. What stays open is the GENERAL form of that discharge: no
-single predicate for the chain's arms is statable (a with-application
-is not a term), and the third arm's class totality needs a BOUNDED
-right, because over a pump the arm's question is the body's own pair
-difference; the bridge's `+` clause has no two-leg law at all (its
-case tree continues into the whole chain, `Missing with-clauses`).
-What stays open on this line: rights the
-descriptor cannot describe (`Sem-side ≡ nothing`), and `rz?` at
-bounded rights, still a hypothesis argument. Deciding the arms at arbitrary described cats —
-membership in a left pair spectrum, the member-difference meet as a
-decision — stays open. What
-stays open besides is the search's own totality at a given cat, a factor whose
-pump is not a star at all, and the reason the general `Pump`-side
-statement is not simply a corollary of the semantics: lengths give
-MEMBERS while pairs need a DERIVATION at a pump position
-(`Semilinear §9`). The row-level mask measurement at these cats also stays out of
-reach — it exceeds the build budget (past 7 min at a 10 GB heap at (41)'s
-node).
-
-At `+` the decompositions of Descend §2 are IFFs (`sp-+→`/
-`lp-+→` and the converse embeddings) and the cross question is
-decided by `crossShort?` — so a `+` node is DECIDED whenever both
-children are. At `●` the descents `descend-●`/`descendLP-●` are IFFs
-as well, and the residual is settled by the status of the LEFT factor:
-`KnownM-go l = just (inj₁ mgp)` feeds MinGap `resid-●?`, exact at the
-MINIMAL pair (its no-side is `resid-no`), and `just (inj₂ ¬nrp)`
-refutes the residual because `ShortResid● l s` projects to an `NRP l`
-(`shortResid→nrp`); on the long side the SAME two legs run — `KnownD-go l =
-just (inj₁ dgp)` feeds the exact DUAL test `residLP-●-go` (MinGap §6)
-and `just (inj₂ ¬dnp)` refutes the residual through `longResid→dnp`. At `★`
-the normal forms reduce a witness to the body or to
-`NormShort`/`NormLong`, and BOTH normal forms carry their leg's fuel
-(`ns→fuel`, `nl→dnp`) — so a refutation of the fuel (`KnownM-go m =
-just (inj₂ ¬nrp)`, `KnownD-go m = just (inj₂ ¬dnp)`) refutes the
-residual, and the fuel itself builds the witness (`sp-★-←nrp`,
-`lp-★-←dnp`).
-
-An ORACLE never stalls at a STAR-FREE regex: `sfM`/`sfD` are TOTAL in
-the record type — the search's `none` case IS the empty-family verdict
-(`¬nrp`, `¬dnp`) — and every structural dispatch falls through to them
-through `sfM-go`/`sfD-go`. So a `nothing` below always sits above a
-STAR-CONTAINING node.
-
-`nothing` is a DON'T-KNOW and it occurs exactly where an input oracle
-stalls: at `●` on the SHORT side when `KnownM-go l = nothing` (the §8
-item 2 shapes); at `●` on the LONG side NEVER from a missing RECORD —
-the D records are TOTAL (`KnownD-known`, §6) — and NOT on any numeric
-window: with both records CARRYING A PAIR the FIT test or the PAIR rule
-answers at a bounded right, and an unbounded right is FIT's case; an
-`inj₂` right record is a single-VALUED right (`not-flat→dnp`), covered
-by the single-valued dispatch, and an `inj₂` left is transported by
-`dgp-●ʳ`/`dgp-●ˡ-uniq-no` — a LONG-side don't-know at `●` can now come
-only from the residual witness question itself. The left
-status is not an
-input when the right factor's minimum sits at long-gap 0
-(`●-goD-0ʳ` with `dgp-●-0ʳ`), the record's PAIR alone is enough when
-the right's range absorbs its long-gap (`●-goD-fit`/`dgp-●-fit`), the
-RIGHT record's minimum is the whole answer when it is the smaller
-family (`●-goD-min`/`dgp-●-min`, MinGap `lb-DNP-●`), and the smaller
-of the two families is published when the left pair cannot be cancelled
-below it (`●-goD-pairR`/`dgp-●-pairR`+`dgp-●-pairRˡ`, MinGap
-`lb-DNP-●-pairR`): these four are the D-side routes that work at a
-star-containing left with a multi-valued right —
-and at the stall inside the exact dual test: when the minimal pair's
-long-gap is BELOW the right span and that pair is itself LONGER
-(`|v₁| < |u₁|`) — it is a `LongPair` of the left factor, the FIRST
-disjunct of `descendLP-●`, not a residual head pair, so the min-gap
-record builds no witness and says nothing about the other pairs of the
-left factor. THAT case is decided a second time from the FIT record —
-the minimal pair among the pairs that DO carry the residual's shape —
-whenever `sf? l` says the left's pair list is enumerable (MinGap
-`residLP-fit?`, SumDriver `lp-●-go`). AT A STAR-CONTAINING LEFT the
-pair list cannot be enumerated, and the clause DOES decline there —
-§7 (31) forces six such lefts — but the decline is not a gap: a LONGER
-minimal pair IS a `LongPair` of the left (MinGap `residLP-●-go-ok`), and
-`long?` reads the residual only in the branch where the left has
-answered `no`, which is exactly the hypothesis that rules the shape
-out — `lp-●-resid-go-¬LP` is that refutation and the leg reads the test
-through it. So the LONG LEG HAS NO DON'T-KNOW: `long?` answers at
-EVERY regex, with no row and no star-free
-proof; at `★` the body's status or fuel is likewise never needed
-(`KnownD-known`), and the refutation side of the test
-carries no proviso either way (MinGap `residLP-no`). The
-last don't-know of the M-driver was on the SHORT side, where the
-left's `MGP` status is what is missing (§8, TOTALITY-M); the row
-machinery of this section closed it. (148) names this paragraph used to
-give for the long leg — `dec-Long?`, `dec-Long?-total`, `minDnp?-rec` —
-were the partial leg, its decline refutation and one of its clause
-lemmas; they are removed, and what §7 (31) measures, `lp-●-resid-go`
-declining at six star-containing lefts, is unchanged.
-
-The `yes` side of `dec-Iso?` is the constructive half of the
-normal-form equivalence: `ᵍ→ᵖ` runs a greedy derivation through the
-IDENTICAL posix inner rules (a strictly shorter winner is the
-`ShortPair` witness, a strictly longer one is posix `len->`), and
-`ᵖ→ᵍ` needs the greedy order DECIDED on the pair: at the posix
-`len->` branch the derivation carries no rule structure and "no greedy
-derivation" there IS the `LongPair` witness, so that branch goes
-through `der-≟`, the pair-wise greedy decision — which recurses on the
-TREE shapes (every premise sits on a strict subtree), so unlike
-StarFreeDecide `dec-ᵍ` it needs no star-free proof.
+The engine in this module provides the observable search layer. The row
+theorem `Row★-core-all` discharges the remaining M-side case, and
+`KnownD-known` closes the D-side. `cgp.robust.greedyposix.IsoCheck` uses these
+totality proofs to define `short?`, `long?`, and `dec-Iso` as total `Dec`
+procedures. The constructive `ᵍ→ᵖ`/`ᵖ→ᵍ` bridges use `der-≟` for the
+greedy-order case.
 
 ```agda
 -- helper: a refutation of the node's ShortPair/LongPair restricts to
@@ -1083,58 +8160,12 @@ mutual
 
 ```
 
-(127) MOVE: the DEC layer named at the head of this section — the
-three tests, the bridge, the star-free case and the extraction
-`dec-Iso` — now lives in the module `cgp.robust.greedyposix.IsoCheck`,
-which imports THIS module; the predicate `Iso` itself lives in
-`cgp.robust.greedyposix.Iso`, next to `ShortPair`/`LongPair`;
-the verdict probes in `cgp.robust.greedyposix.test.IsoDecProbe`. What
-THIS section keeps is everything the decision consumes: the status
-records and their totality proofs, the residual tests, the
-certificate construction `ᵍ→ᵖ`/`ᵖ→ᵍ`, and the row machinery
-`●-Row★`/`Row★-core`/`Row★-core-all`.
-
 ### TOTALITY: every regex gets a D record (`KnownD-go r ≢ nothing`)
 
-The §7 (15) audit asked whether `KnownD-go` ever answers `nothing`. It
-never does — `KnownD-known` below proves it for EVERY regex, by
-structural induction through the dispatch: the `+` clause composes, the
-`★` clause publishes (`dgpZ-★`), and the `●` clauses publish through
-their own dispatches plus the shared TAIL. The induction needs three
-exactness facts about the DESCENT, and the tail needs the records taken
-APART:
-
-* a related pair of the left is always a DNP pair of a `●`-left
-  (`RP→DNP`), so an EMPTY left verdict means a single-tree left
-  (`¬DNP→Uniq`) — exactly the shape `●-goD`/`dgp-●ʳ` transports;
-* `dnp-go` answers NOTHING only at a single-tree STAR-FREE regex
-  (`dnp-go-chain`) — which is exactly what `●-goD-flat`'s `uniq?` test
-  then decides;
-* a factor with NO single flat length carries a DNP pair
-  (`not-flat→dnp`) — so the tail's FIT/MIN/PAIR chain never faces a
-  right record that says "no pair" at a NON-single-valued right: that
-  combination cannot happen, and `●-tail-noR` closes it directly.
-
-The tail lemmas take the right factor's THREE COMPUTED inputs
-(`flatVal-go s`, `bounds s`, `minTree s`) as PARAMETERS — the same values
-`KnownD-go` passes to `●-goD-tail`. This is not cosmetics: an Agda
-with-clause refines only occurrences ALREADY EXPOSED in the goal —
-unfolding a call exposes its FIRST group's scrutinees, and a term
-inside a helper's selected clause BODY appears only after the group
-that selects that body has been matched. So a proof driven through
-`●-goD-tail` must abstract one definition layer at a time, and
-`bounds s`/`minTree s`, read by THREE rules at three depths, would
-reappear unrefined at the second reading. With the values as
-parameters the proof splits them ONCE, in the defining clauses, and
-every rule then matches on a value the proof has already seen — and
-`●-known` below mirrors the `KnownD-go` case tree literally: one
-with-level per dispatch level, matching only terms the previous
-patterns exposed (this is also why its clause heads are written in
-full: sibling groups sharing a count mis-associate under dot-syntax),
-and `KnownD-go s` is matched only WHERE the rules ask for the record.
-The records are taken apart the same way: the tail's tests read only
-the two PAIRS (`keyD` of the published pairs) and the three computed
-values — no test reads a record's minimality proof.
+`KnownD-known` proves totality by structural induction on the regex. The
+concatenation case uses the shared tail chain and the DNP chain; the star
+case uses the corresponding body chain. The decision layer consumes this
+theorem without a residual row hypothesis.
 
 ```agda
 -- helper: the head of a `just` refutes an equation with `nothing`.
@@ -1483,1683 +8514,12 @@ KnownD-known ( m * nε ` loc ) e
   = ★-known m nε loc ( λ en → proj₂ (dnp-go-chain m en) ) e
 ```
 
-### TOTALITY-M: the driver, the rows, and the row THEOREM (the capstone `Row★-core-all` closes the last row)
+### TOTALITY-M: the driver, the rows, and the row theorem
 
-The twin of `KnownD-known` IS proved outright: `KnownM-known` of
-`cgp.robust.greedyposix.IsoCheck` (143) is the driver `KnownM-known-sf`
-INSTANCED at `●-row★-reduce Row★-core-all`, and `Row★-core-all` — the
-capstone of this section, the (124) shape dispatch through the
-decidable `RowCover?` — is a THEOREM, not a hypothesis. So the M-status
-never declines at ANY regex, with no hypothesis stated, exactly as the
-module header's STATUS paragraph records. WHAT THIS SECTION PRESERVES
-is the construction, which is what stood between the two proofs: the D
-tail was one shared numeric chain (`●-tail-pair`/`●-tail-noR`), while
-the M `●` chain is longer (zero rules, the exact-distance search, the
-spectrum scan, five record scans, the pair-set scan) and its
-completeness was reached by an audit that ended in the capstone. The
-bullets below are the DATED steps of that build, in order: the
-structural induction set up as a driver with two row hypotheses; the
-rows closed outright (star, derivation-free left, star-free fallback);
-the first hypothesis closed (blanket `+-row`, no hypothesis) — the
-headline of THAT increment; the last row narrowed, measured, and closed
-by the shape-class dispatch below the capstone. READ THOSE BULLETS AS
-LOGS: their "NOT yet"/"sole open target" phrasings are dated to their
-increments; the current state is this paragraph, the STATUS note at the
-header, and the capstone.
-
-* ε and $ answer the star-free fallback (absurd patterns: the
-  dispatch reduces to `just` there);
-* the STAR row is closed outright (`★-knownM`): `mgpZ-go` computes the
-  star minimum for EVERY body — `lift-swap` at a body with a
-  derivation, `lift-min` at one without (MinGap §3);
-* the `●` row at a derivation-FREE left is closed outright
-  (`●-norowM`): `●-go` composes EITHER right verdict
-  (`mgp-●ʳ`/`inv-NRP-●`), and the unknown-right leaf is the child's,
-  refuted by its induction hypothesis — one of the two row shapes is
-  already a theorem;
-* `sfM-go-nothing`: the exact search declines ONLY at a
-  star-containing regex — the fallback is not a gap for star-free
-  nodes, ever.
-
-The `+` row is CLOSED — the blanket `+-row`, NO hypothesis. Its
-case tree mirrors the dispatch (`●-known` style, one with-level per
-dispatch level: the zero arms of `+-goM`, then `+-go`/`+-lb`/`+-rb`);
-it closes every arm directly, and its two `nothing` leaves — both
-children answering the EMPTY verdict — are refuted by `nrp-of-¬sf`: a
-star-CONTAINING regex carries an ORDERED related pair (the star's own
-`star-cons-nil` pair — singleton forest over the EMPTY forest, the
-witness the core search `CT-go` transports — lifted by
-`nrp-+ˡ`/`nrp-+ʳ`/`nrp-●-padˡ`/`nrp-●ʳ-pad`), so an EMPTY verdict is
-only ever a STAR-FREE fact, and two star-free children make the
-node's own with-tree reduce to a `just` (the fallback publishes). The
-HYPOTHESIS version `+-rowM` (never declining at KNOWN children unless
-BOTH sides are UNBOUNDED) stood at the previous increment: §7 (25)
-had pinned a regex at which the ORACLE itself answered `nothing` (a
-`+` of two unbounded sides whose sides ARE both published — as
-concatenation sides — with both minima `1` so no zero arm fires; the
-window question lands on the PAIR of concatenation sides), so `nub`
-could NOT be dropped THEN. That witness now PUBLISHES (the descent
-datum of both sides decides the window, `win-cc`, Semilinear §8; §7
-(25) answers `0`), and this increment closes the SECOND leaf — the
-DECLINED-side child — so `nub` is DROPPED and the blanket `+-row` is
-a theorem. The book-keeping:
-
-* the ENGINE gaps: CLOSED. The gap of two increments ago —
-  `Sem-side`'s `⊕` arm declining a union side, which §7 (24) pinned —
-  is closed (the arm composes any two sides (`sdd-cat`), §7 (24)
-  publishes at value `0`, and a concatenation side is decided against
-  a bounded or pumped other side in both orientations
-  (`shrink-cat`, `shrink-catᵐ`); the gap of the previous increment —
-  the window at a PAIR of concatenation sides, §7 (25) — is closed
-  this increment: every side carries a descent datum (`desc-cls`) and
-  `win-cc` descends a window round at the PRODUCT of the two sides'
-  periods (Semilinear §8 PAIRED CONCATENATIONS). (The side machinery
-  itself is total on sides in hand: `spine-of-go-known`,
-  `mon-side-known`.)
-* the WINDOW-LEAF TOTALITY: PROVED (Semilinear §8/§9):
-  `WindowS-go-just` — every pair of sides in hand gets an answer —
-  lifting through `WindowSide-go-just` to
-  `below-go-just`/`minDiff-ub-go-just`: `minDiff-ub-go` never answers
-  `nothing` when both sides are published. The leaf that leaves
-  the both-unbounded case NOT covered by that theorem — a child
-  whose SIDE is DECLINED (`Sem-side` `nothing` — the
-  `mon`-over-concatenation body, `sd-cat-mon`) — is CLOSED THIS
-  increment by the NO-SIDE THEOREM: `sfSide-bdd` (a STAR-FREE regex
-  PUBLISHES a bound — the `∪-merge`/`⊕-merge` helpers make the
-  `Sem-side` merges TOTAL on published sides, the value-preserving
-  Semilinear refactor this increment) reads as the contrapositive: a
-  DECLINED side needs a STAR below, and `star-zeroPair` (the
-  `lift-swap` construction on bare pairs) makes the star body's
-  ORDERED pair read key `0` — swapped tails, equal lengths.
-  `noSide-zeroPair` carries that pair up through the
-  key-preserving lifts, and `noSide-zeroMin` publishes the zero
-  MINIMUM: at a KNOWN no-side regex the `+-goM` zero arms
-  (`mgp-+ˡ0`/`mgp-+ʳ0`) pre-empt the scan — the §7 (26)
-  pre-emption, promoted. With both leaves closed the blanket
-  `+-row` (no hypothesis) is a THEOREM.
-* THE ONLY PROOF GAP: the RELATED-left `●` row AT A STAR-CONTAINING
-  NODE — the star-position analysis (a refuted chain forces a star in the left or the right, and every
-  shape of it is covered by a record scan or reads 0 by
-  zero-propagation — the §7 (21)–(22) audit, promoted to a proof).
-  `KnownM-known` instantiates at `+-row` and the `●` row; `KnownM-known-sf`
-  (next bullet) instantiates at `+-row` ALONE, so totality now reduces
-  to that row restricted to nodes the engine's own `sf?` marks as
-  star-containing.
-* THE STAR-FREE HALF OF THAT ROW IS CLOSED (this increment):
-  `KnownM-go-sf` — `KnownM-go` publishes at EVERY star-free regex, the
-  docstring claim "a star-free regex ALWAYS gets a verdict" promoted to
-  a theorem. It rests on the SHAPE of the related-left chain: it ENDS
-  in the exact search, `●-goM` → `●-goM-r` → `●-goM-r0` → `●-goM-d` →
-  `sfM-go ( l ● s ` loc )`, and the five record scans of §6.2 run
-  AFTER that search, never instead of it. The four fall-through lemmas
-  `●-goM-d-sf`, `●-goM-r0-sf`, `●-goM-r-sf`, `●-goM-sf` turn a
-  `nothing` out of any one of them into a `nothing` out of `sfM-go` —
-  the chain never SKIPS the exact search — and `sfM-go-nothing` reads
-  that as "this regex has a star". So at a star-free node the chain
-  answers, and the re-association dispatcher of §6.2-quinquies, which
-  the oracle consults only after it, needs no argument.
-  CONSEQUENCE FOR THE DRIVER: `KnownM-known-sf` — the structural
-  induction with ONE hypothesis, the related-left row asked ONLY at a
-  node where `sf? ( l ● s ` loc ) ≡ no ¬sf` (`sf?` decides which).
-  A don't-know can therefore only be a `●` node with a RELATED left
-  and A STAR INSIDE IT: that is the first theorem of the star-position
-  analysis, and it confines the search for a counterexample to the row
-  to those nodes. §7 (29) reads the theorem back at the (28) shape
-  with its star replaced by letters — same dispatch levels, star-free,
-  and there the exact star-free search the chain ENDS IN builds the
-  node's record.
-* THE ROW IS NOT REFUTED, AND ONE MORE SHAPE IS COVERED (the previous
-  increment, §7 (28), the module `cgp.robust.greedyposix.SumRow`):
-  the shape first probed as a don't-know —
-  ` ( (b●b) + b ) ● ( ((d●d)★ + eee) ● f ) `, a MIXED UNION UNDER a
-  concatenation, both children publishing with POSITIVE minima (`1` on
-  each side: disjoint branch lengths, no zero pair, no zero arm
-  firing) — ANSWERS at every tagging tried: at 9900-9920, at
-  1457-1470, and at both mixed taggings (one family's left, the
-  other's right). `mix-union-go` does NOT see such a right (its dispatch
-  reads the right as a `+` regex), but the re-association/distribution
-  bridge reaches it anyway: `●-min-★rn-go` answers at that node and the
-  verdict comes back through `mgp-ldist`. So the row stands as the sole
-  open proof target, unrefuted.
- * THE ROW CUT INTO PIECES, AND PROBED (§7 (32)): the
-   three shapes the `●` clause reads off its TWO RECORDS before any scan
-   rule — a ZERO minimum on the LEFT, a ZERO minimum on the RIGHT, and a
-   single-valued, pair-free right — are THEOREMS with no row at all:
-   `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat`, each a with-tree mirroring
-   `KnownM-go`'s `●` clause level by level (as `●-norowM` and the `+-row`
-   tree do), the shape's PINNED POLARITY (a Boolean equation on `zm?`,
-   `flatVal-go`, `rp?`) closing the arm the shape excludes. §7 (32)
-   instantiates all three: a `+` of two equal-length pair branches as the
-   ZERO LEFT, a star over a pair-carrying body as the ZERO RIGHT, and
-   ` ( f ● f ) ` as a single-valued pair-free right under a
-   star-containing left — a real member of the open region, whose verdict
-   needs NO scan rule.
-   The rest of the row is MEASURED, not assumed: EIGHTEEN nodes, seven
-   lefts by eight star-containing rights, `sf?` declining at every node
-   (`r32-sfN01`…`r32-sfN18`) and both records published — the row does
-   NOT fail at one of them (`r32-mask-is : r32-mask ≡ 0`). And the
-   premises are CHECKED, not assumed: `r32-rp₁`…`r32-rp₇` show SIX lefts
-   related and ONE (` ( ( d ● d ) ● f ) `, star-free, one tree per word)
-   NOT — so only FOURTEEN of the nodes are instances of `●-Row★`; the
-   four `r32-L2` ones are the derivation-free clause `●-go`, which
-   `●-norowM` covers. Attributing the verdicts: `●-dist` publishes at TEN
-   (`r32-dm-is : r32-dm ≡ 128540`), the star-spectrum lift `●-goM-★` at
-   SIX, all among those ten (`r32-sm-is ≡ 124416`), the §6.3 pair-set
-   scan `●-min-pair-go` at EIGHT (`r32-pm-is ≡ 2111`) — and
-   `r32-cover-is : r32-cover ≡ 130623` says the union of the three is
-   EXACTLY those fourteen instances, the four unrelated-left nodes being
-   the only ones they miss. So at every node this battery turns into an
-   instance of the row, a record-level rule of the engine fires: the open
-   part of the row is the shape where NONE of them does.
- * THE BRIDGE IS A GATE, AND THE RESIDUAL SHAPE IS HUNTED (§7 (33)): `●-row★-rn` — the row's hypothesis is discharged
-   at any node where `●-min-★rn-go` publishes, with no scan rule and no
-   `●-Row★` (the proof mirrors `KnownM-go`'s `●` clause: at that branch the
-   node's value IS the bridge's, so a bridge publication is absurd
-   against the decline). §7 (33) builds the shape the row has left: six
-   lefts that are star-CONTAINING but match NONE of the four star-scan
-   shapes — `+` spines with a star in a branch, a star under `●` inside a
-   `+`, a trailing star inside a `+` — against four star-containing,
-   POSITIVE-minimum, multi-valued rights. All six lefts are related
-   (`r33-rp₁`…`r33-rp₆`), `sf?` declines at the nodes, and the oracle
-   publishes at all fourteen (`r33-mask-is ≡ 0`). The attribution
-   `r33-digits-is` says which rule answers FIRST: `●-goM-★` at seven of
-   them, `●-dist` at the other seven, and NO node reaches the star scans,
-   the pair-set scan, or the end of the list. And `r33-rn-is ≡ 16383`:
-   the BRIDGE publishes at every one of the fourteen — so `●-row★-rn`
-   covers that entire family as a THEOREM (`r33-Trn` instances it),
-   independently of which scan happens to win. Two batteries, no
-   instance of the residual shape.
- * THE ROW'S LEFTOVER SHAPE MEASURED DIRECTLY, AND IT IS EMPTY (this
-   increment, §7 (34)): the leftover is now a SINGLE conjunction, because
-   `●-goM` IS the whole record-level rule list and `KnownM-go`'s `●` clause
-   runs the bridge exactly when `●-goM` declines — so the row asks only
-   about a node where BOTH decline. `r34-resid?` computes exactly that.
-   §7 (34) builds a third family no earlier battery touched: stars over
-   `+` bodies, a star over a `+` of `●`-bodies, a star under `●` under a
-   star, a `+` with a star-over-`+` branch (a star over a star is
-   unconstructible — `ε∉` has no star constructor). All twenty nodes ARE
-   row instances: `r34-rp₁`…`r34-rp₆` (every left related),
-   `r34-sf01`…`r34-sf20` (`sf?` declines everywhere), `r34-mask-is ≡ 0`
-   (the oracle publishes everywhere). And `r34-resid-is ≡ 0`: at NO node
-   do `●-goM` and the bridge both decline — the row's leftover shape is
-   empty at all twenty nodes — and the same predicate, computed by
-   `r32-row✗?` in (32) and (33), is empty there too: of the FIFTY-TWO
-   nodes the three batteries form, FORTY-EIGHT are row instances
-   (`r32-inst-is ≡ 130623`, `r33-inst-is ≡ 16383`, all twenty of (34))
-   and NONE is a counterexample (`r32-cex-is`, `r33-cex-is`,
-   `r34-resid-is`, all `≡ 0`).
-   `r34-digits-is ≡ 0` says the exact-distance rule `●-dist` answers
-   FIRST at every one of the twenty, so no star scan is even reached and
-   this battery says nothing about `CT-go` at a star-over-`+` left.
-   `r34-rn-is ≡ 1048775` (all twenty bits) plus `r34-Trn` covers the
-   family by the bridge gate. MEASURED CAVEAT: the identical battery at
-   source locations 200-249 lower gives `1048575` — the bridge DECLINES
-   at two nodes there — so bridge coverage is a property of the AST built,
-   not of the shape; the star scans compare AST source locations.
-   (CORRECTION, (100) below: that probe was a mask-weight artifact —
-   re-measured, the shift publishes at all twenty.)
- * THE CONJECTURE AS A MASK, AND IT IS ZERO EVERYWHERE (this increment):
-   `r32-row✗?` (SumTests (32), shared by (33)) computes the row's
-   COUNTEREXAMPLE predicate directly — related left, `sf?` declining at
-   the node, both records published, and BOTH branches of `KnownM-go`'s
-   `●` clause (`●-goM` and the bridge) declining. Its complement on the
-   instance side is `r32-inst?`. Measured: `r32-inst-is ≡ 130623` (the
-   same fourteen nodes `r32-cover-is` attributes to record-level rules —
-   the two masks agree on the instance set, computed independently),
-   `r33-inst-is ≡ 16383` (all fourteen, now checked at EVERY node rather
-   than four — the earlier four-node sampling was sound), and the
-   counterexample masks `r32-cex-is`, `r33-cex-is`, `r34-resid-is` are
-   all `≡ 0`. Forty-eight row instances, no counterexample. This is the
-   exact statement the structural proof must generalise.
- * THE DISPATCH CHAIN MEASURED PIECE BY PIECE (this increment): the row
-   is about `●-goM` FIRST, and the bridge is a fallback that these
-   batteries never reach. `r32-goM✗?` (records published, left related,
-   `●-goM ≡ nothing`) is ZERO at all fifty-two nodes — the record-level
-   rule list publishes at every one. Peeling it: `r32-bothZ?` isolates
-   the nodes where neither zero arm (`mgp-●-0`/`mgp-●-0ʳ`) fires AND the
-   first dispatch block `●-goM-d` (`●-dist`, the star-spectrum lift, the
-   star-free search) declines: THREE nodes in (32) (`r32-bothZ-is ≡
-   2051`, bits {1, 2, 12}), NONE in (33) or (34) — in those two families every node has a
-   zero minimum on one side or is answered by `●-goM-d`. `r32-tail?`
-   then says the five-rule tail of `●-goM-r0` (four star scans + the
-   §6.3 pair-set scan) fires at `2111`, a superset of those four. Net:
-   at every probed instance one of the eight rules of `●-goM` fires, and
-   the target of a structural proof is the disjunction of those eight,
-   NOT the bridge.
-  * THE FIRST THREE LINKS OF THAT CHAIN ARE NOW THEOREMS (this
-    increment): `●-goM-0ˡ` — at a RELATED left whose record publishes a
-    ZERO minimum, `●-goM` publishes, with NO hypothesis about the right:
-    the zero test on the LEFT record is the engine's very first action,
-    publishing through `mgp-●-0` (seq₁) before any short-circuit, scan
-    rule or bridge is read. And `●-goM-0ʳ` — the SECOND link: past the
-    left's zero arm and past the single-valued-right lift, `●-goM-r0`'s
-    first action is the zero test on the RIGHT record, publishing through
-    `mgp-●-0ʳ` (seq₂). Both are engine-level strengthenings of
-    `●-row★-0ˡ`/`●-row★-0ʳ` (which conclude about the ORACLE). WHAT MADE
-    THE SECOND ONE HARD — and the note at §6.5 records it — is the shape
-    of the hypothesis: it must pin `zeroMin-go ks` DIRECTLY (`goM-r0-0ʳ`),
-    because the goal's normal form is stuck exactly at the
-    `with (zeroMin-go ks)` of `●-goM-r0`, so only that subterm can be
-    abstracted; a polarity pinned through `zm?` at the `Maybe` level
-    hides the scrutinee inside another definition and no abstraction
-    ever fires. §7 (35) instances both ZERO links: the LEFT at `r34-N01` and
-    at the (32) zero witness `r32-ND`, the RIGHT at `r32-N04`, whose
-    left has no zero minimum — so there the second link does the work. A
-    probe of the hypothesis (module since removed) masked EVERY factor of
-    the three batteries: LEFTS — (32) 0 of 7, (33) 3 of 6, (34) 6 of 6;
-    RIGHTS — (32) 2 of 8 (S5, S7), (33) 1 of 4 (S2), (34) 4 of 4. The
-    stars OVER a `+` do supply a zero minimum (their two branches give a
-    gap-0 pair); a bare star does not — `zm?` reads the minimum PAIR's
-    key, not the shortest word. WITHDRAWN: an earlier draft of this
-    bullet reported "(32) 3 of 7 lefts, (33) 6 of 6, (34) 6 of 6" and
-    called the second link unproved; the first two figures came from a
-    mis-aligned mask loop. The THIRD link is `●-goM-dist` — the
-    exact-distance rule `●-dist` (the balance of a related LEFT pair
-    across the right factor, run at both the published minimum and the
-    structural `rp?` witness): where it publishes, `●-goM` publishes.
-    Same shape of hypothesis as the zero arms — a Boolean equation about
-    the rule's OWN output, which is exactly the subterm the goal is stuck
-    on inside `●-goM-d`. It is the DOMINANT rule of the batteries:
-    `r34-digits-is ≡ 0` (it answers FIRST at all twenty nodes of (34))
-    and `r33-digits-is` (seven of (33)'s fourteen). §7 (35) instances it
-    at `r34-N01`. The third link is then taken WHOLE as `●-goM-block`:
-    the block `●-goM-d` — `●-dist`, `●-goM-★` and the star-free search
-    `sfM-go` — has a SINGLE output subterm in the goal (the dispatch is
-    stuck exactly there once the left's zero arm, the right's zero arm
-    and the single-valued-right lift are excluded), so one case split
-    covers all three rules. That is the unit the batteries measure:
-    `r33-rule`'s digits are never 7 ("none of them"), so at all fourteen
-    nodes of (33) and all twenty of (34) — THIRTY-FOUR nodes — the block
-    publishes, and §7 (35) instances it at `r33-N01`, where the first
-    rule to fire is `●-goM-★`. The chain is then CLOSED on the soundness
-    side by `●-goM-r0-publish`: ALL EIGHT rules under one hypothesis,
-    because `●-goM-r0`'s output is one subterm of the goal — its clauses
-    case on each rule's OUTPUT in turn (the folded head is NOT a
-    subterm: Agda has already unfolded it, which is the one shape that
-    fails). (As of (64) the list has NINE rules — the criterion arm
-    `●-min-★meet-go` sits at the end of the tail — and the same one-
-    subterm argument covers it: `●-goM-r0` cases on its output too.)
-    §7 (35) instances it at `r32-N01`, one of the THREE nodes where the
-    block declines, so the TAIL is what publishes there. CORRECTION, made
-    while picking that instance: the (32) prose said "FOUR nodes (1, 2,
-    6, 11)" for `r32-bothZ ≡ 2051` — 2051 has THREE bits {1, 2, 12}
-    (`r32-N01`, `r32-N02`, `r32-N12`), and `r32-tail ≡ 2111` is bits
-    {1,…,6, 12}: a superset of those three, not "the same four". WHAT
-    REMAINS is the converse — "all eight decline ⇒ ⊥" — a statement about
-    the searches' COMPLETENESS, and the only thing between here and a
-    total `Dec (Iso r)`.
-  * A DEFECT IN THE COUNTEREXAMPLE BIT, FOUND WHILE PROVING THE CONVERSE,
-    AND A FOURTH FAMILY (this increment). Starting from the converse, the
-    question "where COULD the row fail?" was answered by probing shapes no
-    battery touched — and that turned up two things.
-    (1) `r32-row✗?`, the predicate the (32)/(33) batteries call "row
-    instance AND both branches decline", actually returned
-    `is-just (●-min-★rn-go …)` in its last clause: TRUE when the bridge
-    PUBLISHES. (34)'s own `r34-resid?` negates correctly
-    (`Bool.not`), so the two disagreed. The error was LATENT — that
-    clause is reached only where `●-goM` declines, and `r32-goM✗-is ≡ 0`
-    says that happens at NONE of the probed nodes, so the mask read 0
-    either way — which means the (32)/(33) "no counterexample" evidence
-    rests on `r32-goM✗-is ≡ 0` (the engine never declines) together with
-    the oracle mask, NOT on that bit. Fixed to the documented predicate;
-    `r32-cex-is` and `r33-cex-is` still pass.
-    (2) SumTests §7 (36): a bare star over a `●` BODY — constructible via
-    `ε∉fst`/`ε∉snd` all along, and probed by NO earlier battery ((32)
-    stars a `+` and a pair-free `●`; (33) is `+` spines; (34) stars a `+`
-    of `●` bodies) — plus a star over a `●` of `●` and a `+` with a star
-    branch, against seven rights: fourteen nodes. All fourteen ARE row
-    instances (`r36-inst-is ≡ 16383`: related left, star-containing node,
-    so `sfM-go` is not answering for free), NONE is a counterexample
-    (`r36-cex-is ≡ 0`), and the oracle publishes at all fourteen
-    (`r36-stall-is ≡ 0`). Sixty-six nodes probed in total, no
-    counterexample. A star over a STAR is unconstructible (`ε∉` has no
-    star constructor), so this is the boundary of the CONSTRUCTIBLE space
-    at this depth.
-  * THE SEARCH MADE SYSTEMATIC: A GRID INSTEAD OF HAND-PICKED FAMILIES
-    (this increment). Batteries (32)-(36) each probe a family someone
-    CHOSE. §7 (37) probes a GRID generated from the grammar: ten lefts
-    and ten rights, one per grammar rule (● of two letters, + of two, a
-    bare star over a letter / a `●` body / a `+` body, a `●` whose left
-    is a `●`, a `+` whose left is a `+`, a trailing star, a star under
-    `●`, a star inside a `+` branch under `●`), crossed ten by ten —
-    ONE HUNDRED nodes at locations 2600-2699. Why that is a search and
-    not another batch: the constructible space is exactly "letters,
-    closed under ● and +, with ★ only over STAR-FREE bodies" (`ε∉` has
-    no star constructor), so this grammar IS the space at this depth and
-    every star's witness is built mechanically. Measured:
-    `g37-rel-is ≡ 990` — eight of the ten lefts are RELATED, and the two
-    that are not (`( a ● b )`, `( ( a ● b ) ● c )`) have ONE tree per
-    word, so `RP` fails for them by construction and their twenty nodes
-    belong to the derivation-free `●-go` clause, not to the row;
-    `g37-inst-is` — SEVENTY-FOUR of the hundred ARE row instances, so
-    `sfM-go` is not answering for free at any of them; `g37-cex-is ≡ 0`
-    and `g37-stall-is ≡ 0` — no counterexample, and the oracle stalls
-    NOWHERE (it publishes at all one hundred). ONE HUNDRED AND
-    SIXTY-SIX nodes probed across the five batteries, no counterexample.
-    The converse is still open: this is evidence about the constructible
-    space, not a proof.
-  * THE CONVERSE'S FIRST STEP, AS A THEOREM (this increment): `CT-go` —
-    the star-core search — declines EXACTLY at a star-free regex
-    (`CT-go-sf`, `CT-go-decline`, SumCompose), where the prose at `CT-go` had
-    only CLAIMED it. Consequence for the row: at a node whose left
-    contains a star, `●-goM-★` is never skipped for SHAPE reasons, so
-    the only things that can still leave that rule declining are the
-    right factor's length-set description (`Sem-side`) and the scan
-    (`●-mult`) — and `●-mult` has one documented don't-know, the
-    CONCATENATION side (`sdd-cat`), which §8's audit says the bridge
-    covers. Measured, not assumed: §7 (38) runs the decline predicate
-    over the (37) grid's ten lefts and gets `g38-ct-is ≡ 99`, bits
-    {1, 2, 6, 7} — exactly the grid's four star-free lefts
-    (`( a ● b )`, `( a + b )`, `( ( a ● b ) ● c )`, `( ( a + b ) + d )`),
-    and an answer at all six that carry a star. TWO OBSTACLES worth
-    recording, both reproduced in a scratch model before the proof was
-    rewritten around them: (i) `CT-go ( l₁ ● r₁ ` loc )` and `CT-go r₁` live
-    in DIFFERENT TYPES — the search's last component is a transport into
-    `RP l` — so no equation between them can even be STATED; (ii) casing
-    on a subterm refines the GOAL but leaves a hypothesis holding the
-    UNREDUCED node. Hence two separate inductions glued through the
-    decidability of `sf?`, with every `●`/`+` branch ending in a
-    contradiction rather than a transport.
-  * THE CONVERSE, ASKED OF THE MACHINE, IS FALSE (this increment): §7 (39)
-    BUILDS the two shapes the chain's converse worries about — a right
-    with NO description, and a right whose description is an `sdd-cat` —
-    and the second is a COUNTEREXAMPLE to `●-Row★`. What makes them
-    reachable is a `+` whose branches have DISJOINT length sets: a star
-    over a FOUR-letter body (lengths {0,4,8,...}) beside a five-letter
-    concatenation ({5}) is a right with no equal-length pair, hence a
-    POSITIVE record, so no zero arm pre-empts the scans — the balance
-    (32)-(37) never arranged, because their union branches always
-    collide. Measured: `g39-inst-is ≡ 63` (all six nodes are row
-    instances); `g39-side-is ≡ 2100` = codes [4, 3, 8] (the cat IS
-    described, the `mon` over it is NOT); `g39-rec-is ≡ 66052` with
-    `g39-zrm-is ≡ 4` (a positive record, and a zero only at the `mon`);
-    `g39-cex-is ≡ 9` and `g39-stall-is ≡ 9` — the SAME two bits: at
-    `g39-L1 ● g39-S1 ` and `g39-L2 ● g39-S1 ` the row's own predicate
-    fails AND the oracle publishes NOTHING; `g39-dist-is ≡ 54`,
-    `g39-spec-is ≡ 18`, `g39-pair-is ≡ 0` name the searches that DO
-    cover the four control nodes, and `●-dist` is the one that declines at
-    the cat. THREE DOCUMENTED CLAIMS CORRECTED: (i) the no-side shape DOES
-    occur for regexes (`g39-S3`, `Sem-side ≡ nothing`), though
-    `noSide-zeroMin` disarms it at the row; (ii) the cat-under-`●` shape
-    is NOT closed by the §6.2-quinquies bridge at every tagging — (28)'s
-    four taggings all had colliding branches; (iii) the constructible
-    space is "★ over any ε-FREE body", NOT "over star-free bodies":
-    `ε∉snd` makes ` ( b ★ + c ) ● d ` ε-free, so
-    ` ( ( b ★ + c ) ● d )★ ` IS constructible (that is how `g39-S3` is
-    built) — only a body that is itself a bare star has no `ε∉` witness.
-  * THE CAT ARM OF THE DISTANCE SEARCH, AND THE GAP IT REMOVED (this
-    increment): the missing piece (39) named is written at its source.
-    `Semilinear §8 Dist-go` at an `sdd-cat` was a hard `nothing`; it now
-    LIFTS a pair that lives INSIDE ONE component of the concatenation
-    through ANY member of the other — the component pair's gap is
-    unchanged by a fixed member, and `minVal` supplies that member. No
-    soundness argument is added: the arm returns SEM witnesses and
-    `●-pad-sem` already realises witnesses of exactly those lengths
-    (SumCompose §6.1), so `●-dist` inherits the proof it had. What the arm
-    does NOT reach is stated instead of assumed: a pair whose values sit in
-    DIFFERENT components has no common descent step, so the header of
-    `Dist-go` now says a `nothing` at a cat is a DON'T-KNOW and NOT a NO —
-    the completeness claim is narrowed where it is no longer true.
-    PINNED TWICE: `dist-cat` names the pair `( 5 , 6 )` at distance 1 on
-    (39)'s own right — the union's `( 4 , 5 )`, found by the cross scan,
-    lifted through the member `h ` — and `dist-cat-2` pins that at
-    distance 2 the search declines, so the arm invents nothing.
-    RE-MEASURING (39) WITH NOTHING ELSE CHANGED moves only the two failure
-    masks and the search that was missing: `g39-cex` and `g39-stall`
-    `9 → 0`, `g39-dist` `54 → 63`; the new mask `g39-nd` records what the
-    criterion ANSWERS at the six nodes — minimum `0` at every one, and at
-    the two cat nodes `0` is the TRUE answer, since `a · h · a b c d` and
-    `h · e f g i j` both have length 6. Every other battery re-measured to
-    its committed value, so the arm is local. THE CONVERSE IS STILL OPEN:
-    no counterexample is known, and not having one is not having a proof.
-  * THE SECOND CAT ARM: PUMPING BOTH COMPONENTS (this increment). The
-    first arm leaves a gap that no component alone can produce. The
-    obstacle to a two-sided pair is that `⊕-merge` ALREADY merges leaf
-    data into leaf data, so an `sdd-cat` from `Sem-side` always has a
-    UNION on one side — and the union of a pumped branch with a bounded
-    one is closed under NO positive period. The right notion is therefore
-    weaker than `Closed`: `Pump A` is one PUMPABLE MEMBER of the described
-    set — a value, a member, a positive period, and the chain
-    `v + p · k` — and `handle-go` reads it out of side data: a pump side at
-    its own minimum, a UNION side from either branch, injected (the
-    branch, not the union, carries the period); a bounded side offers
-    nothing. The gap is then decided by `coins-go` — is `g ≡ p₁ · k + p₂ · l`?
-    — COMPLETE for that form: a solution with minimal `k` has `k ≤ p₂`
-    (lower `k` by `p₂`, raise `l` by `p₁`), so a bounded scan decides it.
-    Checked on ` ( ( a b c d )★ + x y ) ● ( ( p q r )★ + z ) `: the two
-    SIDES carry no distance-7 pair and both declines are REAL NOs
-    (`dist-x-l`, `dist-x-r` — mixed unions, where the search is complete),
-    while the cat publishes `( 0 , 7 )` = ( ε · ε , a b c d · p q r )
-    through the new arm (`dist-x-pair`), with `coins-7`/`coins-1` pinning
-    the arithmetic. MEASURED, AND NEGATIVE: re-running `SumTests` moves
-    NOTHING — every battery, (32) through (39), re-measures to its
-    committed value. That is expected and it is recorded: at every cat in
-    that corpus one component is a single letter or a bounded branch, which
-    has no pumpable member, so the hypothesis of this arm is not met. The
-    arm is therefore REACHED CAPABILITY at the description level, not new
-    coverage at the regex level, and finding a node where it is the ONLY
-    arm that publishes (which was guessed to need a cat with two pumpable
-    components AND a right whose own record is POSITIVE, i.e. sum-unique
-    branch lengths) stays open. UPDATE (next increment, §7 (40) below):
-    such a node EXISTS for the exact-distance leg, but NOT in the shape
-    guessed here — every cat that reaches the arm has a right whose record
-    carries a ZERO, and a zero arm answers the row before the scan.
-    `mon-side` at a concatenation body — shape (1) of (39),
-    `g39-S3` — is unchanged and is still the next open item.
-  * THE `mon` OVER A CONCATENATION BODY, ONE CASE CLOSED (this
-    increment): shape (1) of (39), the regex whose `Sem-side` DECLINES —
-    a `mon` whose body side is an `sdd-cat`, since no spine view exists
-    for a concatenation. One case of it is decidable EXACTLY: if the body
-    REACHES 1 then its star is all of ℕ, and period 1 at head bound 0 is
-    a complete description (`Semilinear §8 mon-cat-1`, with `all-mon-1`
-    building every value as the forest of that many copies of the member
-    at 1, and `hb-mon-1` for the Apéry bound). The test is MEMBERSHIP at
-    1, not the minimum: a body containing ε has minimum 0 and may still
-    reach 1.
-    MEASURED, AND THIS TIME IT MOVES THE MASKS: `g39-side` `2100 → 564`
-    — (39)'s `g39-S3` goes from code `8` (no description) to code `2`
-    (pump, period 1, head bound 0), because its body reaches 1 through
-    the letter `h `; and `g39-spec` `18 → 54` — the star-record spectrum
-    lift now publishes at five of the six nodes instead of two, since it
-    finally has a right-side record to read. `g39-cex`, `g39-stall`,
-    `g39-dist`, `g39-nd`, `g39-rec`, `g39-zrm` and the (32)-(38) batteries
-    are unchanged.
-    THE HYPOTHESIS IS REAL, NOT INCIDENTALLY TRUE: the boundary is pinned
-    on both sides. `mc-pair` publishes the pair ( 0 , 5 ) in
-    ` ( ( ( a b )★ + c ) ● d )★ ` (its member at 1 is the letter `d `),
-    while `mc2-none` still declines the same shape whose body has no
-    member at 1 (`mc2-min`), and `SumTests §7 (27)` is REBUILT on such a
-    witness (`ns-star`, `ns-noside`, `ns-min3`) — its old witness, (26)'s
-    star, is described now (`sd-cat-mon-is` measures code 200 + 1·10 + 0).
-    Three doc sites corrected: the (26)/(27) narrative no longer claims a
-    NO-SIDE child at the (26) node (the answer there came from the star's
-    own gap-0 pair, and still does), and the §8 audit names the surviving
-    no-side witnesses instead of `g39-S3`.
-  * THE TWO-PERIOD CAT ARM, MEASURED AT REGEX LEVEL (this increment):
-    the open item of the entry above — a regex node where that arm is the
-    one that publishes — is BUILT, as §7 (40) of `SumTests`. Two
-    components with DIFFERENT periods,
-    `A₁ = ( ( fgh )★ + bcd )` (lengths { 3i } ∪ { 3 }) and
-    `A₂ = ( ( pq )★ + de )` (lengths { 2j } ∪ { 2 }), so the differences
-    of A₁ are multiples of 3 and those of A₂ are even; a left with
-    EXACTLY ONE related pair of gap 5 = 3 · 1 + 2 · 1
-    ( ` k ` and ` n o p q r s `, lengths 1 and 6) forces the row's
-    exact-distance search to find a right pair at distance 5 or decline;
-    and the second right `R2 = A₁ ● de` is the differential — same first
-    factor, second factor BOUNDED, so `handle-go` has nothing to pump.
-    MEASURED (`SumTests §7 (40)`): `g40-dc-is ≡ 101` — the search at the
-    four length sets (A₁ no pair, A₂ no pair, the CAT publishes the pair
-    ( 0 , 5 ), the bounded variant no pair); `g40-hnd-is ≡ 7` — the arm's
-    hypothesis read off the cat's own side data (both components pumpable
-    for R1, only the first for R2); and `g40-dist-is ≡ 1` — the rule
-    `●-dist` publishes at ` L ● R1 ` and not at ` L ● R2 `, while
-    `g40-spec-is` and `g40-pair-is` stay `0` at both nodes, so among the
-    three record-level rules of (32) the exact-distance leg is the only
-    one that reaches this pair. Since `●-pad-sem` (which IS `Dist-go`) runs
-    FIRST inside `●-dist`, and both cat arms other than the two-period one
-    are ruled out by the component declines, that arm is the publisher.
-    WHAT IT DOES NOT CHANGE, AND WHY — the point of the battery: the row
-    never USES it. `g40-zrm-is ≡ 3` (both rights' records carry a ZERO),
-    `g40-nd-is ≡ ( 1 ∷ 1 ∷ [] )` (both nodes publish `0`), `g40-goM-is ≡ 0`
-    (the dispatch declines at neither node, so the tail leg is not reached
-    either), `g40-inst-is ≡ 3`, `g40-cex-is ≡ 0`, `g40-stall-is ≡ 0`. The
-    zero is part of the hypothesis, not of the example: two pumpable
-    components of periods p₁ and p₂ split the common multiple of the two
-    periods in two different ways ( ` fgh fgh · ε ` and ` ε · pq pq pq `,
-    both length 6 ), and at the shape used here excluding the target gap
-    from a component's own differences forces its word length to be a
-    multiple of its own period, which collides with the star branch as
-    well ( ` fgh ` and ` bcd `, both length 3 ). So "a cat with two
-    pumpable components AND a POSITIVE record" — the shape the entry above
-    asked for — is NOT how this arm gets reached: the reachable shape
-    carries a zero and the zero arm answers first. `Semilinear §9` now
-    states the open question that way (is the zero forced, and is arm (b)
-    therefore never the leg that decides a row?). Battery (40) also
-    corrected the design once, and that is recorded: an earlier version
-    (periods 5 and 3, a left word of length 9) reached the same
-    conclusion but did not finish the same probes — the dispatch's tail
-    leg at its node ran past 10 minutes with the heap near 6 GB, and with
-    the plain chain spelling of that 9-letter word even the
-    exact-distance call ran past 5 minutes. The committed shape computes
-    in seconds.
-  * THE ZERO AT A TWO-PUMP CAT, ITS WITNESS READ OFF THE RECORD (this
-    increment): the open item of the entry above asked whether a zero
-    record comes with the arm's hypothesis or only with the collisions of
-    that particular example. Two things settle the half of it that was
-    speculation.
-    (i) THE ARITHMETIC IS A LEMMA: `Semilinear ⊕-amb` — from a pumpable
-    member on EACH side, the common multiple `p₁ · p₂` of the periods is
-    reached by TWO splits (the left chain walked `p₂` steps, or the right
-    chain `p₁`), so `Sem (A₁ ⊕ A₂)` has two members at one length with
-    different left lengths. `amb-splits` reads the split points off side
-    data; the §7 (41) nodes `g41-amb1`/`g41-amb2` pin the two splits at the
-    (39)-era shape (`just ( 12 , zero )` at the semilinear one).
-    A duplicate LENGTH is not yet a related pair, so this is not the
-    theorem the item asked for.
-    (ii) THE COLLISION READING IS WRONG: battery `SumTests §7 (41)` runs
-    the arm at ` ( ( a b c d )★ + x y ) ● ( p q r )★ ` — one union
-    component (needed to keep the cat an `sdd-cat`: `⊕-merge` turns two
-    leaf sides into leaf data) beside a BARE star — with periods 4 and 3,
-    so the gap `7 = 4 · 1 + 3 · 1` is outside both components'
-    differences, and NO component has a duplicate length. Measured:
-    `g41-dc-is ≡ 101` and `g41-hnd-is ≡ 7` (the arm reaches the pair at
-    the cat and nowhere else, unchanged from (40)); the components are
-    POSITIVE (`g41-crec-is ≡ 1027`, minima `2` and `3`; `g41-czrm-is ≡ 0`);
-    the cat carries a zero anyway (`g41-rec-is ≡ 769`, `g41-zrm-is ≡ 1`);
-    and `g41-zsp-is` takes the record's own gap-0 pair apart at the cat —
-    its two left halves measure `12` and `0`, the split of the common
-    multiple, matching `g41-amb-is ≡ 97` computed from side data alone. A
-    pair lifted from inside one component would leave the two halves equal,
-    so the zero IS the two-period split. The remaining open half is
-    unchanged: no proof that two pumpable components ALWAYS force a zero
-    record, and no measurement of a row decided by arm (b).
-    COST, MEASURED, AND PART OF WHY (41) STOPS AT THE RIGHT: the
-    row-level masks at (41)'s nodes do not finish in the corpus budget —
-    the node-answer probe alone ran past 7 minutes and exhausted a 10 GB
-    heap; an earlier design of this battery (periods 4 and 5, gap 9, a
-    left word of length 10) exhausted 14 GB in 18 minutes. The committed
-    half of (41) checks in seconds. The row probes are heavy exactly where
-    no zero arm pre-empts them, which is the same shape the question is
-    about; that is why the (40) nodes cost nothing and these do not run.
-    TOOLCHAIN RE-MEASURED after the move to Agda 2.9.0 + stdlib 2.4.1: the
-    chain verifier's wall time on an unchanged tree went from 9-10 minutes
-    to 51 s; `Semilinear` checks in 24 s (was ~75 s); `SumTests` in ~18 s;
-    and a FRESH copy of the row-probe module (the `SumRow` content under a
-    new name, then deleted) checks in 99 s with 3.7 GB maximum residency —
-    so the "exceeds 6G, needs >20 min" budget in the chain script is stale
-    and is kept only as margin.
-  * WHICH LEG ANSWERS A TWO-PUMP CAT, MEASURED AT THE CAT (this increment):
-    the row nodes of (41) are out of budget, but the cat's OWN node is small
-    — its left is the first factor — so the (32) leg masks run there.
-    `g41-rul-is ≡ 2` at ` R1 = ( ( a b c d )★ + x y ) ● ( p q r )★ `: the
-    zero is published by the star-record spectrum lift `●-goM-★`, while the
-    exact-distance leg DECLINES at that node — it balances the left's own
-    minimum gap `2` against a right pair, and the star's differences are
-    multiples of 3. `g41-rul2-is ≡ 0` at the twin ` A₁ ● h `: none of the
-    three legs publishes and the dispatch does not decline, the answer being
-    the first factor's minimum (`g41-rec-is`).
-    So the pairing of the two facts is the sharp one: the record of such a
-    cat carries the common-multiple pair that `⊕-amb` constructs
-    (`g41-zsp-is`), and the leg that reaches it is the star-record lift —
-    not the two-period cat arm, which at this node has nothing to balance.
-    The two open halves are unchanged: no general "two pumps force a zero
-    record" theorem (`⊕-amb` stops at two members of a length set, not an
-    `NRP`), and no row where arm (b) is the deciding leg.
-  * THE ZERO AS A THEOREM, NOT A MEASUREMENT (this increment): the first
-    half of that open item is closed for the shape the batteries run.
-    `Semilinear cross-NRP`: from members of the TWO BRANCHES of a top-`+`
-    left (the first at its pump value, the second at the BALANCE length)
-    and a pump of the right star, the two members `⊕-amb` builds become an
-    `NRP` of ` ( l₁ + l₂ ) ● ( m ★ ) ` whose `keyN` is `zero`.
-    WHY IT WAS OPEN AND HOW IT CLOSED: `NRP` asks for a derivation, and
-    the two members `⊕-amb` gives are words. The derivation calculus has
-    exactly what is needed — Descend `inv-●-der` shows a `●` derivation is
-    `seq₁` (left derivation, right components free) or `seq₂`, and
-    greedy/Order's `choice-lr` relates a LEFT and a RIGHT INJECTION AT ANY
-    TREES, with no side condition at all. So `realize` builds the trees,
-    `seq₁ (sub choice-lr)` relates them, and the second tree ends in the
-    EMPTY FOREST `ListU []` — the zero pair splits the common multiple
-    against the empty tail, the reading `g41-zsp-is` reports (mirrored:
-    the search puts the walked chain first, the lemma puts it second; which
-    of the two is emitted is a property of the search).
-    WHAT THE STATEMENT ASKS, exactly: members of both branches (of the
-    second one AT the balance length — decidable by `Sem-dec`), the right
-    factor a BARE STAR; `cross-NRP` carries the left branch's pump but
-    does not use it. Not covered: a pump at the UNION without a literal
-    branch member (`choice-lr` needs the branch shapes literally), and any
-    padding on the right, which would put a `subst` in front of `flat` and
-    stop every length from computing. The RECORD question — whether
-    `KnownM-go` publishes such a zero — is NOT touched by the theorem and
-    stays open in general.
-    COST NOTE, MEASURED, from building it: on Agda 2.9.0 with this library
-    the built-in `_+_` computes ONLY on a literal in the first position
-    (`x + zero` and `x + suc y` are stuck), and `lenU`'s projections do not
-    unfold; that is the inversion wall this corpus's transports exist for.
-    Every length fact in the proof is therefore carried through
-    `flat-PairU-len`/`flat-LeftU-len`/`len-ListU`, and the one arithmetic
-    fact used is `x ∸ x ≡ zero` by structural induction. `Semilinear` still
-    checks in ~24 s.
-  * THE TWO WAYS THE GENERAL STATEMENT WAS TRIED AND SHUT DOWN (this
-    increment, a note, no new pins): `cross-NRP` asks for a member of the
-    other branch AT the balance length. Can the periods supply that length
-    instead — pump one branch `p₂` steps and take the other at `n`, so the
-    difference is the fixed `p₁ · p₂`? No: `seq₁` accepts any right halves,
-    so the gap becomes `(n + p₁·p₂) ∸ (n + len w)`, zero only for
-    `len w ≡ p₁·p₂`, and a member of the right star at exactly that length
-    is the same kind of assumption. Nor can the zero come from the star
-    side: the padded star pair IS constructible (`MinGap nrp-●ʳ-pad` is
-    `seq₂` with `refl` at the left, and `SumDriver nrp-of-¬sf` uses it at a
-    `●` whose right side contains a star), but `MinGap ★-der-diff` pins the
-    difference of ANY star pair to `wlen (v ∷ ts)`, a non-empty forest of
-    body trees, zero only if a body tree has length zero. The measurements
-    agree: (41)'s two components have gaps `2` and `3` (`g41-crec-is ≡
-    1027`, the packed successors), the cat has `0` (`g41-rec-is ≡ 769`).
-    The zero is a property of the CROSS shape, not of either component.
-  * THE ROW QUESTION, MEASURED OVER A SAMPLE (this increment): the item the
-    last two entries keep open — "is arm (b), the two-pump arm, ever the leg
-    that DECIDES a row?" — was answered with shapes rather than argument,
-    because the pre-emption it hinges on is a property of the record, not of
-    the node. The `●` dispatch tries the right's zero arm (`●-goM-0ʳ`,
-    MinGap `mgp-●-0ʳ`) BEFORE `●-goM-d` (`●-dist`, whose right-factor search
-    is `Dist-go`), so arm (b) can decide a node only if the right factor
-    `S = A₁ ● A₂` (i) offers both pumps, (ii) keeps the target gap out of
-    each component's OWN differences (else the single-component lift answers
-    first), and (iii) carries no zero of its own — including the case where
-    the search leaves its record UNKNOWN. `SumTests §7 (42)` builds (i) and
-    (ii) deliberately: (41)'s ` A₁ = ( ( a b c d )★ + x y ) ` against
-    (41)'s ` A₁ = ( ( a b c d )★ + x y ) ` against ` D1 = A₁ ● ( ( p q r )★
-    + t ) `, a MIXED UNION at gap 7 = 4·1 + 3·1, and ` D2 = A₁ ● ( m n o p
-    q )★ `, a bare period-5 star at gap 9 = 4·1 + 5·1, each gap provably
-    outside both components' differences and with a UNIQUE split in the
-    Minkowski sum. Measured: `g42-hnd-is ≡ 15` (both pumps at both cats),
-    `g42-dc1-is ≡ g42-dc2-is ≡ 37` (no pair at the target in EITHER
-    component, a pair at value `0` at the cat — only the two-pump arm
-    reaches it), `g42-crec-is ≡ 1539` with `g42-czrm-is ≡ 0` (the
-    components are positive and zero-free), and `g42-rec-is ≡ 257` with
-    `g42-zrm-is ≡ 3`: BOTH cats publish a KNOWN record with minimum `0`.
-    §7 (43) then hunts (iii): a cat of two MIXED UNIONS
-    ` ( ( a b )★ + c d e ) ● ( ( p q r )★ + s t ) `, the one shape with no
-    star-shaped factor for a record leg to read, so a `nothing` there would
-    let the dispatch through to `●-dist`. It publishes `0` too
-    (`g42-rec3-is ≡ 1`, `g42-zrm3-is ≡ 1`); at that shape condition (ii)
-    fails (`g42-dc3-is ≡ 55`, the first factor has its own gap-5 pair), so
-    it is reported as a record test only.
-    WHAT THAT SETTLES AND WHAT IT DOES NOT: over four two-pump cats — (41)'s
-    and these three — the zero is made AT the cat by the two pumps while
-    every component stays zero-free, so at every shape where arm (b) applies
-    the zero arm's hypothesis holds too and is tried first, and NO row is
-    known where arm (b) decides. THE LEG AND THE ARM ARE DIFFERENT THINGS,
-    and that is measured too: `g42-rul1-is ≡ 3` at the node ` A₁ ● ( ( p q r
-    )★ + t ) ` — both `●-dist` and the star-record lift reach that cat's
-    record, where at (41)'s cat `●-dist` DECLINED (`g41-rul-is ≡ 2`). No
-    zero arm applies at that node and its right has related pairs, so the
-    exact-distance LEG does decide a two-pump cat's own record — through the
-    single-component lift, arm (a), balancing the two factors' own minimum
-    pairs (`2` and `2`, read from `g42-crec-is`). Arm (b) is the part never
-    observed in that role, and §9 now states why structurally: it lives
-    inside `Dist-go` at a concatenation, so it is consulted one level above —
-    at a node whose right is itself a two-pump cat — and there the right's
-    record carries the zero the dispatch reads first.
-    "Two pumpable components force a zero
-    record" is still not a theorem (Semilinear §9 keeps it as the open
-    statement); the row-level masks at these cats are still unrun, the (41)
-    entry records their cost.
-    COST: the two batteries are description-level (`Sem-side`, `handle-go`,
-    `Dist-go`, `mgapSC`), and they are cheap — `SumTests` checks in ~19 s at
-    a 14 GB heap tier and well inside the 6 GB tier. Nothing here approaches
-    the row-level masks that made (41) stop.
-  * THE UNION ARM'S UN-MEASURED SHAPE, MEASURED (this increment, §7 (44)).
-    The audit has carried one entry about the §6.3 MIXED-UNION arm that was
-    read off the CODE rather than measured: the dispatch is keyed to the
-    right BEING a `+` regex (`mix-union-go ( s₁ + s₂ ` loc )`), so a right
-    whose mixed union sits one `●` deeper — ` ((d●d)★ + eee) ● f ` — is not
-    seen by it, "read from the SIDE the descriptor already computes it
-    would be". Six nodes of that shape now say what happens instead. The
-    blindness is confirmed and ISOLATED: `g44-mu-is ≡ 4` — the same regex
-    as a top-level right IS recognised, one `●` deep it is not; and
-    `g44-pair-is ≡ 4` — at the star-free left the arm serves,
-    `●-min-pair-go` declines at the `●`-deep right (N2) and PUBLISHES at
-    the identical top-level union (N6), so depth is the whole difference.
-    A SECOND, unrelated reason the arm is out of reach at the nodes the row
-    asks about is pinned at the same mask (bit 2): it sits under
-    `●-min-pair`, which asks `sf? l`, so under a star-containing left the
-    whole §6.3 scan declines whatever the right is.
-    WHAT ANSWERS, and whether the gap matters: `g44-rule-is ≡ 0` — at all
-    six nodes the first record-level rule to publish is `●-dist`;
-    `g44-rn-is ≡ 7` — the re-association bridge publishes at each
-    star-left node as well; `g44-resid-is ≡ 0` — the residual conjunction
-    the row still asks about is FALSE at every one; `g44-stall-is ≡ 0` and
-    `g44-nd-is ≡ 1118481` — all six publish, every one at minimum `0`. So
-    the arm's blind spot is real, narrow, and paid for by another rule at
-    every node probed.
-    A CONTROL THAT FAILED BY CONSTRUCTION, reported as such: the bounded
-    twin ` ((d●d) + bbc) ● f ` was built to carry a POSITIVE record so a
-    scan would be forced. It carries NO ordered pair: ` d ● d ` has none
-    (the order is irreflexive) and the union's `choice-lr` pair puts the
-    SHORTER tree first, which `NRP` refuses. Since `mgapSC ≡ nothing` is
-    ambiguous — a don't-know or the EMPTY record — `g44-s2-pub` and
-    `g44-s2-empty` pin which: `KnownM-go` publishes (star-free, as
-    `KnownM-go-sf` says) and `mgapSC` says nothing, i.e. a PUBLISHED, EMPTY
-    status. Worth keeping in mind for any later reading of a `0` in a record
-    field of these batteries.
-    COST: six nodes of leg-attribution (`r34-rule`), bridge and residual
-    probes at the star-left nodes, three scan probes: `SumTests` checks in
-    ~23 s at the 6 GB tier. A caution for whoever measures this next: the
-    SAME masks written as one packed tuple in a scratch probe ran past
-    15 minutes — that was the probe's shape, not the corpus's.
-  * THE LAST `Sem-side` GAP, MEASURED FROM A NODE (this increment,
-    §7 (45)). Semilinear §9 keeps two shapes whose side the descriptor
-    declines. One is a dead end for `lenSL` (`posVal-lenSL-known`); the
-    other — a `mon` over a body whose side is an `sdd-cat` — is PINNED at
-    the description level (`sd-⊕∪★`) and had never been used. The claim
-    that it is harmless (`noSide-zeroPair` builds a gap-0 pair for ANY
-    no-side regex; `noSide-zeroMin` makes a zero arm answer) had been
-    measured only at (26)/(27)'s witness and (39)'s `mon` nodes. The §9
-    witness, re-labelled, now sits as a `●` right under a star-free left,
-    as a `●` left, as a `●` right under (33)'s star-containing left (a row
-    instance by shape), and as a `+` branch. Measured: the decline holds at
-    these labels (`g45-side-is ≡ 132` — the body's side IS in hand, code
-    4; the star's is `nothing`, code 8); the no-side regex still publishes
-    a record at minimum `0` with the zero bit set (`g45-ns-rec-is ≡ 1`,
-    `g45-ns-zrm-is ≡ 1`); no node stalls (`g45-stall-is ≡ 0`) and every
-    one answers `0` (`g45-nd-is ≡ 4369`), each node's own record carrying
-    the zero bit (`g45-zrm-is ≡ 15`); the row instance is not a residual
-    (`g45-resid-is ≡ 0`) and the bridge is available there too
-    (`g45-rn-is ≡ 1`). Which arm speaks is read from the dispatch order
-    plus the factor that carries the zero — `●-goM-0ʳ`, `●-goM-0ˡ`,
-    `mgp-+ˡ0` in the four cases — not measured per arm. A description gap
-    is not a record gap: a declined side leaves its zero exactly where the
-    arms read it.
-    A READING CORRECTED: the star's BODY was expected to carry a POSITIVE
-    record; it carries a ZERO (`g39-rec? g45-body ≡ 1` = minimum `0`) —
-    the outer union has an EQUAL-length pair, ` LeftU (b●b) ` above one
-    star copy of ` b●b `. The battery's point survives (a declined side,
-    which no record leg can describe, and nodes that answer anyway), but
-    the zero path would have been armed by the body alone.
-    COST: description-level throughout (`Sem-side`, `mgapSC`, `zeroMin-go`,
-    one bridge and one residual probe): `SumTests` still checks in ~23 s.
-  * THE TWO-PUMP ZERO IS PROVED FOR STARS (this increment, `Semilinear
-    cat-zeroˡ`/`★-pair-at`/`two★-zero-pair`/`cat-min-zero`/`two★-min-zero`,
-    measured at `SumTests §7 (46)`). Fourteen batteries established by
-    example that a cat of two pumpable factors publishes a zero; none of
-    them said WHY, and the shape recurs because of one rule: `seq₁`'s right
-    halves are INDEPENDENT variables, so a pair in the LEFT factor lifts
-    through ANY two trees of the right. `cat-zeroˡ` turns that into the
-    cost-and-price statement (a pair at gap `g` on the left, two members `g`
-    apart on the right, the pair exists); `seq₂` is read the other way in
-    the same comment — equal left halves, so a right pair KEEPS its gap,
-    which is what `★-der-diff` already says at a star. `★-pair-at` supplies
-    the left ingredient at any star (a non-empty forest against the empty
-    one, gap the forest's weight), and combining them needs no computation:
-    `anyTree` picks a member of each body, `len≥1` makes both lengths
-    positive, `len-replicate` makes a replicated forest weigh the PRODUCT —
-    so `|v| · |w|`, the common multiple, is a pair on the left and two
-    members on the right. `cat-min-zero` then does the record half, using
-    nothing but `MGP`'s minimality being quantified over ALL ordered pairs:
-    a built zero pair forces any minimal pair to `0`. It is CONDITIONAL on
-    the record existing, and it says nothing about the search.
-    MEASURED at a shape no battery in the corpus has used — ` ( ( a b )★ )
-    ● ( ( p q r )★ ) `, TWO BARE STARS, no `+`, so no `choice-lr` pair and
-    nothing bounded for a record leg to compare: factors zero-free at their
-    own periods (`g46-ab-min ≡ just 2`, `g46-pqr-min ≡ just 3`, both zero
-    bits `0`), cat publishing `just 0` with the zero bit set (`g46-min-is`,
-    `g46-zrm-is ≡ 3`), the built pair at gap `6 = 3 · 2 = 2 · 3`
-    (`g46-zero`), and `g46-mz` — the general statement at that regex. The
-    search agrees; the proof does not use it.
-    WHAT REMAINS OPEN is now narrower and stated in one place: the search's
-    totality at such a cat (`MGP` existence), a union whose star is the RIGHT
-    branch, and a factor whose pump sits deeper than one injection — the
-    MIXED-UNION case that entry left open is closed by the next one. TWO
-    TOOLCHAIN FACTS cost
-    time and are recorded: `NRP` is a SIGMA over trees, so a helper's regex
-    implicits cannot be recovered by unification — every use of
-    `two★-zero-pair` pins them by hand; and comparing a `keyN` spelling with
-    a `gapP` spelling at a CONCRETE pair leaves the unifier with
-    `length (x ++ y)` against `length x + length y`, so `cat-min-zero` takes
-    the pair as an argument and stays rigid.
-    COST: five new lemmas plus one small battery (four `mgapSC`/zero-bit
-    probes, one built pair, one theorem instance): `SumTests` still checks
-    in ~23 s; `Semilinear` ~25 s.
-  * THE THEOREM PAST THE STAR CONSTRUCTOR, AND AT (43)'S OWN CAT (this
-    increment, `Semilinear ∪-pairˡ`/`∪-mem-len`/`two∪-zero-pair`/
-    `two∪-min-zero`, measured at `SumTests §7 (47)`). The entry above stops
-    at stars, and the corpus's hardest witness is NOT a pair of stars: (43)
-    built ` ( ( a b )★ + c d e ) ● ( ( p q r )★ + s t ) ` — two MIXED
-    UNIONS — on purpose, so that no record leg would find a star-shaped
-    factor and the escape hatch (an UNKNOWN record, arm (b) forced to decide)
-    could appear. It did not appear, and there is now a lemma for why:
-    `choice-ll` relates two LEFT injections with NO condition on the other
-    branch, so a pair of a star branch is a pair of the union at the SAME gap
-    (`∪-pairˡ`, lengths untouched by the injection), members move the same way
-    (`∪-mem-len`), and the construction of (46) goes through unchanged at a
-    cat of two such factors (`two∪-zero-pair`, pair at the product of the two
-    body lengths; `two∪-min-zero` for the record half).
-    MEASURED at a fresh instance as well — ` ( ( a b c )★ + d e ) ● ( ( p q
-    )★ + f ) `, bounded branches SHORTER than the periods, so each factor's
-    own minimum is its cross-branch pair `1` and neither carries a zero
-    (`g47-lstatus-is ≡ 4`, `g47-rstatus-is ≡ 4`: zero bit `0`, record present
-    at `1`) while the cat publishes `0` with the zero bit set
-    (`g47-status-is ≡ 3`). The theorem is instantiated at that regex
-    (`g47-mz`) and at (43)'s `g42-D3` (`g47-D3-mz`). Every two-pump witness
-    this file contains is now inside a theorem. What (43) measured stands: the
-    search publishes the zero and the escape hatch is absent — none of which
-    the proof needs.
-    NOT COVERED, stated rather than papered over: a union whose star is the
-    RIGHT branch (same proof through `choice-rr`, not written), a factor whose
-    pump sits deeper than one injection, and `MGP`'s existence: no lemma here
-    makes the search publish.
-    COST: four lemmas and two theorem instances: `SumTests` ~43 s at the 6 GB
-    tier (up from ~23 s — the (47) regexes are larger than (46)'s; still
-    description-level, no node-level scanning added).
-  * THE SHARED GAP IS A DECIDED NUMBER, NOT A PIECE OF SYNTAX (this
-    increment, `Semilinear ★-pair-len`/`two★-zero-at`, measured at
-    `SumTests §7 (48)`). The two entries above hand-pick the gap as the
-    product of the two BODY lengths — the first value the syntactic
-    ingredients are sure to share — which leaves the obvious question open:
-    is the zero tied to THAT number? No. `★-pair-len` consumes any proof
-    `Sem (lenSL (m ★)) k`, i.e. any value the length description realises,
-    and returns an ordered pair of the star at `keyN ≡ k`: `realize-Tot`
-    turns the description proof into a forest of that total, `Tot-unique`
-    identifies the total with `k`, and a non-empty forest against the empty
-    one is a pair (`star-cons-nil`); the positivity hypothesis only excludes
-    the empty forest, which at an ε-free body is the only tree of length 0.
-    It is the constructive direction of `SumCompose ●-mult`, which proves the
-    same equation the other way round. `two★-zero-at` composes it through
-    `cat-zeroˡ` at any COMMON realised value.
-    MEASURED end to end at (46)'s cat: the decision is run first —
-    `g48-l12?-is`/`g48-r12?-is` (`yes` at `12` for both factors),
-    `g48-r7?-is` (`no` at `7` at the period-3 factor) — and the pair is
-    built FROM the witness: `g48-pair`/`g48-key` give a pair of the left
-    factor at gap `12`, which is not the product `2 · 3 = 6`; `g48-zero`
-    closes the cat at it; `g48-mz` reaches the record conclusion through
-    THAT pair, so the conclusion does not depend on which common value is
-    found. Since `Sem-dec` is a decision, the LEAST common value is in reach
-    of the same machinery — the syntactic product is only an upper bound.
-    THE BOUNDARY OF THE SEMANTIC ROUTE, recorded because it is the reason the
-    general claim is still open: lengths give MEMBERS exactly (`realize`,
-    `len∈`), but a PAIR needs a derivation `r ⊢ u > v`, and no length datum
-    supplies one. Every pair in this chain comes from a rule AT A PUMP
-    POSITION (`star-cons-nil` in a star, `choice-ll` at a union branch);
-    `two★-zero-at` takes the NUMBER from the description and still needs the
-    star SHAPE. A `Pump`-side statement would have to recover a rule of the
-    regex from side data — the syntax the descriptor forgets.
-    COST: two lemmas, four `Sem-dec`/`from-yes` computations and two theorem
-    instances. Incremental checks of `SumTests` measured 22–44 s at the 6 GB
-    tier across this increment; the spread is compile order, not the descriptor
-    runs — the whole-chain gate stayed at ~1m45, and no node-level search was
-    added.
-  * THE RECORD IS NOT CONDITIONAL — THE MINIMUM EXISTS AND IS `0` (this
-    increment, `Semilinear zero-MGP`/`MGP-uniq`/`two★-MGP`/`two∪-MGP`,
-    checked at `SumTests §7 (49)`). Everything in the three entries above was
-    phrased with a hypothesis: `cat-min-zero` reads an EXISTING `MGP`
-    backwards, so each conclusion read "IF the record is published, its number
-    is `0`". The hypothesis was never checked — it is exactly what the
-    measurements of §7 (41)–(45) kept observing and no proof supplied. It is
-    not needed in the other direction. An `NRP` carries its own side condition
-    `len v ≤ len u`, so its gap is a truncated difference and every gap is
-    `≥ 0`: a pair at `0` is a MINIMAL pair by `z≤n` alone (`zero-MGP`), and
-    `MGP-uniq` (each minimal pair bounds the other) fixes the number. So the
-    pair constructions in (46)–(48) are constructions of `MGP`, not of a
-    witness inside it.
-    CHECKED at the two hardest regexes in the corpus: `g49-MGP` is an `MGP` of
-    ` ( ( a b )★ ) ● ( ( p q r )★ ) `, built from the DECIDED common value
-    `12` of (48), with `g49-zero-min` its number and `g49-uniq` the value's
-    independence of the pair; `g49-D3-MGP`/`g49-D3-zero`/`g49-D3-uniq` do the
-    same at (43)'s escape-hatch cat `g42-D3`, a cat of two MIXED UNIONS. Its
-    minimum exists, is unique, and equals the `0` that (43) measured the
-    search publishing — so (43)'s question is settled for the MATHEMATICAL
-    record and remains open only for the search.
-    WHAT THAT CHANGES IN THE AUDIT, and what it does not: the `inj₂` (no
-    ordered pair) branch of `KGap` is refuted at those regexes outright,
-    because `MGP r → NRP r`. `KnownM-go r ≡ nothing` is still possible and is
-    now clearly a failure to FIND rather than a statement about the record —
-    which is exactly the gap `●-Row★` and the headline `dec-Iso?` still sit
-    on.
-    COST: four small lemmas and six instances: `SumTests` ~23 s incremental at
-    the 6 GB tier (the (49) terms are proof-relevant only, no search runs);
-    `Semilinear` ~25 s; chain-rn.sh CHAIN-OK (1m43s).
-  * THE PUMP MAY BE BURIED — PAIRS ARE CONTEXT-CLOSED (this increment,
-    `Semilinear Ctx`/`fill`/`fill-len`/`lift`/`pump-cat-zero`/`pump-cat-MGP`,
-    measured at `SumTests §7 (50)`). (46)–(49) all required the pump to sit
-    at a pump position of the factor NAMED at the cat: a star factor, a
-    mixed-union factor. The corpus's pumpable regexes are usually WRAPPED —
-    a star under concatenations, a star on a union branch. This is now closed
-    in general: `Ctx h o` is a finite wrapping of `h` into `o` by `●`/`+` on
-    either side; `fill` fills it with `anyTree` on the free sides and
-    `fill-len` says the two trees grow by ONE number `ctx-len`; `lift`
-    carries any `NRP` through with `keyN` UNCHANGED, clause by clause
-    `seq₁`/`seq₂`/`choice-ll`/`choice-rr` (the `keyN` step needs cancelling
-    a common addend: `+-monoˡ-≤`/`+-monoʳ-≤` for the order side,
-    `[m+n]∸[m+o]≡n∸o` for the value side). Composed with `★-pair-len` and
-    `zero-MGP`, `pump-cat-zero`/`pump-cat-MGP` prove: two factors, EACH a
-    star over an ε-free body under ANY context, at any common realised value
-    ⇒ `MGP` of the cat exists and is `0`.
-    MEASURED at shapes the previous theorems cannot state: `g50-cat` has BOTH
-    factors as concatenations with the stars buried inside — `g50-MGP`/
-    `g50-min` give its minimum `0`, and the SEARCH agrees there:
-    `g50-status-is` (measured in a scratch probe first: `just 0`, 2 s) — the
-    first two-pump-adjacent cat where theorem and engine are checked to
-    coincide rather than diverge. `g50-D4-MGP` covers the shape (47) named
-    as uncovered: a MIXED UNION whose star is the RIGHT branch — the
-    `choice-rr` pair is now a clause of `lift`, not a missing lemma.
-    WHAT REMAINS OPEN: a factor whose pump is not a star at all (the
-    members-versus-derivations boundary, `Semilinear §9`), and the search's
-    own publishing at any given node — `pump-cat-MGP` CONSTRUCTS `MGP`, it
-    does not say `KnownM-go` finds it.
-    COST: five new lemmas (`Ctx`, `fill`, `fill-len`, `lift`, two composed)
-    and nine battery terms: `SumTests` 23–48 s across the increment (compile
-    order; the extra instances are proof-relevant, the only evaluation added
-    is the one 2 s `mgapSC` refl); `Semilinear` ~25 s.
-  * THE SEARCH'S PAIRS COME BACK DOWN (this increment, `Semilinear
-    cap-●ˡ`/`cap-●ʳ`/`noPair-$`/`flatLen-$`, measured at `SumTests §7
-    (51)`). (50) put pairs INTO wrapped factors; the converse — every pair
-    of a wrapped regex is a pair of the buried one — was the audit's open
-    direction. It holds when the context's other sides are FEATURELESS: no
-    ordered pair (`noPair-$` — a letter admits no rule) and one length for
-    all their trees (`flatLen-$`): `seq₂` is then absurd and the `seq₁`
-    addend cancels (`+-cancelʳ-≤`/`+-cancelˡ-≤` — explicit-argument lemmas
-    in this stdlib, shared addend FIRST), `keyN` preserved exactly.
-    MEASURED at the wrapped factors of (50): `g51-lmin-is`/`g51-rmin-is` —
-    the wrapped factors publish records, the buried star's OWN period `2`
-    and `3` (probed before writing); `g51-lcap-is`/`g51-rcap-is` —
-    `KnownM-go`'s published pair, taken apart and run through the inversion,
-    lands on a pair of the star at the SAME gap; `g51-sem2`/`g51-sem3`/
-    `g51-sem1` — those gaps are decided YES by `Sem-dec`, and `1` is
-    decided NO. So engine, order and description coincide on the WHOLE
-    pair spectrum at a wrapped star, not merely at the minimum.
-    NOT COVERED, named rather than papered over: a side that carries PAIRS
-    of its own — a pair may then live in the side and its gap is a SUM of
-    two spectra, the genuinely two-dimensional case the §6.3 pools
-    approximate — and a UNION side, whose `choice-lr` pairs mix branches
-    and descend nowhere.
-    COST: four small lemmas and seven battery terms, three of which run the
-    search at a small regex: `SumTests` ~45 s incremental at the 6 GB tier
-    (compile order; the searches themselves are sub-second), `Semilinear`
-    ~25 s.
-    TOOLCHAIN NOTE: pattern-refinement of a record argument does NOT reach
-    occurrences of the projections of that argument in a `where` block —
-    three styles failed (`with q`, `with` on the projections, mixed) before
-    the standard fix: match the record, the trees AND the derivation in the
-    FUNCTION LEFT-HAND SIDE, so the goal is presented in pattern form and no
-    occurrence of the original variable survives.
-  * THE CASE TREE REVERSED, AND THE MIXED ZERO READ OUT (this increment,
-    `Semilinear Inv-●`/`inv-cat-pair`/`Inv-+`/`inv-+-der`/`mix-●`/`mix-+`,
-    measured at `SumTests §7 (52)`). (51) inverted only FEATURELESS sides;
-    the honest statement for a pair-carrying side is a DISJUNCTION, and it
-    is just the case tree of the order: at `●` every pair is `seq₁` (a
-    genuine left pair plus two right MEMBERS, lengths free) or `seq₂`; at
-    `+` every pair descends to a branch or is the cross `choice-lr`,
-    descending NOWHERE (the absurd `RightU > LeftU` clause needs the absurd
-    pattern INSIDE `sub` — the inner `>ⁱ` has no matching constructor, the
-    outer `>` always has `sub`). `mix-●` turns a published cat record into
-    its two component numbers, `mix-+` into side-or-cross, and the
-    measurements make (51)'s dividing line arithmetic: `( 2 , 0 )` at
-    (50)'s `g50-l` — the gap is all left-pair, what `cap-●ˡ` lowers;
-    `nothing` at `g50-r` — pure `seq₂`, what `cap-●ʳ` lowers; and
-    `( 1 , 1 )` at (39)'s counterexample cat `L1 ● S1`, where the search
-    publishes (`g52-min-is`: `just 0`) and the published zero is MIXED —
-    the star's period 1 against two `S1` members of lengths 5 and 6, with
-    `Sem-dec` realising each component (`g52-sem1`/`g52-sem5`/`g52-sem6`).
-    Neither side has a zero; the zero lives in the balance. At the bare
-    union `g52-sum` the published pair is the cross (`g52-sum-min-is` `3`,
-    `g52-sum-desc-is` `nothing`). NOT YET A THEOREM: the full spectrum at
-    a mixed cat (a minimum over a SUM of two semilinear sets) and any
-    bound on cross pairs beyond the §6.3 pools.
-    COST: six small definitions and ten battery terms, four running the
-    search at small regexes (all sub-second, probed first): `SumTests`
-    ~31 s incremental, `Semilinear` ~27 s.
-    TOOLCHAIN NOTE: a fresh `.lagda.md` probe whose code is NOT fenced in
-    ```agda blocks checks VACUOUSLY — exit 0 in milliseconds, every refl
-    bit "true". Fences are not optional outside the main modules.
-  * THE STAR CASE, AND `¬ RP` SHOWN TIGHT (this increment, `Semilinear
-    Inv-★`/`inv-★-der`/`arm-★`/`mix-★`, measured at `SumTests §7 (53)`).
-    The inversion is now complete constructor by constructor: at `★` a
-    pair is `nil` (non-empty forest vs empty — the arm `★-der-diff`
-    collapses), `head` (a real pair of the BODY at the first position,
-    forests free) or `tail` (equal heads, pair in the tail), and
-    `arm-★` reads a derivation spine: `0` collapses, `1` needs a body
-    pair. The standing "partial length characterization of star pairs"
-    is settled in BOTH directions: at a `¬ RP` body ((49)-(50)'s
-    `( a b ) ★`) the search's OWN published pair reads `0` — the
-    collapsing shape `★-der-diff` proves when its hypothesis holds; at
-    the body `( c c + d d )` — pairs exist (a `choice-lr` gap 0 between
-    two weight-2 branches) but every member weighs ≥ 2 — the search
-    publishes `just 0` at the star (`g53-min-is`), the published pair
-    reads `1` (`g53-smix-is`), a named pair `g53-Q` has `keyN ≡ 0`, and
-    NO non-empty forest has weight 0 (`g53-noforest`): the conclusion of
-    `★-der-diff` FAILS there (`g53-tight`). The hypothesis `¬ RP m` is
-    load-bearing, not convenience; `★-pair-len` (forward, hypothesis-
-    free) is the other side of the boundary.
-    NOT YET A THEOREM: the spectrum at a star whose body HAS pairs (the
-    head arms contribute their own spectra; the general collapse being
-    false) and the mixed-cat spectrum from (52) — both now ARITHMETIC
-    questions over semilinear sets, the inversion being complete.
-    COST: four definitions and fifteen battery terms, three running the
-    search at small regexes (all sub-second, probed first): `SumTests`
-    ~30 s incremental, `Semilinear` ~25 s.
-    TOOLCHAIN NOTE: recursion that must terminate through an INDEXED
-    record (`NRP`) hits `TerminationIssue` when routed via `with` on a
-    case-tree value; recursing directly on the ORDER DERIVATION — which
-    is structurally smaller at every `star-tail` step — is accepted, and
-    the record reader becomes a one-line projection into it.
-  * THE ZERO CRITERION AT A CAT, BUILT AND CLASSIFIED AT (39)'S CAT
-    (this increment, `Semilinear mix-zero`/`mix-zero-key`/`Cat-Zero`/
-    `cat-zero-arms`, measured at `SumTests §7 (54)`). (52) measured the
-    mixed zero; this makes it a criterion: at gap zero the record
-    inequality is an EQUALITY (`≤-antisym` with `m∸n≡0⇒m≤n`), and
-    through the (52) case tree every zero pair of `l ● s` is either a
-    ZERO pair of the right (`seq₂` arm: equal lefts cancel, the right
-    record reconstructed with `+-cancelˡ-≤` and `[m+n]∸[m+o]≡n∸o`) or a
-    length equation between a left ORDER pair — no length condition,
-    reversed-length left pairs contribute — and two right MEMBERS.
-    `mix-zero` is the converse construction with `keyN ≡ 0` by
-    computation. MEASURED at (39)'s counterexample cat: the witnesses
-    are the descriptor facts (52) only DECIDED — the star's own pair
-    (1 vs 0) and the two `S1` members (5 and 6); the equation is
-    `1 + 5 ≡ 0 + 6` by `refl`; `zero-MGP` on the constructed pair
-    gives the cat's record EXISTS and IS `0` UNCONDITIONALLY — at a
-    `●-Row★` counterexample node, with no engine run — and
-    `g54-arms-is` runs the completeness theorem on the pair and
-    classifies it computably as the mixed arm. NOT YET OPENED: the
-    DECISION procedure for the arms at arbitrary described cats (left
-    pair-spectrum membership, settled for stars both directions and
-    open in general; the member-difference meet).
-    COST: four definitions and five battery terms, no new search runs
-    (the constructed witnesses compute by `refl`): `SumTests` ~52 s,
-    `Semilinear` ~25 s.
-    TOOLCHAIN NOTE: `with` on a case-tree value hides the ORIGINAL
-    record's projections in the goal and `where` alike — the (51) fix
-    (match the record in the function left-hand side) applies unchanged
-    to the two-arm completeness proof; and `cong` on a motive returning
-    a PROPOSITION needs `subst` instead when the goal is the transport
-    itself.
-  * THE CRITERION, DESCRIPTOR-DRIVEN (this increment, `Semilinear
-    ★-mix-zero`, measured at `SumTests §7 (55)`). (54)'s hand-built
-    witnesses are now a FUNCTION OF THE DESCRIPTORS: `★-mix-zero` takes
-    `k` a realized length of the left star's body, `B` and `D` realized
-    member lengths of the right with `B + k ≡ D`, and builds the cat's
-    zero pair from `realize` + `star-cons-nil` + `mix-zero` alone — no
-    named trees anywhere. MEASURED at (39)'s counterexample cat: the
-    three inputs are exactly the (52) bits, extracted by
-    `MinGap.from-yes` (`g55-MGP`), and `g55-min0` — the key computes to
-    `0`, so the search (`g52-min-is`), the hand construction
-    (`g54-min0`) and the criterion agree: three routes, one number.
-    The non-firing side is honest too: at `g50-l` (star ● letter) the
-    letter's only length `1` forces `k ≡ 0` — no witness exists — and
-    there is indeed no zero (measured minimum `2`).
-    NOT YET OPENED: the DECISION procedure (the criterion is
-    SUFFICIENT, not complete: the right-zero arm and the general left
-    pair spectrum stay open), and the member-difference meet as a
-    decision over two `lenSL` sets.
-    COST: one definition and two battery terms, no new search runs
-    (the witnesses compute by `refl`): `SumTests` ~48 s, `Semilinear`
-    ~27 s.
-    TOOLCHAIN NOTE: a nested `where` entry cannot pattern-bind a Σ
-    (`w , ew = ...` is a parse error); bind the pair, then
-    `proj₁`/`proj₂` under signatures. And a long `trans`/`cong` chain
-    is far safer flattened into named `where` steps — the monster form
-    fought parentheses, not mathematics.
-  * THE PUMP FEEDS THE CRITERION (this increment, `Semilinear
-    pump-step`/`pump-★-zero`, measured at `SumTests §7 (56)`). A
-    right that CLOSED-SHIFTS by `q` (`Closed (lenSL s) q`, supplied
-    for a star body by `closed-mon` from one `Sem-dec` bit) supplies
-    its own SECOND witness — `sB` pumps to `B + q` — so the criterion's
-    length equation is `refl` and the inputs shrink to two `Sem`
-    decisions: `q` realized by the left star's own description (a
-    `mon`-witness, forest via `realize-Tot`, pair via `star-cons-nil`)
-    and any single member `B` of the right. MEASURED at a fresh node
-    `a★ ● (b c d e)★` where neither side carries a zero pair inside
-    (the 4-letter body has no pairs; the star's own gaps are the pump
-    multiples): `g56-min-is` — the search publishes `just 0` (probed
-    first); `g56-MGP`/`g56-min0` — the record EXISTS and IS `0` from
-    three `from-yes` bits and one `closed-mon` certificate, no named
-    trees. NOT YET OPENED: the NO side — "no pump hits any left gap"
-    has no bounded argument yet — and hence no `Dec` for the arm.
-    COST: two definitions and eleven battery terms, one new small
-    search (probed first): `SumTests` ~30 s incremental, `Semilinear`
-    ~25 s.
-    TOOLCHAIN NOTE: `ε∉` for a concatenation is ONE `ε∉fst` of the
-    leftmost letter's `ε∉$` — the constructor only inspects the left
-    component; a chain per `●` is a type error, not redundancy. And
-    `suc zero ≤ suc n` chains are `s≤s z≤n` (ONE successor), not one
-    `s≤s` per unit — the expected type drives the metas.
-  * THE NO SIDE, FIRST INSTANCE (this increment, `Semilinear
-    ★-neq-len`/`★-nozero`, measured at `SumTests §7 (57)`). (56) said
-    WHEN a zero exists at a star-left cat; this says when one CANNOT.
-    `★-neq-len`: at a star over a body with NO ordered pair and
-    members of weight ≥ 1, no ORDER pair relates equal-length trees —
-    `nil`'s gap is the forest weight (≥ 1 against the empty forest's
-    0), `head` would BE a body pair, equal `tail` heads cancel
-    (`+-cancelˡ-≡` after `len-ListU`) and the claim recurses on the
-    DERIVATION (termination structural, the (53) pattern); `★-nozero`
-    is the NRP form (zero gap = equal lengths, `cat-zero-arms`' own
-    `≤-antisym`/`m∸n≡0⇒m≤n` trick). MEASURED: at `g50-l =
-    ( a b ) ★ ● c` the (54) completeness theorem refutes BOTH arms of
-    a hypothetical zero — the right-zero arm needs a pair at a letter
-    (`noPair-$`), the mixed arm needs an order pair of `( a b ) ★`
-    whose lengths two letter members cancel (`flatLen-$`: every letter
-    member weighs 1), and `★-neq-len` says none exists — with its
-    hypotheses discharged by `g57-ab-nopair` (both `seq` arms die at
-    letters) and `g57-ab-lb`. `g57-nozero`/`g57-snz` are theorems,
-    not search verdicts, and they AGREE with the measured minimum `2`
-    (`g51-lmin-is`): the yes-side and the no-side of the criterion now
-    meet at the same node. NOT YET OPENED: the periodic-right NO side
-    — "no pump hits any left gap" has no bounded argument — and hence
-    no `Dec` for the arm.
-    COST: two definitions and five battery terms, no new search runs:
-    `SumTests` ~25 s incremental, `Semilinear` ~25 s.
-    TOOLCHAIN NOTE: a curried hypothesis list `(q : A) → B q → C` is
-    NOT a Σ-tuple pattern — write the clause `f q q0`, not `f (q ,
-    q0)`; and `+-comm _ _` under `trans` leaves unsolvable metas — pin
-    both numerals.
-  * THE UNIVERSAL YES AT A STAR ● STAR (this increment, `Semilinear
-    suc-*-≡`/`rep-forests`/`rep-Tot-f`/`★-★-zero-suc`/`★-★-zero`,
-    measured at `SumTests §7 (58)`). The geometry behind (57): at a
-    star-left cat the mixed arm needs a right member-difference that is
-    a left gap — and EVERY realized body length is a left gap (one tree
-    against the empty forest), while for any two body lengths `x`, `y`
-    the product `x·y` is realized by BOTH stars (`y` copies of `x`, `x`
-    copies of `y`). So the NO side can never fire when the right is
-    also a star: `★-★-zero` builds the zero at `k = x·y` from two
-    `Sem` body witnesses and the arithmetic `x * y ≡ k` — `rep-forests`
-    and `rep-Tot-f` carry the repeated-forest weights, `pump-step`
-    assembles the pair, `zero-MGP` the record. MEASURED at a fresh
-    star ● star `( a b ) ★ ● ( c d e ) ★`: `g58-min-is` — the search
-    publishes `just 0` (probed first); `g58-MGP`/`g58-min0` — the
-    descriptor-only record at `k = 6` (two `Sem-dec` bits, `refl`
-    product). With (56) and (57) the criterion brackets the node class
-    from BOTH sides. NOT YET OPENED: the exact zero-cases
-    characterization at star-left cats (`zero ⟺ right-zero ∨ meet`),
-    which is the last structural piece before a decision procedure.
-    COST: five definitions and seven battery terms, one new small
-    search (probed first): `SumTests` ~30 s incremental, `Semilinear`
-    ~25 s.
-    TOOLCHAIN NOTE: the `●` operator carries its OWN loc — a cat of two
-    stars needs THREE locs; and a telescope mixing explicit and `∀`-
-    implicit binders forces clause-left-hand-side hiding to match the
-    binder ORDER (`f {r} zero v`, never `f zero {r} v` after
-    reordering). `zero + k ≡ k` is not `+-identityʳ` — that is
-    `k + zero ≡ k`; derive via `+-comm`.
-  * THE EXACT ZERO-CASES, BOTH DIRECTIONS (this increment, `Semilinear
-    ★-ge-len`/`m∸0≡m`/`nz⇒1≤`/`★-forest`/`★-zero-if`/`cat-eq`/
-    `meet-from-arm`/`★-zero-cases`, measured at `SumTests §7 (59)`).
-    At a star-left cat `r★ ● s` with a pair-free body and members of
-    weight ≥ 1: (⟹) `★-zero-cases` — (54)'s case tree refined by the
-    (57) length analysis: a zero pair is a right-zero pair, or gives
-    `k ≥ 1` (`nz⇒1≤` refuting `k ≡ 0` via `★-neq-len`), a star pair of
-    gap `k` whose loser is not longer (`★-ge-len` — `nil` is `0 ≤ _`,
-    `head` absurd, equal `tail` heads cancel and recurse), and two
-    right members differing by `k` (`cat-eq`: `D ≡ (C+D)∸C ≡
-    (B+A)∸C ≡ (B+(A∸C)+C)∸C ≡ B+(A∸C)`, one transport chain; note
-    `m∸n+n≡m` takes its `n ≤ m` proof EXPLICITLY in this stdlib);
-    (⟸) `★-zero-if` — `★-forest` turns an NRP star pair into forest
-    form (nopair bottoms every derivation in `nil`, equal heads cancel
-    via `[m+n]∸[m+o]≡n∸o`) and `pump-step` rebuilds the record. The
-    equivalence ZERO ⟺ right-zero ∨ meet is the shape the decision
-    procedure will consume. MEASURED: `★-zero-cases` run on the (58)
-    node's published pair classifies it as the meet (`g59-k`), the gap
-    computing to the predicted product `6` by `refl` (`g59-k-is`).
-    NOT YET OPENED: the DECISION of the meet as a bounded check, and
-    engine totality.
-    COST: eight definitions and three battery terms, no new search
-    runs: `SumTests` ~45 s incremental, `Semilinear` ~25 s.
-    TOOLCHAIN NOTE: with-on-a-Σ-pattern (`... | ws , (ne , tq0) with
-    ws | ne`) mis-parses; split into one-scrutinee nested `with`s. A
-    transport monster of twelve nested `trans`s fought parentheses
-    again — extracting it into a named lemma (`cat-eq`) made it
-    checkable. Unsolved metas at an application HEAD (not the
-    arguments) after a refactor mean a pinned-implicit mismatch —
-    re-pin at the call site.
-  * THE STAR SIDE SETTLED BOTH WAYS, AND THE RIGID-RIGHT NO SIDE
-    (this increment, `Semilinear ★-gap-sem`/`★-zero-none`, measured at
-    `SumTests §7 (60)`). `★-gap-sem`: a realized length `k ≥ 1` of a
-    star's own description IS a star pair's gap — `realize-Tot` turns
-    the monoid witness into a forest, `k ≥ 1` keeps it non-empty,
-    `star-cons-nil` pairs it against the empty one, and the gap is the
-    forest weight (`Tot-unique` vs `Tot-wlen`, then `m∸0≡m`; note
-    `keyN q ≡ lenU t₁ ∸ lenU t₂` holds by `refl` — `lenU` IS
-    `length ∘ flat`). With (59)'s `★-forest` (⟹) the star-gap side of
-    the meet is now theorem-shaped in BOTH directions and `Sem-dec`
-    decides it. `★-zero-none`: the (57) shape as a theorem — a right
-    whose members ALL weigh the same (`eqmem`) and which has no pair of
-    its own forces NO zero at a star-left cat: the mixed arm cancels to
-    an equal-length pair of the left star (`★-neq-len`), the
-    right-zero arm dies at pair-freeness. MEASURED at a fresh node
-    `c★ ● d`: `g60-min-is` — the search publishes `just 1` (probed
-    first); `g60-nozero` — the theorem, from four descriptor-level
-    hypotheses (two `noPair-$`, one `flatLen-$`, one `s≤s z≤n`);
-    `g60-gap3` — the bridge run on one `Sem-dec` bit. NOT YET
-    OPENED: the member-difference meet at a GENERAL (non-rigid,
-    non-pump) right — rigid rights now settle the NO side outright —
-    and engine totality.
-    COST: two definitions and seven battery terms, one new small
-    search (probed first): `SumTests` ~29 s incremental, `Semilinear`
-    ~25 s.
-    TOOLCHAIN NOTE: a `¬ (Σ ...)` conclusion takes ONE clause argument
-    — pattern `( q , k0 )` in the LHS, then `with`; the (57) curried
-    shape is a different signature. And `Sem (mon A)` destructures
-    directly as `( xs , ( ap , tot ) )` — `lenSL`'s star clause is
-    definitional, no transport needed.
-  * THE MEET, DECIDED AT BOUNDED RIGHTS (this increment, `Semilinear
-    Cat-Meet`/`find≤`/`meet-step?`/`meet-bdd-dec`/`meet-MGP`, measured
-    at `SumTests §7 (61)`). Under a bound certificate
-    `bdd : Sem A n → n ≤ p`, every meet witness is `≤ p`, so a finite
-    scan over total `Sem-dec` bits decides `Cat-Meet` — the criterion
-    line's first genuine NO-side DECISION (a `refl` bit at
-    `( p q ) ★ ● ( r + ( s t ) )`: left gaps even, right differences
-    1; the search publishes `just 1` — no zero, and NOTE the minimum
-    1 sits BELOW the star's own gap 2, mixed pairs shift parity
-    (`[ p q ] · r` vs `· s t` totals 3 vs 2)). YES is constructive
-    twice over: the scan returns the witness, and `meet-MGP` runs
-    `★-gap-sem` → `★-zero-if` to the record at `u★ ● ( r + ( s t ) )`
-    (`g61b-MGP`, `g61b-min0`, search `just 0` agreeing). NOT YET
-    OPENED: unbounded rights (stars, pumps) for the DECISION —
-    the YES constructions cover them, a bounded NO does not — and
-    engine totality.
-    COST: five definitions and thirteen battery terms, two new small
-    searches (probed first): `SumTests` ~34 s incremental,
-    `Semilinear` ~33 s.
-    TOOLCHAIN NOTE: a signature's bound names (`n : ℕ` in the type)
-    are NOT in scope in a clause — a dot `.n` cannot reference them;
-    bind plainly and let `refl` patterns force. A `where` under a
-    NESTED `with` attaches at the wrong depth silently — lift to a
-    top-level helper. `dec-×` already existed in `WindowDecide`.
-    And: numeric witnesses consumed by a builder must be DATA, not
-    projections of an unevaluated `Dec` — normalization blocks behind
-    the decision, the literal computes by `refl`.
-  * THE ZERO DECIDED AT BOUNDED RIGHTS (this increment, `Semilinear
-    cat-zero-bdd?` with `★-pair-sem`/`rz-cat-yes`/`meet-of-arm`/
-    `¬cat-zero`, and the pair-exposing refactor `pump-pair`/
-    `★-zero-if-pair`/`meet-cat-pair`). (59)'s characterization has
-    two arms; both are now decision inputs at a bounded right: the
-    meet arm by (61)'s scan, the right's OWN zero-pair question as a
-    hypothesis `rz?` (hand-answered at `r + ( s t )` by tree
-    inversion — mixed pairs length-impossible, branches pair-free,
-    the three `+` constructors exhaustive; hand-built YES at
-    `( c d ) + ( e f )` — a length-2 cross pair at gap 0). The full
-    decision, measured at three nodes: NO (`g62-zero-no` — the
-    criterion's first DECIDED no at the ZERO line itself), meet-YES
-    (`g62c-zero-yes`), right-zero-YES (`g62b-zero-yes`, a fresh
-    node; the search says `just 0` for the right AND the cat —
-    agreement four times over). NOT YET OPENED: unbounded rights for
-    the DECISION, and the right-half `rz?` as COMPUTATION rather than
-    hypothesis (that is the engine's `nrp-go`, not this line's).
-    COST: five new definitions, three thin wrappers, fourteen battery
-    terms, two new searches (probed first, both `just 0`):
-    `SumTests` ~26 s incremental, `Semilinear` ~28 s.
-    TOOLCHAIN NOTE: a `where` block's items are scope-checked IN
-    ORDER — a definition may not use one written later in the same
-    block (measured: `Not in scope` for the forward name; order the
-    block). Implicit arguments must be BOUND in a clause head
-    (`allp-len∈ { r } []`) — signature binders do not enter the
-    clause for free. Positional implicit pinning silently MISBINDS
-    when skipping (`f {r} {nε}` binds nε as the SECOND binder —
-    name them: `{nε = nε}`). An absurd pattern goes at the level
-    where the constructor STOPS matching: `2 ≤ 1` is `s≤s ()`, not
-    `s≤s (s≤s ())`. And tree TERMS need character literals
-    (`LetterU 'c'`), not pattern-variable names.
-    TOOLCHAIN NOTE worth keeping: the first `Ctx` declaration shadowed its
-    implicit `s`/`l` with the explicit argument of the same name, leaving an
-    INVISIBLE unsolved metavariable at every use site — Agda compiles the
-    shadowed declaration happily; an `UnsolvedMetaVariables` reported at a
-    constructor's name position, with the index pinned, means "an implicit
-    binder is unreachable in the telescope".
-  * THE ZERO DECIDED AT EVERY SIDE-DESCRIBED RIGHT (this increment,
-    `Semilinear side-form?`/`cat-zero-side?`/`cat-zero-pmp`/
-    `meet-pmp`, with `Side-pmp`/`Side-bdd` and the `⊕`-transport
-    `shift-⊕ʳ`). The engine's OWN classification — `Sem-side`'s
-    `Side` — becomes a decision input: `side-form?` reads any
-    descriptor in one pass and reports a period ITERATOR (transported
-    through `∪` by injection, through `⊕` by pairing with a `minVal`
-    member of the other factor) or a merged BOUND (`⊔` at sums, `+`
-    at cats); the bound branch runs (62)'s scan, the period branch
-    CONSTRUCTS the meet — `meet-pmp` at `k = p · d`, `d` the
-    smallest left-body member (`realize` + `lb` give `d ≥ 1`;
-    `repl`/`AllP-repl`/`Tot-repl`/`addP≡*` make `k` a star length,
-    `dist-iter` a right difference). The finding worth recording:
-    AT PERIODIC RIGHTS THE MEET NEVER FAILS — some multiple of the
-    period always lies in the left star's spectrum — so the pmp
-    branch is an always-YES theorem (`cat-zero-pmp`), not a
-    two-sided decision. Measured at three nodes: fresh
-    `( p q ) ★ ● ( g h ) ★` — the descriptor SUCCEEDS there
-    (`g63-sd-just`), the decision says YES, the right's own zero is
-    refuted by (57)'s `★-nozero` (so the zero comes from the MEET
-    arm as the construction says), search `just 0` agreeing (probed
-    first); then (61)'s two nodes re-driven by the COMPUTED
-    descriptor instead of hand certificates — SAME answers NO/YES,
-    and the bound the NO branch scans now comes from `⊔` (3, not the
-    hand certificate's 2). NOT YET OPENED: rights the descriptor
-    cannot describe (`Sem-side ≡ nothing` — the mixed-cat spectrum
-    arithmetic), the bounded-right `rz?` as computation, and engine
-    totality at cats (`●-Row★`, the headline).
-    COST: eight new definitions (one helper lemma, `addP≡*`),
-    sixteen battery terms, one new search (probed first, `just 0`):
-    `SumTests` ~30 s incremental, `Semilinear` ~27 s.
-    TOOLCHAIN NOTE: stdlib 2.4's `m≤m⊔n`/`m≤n⊔m` take their bounds
-    EXPLICITLY (`m≤m⊔n u v : u ≤ u ⊔ v`, `m≤n⊔m u v : v ≤ u ⊔ v` —
-    the second argument list is the LEFT summand's name, easy to
-    transpose: `m≤n⊔m v u` fails with the two bound names swapped in
-    the error). `addP p q ≡ q * p` does NOT follow from `*-suc`
-    directly — `suc-*-≡` ((58)'s lemma) is the right bridge.
-  * THE CRITERION AS AN ENGINE RULE — MEASURED AS SHADOWED (this
-    increment, `Semilinear cat-zero-pmp-go`/`lb-minVal`, SumCompose
-    `●-min-★meet-go`). The (63) decision runs with NO hypotheses:
-    the no-pair certificate is the NEGATIVE ANSWER of the engine's
-    `rp?` at the body (`Descend RP` is literally the Σ over
-    `⊢ _ >ᵍ _`), the members-≥-1 bound is `StarBound len≥1`, the
-    descriptor is `Sem-side`. The pair goes to `zero-MGP` — a gap-0
-    pair is automatically minimal — so the criterion's construction
-    becomes a PUBLISHED record, and the `●` dispatch gains a NINTH
-    rule (end of the tail: after the four star scans, before the
-    pair pool). THE BATTERY MEASURES ATTRIBUTION, not just outcomes:
-    at each of three nodes a NINE-BIT mask, one bit per rule, set =
-    decline. Bounded right `( ( a b ) ● ( c d ) )`: mask 509 — every
-    rule declines EXCEPT the §6.2 star-scan, node `just 2`; the new
-    rule declines BY DESIGN, and (62)'s decision re-driven by the
-    COMPUTED descriptor bound and the engine's `rp?` says NO — the
-    same answer as the published `just 2`. Periodic right
-    `( ( a b ) ★ ● ( c d ) )` whose own record carries NO zero
-    (`zm? ≡ false`): mask 446 — the new rule ANSWERS (bit 0 clear),
-    both zero arms and all four star scans and the pool decline —
-    BUT `●-dist` answers too and sits earlier, so IT publishes the
-    `just 0`. Star over a pair-carrying body: mask 318 — the
-    right-zero arm publishes first. THE FINDING: the bridge Semilinear
-    §8 asked for ("no lemma here makes the SEARCH publish at a given
-    node") is BUILT — a search rule now runs the criterion's own
-    construction — while at EVERY node tried an earlier rule reaches
-    the node first; the class where the new rule would be the ONLY
-    route is named: a right `Sem-side` describes WITH A PERIOD while
-    `Dist-go` declines on it. NOT YET OPENED: that class as a witness,
-    the bounded-descriptor half as a search rule, and engine totality
-    at cats (`●-Row★`, the headline).
-    COST: two Semilinear definitions, one SumCompose rule + chain
-    edit, one driver-list edit, ~35 battery terms (three attribution
-    masks, all probed first): `SumTests` ~27 s incremental, the
-    chain gate unchanged — no earlier verdict moved (the rule answers
-    0, the least a gap can be, and sits at the END of the tail).
-    TOOLCHAIN NOTE: an UNIMPORTED constructor in a `with` clause
-    presents as `NoParseForLHS` ("Could not parse the left-hand
-    side … | just k"), NOT as `NotInScope` — suspect imports first.
-    And a boolean equation as a second with-scrutinee does NOT give
-    an absurd pattern (`| yes rp | ()` over `is-yes? d ≡ false`
-    reports `ShouldBeEmpty` on the REFL side): extract the witness
-    through a small helper pattern-matching the `Dec`/`Maybe`
-    directly.
-  * THE CRITERION RULE AS FIRST PUBLISHER — A DON'T-KNOW DECIDED
-    (this increment, battery only: the witness search for (64)'s
-    named class). THE SEARCH WAS ANSWERED BY A SIDE THEORY, not by
-    shape guessing: `∪-merge` MERGES two pumps into one `sdd-pmp`
-    (product period), and `⊕-merge` passes a pump through a bounded
-    factor — so every reachable `sdd-pmp` right is answered by
-    `●-goM-★`'s `●-mult` pmp clause, which builds the SAME meet as
-    the criterion (`repl b₀ q`, `AllP-repl`, `rp-★-list` — the twin
-    of `meet-pmp`); at a BARE-STAR left the meet rule is thus
-    STRUCTURALLY SHADOWED (measured at 6 nodes: the block, a zero
-    arm, or `●-dist` reaches the node first, always with the same
-    value — 0 is 0). The escape is the `sdd-cat` catch-all —
-    reachable exactly when one ⊕ factor's side is an `sdd-sum`, a
-    BOUNDED beside a PUMP under a concatenation — which `●-mult`
-    declines at BY CONSTRUCTION while `side-form?` lifts the period
-    through `⊕-lift`. THE WITNESS: right
-    ` ( ( a ) + ( b ⋯ g )★ ) ● ( h i j ) ` at the (64) star left:
-    lengths {3,4} ∪ {3,9,15,…} make the left's balance 2
-    UNREALIZABLE as a right distance (`●-dist` declines — measured),
-    `●-goM-★` declines (`sdd-cat`), the four star scans, the pair
-    pool and both zero arms decline, the right's own minimum is
-    POSITIVE (`just 1`) — mask 510, every rule declines EXCEPT
-    `●-min-★meet-go`, and the node publishes `just 0` with a
-    zero-minimum record. THE DISABLEMENT PROBE (measured during
-    development, not pinned in the battery): with the rule's body
-    replaced by `nothing` the node reads `KnownM-go ≡ nothing` — the
-    rule IS the difference at this node. THE BOUNDARY pinned too:
-    the same shape with an `sdd-pmp` top side and DENSE right
-    distances (` ( ( a b c ) + ( d e )★ ) ● ( f g ) `) — `●-dist`
-    answers first (mask with bit 6 clear). NOT YET OPENED: the
-    CONVERSE of (35) — completeness of the nine-rule list — and the
-    headline `●-Row★`.
-    COST: no new definitions, ~18 battery terms, five development
-    probes (masks measured first): `SumTests` ~50 s incremental.
-    TOOLCHAIN NOTE: RE literals nest ONLY to the innermost loc —
-    every `●`/`+` in a multi-factor spine needs its OWN paren and
-    loc (`( L ● R ` loc )`); building long bodies through named
-    components is the readable form.
-  * CALIBRATION OF THE RULE'S EXTENSION (this increment, battery
-    only): the FULL headline `dec-Iso?` is run at the (65) node.
-    THE VERDICT: `dec-Short?` YES (a DEFICIT pair — the witness is
-    not extracted; the right's two length families make it
-    unsurprising),
-    `dec-Long?` YES, `dec-Iso?` publishes NO via `short→noniso₁`.
-    THE LOCALIZATION, measured with the rule's body replaced by
-    `nothing` at a standalone copy of the shape: the Iso verdict is
-    UNCHANGED — the pair-form machinery reaches the node WITHOUT the
-    M record (`KnownD-known` makes the D side total). So (65)'s
-    "don't-know decided" is precisely about THE MINIMUM RECORD —
-    `KnownM-go`/`mgapSC`/`zeroMin-go` — which the criterion rule alone
-    produces (mask 510) and nothing else does at that node; the
-    headline's Iso decision is NOT extended there. THE RECORD AND
-    THE PAIR-FORMS COEXIST: minimum 0 alongside a ShortPair and a
-    LongPair witness — `noniso₁` reads the ORDER defect, not the
-    gap. NOT YET OPENED unchanged: the CONVERSE of (35), `●-Row★`.
-    COST: no new definitions, ~6 battery terms, two development
-    probes: `SumTests` ~26 s.
-  * THE ROW REDUCED TO ONE NAMED RESIDUAL (this increment,
-    `SumDriver Row★-core` + `●-row★-reduce`). The CONVERSE of (35)
-    has been the stated open item as prose; it is now a TYPE.
-    Unfolding `KnownM-go`'s `●` clause ONE with-level at a time (the
-    shape of `●-row★-0ˡ`/`●-row★-rn`), the branches that need no
-    completeness argument close as theorems: at an UNRELATED left the
-    derivation-free `●-go` clause is TOTAL at a published right
-    record (both polarities — `mgp-●ʳ`/`inv-NRP-●`, the three `no`
-    clauses), and an unknown child record refutes itself against the
-    row's own `hl`/`hs`. What remains is exactly one case — related
-    left with a record, right with a record, `●-goM` AND
-    `●-min-★rn-go` both declining — and `●-row★-reduce :
-    Row★-core → ●-Row★` turns that case into the row. TWO FACTS
-    about the residual, pinned (§7 (67)): IT IS NOT VACUOUS — the
-    (65) node pre-rule was a live instance (the disablement probe
-    measured the list AND the bridge declining together, which is
-    what the engine's `nothing` means); and ONE ARM CLOSES IT ON
-    BOTH ROUTES — today `●-goM` answers at that node through the
-    meet arm, and the bridge answers TOO, because its inner
-    `●-goM-r0` (run at weaker left status, `kl ≡ nothing`) contains
-    the same arm. The (39) pair was the same residual shape closed
-    by the `dist-cat` arm — the pattern: every measured don't-know
-    takes this shape, and each new arm discharges it at its class.
-    THE SINGLE REMAINING QUESTION for the headline `dec-Iso?` is now
-    `Row★-core`: prove it, or find a node where it fails.
-    NOT YET OPENED unchanged.
-    COST: one new type, one new proof (~30 lines, the with-mirroring
-    was pattern-matched from `●-row★-rn` — it compiled first pass
-    after the definition-order fix: the reduce must follow `●-Row★`),
-    3 battery terms: `SumDriver` ~8 s, `SumTests` ~32 s.
-    TOOLCHAIN NOTE: the reduce's outer branches bind the child
-    records by REFUTING `nothing` (`| just kL` patterns after
-    `| nothing = hl refl`) — no extraction helper needed when the
-    absurd branch is already a clause.
-  * THE RESIDUAL RUNS WITHOUT THE LEFT'S RECORD (this increment,
-    `SumDriver Row★-core-free` + `●-row★-reduce-free`). The residual
-    of (67) asks for TWO declines; the second one already contains the
-    first in its record-free form. Reading the chain arm by arm, the
-    left's record `kl` reaches `●-goM` through exactly three places —
-    the left zero arm `zeroMin-go kl` (the shape `●-row★-0ˡ` proves),
-    the single-valued-right lift `●-goM-flat` (the shape
-    `●-row★-flat` proves), and `●-dist`'s PAIR POOL, where `min-rp kl`
-    puts the record's minimal pair IN FRONT of the pair the `RP` proof
-    carries: `●-or-second` shows the witness pair is always tried, so a
-    record can only ADD answers, never remove them. Everything else is
-    record-free — `●-goM-★`, `sfM-go`, the five §6.2 rules by
-    signature, the pair-set scan by theorem
-    (`●-min-pair-go-record-free`, pinned at the node where that arm IS
-    the answerer: `g68-pool`, the same value with and without the
-    record). And `●-min-★rn-go` never receives the left's record: its
-    base clause and its `+` fallback both run `●-goM-r0 … nothing ks
-    rl`. So the don't-know the engine can still reach at a related left
-    with a published right record is witnessed by ONE decline, and
-    `●-row★-reduce-free` turns that single decline into the row.
-    MEASURED: the bridge ANSWERS at all three nodes of the (64) family
-    (`g68-rn ≡ 7`) — which is what the (64) arm masks predict, their
-    non-declining bits being the star-spectrum lift at `g64-n1`, the
-    pair-set pool scan at `g64-R3` node, and the (63) meet criterion at
-    `g64-n5`, every one of them record-free. No counterexample to the
-    sharpened residual anywhere; the (65) node's bridge answer was
-    already pinned in (67).
-    NOT YET OPENED unchanged: `Row★-core-free` itself (a fortiori
-    `Row★-core`) is still unproved — no counterexample either.
-    COST: one new type, one new reduce (a copy of (67)'s with one
-    hypothesis dropped), two small lemmas, 5 battery terms:
-    `SumDriver` ~8 s, `SumTests` ~31 s.
-    TOOLCHAIN NOTE (a real one, keep): a `with`-abstraction rewrites
-    occurrences of its scrutinee in the goal and in context types ONLY
-    for terms that match SYNTACTICALLY — a scrutinee with an implicit
-    argument (`zeroMin-go {l} kl`) stops being rewritten once the proof
-    nests deeper, so a Boolean test about it cannot be closed by `refl`
-    at depth 2+ even though its value is known. Pin implicits, or move
-    the test to its own shallow proof. Probing this on a 20-line
-    example module took less than the one failed attempt in the real
-    file would have.
-  * THE RESIDUAL DISCHARGED ON A NODE CLASS (this increment, `SumDriver
-    ●-min-★rn-base★` + `●-min-★rn★-zero` + `●-min-★rn★-block`,
-    `SumTests §7 (69)`). At the left shape `m ★` the bridge is not a
-    recursion at all: `●-min-★rn-base★` (`refl`) pins its value as the
-    record-free chain at the STRUCTURAL pair a star always offers — the
-    one-body forest against the empty forest (`choice-lr`), not the pair
-    `rp?` searches for. Its decline is then a decline of that chain, arm
-    by arm, and the first two arms are closed FROM OUTSIDE, in general:
-    a gap-zero record on the right settles the node (`●-min-★rn★-zero`,
-    `mgp-●-0ʳ`), and so does a publishing exact-distance block at that
-    very pair (`●-min-★rn★-block`); the block's hypothesis is verified
-    to HOLD at `g64-n5` (`g69-block5`), the node whose (64) mask 318
-    named that arm. The third arm is §6.2's star-spectrum scan, and it
-    is total ON ITS CLASS: over a bounded right `●-min-★` publishes for
-    EVERY body, at every right status (`g69-★over` — `refl`, no case
-    split), gate included (`g69-go`). The class boundary is COMPUTED,
-    not assumed (`g69-bnd?` reads `bounds`): `g64-R1` is bounded
-    (`g69-bnd1 ≡ true`) while the two starred rights of the same family
-    are not (`g69-bnd3 ≡ false`, `g69-bnd5 ≡ false`) — their answerers
-    are the (63) meet and the pair-set pool, and their residual is
-    untouched. AT THE BOUNDED NODE the single hypothesis
-    `Row★-core-free` asks for — the bridge declining — is FALSE
-    (`g69-rn1`, `g69-free1`): the first node class where the residual
-    is DISCHARGED.
-    NOT YET OPENED unchanged: `Row★-core-free` itself; and one level up
-    the family statement for the BRIDGE (`is-just (bridge) ≡ true` for
-    every body over a bounded right) — blocked, see the note.
-    COST: three lemmas (~40 lines), 12 battery terms: `SumDriver` ~8 s,
-    `SumTests` ~26 s.
-    TOOLCHAIN NOTE (the wall, worth recording): the chain RE-EVALUATES
-    each arm's decision term from the arm's OWN definition, so a split
-    made in the caller never feeds into it — after splitting `rp? m` the
-    goal still carries `●-min-★-go … | rp? m`, after splitting
-    `bounds s` still `●-min-★ … | bounds s`, and the chain's own
-    application stays `with-17750 nothing … ks`. With-abstraction
-    reaches SYNTACTIC occurrences only, and a generated
-    with-application argument is not one (five attempts, all
-    `UnequalTerms`). What DOES work: (i) an equation HYPOTHESIS about a
-    decision term (`zeroMin-go ks ≡ just (q , eq)`) is refined by the
-    split, so its opposite branch closes by absurdity — that is how both
-    general lemmas above are written; (ii) a CONCRETE regex makes the
-    arm's internal `with (bounds s)` compute, so `refl` proves the rule
-    total for a schematic body. Probing both in a 12-term module
-    (2.3 s) beat five 7 s attempts in the real file.
-  * THE RESIDUAL DISCHARGED AT A WHOLE FAMILY (this increment, `SumTests
-    §7 (70)`). The two general lemmas of (69) are put to work at the
-    two nodes (69) could NOT reach — the ones whose rights are
-    UNBOUNDED. Their hypotheses are verified there: the exact-distance
-    block publishes at the star's structural pair over the pump right
-    `g64-R3` (`g70-bl3`), and the right `g64-R5` carries its own
-    gap-zero minimum in its published record (`g70-z5`, `g70-zm5`, the
-    record-level form of the (64) fact `g64-rzR5-yes ≡ true`). The
-    bridge's publication at `g64-n3` and `g64-n5` is then a
-    DERIVATION (`g70-rn3`, `g70-rn5` — applications of the lemmas, not
-    `refl` of the engine; `g69-rn3`/`g69-rn5` stand as the independent
-    computation), and the residual's single hypothesis is refuted at
-    both (`g70-free3`, `g70-free5`). The (64) family — one bounded
-    right, one pump right, one starred union — is DISCHARGED at every
-    node: the don't-know shape `Row★-core-free` asks about is empty on
-    a whole family, and the derivation agrees with the (64) masks
-    (bit 6 clear at `n3`, bit 7 clear at `n5`) instead of reading them.
-    MEASURED LIMITS, all three as negatives: (i) ONE predicate for the
-    chain's arms does NOT work — `●-goM-r0 … nothing ks p ≡ just k`
-    never rewrites, because after the first split the next arm sits in
-    the goal as `(●-goM-d … | ●-or (with-3124 …))`, and a
-    with-application as a hypothesis TYPE makes Agda answer
-    `NotImplemented: type checking of with application`; the
-    ARM-LEVEL form is the finest statable hypothesis, and it suffices;
-    (ii) the third arm's class totality does NOT extend to unbounded
-    rights — §6.1's scan decides through `●-pad-sem`, whose question is
-    the body's pair difference (`lenU` of a schematic tree, a neutral),
-    so its own with-application stays frozen (`with-3124`, over the
-    pump side `sdd-pmp`); (iii) a bare `refl` does not prove the chain
-    for a schematic body even over a BOUNDED right (measured:
-    `with-17718 …`): (69)'s per-arm statements, not a chain statement,
-    are what moved. COST: no new engine code, 9 battery terms
-    (`SumTests` ~26 s); the four probe questions (chain-level form,
-    scan-arm totality over a pump, multi-arm with-descent, bridge
-    spine composition) were settled in a 2.3 s module before one line
-    was written in the real files.
-  * THE DISCHARGE BECOMES A RECURSION STEP (this increment, `SumDriver
-    ●-min-★rn-spine`, `SumTests §7 (71)`). (69)/(70) discharged single
-    nodes; the bridge is itself a recursion, and its `●` clause — peel
-    the last spine factor, recurse at the smaller left over an
-    ACCUMULATED right — yields a composition law: two publishing legs
-    make the spined left publish. The law is stated at arm-level
-    equation hypotheses (the same granularity that worked before); its
-    proof is a mirrored two-level split, and the ONE subtlety that
-    makes it typecheck is naming the legs by the calls themselves:
-    the outer with binds a fresh pattern variable, so a hypothesis
-    written against the pattern variable never rewrites — the first
-    equation is split through `just-inj` to identify it (measured:
-    the direct `is-just`-hypothesis form stays `Missing with-clauses`
-    / `UnequalTerms`). §7 (71) runs the law at a NEW node class:
-    PADDED-STAR lefts `(m ★) ● pad`, one factor then two, over the
-    (64) bounded right — the first discharge whose inner legs run at
-    the right the RECURSION BUILT (`g71-A`), not at a written right.
-    The class travels with the recursion: `g69-bnd? g71-A ≡ true`,
-    and §6.2's scan is total over the built right for every body
-    (`g71-★over`). WHAT ANSWERS THE LEGS IS MEASURED, not assumed:
-    all three (69)/(70) arm hypotheses FAIL at the built right (the
-    block declines — padding moves the exact distance, `g71-blkA-no`;
-    no gap-zero minimum, `g71-zmA-no`; the scan's CLASS theorem holds
-    but this body is a PAIR, and `rp?` answers at the body, not the
-    star); the (64) picture function reads the answering arm — mask
-    509, the same picture as `g64-n1`, the star-scan's pair branch.
-    MEASURED LIMITS: the `+` clause has NO two-leg law — mirroring
-    its tree (split `rp?`, the branch bridges, the fold `+-goM`)
-    still ends `Missing with-clauses`, because the fold's `nothing`
-    branch continues into the whole chain `●-goM-r0 {(a + b) …}`:
-    sum nodes stay open. The DESCENT form (a decline at a `●` left
-    witnessed at a smaller left) does not typecheck directly: the
-    whole-node hypothesis is refined to the chain's with-APPLICATION
-    `with-18162 … | ●-min-★rn-go x …`, not a function value —
-    `just≢nothing h` gives `UnequalTerms`, `h | ()` gives
-    `NotAnExpression`; the law's contrapositive carries the content.
-    CONTROL kept in the battery: the node is ALSO provable by `refl`
-    (`g71-rn1-direct`) — the law adds the derivation and the class,
-    not a fact at this node. COST: one 15-line lemma + a 2-line
-    helper in `SumDriver`, 27 battery terms (`SumTests` ~30 s); the
-    six probe questions (law form, `+` mirror, descent form, `rp?`
-    at star vs body, which arm answers, iteration) settled in a
-    ~7 s module first.
-  * THE ONE-HYPOTHESIS FORM, AT EVERY LEFT (this increment, `SumDriver
-    ●-min-★rn-witness`, `SumTests §7 (72)`). (71) closed with "the
-    `+` clause has no two-leg law" — true of the ARMS. But the wall
-    was never about arms: the bridge is Maybe-valued, so a
-    publication at ANY left is carried by ONE equation, the top-level
-    `●-min-★rn-go l ks ≡ just r` — `Row★-core-free`'s `h` read the
-    other way, no bare-star restriction, no arm structure named. The
-    content of a discharge moves entirely into PRODUCING `r`. Run at
-    the class (71) named as open terrain: SUM-node lefts `(a + b) ● s`
-    — three nodes (bounded right; starred right; bounded right with
-    branch lengths 2,3 and NO gap-zero minimum, `g72-zm3`): witness
-    extracted, equation `refl`, don't-know refuted at all three
-    (`g72-free1/2/3`). The (64) picture function reads what answers
-    where — mask 63 at the bounded node (the EXACT-DISTANCE block;
-    the star arms all decline at a sum left, they need the shape),
-    159 over the starred right (seq, tail), 191 at the zero-free
-    right (star-spectrum, seq, tail). The nine-rule picture needed
-    the (64) `g64-rp✓` extraction at a SUM left (`g72-L+-yes`), and
-    its block arm takes the extracted pair — first time the exact-
-    distance rule is seen ANSWERING at a sum node. MEASURED, the
-    general form's true cost: the discharge here has NO leg
-    structure — it is the witness equation at the node, computed;
-    the `+` clause still has no law. The with-AGGREGATION form was
-    probed and half works: `with call | h` DOES destructure a
-    refined equality hypothesis (absurd branch `| ()` typechecks; it
-    also cleans the extraction idiom — `with rp? r | p` makes the
-    `no` clause absurd, no filler needed) — but at the real chain
-    the refined `h` has a with-APPLICATION in its type and
-    with-matching it answers `just is not a constructor of the
-    datatype _≡_`; the DESCENT form of (71)'s spine law is
-    unreachable from both readings (unevaluated leg split: `refl`
-    fails against the abstracted argument; evaluated: the whole-node
-    hypothesis will not rewrite). `●-row★-reduce` gets no witness
-    form either — it is not a Maybe-valued engine, it IS the
-    reduction to absurdity; the witness form applies to the BRIDGE.
-    COST: one 3-line lemma in `SumDriver`, 26 battery terms
-    (`SumTests` ~31 s); six probe questions (bridge computes at a
-    sum left? which mask? does the class decider move? do the
-    branch legs answer n3? with-aggregation control, descent retry)
-    settled in a ~4 s module first.
+`KnownM-known-sf` handles the structural and star-free cases. The remaining
+related-left concatenation row is discharged by `Row★-core-all` through
+`●-row★-reduce`. `IsoCheck` instantiates these facts to obtain the total
+M-status oracle and the total `short?`/`dec-Iso` decisions.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -3800,7 +9160,6 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 
 -- ===== THE ROW ON THE SHAPES ITS OWN DISPATCH READS OFF THE RECORDS ==
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- helpers: two constructors of `Bool` are not equal — what discharges
 --   the arm a pinned polarity excludes.
 -- Used by: `Maybe-polarity` (THIS module); the `false`/`true` clash
@@ -3808,7 +9167,6 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 ¬f≡t : ( e : false ≡ true ) → ⊥
 ¬f≡t ()
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- THREE SHAPES ON WHICH THE ROW IS A THEOREM. `●-Row★` is a hypothesis;
 --   on these three it needs none, and they are exactly the shapes the
 --   `●` clause of `KnownM-go` reads off its TWO records plus the engine
@@ -3843,7 +9201,6 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 -- Used by: §7 (32) of `SumTests` (exercising the moved machinery).
 -- Cited by: the §8 audit (this module; the shape the open row still has).
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE FIRST STEP OF THE CHAIN, AS A THEOREM: A ZERO MINIMUM =====
 --   ===== OF THE LEFT FACTOR IS ENOUGH — `●-goM` PUBLISHES =====
 --
@@ -3857,7 +9214,6 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   hypothesis about the right factor at all — the left's zero test is
 --   the first action of the dispatch.
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- THE SECOND LINK — THE ZERO MINIMUM OF THE RIGHT FACTOR. `●-goM-r`
 --   reaches `mgp-●-0ʳ` (seq₂) past the left's zero arm and past the
 --   single-valued-right lift, and its complement is exactly what
@@ -3876,7 +9232,6 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   no abstraction fires). The helper below is the arm, isolated;
 --   `●-goM-0ʳ` mirrors the dispatch down to it.
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE RIGHT-FACTOR CLASS: A GAP-ZERO RIGHT MINIMUM DISCHARGES
 -- ===== THE BRIDGE, NOT JUST THE DISPATCH — §7 (78) + (79) =====
 
@@ -3905,7 +9260,7 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 --   stuck: the produced witness is a symbolic padded/relabelled tree
 --   (`mgp-●-0ʳ`, `mgp-inv-assoc`, `mgp-ldist`) and `keyN` of it does
 --   not reduce — a symbolic `∸` (the obstruction the `stuck ∸` note in
---   `SumCompose` records). (79) PROVES it, and the proof is SEMANTIC,
+--   `SumDriver` records). (79) PROVES it, and the proof is SEMANTIC,
 --   not syntactic: state the class as `ZeroGap r` — the LANGUAGE has an
 --   ordered pair at gap zero — then padding carries it across any factor
 --   (`ZeroGap-●ʳ`: `nrp-●ʳ-pad` builds the pair, `gap-●-pad` says the
@@ -3947,7 +9302,6 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
 ZeroGap : RE → Set
 ZeroGap r = Σ[ q ∈ NRP r ] ( keyN { r } q ≡ zero )
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- THE STEP (78) NEEDED, AND IT IS CHEAP IN THIS FORM: padding by ANY
 --   left factor, at ANY location, preserves the class. No computation
 --   about the witness's shape: `nrp-●ʳ-pad` builds the pair past any
@@ -3963,7 +9317,7 @@ ZeroGap-●ʳ {l} {s} {loc} ( q , eq )
 --   bounds its own minimum by the zero pair, so the engine's own `≤?`
 --   answers YES. (The `no` arm is that bound refuted, the same shape as
 --   `noSide-zeroMin` — and since (166) it is not only a shape: the same
---   discharge is the `no` SIDE of `zeroMin?` (`SumCompose` §4), which
+--   discharge is the `no` SIDE of `zeroMin?` (`SumDriver` §4), which
 --   decides the test the wrapper `zeroMin-go` only reports.)
 -- Used by: `●-row★-core-0ˡ-cls`, `Dich-pf` (THIS module);
 --   `●-rn-go-0-closure`, `zm?-class`, `zeroMin-go-no`, `ZeroGap→Dich`,
@@ -3985,7 +9339,6 @@ zeroMin-go-yes {r} ( q₀ , minp ) ( q , eq ) with keyN { r } q₀ ≤? zero
 ●-go-≢nothing ¬rl (inj₁ qs)  e = just≢nothing e
 ●-go-≢nothing ¬rl (inj₂ ¬ns) e = just≢nothing e
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE STAR-FREE CASE OF THE ROW: THE CHAIN FALLS THROUGH =====
 
 -- The chain at a RELATED left ENDS in the exact star-free search:
@@ -4148,7 +9501,6 @@ KnownM-go-sf ( m * nε ` loc ) ()
 -- Used by: §7 (80) of `SumTests`.
 -- Cited by: the §6.5 audit (the residual, ONE kind and no more).
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE THIRD RIGHT-FACTOR CLASS: A RIGHT WITH A PERIOD WINDOW ====
 -- ===== SIDE, AND THE ZERO PAIR IT GIVES UNDER A STAR — §7 (81) ======
 
@@ -4190,7 +9542,6 @@ KnownM-go-sf ( m * nε ` loc ) ()
 -- Used by: §7 (81) of `SumTests`.
 -- Cited by: the §6.5 audit (the residual, and the class that reaches it).
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE CLASS IS CLOSED, AND IT IS CREATED AT A STAR — THE ======
 -- ===== RIGHTS THAT HAVE NO SIDE (Semilinear §9) — §7 (82) ==========
 
@@ -4213,7 +9564,6 @@ KnownM-go-sf ( m * nε ` loc ) ()
 -- Used by: §7 (82) of `SumTests`.
 -- Cited by: the §6.5 audit.
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- ===== THE CLASS REFLECTS THROUGH A PAIR-FREE LEFT: THE LIMIT OF ====
 -- ===== (81)/(82) IS A FACT, NOT A MISSING RULE — §7 (83) ===========
 
@@ -4241,7 +9591,6 @@ KnownM-go-sf ( m * nε ` loc ) ()
 -- Used by: §7 (83) of `SumTests`.
 -- Cited by: the §6.5 audit.
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- The reduction, SHARPENED: one hypothesis, and it is asked ONLY AT A
 --   `●` NODE THAT CONTAINS A STAR. `KnownM-go-sf` closes every
 --   star-free regex, `sf?` decides star-freeness, and the `+` row is
@@ -4294,17 +9643,6 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   across three shape families; forty-eight of them are row instances
 --   and the counterexample predicate (`r32-row✗?`, `r32-cex`,
 --   `r33-cex`, `r34-resid`) is ZERO at all of them.
---   UPDATE (the reduce, below): that conjunction is now a TYPE,
---   `Row★-core`, and `●-row★-reduce : Row★-core → ●-Row★` is proved
---   by unfolding the `●` clause one with-level at a time — every
---   branch BEFORE the scan rules (`●-go` at an unrelated left, the
---   unknown-child cases) is a theorem, so the headline's open item
---   is EXACTLY `Row★-core` (CLOSED (124) by the shape dispatch
---   `Row★-core-all`, below the capstone). The row has ONE consumer
---   now: the driver instance `KnownM-known`
---   (IsoCheck, 143) consumes the reduce; the bridge pair that also
---   consumed the row directly (`dec-Short?-known`/`dec-Iso?-known`) was
---   removed in (148).
 -- Used by: `●-row★-reduce` (THIS module) and, through it,
 --   `KnownM-known`/`knownM?`/`short?`
 --   (`cgp.robust.greedyposix.IsoCheck`, 143).
@@ -4388,165 +9726,6 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
     | yes rp | just kL | just kS | nothing | nothing
       = core rp kL kS g h
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
--- The THIRD arm (§6.2's star-spectrum scan) is the one the machine
---   could NOT state this way, and the reason is worth recording: the
---   scan's value is reached only as an ARGUMENT of the chain's own
---   with-function, and it is printed there as the with-application
---   `●-min-★-go … | rp? m` — a form no source expression matches, so
---   an equation hypothesis about the scan never rewrites it (measured:
---   the absurd pattern leaves `(●-min-★-go … | rp? m) ≡ just g` stuck).
---   Splitting the chain's decision terms instead (`rp? m`, `bounds s`)
---   does not help either: with-abstraction does not reach inside those
---   generated arguments, so §6.2's internal `with (bounds s)` stays
---   frozen (measured four times, all `UnequalTerms` on `●-min-★ …
---   | bounds s`). The arm is therefore discharged CONCRETELY: at the
---   (64) nodes `bounds` computes and the arm publishes — §7 (69) pins
---   that, together with the refutation of `Row★-core-free`'s single
---   hypothesis at those nodes.
---
---   UPDATE (§7 (70)) — WHERE THE HYPOTHESIS FORM STOPS, exactly. The
---   two general lemmas above are the FINEST form the machine can
---   state, and they are ENOUGH at the (64) nodes: §7 (70) verifies
---   their hypotheses at the two UNBOUNDED nodes (the exact-distance
---   block answers at `g64-n3`, the right's own gap-zero minimum at
---   `g64-n5`) and DERIVES the bridge's publication there — the
---   residual is discharged at all three nodes of the family, two of
---   them by theorem rather than by computation. What does NOT extend:
---   ONE predicate for all the arms, `●-goM-r0 … nothing ks p ≡ just k`
---   — after the first split the goal carries the next arm as
---   `(●-goM-d … | ●-or (with-3124 …))`, a with-APPLICATION, and a
---   with-application is not a term one can write: as a hypothesis type
---   Agda answers `NotImplemented: type checking of with application`.
---   And the third arm's class totality does NOT reach the unbounded
---   rights: §6.1's scan answers through `●-pad-sem`, whose question is
---   the body's PAIR DIFFERENCE — `lenU` of a schematic tree, a neutral
---   — so its with-application stays frozen (measured, `with-3124` over
---   a pump side `sdd-pmp`). §7 (69)'s bounded-only class statement is
---   exactly the reachable one.
---
---   THE BRIDGE'S OWN CASE TREE, §7 (71). Everything above is about
---   ONE node. The residual is asked of EVERY left, and the bridge is
---   a recursion: its `●` clause PEELS the last spine factor and calls
---   itself at the smaller lefts, over an ACCUMULATED right. That
---   clause yields a composition law — `●-min-★rn-spine` below — and
---   with it the discharge stops being per-node: two publishing legs
---   make the spined left publish, so a don't-know at a `●` left is a
---   don't-know at a SMALLER left (the contrapositive is the descent
---   form; stated directly it does not typecheck, measured: the
---   hypothesis about the whole node gets refined into the chain's
---   with-APPLICATION `with-18162 … | ●-min-★rn-go x …`, which is not
---   a function value one can apply — `just≢nothing h` gives
---   `UnequalTerms`, `h | ()` gives `NotAnExpression`). §7 (71) runs
---   the law at a NEW node class — a PADDED-STAR left `(m ★) ● pad`,
---   one spine and two — over a bounded right: discharged. What the
---   law does NOT cover, measured: the `+` clause. Its case tree is
---   genuinely deeper — with `rp?` split at its own level and the fold
---   `+-goM` split at its own, the `nothing` branch CONTINUES into the
---   whole chain `●-goM-r0 {(a + b) …}` whose arms are further
---   with-levels, and Agda answers `Missing with-clauses` however many
---   branches one mirrors: the sum-node mirror needs the chain's whole
---   tree, not two legs. Sum nodes stay open terrain.
---
---   UPDATE (§7 (72)) — the ONE-HYPOTHESIS FORM, AT EVERY LEFT. The
---   wall above was about naming the CHAIN'S terms; it dissolves at
---   the top level. The bridge is Maybe-valued, so a publication at
---   ANY left is carried by a single equation about the bridge call
---   itself — `●-min-★rn-witness` below, and §7 (72) runs it at a new
---   node class (SUM-node lefts). This is `Row★-core-free`'s `h`
---   verbatim, but read the other way: one hypothesis, no bare-star
---   restriction, no arm structure to name. What stays exactly where
---   it was: producing the witness `r` is the whole content, and at
---   (72)'s nodes the engine does that by computation. The wall also
---   reappeared in a NEW form, measured: a refined hypothesis CAN be
---   consumed by with-AGGREGATION (`with call | h` — an absurd branch
---   `| ()` typechecks, control measured), but at the real chain the
---   refined `h` has a with-APPLICATION as its type's index and
---   with-matching it answers `just is not a constructor of the
---   datatype _≡_`: the machine cannot see through the application to
---   the equation. The DESCENT form of the spine law (a decline at a
---   `●` left witnessed at a smaller left) is unreachable this way
---   too — with the leg split written unevaluated its `refl` fails
---   against the abstracted argument, with it evaluated the whole-node
---   hypothesis will not rewrite (both measured). The descent lives
---   only as the law's contrapositive.
---
---   UPDATE (§7 (73)) — THE WALL MOVED BY A PARSING FACT. The `+`
---   clause's `Missing with-clauses` came from a WRAPPED scrutinee
---   line that began with `...`: Agda reads `...` as the clause
---   marker, so the rest of the scrutinee parsed as a clause and the
---   real clauses were orphaned. With the scrutinee on one line the
---   `+` clause mirrors in THREE branches — the fold call splits at
---   its own level without trouble. Measured mechanism: calls to
---   with-DEFINED functions split routinely; the (69)/(71)
---   restriction was about with-applications as TERMS only. The law
---   is `●-min-★rn-sum` below: publishing legs plus a publishing
---   fold — ONE hypothesis more than the spine law, and reading the
---   fold's verdict is still computation, but at the FOLD's own
---   decisions (`zeroMin-go` of the leg records — measured publishing
---   at (73)'s nodes). The DESCENT DIRECTION is now real: §7 (73)
---   runs a derivation tree — leaf theorems (`●-go-publish`), the
---   spine law for the legs, the `+` law at the node — no evaluation
---   of the node itself. The decline-direction descent of (72)
---   stays where it was. What also stays measured-negative: the
---   bridge is not IDENTIFIABLE with `●-go` at a schematic left (a
---   variable left is stuck on the bridge's shape dispatch) and at a
---   concrete spine the two sides build DIFFERENT records by
---   different derivation paths — only the DECISION agrees, which
---   is all these laws ever ask.
---
---   UPDATE (§7 (74)) — THE FOLD'S VERDICT IS A THEOREM AT ITS ZERO
---   ARMS. `+-goM-zˡ`/`+-goM-zʳ`/`+-goM-ε` above: a gap-zero minimum
---   in either leg record, or an ε on both sides, makes the fold
---   publish — the (73) hypothesis `hfold` becomes derived data. The
---   corrected mechanism (the (73) probes' failures were THIS, not
---   the fold's depth): a with-application never unsticks behind a
---   split it did not make, so the (69) one-scrutinee form works
---   only when the engine's case tree LEADS with that test — the
---   bridge's chain does, the fold does not (its zero arms sit
---   behind the `at-dec` pair). Mirroring the leading tests makes
---   the laws go through; refutable branches stay wildcards closed
---   by the refined equation hypotheses (no reduction needed there).
---   What stays open: the fold's remaining arms, the `+-go` bounds
---   scan — its hypothesis is about BOUNDS, `+-row`-territory.
---
---   UPDATE (§7 (75)) — THAT SCAN IS A THEOREM AT A RECORD THAT
---   CARRIES A MINIMUM, AND ITS REMAINING `nothing` IS REAL.
---   `+-go-pubˡ`/`+-go-pubʳ` (arm by arm: `+-lb`, `+-rb`, `+-ub`) and
---   the fold's `+-goM-pubˡ`/`+-goM-pubʳ`/`+-goM-pub⊎`: a leg record
---   that is `inj₁` anchors the scan at `keyN` of its own minimum and
---   the fold publishes; the `+-ub` leaves close by the `+-row`
---   closures (`noSide-zeroMin`, `minDiff-ub-go-just`) read back as a
---   theorem, using the two `zeroMin-go ≡ nothing` equations the fold's
---   own fourth arm states. So `hfold` is derived data whenever a leg
---   carries a minimum, and `●-min-★rn-sum-pub` is the `+` law with
---   that record hypothesis in place of `hfold`. What is NOT derivable,
---   measured at `$ a` + `($ c ● $ d)`: two PRESENT records, both the
---   EMPTY verdict, and no cross pair (`Pair₂` empty) — `+-lb`'s "all
---   three families empty" `nothing` answers and no law about records
---   removes it. It is an ANCHOR gap, not an unknown truth: the node's
---   own verdict there is the empty one (`KnownM-go` = `just (inj₂ …)`).
---   Mechanism, correcting (74): a with-PATTERN supplies no equation
---   for a term written INSIDE the clause body, only context
---   hypotheses are refined; `with … in e` names the equation.
---
---   UPDATE (§7 (76)) — THE MISSING ANCHOR IS THE PAIR ITSELF, AND AS
---   A HYPOTHESIS IT IS A LAW. `+-lb-pub×`: at a bounded left the
---   window is closed by the left's own maximum (`gapped≤MaxLen`), so
---   a cross pair of trees makes `minDiff⊎-lb?`'s no-pair side
---   impossible and `+-lb` publishes on ANY records - the two empty
---   verdicts above included. The complement `+-lb-¬pair` says that at
---   two empty verdicts a decline IS the absence of a pair: the
---   counterexample, stated as a law. Lifted to the dispatch
---   (`+-go-pub×`, a `MaxLen` evidence rules the unbounded arm out by
---   `¬ub-of-ml`) and to the fold (`+-goM-pub×`), and `●-min-★rn-sum-pair`
---   is the `+` law with pair data in place of `hfold` - §7 (76) runs
---   it at the (73) family's node 3, the shape (74) and (75) both miss.
---   Not covered by a pair: `+-rb` (its anchor is `keyN` of a KNOWN
---   child minimum - the (75) hypothesis) and `+-ub` (it builds its own
---   pair, `pair₂-ub`).
-
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- THE FOLD'S VERDICT, AS THEOREM (§7 (74)): the one hypothesis of
 --   the law above stops being a computation exactly when the fold's
 --   ZERO ARMS answer - a gap-zero minimum in a leg record. The
@@ -4561,7 +9740,6 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 --   the split closes them with no reduction at all (the usable half
 --   of (72)'s aggregation lesson).
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- THE BOUNDS-SCAN ARM AT A RECORD THAT CARRIES A MINIMUM (§7 (75)).
 --   The measurement FIRST: the fold's remaining `nothing` IS reachable
 --   at two PRESENT records. `$ a` and `($ c ● $ d)` carry no pair
@@ -4715,7 +9893,6 @@ noSide-⊥ {r} kr hn ns
 ...   | inj₁ pS₁ = +-goM-pubʳ (inj₂ ¬nl) {pS = pS₁}
 ...   | inj₂ ¬ns = ⊥-elim (¬ns (proj₁ pS))
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- helper (§7 (90)): star body ORDER data swapped to a star pair of
 --   key ZERO — `star-zeroPair` at an `RP` argument: the swap needs NO
 --   length slack (its two sides have EQUAL lengths by construction),
@@ -4806,7 +9983,6 @@ zeroMin-go-min {r} ( p , minp ) q q0 with keyN { r } p ≤? zero
     = ⊥-elim (¬f≡t (subst (λ w → is-just w ≡ true) g
               (●-goM-pub★ {s} {loc} m nε loc₂ rp kl (just ks) rp★)))
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- DESCENT PINNING at a `●` root (§7 (92)): the BRIDGE declining at
 --   ` ( x ● y ) ● s ` is EXACTLY a leg declining — the second factor
 --   at the original right, or the FIRST factor at the ACCUMULATED
@@ -5166,7 +10342,6 @@ ZeroGap-+ʳ {l} {s} {loc} ( q , eq )
 ●-row★-core-●-never x y loc₂ rp kl ks g h hy hx
     = ●-rn-go-never-● x y loc₂ ks hy hx h
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- THE BOUNDS SCAN AT A CROSS PAIR (§7 (76)). (75) left one shape
 --   uncovered: TWO EMPTY VERDICTS, no minimum anywhere, and there the
 --   scan declined because NOTHING ANCHORED IT - no pair in either side
@@ -5193,7 +10368,6 @@ ZeroGap-+ʳ {l} {s} {loc} ( q , eq )
 --   at two unbounded sides `+-ub` builds its own pair (`pair₂-ub`).
 -- Used by: `+-goM-pub×`, `●-min-★rn-sum-pair`, SumTests §7 (76).
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- a MAXIMUM evidence and unboundedness are exclusive: `bounds` really
 --   does choose between them. Used by: `¬ub-of-ml`, `sd-bdd-¬ub`
 --   (THIS module).
@@ -5283,7 +10457,6 @@ Maybe-polarity : {A : Set} {a : Maybe A}
   → is-just a ≡ true → a ≡ nothing → ⊥
 Maybe-polarity {a = a} i j rewrite j = ¬f≡t i
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- THE COMPLEMENT OF THE (111) COUNTEREXAMPLE, PROVED (112): the
 --   counterexample is exactly the PAIRED body, and at a PAIR-FREE
 --   body the claim HOLDS. The reason is the SEMILINEAR CORE: a
@@ -5423,7 +10596,6 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just sd
     | inj₁ D | no ¬rm″ = ⊥-elim (just≢nothing eq)
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- The bare-star pair, refuted GIVEN the named claim: the class
 --   calculus (the `bounds` dichotomy through `¬ub-of-ml`, the (90)
 --   path at a related body, the (97) computed decision) constructs
@@ -5470,7 +10642,6 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 ...       | just w  = ⊥-elim (just≢nothing h)
 ...       | nothing = ⊥-elim (dich hl refl refl)
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- THE STAR SIDE OF THE ROW, CLOSED WITH NO HYPOTHESIS LEFT (this
 --   increment). (109) stated the last missing datum ONCE, by name —
 --   `Dich` — and (111)–(113) settled its status exactly: FALSE
@@ -5808,15 +10979,6 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 --   inside it) — the (103) open list minus everything closed by
 --   (107)/(115)/(116)/(117) leaves exactly that shape, plus the
 --   (109) half-open sentence inside `Dich`.
---   UPDATE (123): the bare-`+`-factor gap is CLOSED for the
---   pair-free-legs shape: `RowCover (+)` gains the strict
---   pair-free-legs branch, proved at EVERY row — star-free rows
---   by `●-goM-sf` + `sfM-go-nothing` (the exact search), non-
---   star-free rows by the (122) bridge law, now the `+` clause of
---   the bridge induction itself. What remains uncovered at a `+`
---   root: a leg carrying a RELATED-BODY star with no RelPos
---   witness reaching it, i.e. legs the shape decider cannot
---   certify either way.
 -- Used by: `RelPos-zeroGap`, `RelPos→RP`, `RowCover`, `shape-class`,
 --   `RowCover?` (THIS module) — it is IN the decision chain:
 --   `Row★-core-all` runs `RowCover?`, whose class feeds
@@ -5944,7 +11106,6 @@ Row★-core-all : Row★-core
 Row★-core-all {l} rp kl ks g h
     = ●-row★-core-RowCover l (RowCover? l) rp kl ks g h
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 -- WHAT A PAIR AT A `+` NODE MEANS (§7 (77)). (75) and (76) read one
 --   boundary from two sides: the scan publishes when a cross pair
 --   exists and declines when none does. The boundary is SEMANTIC —
@@ -5971,1111 +11132,12 @@ Row★-core-all {l} rp kl ks g h
 --   (both measured §7 (77)).
 -- Used by: SumTests §7 (77).
 
--- (MOVED to cgp.robust.greedyposix.test.SumBattery — the battery readings of this machinery.)
 ```
 
 ## 8. Status
 
-(127) MODULE MAP: the decision layer — the partial tests
-`dec-Short?`/`dec-Long?`/`dec-Iso?`, the bridge lemmas, the no-`Maybe`
-legs `dec-Short?2`/`dec-Long?2`/`dec-MGP` and the headline `dec-Iso` —
-lives in
-`cgp.robust.greedyposix.IsoCheck`; the predicate `Iso` — with `ShortPair`/
-`LongPair` and the meta-facts — in `cgp.robust.greedyposix.Iso`;
-the DECISION probes — the `dec-Iso` verdicts and picture sweeps, and the
-(143)-(145) agreement readings against the partial tests — in
-`cgp.robust.greedyposix.test.IsoDecProbe`. THIS file is the ENGINE: the
-status records and their totality, the residual tests, the
-certificate construction, and the row machinery the decision
-consumes. SINCE (132) the split is ENFORCED: the reachability scan
-below (the (132) audit entry) shows the decision's supply chain is
-132 of this file's definitions; the other 82 — reachable ONLY from
-the test files — live in
-`cgp.robust.greedyposix.test.SumBattery`, which opens this module;
-the `test/` directory is the measurement surface and NOTHING in the
-decision chain imports from it. SINCE (133) the SAME split is
-enforced ONE LEVEL DOWN: the same scan on `SumCompose` and
-`Semilinear` keeps 163/177 and 240/418 of their definitions in the
-decision closure; their test-only halves live in the same battery,
-and the chains reachable from NEITHER were deleted. SINCE (134) the
-engine files (`MinGap`, `StarBound`, `Descend`, `LenSearch`,
-`StarFreeDecide`, `WindowDecide`) are scanned by the SAME tool:
-their measurement half is EMPTY (the battery already holds it), and
-170 dead-chain definitions were deleted from them. A reader of the
-DECISION alone needs:
-`SumCompose` → the engine files → THIS file → `IsoCheck`. The
-research record of the pre-(100) era — every "Closed here" item, the
-(1)–(99) chronicle — lives in `test/StatusArchive.md`; the log below
-spans (124)–(156). THE PRE-(124) CAMPAIGN — entries (100)–(123), the
-row theorem and its capstone — and the subject-gone entries (129),
-(130), (137) were REMOVED by (146): their code and their open questions
-are settled in the definitions themselves, and the records are in the
-git history. A reference to one of those numbers inside a kept entry is
-the DATED WORDING of the entry that wrote it; §7's own numbered items
-keep their numbers and remain the citable index of the measurements. The
-headline item is (124) — `dec-Iso` TOTAL, its named row SUPPLIED
-(`Row★-core-all`) — and its named lemmas resolve through the
-`IsoCheck` module.
-
-   (166) The zero tests are SPLIT, not retyped: the total decisions
-   `zeroMin? : ( k : KGap r ) → Dec ( Σ[ q ∈ NRP r ] , keyN q ≡ zero )`
-   and `zeroDMin? : ( k : KLong r ) → Dec ( Σ[ q ∈ DNP r ] , dgapP q ≡
-   zero )`, with `zeroMin-go`/`zeroDMin-go` reduced to one-line wrappers
-   over them. This delivers what (160) deferred ("the honest form is a
-   `Dec`. Recorded for the retyping unit") — but split rather than in
-   place, for two reasons the code made concrete.
-     FIRST, the in-place retyping of `zeroMin-go` is 193 code sites
-   (SumDriver 49, `test.SumBattery` 73, `test.SumTests` 47, SumCompose 6),
-   and most of them are not calls: hypotheses of the shape
-   `zeroMin-go ks ≡ nothing` and `is-just (zeroMin-go ks) ≡ true` are what
-   the `with … in` refinement proofs pin, and the (67)/(83) notes in this
-   module explain why the DIRECT subterm is needed for the goal to refine.
-     SECOND, and decisive: `zeroDMin-go` CANNOT be retyped at all. Its
-   input is `Maybe ( KLong r )` — the observation shape the D-side dispatch
-   threads — so one of its three clauses inherits uncertainty instead of
-   refuting, and no `Dec` is sound for it. The (160) taxonomy was WRONG to
-   class it as VERDICT; the class is renamed here and the two causes of its
-   `nothing` are named in its header. In the engine the missing-status case
-   never happens (`KnownD-known`), but the function does not know that.
-     The shape chosen is the one this module already uses for exactly this
-   situation (`sfM`/`sfM-go`, `sfD`/`sfD-go`): the DECISION is total and
-   separate, the `-go` name keeps the shape the chain reads. The no-sides
-   are proved, not assumed: at `inj₁ ( p , minp )` a hypothetical zero pair
-   `q` is refuted because the record's OWN minimality field gives
-   `keyN p ≤ keyN q ≡ 0` against the `no` of the computed test — the same
-   discharge `zeroMin-go-yes` performs by hand in its `no` arm, and now it
-   is a branch of a decision rather than only a lemma; at `inj₂` the
-   status's own `¬ NRP`/`¬ DNP` refutes the candidate pair directly.
-     CONSEQUENCES. The `Bool` polarity machinery in the test layer
-   (`zeroMin-go-yes`, `zeroMin-go-no`, `zeroMin-go-no-2`,
-   `zeroMin-go-witness`) is now the READ-OUT of a decision, which is what
-   its own headers always claimed it was measuring; no reading is
-   re-pointed, because the wrapper is definitionally the decision, so
-   `g111-z` (`zeroMin-go g93-ksD ≡ nothing`) and the `g7x-*-no` family pin
-   the `no` side of `zeroMin?` as they stood. The pre-(160) spellings
-   `zeroMin?`/`zeroDMin?` return, now attached to the total decisions; the
-   wrappers keep `-go` because `Maybe` is the shape the engine observes.
-     THE LESSON for the last two candidates (`mult-go`, `coins-go`,
-   `Semilinear` §8): check the ARGUMENTS before the result. A decision is
-   total only if what it is handed is; a `Maybe`-threaded chain argument
-   means SPLIT, not retype.
-     VERIFIED: `SumCompose` (7814), `SumDriver`, the three test modules and
-   the full chain type-check.
-
-   (165) RETYPING, second unit: the pair-level length test.
-   `LP-fit-go : ( l ) ( u v : U l ) → Maybe ( |u₁| ≤ |v₁| )` becomes
-   `LP-fit? : ( l ) ( u v : U l ) → ( |u₁| ≤ |v₁| ) ⊎ ( |v₁| < |u₁| )`.
-   It runs `tri` — the trichotomy `a < b ⊎ a ≡ b ⊎ b < a` — so it never
-   fails to answer, and its last clause literally read `inj₂ (inj₂ _) =
-   nothing`: the third case of the trichotomy, discarded.
-     THIS ONE IS NOT A `Dec`, and that is the point of doing them one at a
-   time. (164) wanted `Dec` because there the negative side WAS the whole
-   statement (`¬ DGP r`, proved from `¬ DNP r`). Here the informative
-   answer is the STRICT fact `|v₁| < |u₁|`: wrapped in `¬ (|u₁| ≤ |v₁|)`
-   it stops saying anything, while as a summand it is exactly a
-   `LongPair l` once you pair it with the record's own `¬d`. So the shape
-   is the verdict sum the rule already allows (`KGap`/`KLong`,
-   `minDiff⊎?`), and the question per function is not "turn the `Maybe`
-   into a `Dec`" but "is the negative case a PROPOSITION or a STRICT
-   FACT". The name returns to the pre-(160) `LP-fit?`; its header now
-   also says what it is NOT — the pair-level test, not `residLP-fit?`,
-   the fit-record decider of §6.3 that (160) had to shield from the
-   substring sweep.
-     CONSUMERS, types unchanged, clauses adapted: `residLP-●-go` (its
-   unbounded clause now matches `inj₂ gt`) and `residLP-yes` (its last
-   argument carries the sum: `(inj₁ le)` builds the witness, `(inj₂ gt)`
-   answers `nothing`).
-     WHAT THE PROOF IN SCOPE DOES AND DOES NOT BUY. §6 "THE STALL, READ"
-   says every `nothing` out of the exact dual test is a pair of shape
-   |v₁| < |u₁|; since (165) that shape is delivered as a value, and with
-   the record's `¬d` it IS a `LongPair l` — the residual's own first
-   disjunct. The stall itself stays: the record sees only its MINIMAL
-   pair, and producing a DIFFERENT pair of `l` is a different question
-   (the star-free answer is `residLP-fit?`, which the engine runs).
-   `residLP-●-go-ok` still re-runs `tri` inside its with-block, as that
-   proof shape requires; it was not rewritten.
-     NO READING CHANGES: the two branches were already exercised
-   end-to-end — `SumTests` §7 (31) forces six declines (each one an `inj₂`
-   case) and publishes six records (each an `inj₁` case). Adding pair-level
-   readings would re-measure the same mechanism, so none were added.
-     THE MinGap §6 TAXONOMY NOW HAS AN EMPTY VERDICT CLASS: both of its
-   members are retyped (`dgpSF?` 164, `LP-fit?` 165). Candidates left in
-   the other modules: `zeroMin-go`, `zeroDMin-go` (`SumCompose` §4),
-   `mult-go`, `coins-go` (`Semilinear` §8) — for each of them the first
-   question is the shape, not the rename.
-     VERIFIED: `MinGap` (2875), `SumCompose`, `SumDriver`, the three test
-   modules and the full chain type-check.
-
-   (164) RETYPING, first unit: `dgp-go` → `dgpSF? : ( r : RE ) →
-   ( sf : StarFree r ) → Dec ( DGP r )`. This is the type change the (160)
-   note deferred, not a rename: the function's `nothing` was never a stall.
-   `dgpSR` is the COMPLETE enumeration of `allPairs (allTrees r sf)`, and
-   its `none` branch arrives with the evidence `noq` that no listed pair
-   passes `DNPP` — the header of `dgpSR` already said that evidence IS
-   `¬ DNP r`. So `Maybe (DGP r)` threw away a PROOF the caller could have
-   read, and the MGP-side twin `mgpSF?` (142) had the `Dec` shape all
-   along: this unit closes that asymmetry, one function at a time.
-     The no-side is one line because `¬dnp` already existed (MinGap §7):
-   `no ( λ { ( q , _ ) → ¬dnp r sf noq q } )` — the pair inside ANY
-   `DGP r` record is listed, so `noq` refutes it. `¬dnp` was MOVED up to
-   sit under `dgpSR` (Agda needs it before its user); no other code
-   moved, and `dgpSR` itself is unchanged — `dgpZ-★` and SumCompose's
-   `sfD` still read the SR value directly.
-     The verdict shape is the one SumCompose already composes with:
-   `KLong r = DGP r ⊎ ¬ DNP r` (§1). MinGap sits BELOW that name, so the
-   header now says the two are the same verdict and `KLong`'s header
-   points down at `dgpSF?`. The `?` spelling returns: (160) renamed
-   `dgp?` → `dgp-go` while the result was a `Maybe`, and `dgpSF?` mirrors
-   `mgpSF?` — the `SF` marks the SUPPLIED star-free evidence, which is
-   what makes the `Dec` possible at all.
-     WHAT DID NOT CHANGE, and why that is honest: `lp-●-go` still answers
-   `nothing` on the `no` side. A proved `¬ DNP l` is not a refutation of a
-   `LongPair ( l ● s )` — that leg BUILDS a witness from a DNP pair — so
-   the chain keeps its `-go` name and its header now states which side it
-   can read. `dgpZ-go`/`dgpZ-★` also stay `Maybe` (domain declines at
-   non-star nodes, §6 taxonomy).
-     READINGS, the twin of the (142) set: `test.SumBattery` `dgpSF-no-b2b`
-   (`b2b` has ONE tree, so no DNP pair exists: the NO is the enumeration's
-   own verdict), `dgpSF-yes-Xl`, and the record it yields, `dgp-Xl` with
-   `dgp-Xl-gap` pinning the winner's long-gap at 0 — the FLIP of the
-   ordered cross pair that `mgp-Xl-gap` reads in the other orientation.
-   Both branches of the decision are now pinned by evaluation.
-     STILL in the VERDICT class of the (160) taxonomy, awaiting the same
-   treatment: `LP-fit-go` (runs `tri`), `zeroMin-go`, `zeroDMin-go`,
-   `mult-go`, `coins-go`.
-     VERIFIED: `MinGap`, `SumCompose`, `SumDriver`, `test/SumBattery`
-   (4045) and the full chain type-check.
-
-   (163) The pointer audit (158) promised, as its own unit. Every
-   `Used by:`/`Cited by:` header in the package is parsed, each name it
-   lists is resolved against the live definitions (a name resolves if a
-   signature, `record`, `data`, `field` or `open ... using` clause in a
-   non-archive module defines it), and every name that resolves NOWHERE is
-   repointed to code that actually reads the definition. Method: the same
-   three-pass check as (139), widened to all modules and to the
-   continuation lines of a header; run against the pre-edit tree it found
-   15 unresolved names — the nine of (158) plus `md-rb?`, `Pair₂?`,
-   `sp-●-full`, `lp-●-full`, `minDiff-rb?`, `short-★-bounded`,
-   `long-★-bounded`, `hb-mon-∪ᵖ`, `shrink-at-∪ᵖ`, `sp-lp≡`,
-   `dist-ub-∪ⁿ` and the `amb-cat3*` pair, most of them cited more than
-   once (50 sites). READING THE HISTORY for each one, `git log -S"NAME"`,
-   shows that all but two were removed by the (133) split (5ee84bb) or the
-   (134) dead-chain deletions (6148ae3), and none of those is a live
-   definition under another spelling. The two exceptions were NEVER
-   DEFINED: `iso-bb` and `mix-∪` exist in the history only inside the
-   `Used by:` comments that cite them (headers added by a454184 and
-   17cc491) — those two have been wrong since the day they were written.
-   Either way the fix is DOCUMENTATION, not a re-search: each
-   header now names its real readers (`minDiff⊎-lb?`/`-rb?` and `MinD` for
-   the `WindowDecide` bridges; `md-lower`/`md-cand`/`mgp-3f` and
-   `minDiff-ub-go` for the min-diff scan; `●-goM`, `KnownM-go`,
-   `KnownD-go`, `sp-●-resid-go`, `lp-●-go` for the MinGap probes;
-   `sp-lp`/`cat-desc`/`below-go`/`minDiff-ub-go` for `≤-pred′`;
-   `win-lb?`/`win-rb?` and the `KnownM-go` dispatch for `MaxLen`), and a
-   header whose dead name carried a RESULT keeps that result as dated text
-   with the deletion number beside it (`sp-●-full`/`lp-●-full`: the
-   completeness claims stand, the probes are gone, the live route is
-   `mgpSF?`/`mgpZ-go` and `residLP-●-go`). Two claims I could NOT confirm
-   and did not invent a successor for: `iso-bb` in `Iso` resolves nowhere
-   in the current file OR in git history, so `pos-long-wins`'s header now
-   says so instead of pointing. `mix-∪` was never a definition either: the
-   live chain is `mix-union-go` → `mix-side` → `mix2`, and `mix2` does
-   read `bnd-side`, so that header now names it; what IS dead code is the
-   `Maybe`-side wrapper `bnd-go`, which has no caller — its header says so
-   rather than claiming a reader.
-   After this pass, re-running the audit leaves no unresolved name: the
-   only matches are two English words (`chain`, `lines`) split out of
-   prose inside the §8 log, which is a limitation of the scanner, not a
-   pointer. All 56 successor names written into these headers were checked
-   back against the live definitions.
-     VERIFIED: `WindowDecide`, `MinGap`, `Semilinear`, `StarBound`,
-   `StarFreeDecide`, `Iso`, `SumCompose`, `SumDriver`, `test/SumBattery`
-   and the full chain type-check.
-
-   (162) The last two, in the measurement layer (stage 6 of (156)):
-   `test/SumBattery` `per?` → `per-go` and `minNrp?` → `minNrp-go` —
-   55 sites (`SumBattery` 20, `SumTests` 31), plus the references in this
-   module (3, live text), `SumCompose` (2) and `Descend` (1). Same class
-   as (159): both return `Maybe` of a RECORD, so `nothing` is "the search
-   exhibited nothing", never a refutation. `minNrp-go` is the fuel probe
-   the (150) note declined to delete: it is a TEST-ONLY probe, kept by
-   the §7 batteries, and the engine never had one.
-     AFTER THIS, THE RULE HOLDS ACROSS THE PACKAGE: a scan of every
-   signature whose RESULT is `Maybe` finds no `?`-named function at all,
-   and every `-go` name resolves to a chain, a search, or a certificate
-   finder. The exceptions a reader should expect are the deliberate ones:
-   Bool probes (`zm?`, `dec-yes?`, the `r3x-*`/`g6x-*` measurement bits)
-   and the `Dec`-valued parameters of the total searches (`minDiff⊎?`'s
-   binder) keep `?`; `test/StatusArchive.md` and the §8 entries above keep
-   the old spellings as dated records.
-     VERIFIED: `test/SumBattery` (4025), `test/SumTests`, `SumCompose`,
-   `SumDriver` (6874), `SumRow`, `IsoCheck` all type-check.
-
-   (161) The semilinear certificates take `-go` (stage 5b of (156)).
-   `Semilinear`: `spine-of?` → `spine-of-go`, `handle?` → `handle-go`,
-   `mult?` → `mult-go`, `coins?` → `coins-go`, `Dist?` → `Dist-go`,
-   `cat-zero-pmp?` → `cat-zero-pmp-go` — 217 sites (`Semilinear` 86, the
-   test batteries 84, this module 32 in the live text, `SumCompose` 10,
-   `MinGap` 2, `IsoDecProbe` 3). No substring hazard this time: no
-   identifier embeds any of the six tokens, and no new name collided —
-   checked before the sweep, as in (160).
-     SAME TAXONOMY AS (160), and two more `Dec`-shaped cases: `mult-go`
-   and `coins-go` are COMPLETE by their own arguments (the scan of
-   `k = p₂ … 0` decides, minimal-`k` reduction; the residual test is
-   exact), so their `nothing` IS the no-solution verdict — add them to
-   the retyping list of (160) (`Dec (Σ k , p · k ≡ g)`,
-   `Dec (Σ k l , p₁·k + p₂·l ≡ g)`). `spine-of-go`/`handle-go` decline
-   at a `sdd-cat`, which has no single spine view by construction, and
-   `cat-zero-pmp-go` at a BOUNDED descriptor, where the (62) decision is
-   trusted: those are shape/domain declines. `Dist-go` is the honest
-   DON'T-KNOW — its header already says a pair that changes BOTH
-   components is not reached, so `nothing` is not a NO.
-     VERIFIED: `Semilinear` (5855), `MinGap`, `SumCompose`, `SumDriver`
-   (6852), `SumRow`, `IsoCheck` and the three test modules type-check.
-
-   (160) The certificate searchers take `-go` (stage 5a of (156)).
-   `MinGap`: `mgpZ?` → `mgpZ-go`, `dgpZ?` → `dgpZ-go`, `dgp?` →
-   `dgp-go`, `flatVal?` → `flatVal-go`, `LP-fit?` → `LP-fit-go`.
-   `SumCompose`: `zeroMin?` → `zeroMin-go`, `zeroDMin?` →
-   `zeroDMin-go`, `CT?` → `CT-go`, `bnd?` → `bnd-go`, `mix-union?` →
-   `mix-union-go`, `●-min-pair-∪?` → `●-min-pair-∪-go`. 518 sites across
-   `MinGap` (59), `SumCompose` (87), this module (128, live region),
-   `SumRow`, `IsoCheck`, the three test modules (237).
-     THE SUBSTRING HAZARDS, found by scanning for identifiers that CONTAIN
-   these tokens before renaming: `residLP-fit?` ENDS in `LP-fit?` but
-   returns a plain `Dec` (it is the total closer of (157)) — protected, so
-   it keeps `?`; `g69-bnd?`/`g82-bnd?` in the test batteries END in
-   `bnd?` but scrutinee on `bounds`, not on the bound certificate — also
-   protected. A blind replace would have changed both.
-     WHAT THE DOCUMENTATION FOUND, and it is not a naming matter. Reading
-   the headers to write the family notes (now at `MinGap` §6 and
-   `SumCompose` §4) forced the question "what does THIS `nothing` report",
-   and the answer falls into three classes:
-       DOMAIN        `mgpZ-go`/`dgpZ-go` are node tests: `nothing` at a
-                     non-star means "not my node".
-       CONSERVATIVE  `flatVal-go` (disagreeing OR unknown factors),
-                     `bnd-go` (unpublished side, PUMP, `⊎`/`⊕` sides),
-                     `mix-union-go`, `●-min-pair-∪-go` (only the flat
-                     and one-nested mixed shapes) — `nothing` is NOT a
-                     refutation.
-       VERDICT       `dgp-go` at a SUPPLIED star-free evidence searches a
-                     COMPLETE list ("none IS the no-verdict"), `LP-fit-go`
-                     runs `tri`, and `zeroMin-go`/`zeroDMin-go` test a
-                     COMPUTED key on a PUBLISHED status: their `nothing`
---                   IS the negative case. Four of the eleven renamed here
---                   are therefore `Dec`-shaped in disguise, and the rule
---                   of (156) is not satisfied by renaming them — they
---                   should be RETYPED (`Dec (DGP r)`, `Dec (|u| ≤ |v|)`,
---                   `Dec (Σ q , keyN q ≡ 0)`). That is its own unit: the
---                   pattern clauses and the §7 `*-is` measurements that
---                   read `nothing`/`just` move with it. `CT-go`'s
---                   negative is already DECIDED elsewhere — `sf?` says
---                   star-free — so a retyped `CT` need not carry it.
-     VERIFIED: `MinGap` (2836), `SumCompose` (7763), `SumDriver` (6811),
-   `SumRow`, `IsoCheck` and the three test modules all type-check.
-
-   (159) The witness searchers take `-go` (stage 4 of (156)). In
-   `Descend`: `nrp-●?` → `nrp-●-go`, `nrp?` → `nrp-go`, `dnp-●?` →
-   `dnp-●-go`, `dnp-★?` → `dnp-★-go`, `dnp?` → `dnp-go`, `sp?` →
-   `sp-go`, `lp?` → `lp-go`, `find-witness?` → `find-witness-go`;
-   renamed through `StarBound` (7), `MinGap` (11), `SumCompose` (12),
-   `IsoCheck`, `test/` (15) and this module (56 sites in the live text).
-   The family note at the head of `Descend` §6 says why the suffix is
-   `-go` and NOT `?`: these return `Maybe` of a RECORD, so `nothing`
-   means "this search cannot EXHIBIT a witness here", which is a
-   different statement from the one a `Dec` refutation makes: `nrp-go r ≡
-   nothing` is NOT a proof that `NRP r` fails, and whether the record can
-   hold at a shape the search leaves unexhibited is the OPEN question
-   recorded at `Descend` §6 (the `a2 ● mb2` residuals, `IsoCheck` §5
-   item 3). Naming it `?` would claim a decision the module does not have.
-   KEPT AT `?` in the same file:
-   `rp?`, `crossShort?`, and in `Descend` §7 the Dec-shaped bits — they
-   answer the question, they do not search for a witness.
-     WHY THIS IS NOT A RETYPING: a total `Dec (NRP r)` exists (`StarBound`
-   §5 totality for `+`/`★`/ε, `Descend` `rp?` for the related-pair test),
-   but the record these searches carry is the WITNESS the engines consume
-   (`sp-★-←nrp`, the `●` residual legs), and at `●` the witness search is
-   partial for a REASON the header records — no related left pair and a
-   bounded right. Making it total would either throw the witness away or
-   re-derive it by search at every call. The decision layer already has
-   its total route: the refutations close the `nothing` branch before a
-   value is read (`KnownD-known`, `sp-●-resid-go-known`).
-     VERIFIED: `Descend` (1244), `StarBound`, `MinGap`, `SumCompose`,
-   `SumDriver` (6781), `SumRow`, `IsoCheck` and the three test modules
-   all type-check.
-
-   (158) The window family takes `-go`; and one DEAD pointer is found
-   (stage 3 of (156)). Renamed in `Semilinear` §8: `WindowS?` →
-   `WindowS-go`, `WindowSide?` → `WindowSide-go`, `below?` → `below-go`,
-   `minDiff-ub?` → `minDiff-ub-go`, with their totality companions
-   (`WindowS-go-just`, `WindowSide-go-just`, `below-go-just`,
-   `minDiff-ub-go-just`) and the `Maybe`-valued BINDER `w?` → `w-go`
-   they pass around. Kept at `?`, because their result is a VERDICT SUM:
-   `WindowDecide` `minDiff⊎?`, `minDiff⊎-lb?`, `minDiff⊎-rb?`
-   (`MinD … ⊎ ¬…`) — and the `Dec`-valued binder `minDiff⊎?` takes keeps
-   its `?` for the same reason. THE RULE IS APPLIED TO THE RESULT TYPE:
-   a `Maybe` in an ARGUMENT says nothing about the caller, and a
-   `Maybe`-typed binder is `-go`-named like a function. `below-go`'s
-   header now says what its `nothing` is: an answer missing at some
-   queried `k`, a property of the oracle it is handed, not of `Window`.
-     AMENDMENT TO (157): the D-side twin of `sp-●-go` is `lp-●-resid?`,
-   not `lp-●-go` (the latter is the helper that takes the record as an
-   argument and was named that way in (143)). The pair is now
-   `sp-●-resid-go`/`lp-●-resid-go`, and the twin's header distinguishes
-   it from `lp-●-go`, which is what tries `residLP-●-go` and then
-   `residLP-fit?`.
-     DEAD POINTER, found by the user reading `Semilinear`: six places
-   claimed `Used by: Window-dec`. That function existed (0a62487) as
-   `Window-dec : ( r₁ r₂ : RE ) → ( k : ℕ ) → Maybe ( Dec (Window r₁ r₂ k) )`
-   and was REMOVED by (133) (5ee84bb), which pushed the side computation
-   out to the caller: `WindowSide-go` takes the two sides as ARGUMENTS.
-   All six mentions repointed (the §0 map, the §8 summary, `Sem-side`,
-   `WindowS-go`, `win→`), and `Sem-side`'s `Used by:` now names the code
-   that actually reads it (`●-min-pair`, `●-min-★spine`, `●-goM-★`,
-   `●-pad-sem`, `nest∪ʳ` in `SumCompose`; `sfSide-bdd`, the `noSide-*`
-   family, `Dich-pf` in `SumDriver`; `lb-minVal` here). NOTE: (139)
-   machine-checked the `Used by:` pointers of THIS module only, and the
-   same audit over the other modules finds nine more names that resolve
-   nowhere (`check-Iso?`, `md-lb?`, `minDiff-lb?`, `minDiff?`,
-   `mgpAny?`, `mix-∪`, `dist-ub-∪ⁿ`, `iso-bb`, `amb-cat3`) — a
-   documentation defect of the same kind, listed here so it can be
-   checked and repointed as its own unit.
-     VERIFIED: `Semilinear` (5839), `SumCompose`, `SumDriver` (6742),
-   `SumRow`, `IsoCheck` and the three test modules all type-check.
-
-   (157) The residual probes follow the same rule (stage 2 of (156)).
-   `sp-●-resid?` → `sp-●-go`, named after its D-side twin `lp-●-go`,
-   which already carried the suffix from (143); `residLP-●?` →
-   `residLP-●-go` (and its lemma `residLP-●-go-ok`). Renamed through
-   `MinGap` (30 sites), `SumCompose`, `IsoCheck` (17), the three test
-   modules. NOT renamed: `resid-●?` and `residLP-fit?` — both return a
-   plain `Dec`, so the `?` is honest; `lp-●-go` needed nothing. The two
-   headers say WHY the shape is what it is: `sp-●-go`'s `Maybe` reports
-   "the left's `KnownM-go` declined", a position `sp-●-go-known` proves
-   unreachable; `residLP-●-go`'s `Maybe` is a REAL gap — it sees only
-   the minimal pair — which is why the total closer next to it keeps `?`.
-   Two stale name references in `MinGap` §6.4 (`sp-●-goM`, `lp-●-dgp`,
-   the (141)-era names for these probes) were repointed at the current
-   ones; `test/StatusArchive.md` and the entries above keep the old names
-   as dated records.
-     INVENTORY FOR THE REMAINING STAGES, classified by the RESULT type
-   (a `Maybe` sitting in an ARGUMENT does not make a probe partial):
-   stage 3, `Maybe (Dec …)` / `Maybe (verdict sum)` — `WindowS?` and
-   `WindowSide?` (Semilinear §8), `minDiff-ub?` (Semilinear §8, its
-   result is `Maybe (MinD … ⊎ ¬…)`) and the `w?` binder it takes;
-   stage 4, the pair records in `Descend` — `nrp-●?` `nrp?` `dnp-●?`
-   `dnp-★?` `dnp?` `sp?` `lp?` `find-witness?`; stage 5, the
-   certificates — `MinGap`: `mgpZ?` `dgp?` `dgpZ?` `flatVal?` `LP-fit?`;
-   `Semilinear`: `spine-of?` `mult?` `coins?` `handle?` `Dist?`
-   `cat-zero-pmp?`; `SumCompose`: `zeroMin?` `zeroDMin?` `CT?` `bnd?`
-   `mix-union?` `●-min-pair-∪?`; stage 6, test-only: `per?` `minNrp?`.
-   Correctly `?` and left alone: `resid-●?`, `residLP-fit?`, `below?`,
-   `dec-yes?`/`dec-no?`/`zm?` (Bool), and every `Dec`-valued probe.
-     VERIFIED: `MinGap` (2818), `SumCompose`, `SumDriver`, `SumRow`,
-   `IsoCheck` and the three test modules all type-check.
-
-   (156) WHY THE DISPATCHES ARE `-go` AND THE ORACLES ARE `?` (names
-   and documentation; ZERO rules or types changed). The repository
-   convention is now explicit: a `?` suffix marks a DECIDABLE result —
-   `Dec`, or a sum of verdicts — and NEVER `Maybe`; a rule chain that
-   may stop carries the house `-go` suffix. Applied: `SumCompose`
-   `KnownM?`/`KnownD?` → `KnownM-go`/`KnownD-go` (results
-   `Maybe ( KGap r )`/`Maybe ( KLong r )`), and `IsoCheck`
-   `knownM`/`knownD` → `knownM?`/`knownD?` (results `KGap r`/`KLong r`,
-   verdict sums with no `Maybe`). Renamed mechanically through `MinGap`,
-   `Semilinear`, `SumRow` and the test modules (139/363/4 tokens).
-     WHY THE DISPATCH KEEPS `Maybe` INSTEAD OF RETURNING A `Dec`: three
-   measured reasons, not taste. (a) Its `Maybe` is the OBSERVABLE shape
-   of the rule chain — §7 EVALUATES it: `r32-goM✗?` is "this `with`-
-   level returned `nothing`", `r33-digits-is`/`r34-resid?` attribute a
-   verdict to the arm that fires FIRST; a `Dec` cannot answer "WHERE did
-   it stall". (b) The LEVEL STRUCTURE is load-bearing: `KnownD-known` is
-   a literal copy of its dispatch (one with-level per level),
-   `KnownM-known-sf`/`+-row`/`●-known` and the `KnownM-go-★rel` family
-   mirror the same levels, and (142) MEASURED the cost of adding one —
-   routing `mgpZ?` through `mgp★` left `zeroMin?`'s scrutinee
-   unmatchable (`UnequalTerms`), and that merge was REJECTED. (c) The
-   M-side totality needs a row, and `Row★-core-all` lives in `SumRow`,
-   DOWNSTREAM: a total `Dec (MGP r)` cannot live where `KnownM-go` lives
-   (the (142) note in `MinGap` says so outright). The merge the naming
-   rule asks for therefore already exists where the capstone CAN be
-   instantiated — `IsoCheck` `knownM?` = `from-just` + the refutation —
-   and `dec-Iso` reads only that.
-     NOT renamed: `KnownD-known`, `KnownM-known`, `KnownM-known-sf`,
-   `★-knownM`, `●-known`, `+-known` — they PROVE facts, they decide
-   nothing, so a `?` on them would lie. The entries above keep the old
-   names as dated records.
-     VERIFIED: `SumCompose` (7742 lines), `SumDriver`, `SumRow`,
-   `IsoCheck` and the three test modules all type-check.
-
-   (124) THE HEADLINE AS A DECISION PROCEDURE (`RelPos→RP`/
-   `shape-class`/`RowCover?`/`Row★-core-all`/`dec-Iso`,
-   `SumTests` §7 (124)): the residual `Row★-core` closes AS A
-   CLASS. The two shape predicates are COMPLEMENTARY and
-   decidable in ONE structural pass — `rp?` is COMPLETE (a `+`
-   and a `★` always carry the canonical pair, a `●` exactly when
-   a side does), so at a `★` the body's verdict IS the `RelPos`
-   star case, at `+`/`●` the leg classes re-inject into the
-   sums, and the only unlisted combination (pair-free star body
-   but `RelPos` recursion) is impossible because `RelPos r → RP
-   r` — a related-body star at ANY position is a related body
-   pair at or above it (`RelPos→RP`, the star/`+` clauses by the
-   canonical pairs, the `●` clause by `rp-●ˡ`/`rp-●ʳ`).
-   `RowCover?` is total by that dichotomy, `Row★-core-all` is
-   the capstone run at the computed cover, `●-row★-reduce`
-   supplies the oracle's ONE hypothesis (`KnownM-known-sf`,
-   `dec-Short?-known`, `dec-Iso?-known`, and through the sub-decisions
-   `dec-Short`/`dec-Long`, all consume it), and
-   `dec-Iso : ( r ) → Dec (Iso r)` combines the two total Dec legs
-   `dec-Short`/`dec-Long` — each one `dec-Short?`/`dec-Long?` with
-   the decline refuted by the dispatch — so the headline itself never
-   sees a `nothing`.
-   The (103)/(118) open list is CLOSED: no shape remains that
-   the dispatch cannot route. TOOLCHAIN: nothing new — plain
-   structural recursion with sibling `with` groups; the
-   extraction binds the equation via `with dec-Iso? r in d`.
-   INSTANCES: derived-free nodes YES, the (31) class node YES,
-   the (119) node NO — its `¬ Iso` verdict, hand-built there,
-   is here COMPUTED (`g124-*`). COST: 3 dispatch functions +
-   1 headline theorem, 4 battery terms.
-   (125) THE DECISION SWEEP (`SumTests` §7 (125)): `dec-Iso`
-   ANSWERS at every node of the three open-item batteries — 52
-   nodes, ALL of them once don't-know territory — and at the
-   bare-`+` nodes of (119)/(121)/(123). The verdicts are
-   recorded as PICTURES (bit = `Iso` YES, the `r32-mask`
-   idiom): r32 = 128 (N08, `( d2 ● f ) ● f★ `, the family's
-   ONLY YES), r33 = 0, r34 = 0, the bare-`+` nodes = 0. Each
-   `refl` forces all 57 `dec-Iso` calls to concrete `yes`/`no`
-   values — the dispatch never reaches the absurd branch on
-   measured input — and the (119) bit re-agrees with
-   `g124-rC`/`g119-¬iso`. COST: 4 picture functions + 4 refls,
-   no new lemmas.
-   (127) REORGANIZATION — THE DEC LAYER BECOMES A MODULE. NO
-   statement changes, only locations: the three tests
-   (`dec-Short?`/`dec-Long?`/`dec-Iso?`), the bridge
-   (`sp-●-resid?-known`, `dec-Short?+-ok`, `dec-Short?●-ok`,
-   `dec-Short?★-ok`, `dec-Short?-known`, `dec-Short?-sf`,
-   `lp-●-go-¬LP`, `lp-●-resid?-¬LP`, `dec-Long?+-ok`,
-   `dec-Long?●-total`, `minDnp?-rec`, `dec-Long?★-ok`,
-   `dec-Long?-total`, `dec-Iso?-known`, `dec-Iso?-sf`) and the
-   extraction `dec-Iso` move from §6.5 to the module
-   `cgp.robust.greedyposix.IsoCheck`, which imports this file. The `Iso`
-   predicate moves from the old re-export module into `IsoCheck`,
-   next to `ShortPair`/`LongPair` (that module re-exports it, so
-   `Robust` is untouched). The (119)-(125) verdict probes move from
-   `SumTests` §7 to `cgp.robust.greedyposix.test.IsoDecProbe`, which
-   imports `SumTests` for the shared inputs; the §7 (1)-(16)/(30)/
-   (31) checks that merely READ the decision stay with the oracle
-   probes they are interleaved with. `StarFreeDecide` reads the
-   predicate from `IsoCheck` directly — with the new `Iso →
-   SumDriver → StarFreeDecide` edge the old import would close a
-   cycle. CAUGHT IN THE GATE: the assembled `Iso.lagda.md` first
-   carried a stray fence that left every moved definition OUTSIDE
-   the checked region — the module then type-checked VACUOUSLY and
-   exported nothing; the chain's `ModuleDoesntExport` warning caught
-   it. Fence parity is checked by the gate, not by trust. COST:
-   pure moves + pointers, no new lemmas.
-   (128) IMPORT HYGIENE (`Iso.lagda.md`). The module no longer takes
-   its scope wholesale: `SumCompose` — the base `SumDriver` re-exports
-   PUBLICLY, and that re-export is what the (127) assembly had been
-   leaning on for `KnownM?`/`KnownD?`/`KGap` — is imported DIRECTLY,
-   and the `SumDriver` import now lists exactly the 20 names the
-   decision layer consumes: the totality theorems `KnownD-known`/
-   `KnownM?-sf`/`KnownM-known-sf`, the row triple `●-Row★`/
-   `Row★-core-all`/`●-row★-reduce`, the residual tests and
-   mutual-recursion witnesses `sp-*`/`lp-*`, `lp-●-go`, `minDnp?`,
-   `just≢nothing`, `¬<-refl-ℕ` and the certificates `ᵍ→ᵖ`/`ᵖ→ᵍ`.
-   The engine opens copied from the §6.5 header are narrowed to the
-   names the body uses; `WindowDecide`/`LenSearch`/`Semilinear` were
-   not used AT ALL and their imports deleted. NOTE for the next
-   assembly: a name-based scope scan with an ASCII-only letter filter
-   is BLIND to `ᵍ→ᵖ`/`ᵖ→ᵍ` — the gate caught it. COST: header only,
-   no proof term touched.
-   (131) TEST SUBFOLDER. `SumTests` and `IsoDecProbe` move to
-   `cgp/robust/greedyposix/test/` (git mv; module names and the
-   `IsoDecProbe → SumTests` edge updated; the §N references in the
-   audit log still resolve — section numbers unchanged). The chain
-   gate now points at the new paths. The purpose is the NEXT step:
-   separating what the DECISION actually needs (this file, the
-   engine, `Iso`) from the measurement surface that merely reads it.
-   Verified: CHAIN-OK.
-   (132) THE MEASUREMENT SURFACE MOVED OUT. How big is the proof of
-   the DECISION, really? A reachability scan on this file's OWN
-   definitions (block extraction by COLUMN-0 signatures — clause
-   lines belong to their definition, `mutual` members attributed —
-   edges = whole-token references, so the graph OVER-approximates
-   and the split is SAFE in the direction that matters) with two
-   root sets: the 20 names of the decision module (`Iso` at the time, `IsoCheck` since (135)) import, and the token sets
-   of `test/SumTests`, `test/IsoDecProbe`, `SumRow`. Result: 214
-   definitions = 132 in the DECISION's closure + 82 reachable ONLY
-   from the tests. The 82 moved VERBATIM — with their doc-comments,
-   in original order — to `cgp.robust.greedyposix.test.SumBattery`
-   (one line left in place per cluster: 23 clusters), which gets
-   `open SumDriver` for the engine and the base and a copy of this
-   file's import block for the engines; the three test files gained
-   `open SumBattery`. NO `mutual` member was in the moved set (the
-   certificate construction is decision-side, as it must be); the
-   move compiled FIRST TRY in both directions — this file lost
-   nothing it still uses, and the moved code found every name it
-   needs. THIS file: 10.4k → 8.2k lines. The decision chain
-   (`SumCompose` → engines → this file → `IsoCheck`) now contains NO
-   battery reading: no `KnownM?-★*`, no `Periodic`/`Dich*`/`ZeroGap`
-   class, no `●-min-★rn-*` bridge narrative — those are `test/`.
-   Verified: `SumDriver` exit 0, `SumBattery` exit 0, CHAIN-OK.
-   COST: a pure move; no proof term touched.
-   (133) THE SPLIT PUSHED UPSTREAM. The same scan on `SumCompose` +
-   `Semilinear` TOGETHER (they reference each other; the DECISION
-   roots are every non-test consumer — `Iso`, the engines, THIS
-   file, and the two files' own `open ... using` fixtures — the
-   measurement roots are `test/` + `SumRow`). Result: `SumCompose`
-   177 definitions = 163 decision + 4 test-only + 10 reachable from
-   NEITHER; `Semilinear` 418 = 240 decision + 65 test-only + 113
-   neither. The 4 + 65 moved VERBATIM to `test/SumBattery` (a MOVE
-   pointer per cluster); the neither-set was first FIXED-POINTED —
-   dead-LOOKING chains still feed KEPT code (`cons≢[]` serves
-   `★-forest`, `PumpCert`/`Sem-pump`/`min-of`/`pump-of` serve the
-   bound machinery, and two of them serve `StarBound` and a
-   RelatedWork file outright): 12 candidates promoted back, 10 +
-   101 deleted. The battery's import header GREW to host the moved
-   code: `open Semilinear` gained every name the moved code uses
-   UNQUALIFIED — including data CONSTRUCTORS (`nil`, `cons`, the
-   `AllP` `[]`/`_∷_`: a constructor is NOT imported with its type)
-   — the shared `Data.Nat(.Properties)` lists were aligned with
-   `Semilinear`'s (the moved code wants `_*_`, `_≤_` and the
-   `*`-lemmas), and `[]`/`_∷_` are now in scope from BOTH `List`
-   and `Semilinear`, disambiguated by expected type. Pitfalls
-   recorded: (a) Agda interleaves signatures and clauses (`sig A;
-   sig B; clause A`) and continues clauses with `...` — a block
-   model that starts an item at EVERY column-0 line splits a unit
-   from its clauses and breaks local binders (`bA₂` NotInScope, a
-   MissingDefinitions for `★-zero-cases`); units move BLOCK BY
-   BLOCK, whole. (b) A token scan can be SILENTLY EMPTY:
-   preallocating the in-fence mask while appending fence lines
-   misaligns it — 0 definitions found, every set empty, no error.
-   (c) A token in the moved text may be a LOCAL (`where mc`) — do
-   not import it; importing a SumDriver-defined name
-   (`just≢nothing`, `keyN`, `mc`) instead CLASHES. Files:
-   `SumCompose` 7838 → 7686, `Semilinear` 8008 → 5813 lines;
-   `test/SumBattery` 2505 → 3969 is now the measurement surface of
-   ALL THREE engines. Verified: `SumCompose` exit 0, `SumBattery`
-   exit 0, CHAIN-OK. COST: a move + a deletion; no proof term
-   touched.
-   (134) THE ENGINE LAYER SCANNED. The same tool with SIX ENGINE
-   files as targets — `MinGap`, `StarBound`, `Descend`, `LenSearch`,
-   `StarFreeDecide`, `WindowDecide` (546 definitions) — decision
-   roots EVERY other consumer (`SumCompose`, `Semilinear`, this
-   file, `Iso`, the related-work reproductions), measurement roots
-   `test/` + `SumRow`. THE MEASUREMENT HALF WAS ALREADY EMPTY —
-   (132)/(133) had taken it: 9 test-only candidates, and every one
-   a FALSE candidate — `is-yes`/`b2b★` are BARE-NAME CLASHES across
-   `MinGap` and `LenSearch` (two different definitions, one name:
-   verbatim moves into a single module are impossible), `A1` is a
-   test-EXAMPLE regex whose bare name is a local binder in the
-   battery, and `from-yes`/`len-replicate`/`nε-mb2`/`star-★-mb2`
-   turn out to be imported by decision modules. The blind spot that
-   hid those: the token scanner does NOT exclude `;`, so
-   `using ( is-no; ... )`-lines never seed the closure — the
-   boundary-REGEX scan of every file catches exactly those. THE
-   HARVEST IS DEAD CODE: 193 definitions reachable from NEITHER
-   side; the fixed-point promoted 23 back (feeders of kept code,
-   including `using`-list lines and RelatedWork/`StarBound`
-   users), 170 deleted: `MinGap` 63, `StarBound` 34, `Descend` 34,
-   `LenSearch` 10, `StarFreeDecide` 11, `WindowDecide` 18. A pure
-   deletion — nothing moved, `test/SumBattery` untouched. Files:
-   `MinGap` 3019 → 2748, `StarBound` 1549 → 1372, `Descend` 1371 →
-   1238, `LenSearch` 715 → 690, `StarFreeDecide` 546 → 518,
-   `WindowDecide` 545 → 431 lines. Verified: all six engines exit
-   0, CHAIN-OK. COST: deletion of unreferenced chains; no proof
-   term touched.
-   (135) PREDICATE/DECISION NAME SWAP. The naming now MIRRORS the
-   `Robust`/`RobustCheck` pair: the module `Iso` holds the isonomy
-   PREDICATE `Iso`, the pair witnesses `ShortPair`/`LongPair` and
-   the meta-facts (former `IsoCheck` content, L1 of the module
-   graph); the module `IsoCheck` hosts the DECISION — `dec-Short?`/
-   `dec-Long?`/`dec-Iso?`, the bridge lemmas, `dec-Iso` (former
-   `Iso` content) — and carries the `open Iso public` re-export.
-   Files swapped with `git mv`; the full paths, import aliases
-   (`as IsoCheck` ↔ `as Iso`), `open` lines, the chain-gate path
-   and the prose pointers were swapped mechanically; the neutral
-   `IsoMod` aliases in the two test files were left alone; NO
-   definition name changed (`dec-Iso`, `NonIso*`, `iso→robust` all
-   keep their names). No proof term touched; everything compiled
-   green FIRST TRY. Verified: `Iso` exit 0, CHAIN-OK.
-
-(136) CROSS-MODULE POINTER QUALIFICATION. A sweep of every `Used
-   by:` comment in the folder found bare `§N` section pointers with
-   no module named — after (135) the bare `§7` in the decision
-   module's header comments could not be resolved at all (the file
-   has no sections of its own). Every now-CROSS-module pointer names
-   its module: `SumTests §7 (N)` for the battery items, `SumDriver
-   §8` for the shape audit. Pointers to a section of the SAME file
-   (MinGap §3 inside MinGap, §6.5/§8 inside `SumDriver`, §4 inside
-   `WindowDecide`, §7 inside `SumTests`) were left BARE, which is
-   unambiguous. One stale reading was corrected on the way: the
-   `SumBattery` pointer to a "(122)" probe is the `IsoDecProbe`
-   (122) probe, not a `SumTests` item. COMMENTS ONLY — no code
-   moved, no proof term touched. Verified: `IsoCheck`/`SumDriver`/
-   `SumBattery` exit 0, CHAIN-OK.
-
-(139) USED-BY AUDIT, WHOLE FILE. Every `Used by:` block in this file
-  (64) was checked against a machine scan: for each subject, the exact
-  identifier is searched in the CODE text of every unit of the files
-  that import this module (comments stripped, clause blocks attributed
-  to their unit, mutual blocks included). Corrections: stale lists
-  replaced by the real consumers — `¬<-refl-ℕ` (not `nl→dnp`),
-  `sp-●-resid?`/`minDnp?` (`dec-Long?` does not read the ★-residual;
-  the bridges `sp-●-resid?-known`/`dec-Short?●-ok`/`minDnp?-rec`/
-  `dec-Long?★-ok` do), `dnp-●?-never*` (not `●-known`/`★-known`;
-  only `dnp?-chain-●`), `not-flat→dnp-●` (only `not-flat→dnp`),
-  `●-go-known` (not `KnownM-known-sf`; only `KnownM?-sf`),
-  `minDiff-ub?-⊥` (only `+-ub-pub`), `Maybe-polarity`/`¬suc≤` (the
-  (110)/(76) §-probes do not name them; `Dich-pf` and the row
-  plumbing do), `sfM-go-nothing` (the TOTALITY-M class phrase
-  replaced by the four named rows), `+-row` (the "(future) engine
-  extension" is HERE now: `KnownM-known-sf`), `●-Row★` (the type is
-  named by `●-row★-reduce`, not by `dec-Short`); real consumers ADDED
-  to `der-≟` (`¬DNP→Uniq`), the `ᵍ→ᵖ`/`ᵖ→ᵍ` block (`dec-Iso`),
-  `KnownD-known` (§7 (31) `lp31-D*` anchors), `ZeroGap` +
-  `zeroMin?-yes` + `●-go-≢nothing` + `star-zeroPair-RP` +
-  `zeroMin?-min` + `●-rn-★¬rp-core` + `●-rn-★pmp-core` +
-  `●-row★-core-0ˡ-cls` (the (124) dispatch reads them:
-  `RowCover`-class plumbing), `●-rn-go-never-●`, `sd-bdd-¬ub`,
-  `¬rp-Side-bdd`, `noSide-ZeroGap`, `noSide-zeroPair`/`-zeroMin`
-  (§7 (27) anchors), `NoRel★` (the shape-dispatch plumbing),
-  `★-knownM`/`¬f≡t`/`just≢nothing` (the battery/probe class named);
-  `Row★-core-free`/`●-row★-reduce-free` relabeled NOT YET OPENED —
-  they name the open item's open strengthening, no definitions.
-  Left alone (TRUE as written): the MOVED-machinery tombstones before
-  the §7 (32)/(77)/(80)-(83) headers, the (78)/(79) block, and every
-  §-reference the scan resolves through a test anchor. COMMENTS ONLY.
-  Verified: CHAIN-OK.
-
-(140) THE RESEARCH ARCHIVE MOVED TO `test/`. The pre-(100)
-  status record — the unnumbered "Closed here" items, the numbered
-  items (1)–(99), and the tail of that record (which sat after this
-  entry's neighbours since the log was appended INSIDE it) — moved
-  VERBATIM to `test/StatusArchive.md`: a plain document in the
-  measurement folder, NOT a module (nothing imports it; the chain
-  gate and the (132)–(134) reachability model are UNCHANGED —
-  reachability is over imports). KEPT: the module map (127) and the
-  numbered log (100)–(139) — the record the code comments cite.
-  ERA TAGS before (100), quoted in old comments and status prose,
-  now resolve through the archive file. PROSE ONLY: no line inside a
-  code fence was touched; the fence parity of this file is unchanged
-  (five blocks). COST: 1429 lines out of §8, into the archive.
-  Verified: CHAIN-OK.
-
-(141) PAIR-CONSTRUCTOR NAMING UNIFIED. The two constructor families
-  now MIRROR each other under ONE scheme: prefix `sp-`/`lp-`;
-  `→` DECOMPOSES from the pair at a node, `←<source>` CONSTRUCTS it;
-  source = `ˡ`/`ʳ` (lift from a factor), `×` (cross witness at `+`),
-  `top` (the `TopShort●`/`TopLong●` residual witness at `●`),
-  `nrp`/`dnp` (the record witness at `★`). Table (applied to both
-  families mechanically, 208 sites): `ShortPair-+→`→`sp-+→`,
-  `ShortPair-+←ˡ/←ʳ/←×`→`sp-+←ˡ/←ʳ/←×`, `sp-●-liftL/liftR`→
-  `sp-●-←ˡ/←ʳ`, `TopShort-●→`→`sp-●-←top`, `sp-★-lift`→`sp-★-←ˡ`,
-  `sp-★-nrp`→`sp-★-←nrp`; `LongPair-+→`→`lp-+→`,
-  `LongPair-+←ˡ/←ʳ/←×`→`lp-+←ˡ/←ʳ/←×`, `lp-●-liftL/liftR`→
-  `lp-●-←ˡ/←ʳ`, `TopLong-●→`→`lp-●-←top`, `lp-★-lift`→`lp-★-←ˡ`,
-  `lp-★-dnp`→`lp-★-←dnp`. UNTOUCHED: the decision helpers
-  (`sp-●-right`/`lp-●-right`, `lp-●-go`, the `*-resid?` tests, the
-  `sp-no-*`/`lp-no-*` refuters) and the TYPES `TopShort●`/`TopLong●`;
-  no type or proof term changed — IDENTIFIERS ONLY. The archive
-  (`test/StatusArchive.md`) was renamed at the same pass so old
-  citations stay greppable. Verified: CHAIN-OK.
-
-(142) MIN-GAP WITHOUT `Maybe`: WHAT `MinGap` CAN AND CANNOT DECIDE.
-  The stub `mgpZ?2 : ( l : RE ) → Dec ( MGP l )` is REPLACED by the
-  two facts THIS module can carry. `mgp★`: at a STAR ROOT `MGP`
-  ALWAYS EXISTS — `rp? m` decides the body, a derivation gives the
-  gap-0 swap pair (`lift-swap`), a pair-free body the minLen pair
-  (`lift-min`) — so no verdict and no `Maybe` is needed. `mgpSF?`: at
-  a STAR-FREE regex `MGP` is DECIDED EXACTLY, through the new
-  `srch→MGP` (a winner of the COMPLETE pair list IS the record:
-  `allTrees∈` lists every tree, so list-minimality transports to
-  minimality over all `NRP` pairs) and `¬nrp` (the `none` evidence IS
-  `¬ NRP r`). A TOTAL `Dec ( MGP l )` CANNOT live here: at a
-  `+`/`●` node with a star-containing child the minimum comes from
-  COMPOSITION (`mgp-3f`/`mgp-noL`/`mgp-noR` and the `KnownM?`
-  dispatch — `SumCompose`, which cannot import `MinGap`).
-  `mgpZ?`/`dgpZ?` are UNCHANGED, and routing `mgpZ?`'s star arm
-  through `mgp★` was TRIED and REJECTED: `KnownM?`'s star clause
-  scrutinises `mgpZ? ( m * nε )`, and the `KnownM?-★rel` family of
-  `test.SumBattery` mirrors that case tree ONE with-level at a time —
-  the extra level leaves `●-goM`'s `zeroMin?` scrutinee unmatchable
-  (`UnequalTerms` at the `just≢nothing e` clause). MEASURED, not
-  assumed. BATTERY READINGS added to `test.SumBattery`:
-  `mgpSF-no-b2b` (the NO at a unique regex is the enumeration's own
-  verdict), `mgpSF-yes-Xl` + `mgp-Xl-gap` (the §5 demo, machine-
-  checked: the winner of the COMPLETE search is the gap-0 cross pair
-  the sampled search misses), `mgp★-minlen` (gap = minLen b2b = 2 at
-  a pair-free body), `mgp★-swap0` (gap 0 at a body carrying an order
-  pair). Consumer pointers to the long-deleted `mgp?` (three
-  `Used by:` lines and the §7 status bullet) now name
-  `mgpSF?`/`srch→MGP`/`mgpSR`; the §7 prose still NAMES `mgpAny?` as
-  removed machinery (left alone). `MinGap` §7 records both facts.
-  Verified: CHAIN-OK.
-
-(143) THE SHORT LEG WITHOUT A `Maybe` LAYER: THE DRIVER INSTANCED.
-  `●-Row★` has a THEOREM as its witness (`●-row★-reduce
-  Row★-core-all`, the (124) dispatch), so the M-status driver is
-  DEFINED, not postulated: `KnownM-known : ( r ) → ¬ ( KnownM? r ≡
-  nothing )` — `KnownM-known-sf` at that row — and `knownM : ( r ) →
-  KGap r` is the STATUS AS A VALUE (helper `from-just`: a value whose
-  decline is refuted; the `nothing` branch IS the refutation, so no
-  `Maybe` pattern survives). All in `cgp.robust.greedyposix.IsoCheck`,
-  where the oracles are read. Two consumers: `dec-MGP : ( r ) → Dec (
-  MGP r)` — the honest form of the `mgpZ?2` stub retired by (142): the
-  status publishes the record (`inj₁`), `¬ NRP r` refutes it (`inj₂`) —
-  and `dec-Short?2 : ( r ) → Dec ( ShortPair r )`, the draft the
-  pre-refactor commit left commented out, NOW TYPE-CHECKED: the `★`
-  clause reads the status instead of `KnownM?` (an `inj₁` record IS the
-  fuel; an `inj₂` status REDUCES the node to its body — the normal
-  form's own fuel clause), and the `●` clause's residual test is
-  `sp-●-resid?` through `from-just` with `sp-●-resid?-known` as the
-  refutation. NO `nothing` arm, NO `⊥-elim`: the same decision as
-  `dec-Short`, CONSTRUCTED rather than absorbed — `dec-Short` itself
-  is UNCHANGED. AGREEMENT IS MEASURED, not argued: `sp-bit` sums the
-  polarity-equality bits, and over the 18 nodes of the §7 (32) battery
-  (all former don't-know territory) the sum is 18; the (124) headline
-  nodes are checked one by one, and `dec-MGP` reads NO at `b2b` and
-  YES at `star-b2b` (`test.IsoDecProbe`). NOTE the STALE FORWARD
-  REFERENCE fixed at `●-Row★`: the un-star-restricted driver it named
-  as "§6, below" never existed HERE — the instance is the one above.
-  Verified: CHAIN-OK.
-
-(144) THE LONG LEG WITHOUT A `Maybe` LAYER — AND THE ONE HYPOTHESIS IT
-  DOES NEED. `knownD : ( r ) → KLong r` is the D-status as a VALUE and
-  needs NO row: `KnownD-known` closes every regex outright (the D chain
-  is the single shared numeric chain, §3) — the asymmetry with the M
-  side of (143) is a property of the two oracles, not of the write-up.
-  `dec-Long?2 : ( r ) → Dec ( LongPair r )` then follows the shape of
-  `dec-Short?2`, with ONE difference that the machine forced: the `★`
-  clause reduces exactly as the short one (an `inj₁` D-record IS the
-  fuel — `minDnp?` only ever serves `proj₁` of it — and an `inj₂ ¬dnp`
-  status settles the node through the body), but `lp-●-resid?` DOES
-  decline at a star-containing left whose minimal pair lacks the
-  residual's shape (the (31) stall), and its refuter `lp-●-resid?-¬LP`
-  asks for the LEFT CHILD'S OWN `no` witness. So the clause branches on
-  the left child FIRST and reads the test through `from-just` under that
-  `no ¬l` pattern — the same fact `dec-Long?●-total` reads off the
-  clause, here used CONSTRUCTIVELY instead of to refute a decline. NO
-  `nothing` arm, no `⊥-elim`; `dec-Long?`, `dec-Long?-total` and the
-  absorbed `dec-Long` are UNCHANGED (their Used-by lines now name the
-  probe readings that consume them). AGREEMENT MEASURED: `test
-  .IsoDecProbe` sums the polarity-equality bits of `dec-Long?2` against
-  `dec-Long` — 18/18 on the §7 (32) battery and 14/14 on (33), the
-  family that produced the (31) don't-knows — plus the four (124)
-  headline nodes one by one. With this, BOTH normal-form legs are
-  available with no `Maybe` anywhere in their assembly.
-  Verified: CHAIN-OK.
-
-(145) THE `Maybe`-FED WRAPPERS RETIRED: `dec-Short`/`dec-Long` ARE
-  GONE. The headline was rewired onto `dec-Short?2`/`dec-Long?2`, and
-  the earlier wrappers — `dec-Short?`/`dec-Long?` with the decline
-  refuted by `dec-Short?-known`/`dec-Long?-total` — became
-  UNREFERENCED; they and their section headers are REMOVED from
-  `IsoCheck`. Nothing else disappears: the partial tests (read by the
-  bridge, the star-free case and §7), the bridge itself (`dec-Short?-
-  known`, `dec-Long?-total`, `dec-Iso?-known`, kept as the gap STATED
-  EXACTLY) and the two no-`Maybe` legs all stay. NO COVERAGE IS LOST —
-  the agreement readings are RE-AIMED at the partial tests, which is the
-  STRONGER measurement: `sp-pol (dec-X? r) (dec-X?2 r)` is 1 ONLY where
-  the engine PUBLISHES a verdict of the SAME polarity (a don't-know
-  scores 0), so `sp2-agree32 ≡ 18`, `lp2-agree32 ≡ 18`, `lp2-agree33 ≡
-  14` now say BOTH things at once — the engine declines at NONE of those
-  nodes and the constructed legs match it at ALL of them — while
-  `sp2-answers32 ≡ 18`, `lp2-answers32 ≡ 18`, `lp2-answers33 ≡ 14`
-  state the publication count on its own. THE MACHINE CORRECTED ONE
-  MEASUREMENT on the way: comparing the constructed polarity against
-  `is-just` (DOES THE TEST PUBLISH?) fails AT `ε` — `false ≢ true` —
-  because publishing `no` is not being YES; `dec-yes?` is the right
-  comparator at the (124) headline nodes. Live consumer lists are
-  UPDATED for the removed names (`●-Row★`, `Row★-core`,
-  `KnownM-known-sf`, `sp-●-resid?`, `minDnp?`, `KnownD-known`, the
-  `Dich-pf`/`RowCover?` decision-chain notes): the row's live readers
-  are the bridge AND the instantiated driver `KnownM-known`;
-  `KnownD-known` feeds `knownD` and, through it, `dec-Long?2`.
-  Historical §8 entries are left as the record they are.
-  Verified: CHAIN-OK.
-
-(146) THE RECORD TRIMMED TO WHAT THE CODE STILL IS. Two removals, each
-  measured BEFORE cutting.
-  THIS SECTION: entries (100)-(123) — the row theorem, its descriptor
-  dichotomy, its capstone — and (129), (130), (137) are DELETED:
-  873 lines out, 56 in (the rewrites above and below), NET −817.
-  The first group's question is CLOSED BY
-  A THEOREM (`Row★-core-all`) and every definition it named sits in this
-  file with its own `Used by:` chain; the last three describe code that
-  NO LONGER EXISTS — the commented-out dead blocks (129)/(130) and the
-  `Maybe`-fed wrappers retired by (145). The records are in git; the
-  numbers remain meaningful exactly where they were always used, as §7's
-  own item numbers. SAFETY CHECK FIRST: a scan of every module for
-  numbered §8 citations found ZERO (`Cited by:` lines name §7 items or
-  say `§8 audit` generically), so deleting entries strands no pointer.
-  `test.IsoDecProbe`: the ENGINE-layer families are removed (363 out,
-  53 in, NET −310: the file 823 → 513) — the `g119-scan/chain/oracle`
-  readings, the whole (120) residual survey, the (121) scan/chain/oracle
-  readings, the (122) bridge-law and (123) free-chain refutations, and
-  every `is-just (dec-Iso? …)` don't-know check. WHAT STAYS is the decision:
-  the `g119-*` HAND-BUILT `¬ Iso` witnesses — the terms the COMPUTED
-  verdict is checked against — the (124)/(125) `dec-Iso` verdicts and
-  picture sweeps, and the (143)-(145) agreement readings, which keep the
-  partial tests `dec-Short?`/`dec-Long?` as comparators. The regexes
-  those probes feed on (`g119-lC/rC`, `g121-la/lcd/l8/l10`) stay; the
-  KGap/RP witnesses that ONLY fed the deleted scans go with them, and
-  the `using` lists are cut back from 344 to 174 names (14 blocks —
-  what goes is the semilinear/min-gap/descent machinery the deleted
-  engine probes consumed; the name test is a CONSERVATIVE substring
-  test, so a few now-idle names stay). NO MEASUREMENT IS STRANDED: the
-  engines those probes read are READ elsewhere — the §7 batteries of
-  `SumTests` and `test.SumBattery` apply them as readings
-  (`●-goM` 63/27, `●-min-★rn-go` 162/23, `KnownM?` 202/54), and the
-  publication those nodes demonstrated is now a THEOREM
-  (`Row★-core-all`).
-  Verified: CHAIN-OK.
-
-(147) THE STAR-FREE CASE OF THE DECISION IS REMOVED — SUBSUMED, NOT
-  WRONG. `IsoCheck.dec-Short?-sf` and `IsoCheck.dec-Iso?-sf` (the
-  statements "the short leg / the headline cannot decline at a STAR-FREE
-  regex, with no hypothesis") are DELETED, and the two witnesses that
-  applied them, `SumTests` §7 (30) `sf30-noDN-SP`/`sf30-noDN`, are
-  RE-AIMED at the bridge: same type, now
-  `dec-Short?-known (●-row★-reduce Row★-core-all) sf29-N` and
-  `dec-Iso?-known (●-row★-reduce Row★-core-all) sf29-N`. Net: 41 lines
-  out, 10 in in `IsoCheck` (622 → 591 — its `StarFreeDecide` import
-  block and the `KnownM?-sf` name in its `SumDriver` list go with the
-  lemmas; the two `Used by:` notes grow to record the re-aim);
-  `SumTests` gains 16 lines of prose and NO new check. WHY: the `-sf`
-  pair was the strongest HYPOTHESIS-FREE statement available before the row was
-  proved; now the bridge at the PROVED row gives the SAME conclusion
-  type at EVERY regex and takes no `StarFree r` argument, so the
-  star-free form is the weaker half of an unconditional statement and
-  the readings survive by being pointed at the stronger one. NOTHING
-  ELSE GOES — a use-scan over every module ran BEFORE cutting and every
-  callee keeps a live consumer, by CODE SITES (agda lines, comments
-  excluded): `KnownM?-sf` 9 sites, `dec-Short?+-ok`/`dec-Short?●-ok` 3
-  each (the bridge's `+`/`●` clauses), `dec-Long?-total` 13 (4 of them
-  `SumTests`: `sf30-noDN-LP`, `lp31-noDN₃/₅/₆`), `just≢nothing` 315.
-  The star-free machinery in the ENGINE is UNTOUCHED and load-bearing:
-  `sf?` 99 sites, `sfM-go` 13 — `sf?` is evaluated inside
-  `KnownM-known-sf`'s `●` clause and inside `sfM-go`, an arm of
-  `●-go`/`+-go` that `KnownM?`/`KnownD?` reach. §6.5's STATUS paragraph,
-  which asserted the star-free form, is rewritten; the (127) inventory
-  of moved names is LEFT AS WRITTEN — it is the record of that move.
-  NOTE the deadness this scan FOUND and did NOT act on: the bridge pair
-  has no code consumer outside `IsoCheck` — `dec-Short?-known` is
-  applied only by `dec-Iso?-known` and by the two re-aimed §7 (30)
-  readings, and `dec-Iso?-known` by one of those — so after this unit
-  the bridge is READ again, but it is kept as the gap STATED EXACTLY,
-  not because the decision computes with it.
-  Verified: CHAIN-OK.
-
-(148) THE PARTIAL DECISION IS REMOVED — IT HAD NO SUBJECT LEFT.
-  `IsoCheck.dec-Short?`/`dec-Long?` (the `Maybe`-valued pair tests),
-  their composition `dec-Iso?`, the per-clause decline lemmas that exist
-  only to analyse them (`dec-Short?+-ok`/`dec-Short?●-ok`/
-  `dec-Short?★-ok`, `dec-Long?+-ok`/`dec-Long?●-total`/
-  `dec-Long?★-ok`, `minDnp?-rec`) and the BRIDGE that refuted their
-  don't-knows (`dec-Short?-known`, `dec-Long?-total`, `dec-Iso?-known`)
-  are DELETED — thirteen definitions, 258 lines of `IsoCheck`, which is
-  now TOTAL throughout. WHY: the module's own headline `dec-Iso` runs on
-  `dec-Short?2`/`dec-Long?2`, and those legs have NO `nothing` arm and
-  no `⊥-elim` — every decline they could produce is refuted where the
-  leg reads the test (`sp-●-resid?-known`, `lp-●-go-¬LP`,
-  `lp-●-resid?-¬LP`, `KnownM-known`, `KnownD-known`). A partial copy of
-  the same recursion, plus a proof that its `nothing` cannot happen,
-  restates what the total legs already CONSTRUCT; the bridge was a
-  theorem ABOUT the partial tests, and after (147) its only readers were
-  two §7 (30) witnesses. `dec-Iso` subsumes `dec-Iso?` at every input.
-  READERS REMOVED WITH THEM: `SumTests` §7 (1)-(4) in full, the node
-  readings of (5)-(11), the nine `*-pair-*` verdicts of (15), `iso-side?`
-  and the whole of (30), the leg readings of (31) (its six `lp-●-resid?`
-  declines and six publishes STAY — they read the engine test), `g66-*`
-  and its polarity helper, and the headline prints of (91)/(93)/(94)/
-  (95); `test.IsoDecProbe` loses the (143)-(145) AGREEMENT LAYER
-  (`sp-pol`/`sp-ans`, `sp2-agree*`, `lp2-agree*`, `lp2-answers*`,
-  199 lines) — a comparison against a comparator that no longer exists.
-  NET: `IsoCheck` 591 → 333 (−258), `test.IsoDecProbe` 513 → 319
-  (−194), `SumTests` 14126 → 13865 (−261); `SumDriver` +69, all of it
-  this record and the §6.5 status text. WHAT STAYS, and is load-bearing: `sp-●-resid?-known`
-  (read by `dec-Short?2`'s `●` clause), `lp-●-go-¬LP`/
-  `lp-●-resid?-¬LP` (read by `dec-Long?2`'s `●` clause), `KnownM-known`
-  /`knownM`/`knownD`/`from-just`, `dec-MGP`, `dec-Iso`. COVERAGE THAT
-  IS GONE, stated plainly: the verdict facts at the §7 nodes that only
-  the partial tests printed — `pair-1..3`, `g65-nK`, `g93-ndD`,
-  `g94-n4c`, `g95-n1/n3`, `b + b`, `b2b★` — are no longer checked
-  anywhere; `test.IsoDecProbe` (124)/(125) checks ε, a letter,
-  `A1 ● rM2`, `g119-rC` and the 52 nodes of the r32/r33/r34/r121
-  families. Re-aiming those §7 readings at `dec-Iso`/`dec-Short?2`/
-  `dec-Long?2` (with `Nullary.isYes`/`isNo` instead of `is-just`) is a
-  one-line-each change and is the way to get them back if wanted.
-  UNUSED NAMES pruned with the cut: `IsoCheck` drops `ε∉`, `nrp?`,
-  `●-Row★`, `minDnp?` from its import lists; `SumTests` drops its whole
-  `IsoMod` import (no decision name is read there any more);
-  `test.IsoDecProbe` drops `dec-Short?`/`dec-Long?`/`dec-Short?2`/
-  `dec-Long?2` and keeps `dec-Iso`/`dec-MGP`. The stdlib preludes are
-  left as they were.
-  Verified: CHAIN-OK.
-
-(149) THE TWO LEGS ARE RENAMED: `dec-Short?2` → `short?`,
-  `dec-Long?2` → `long?`. A RENAME, NOT A REFORMULATION: the types,
-  the case trees and every clause are untouched (`IsoCheck` code only —
-  33 sites, and no other module calls them). WHY: the `…2` suffix said
-  "the second version of `dec-Short?`", and (148) deleted the first
-  version; the name now pointed at a comparison with a definition that no
-  longer exists, which is the same defect (145) fixed for the `Maybe`-fed
-  wrappers. `dec-` would be redundant on the first read (`short? : ( r )
-  → Dec ( ShortPair r )`), and the engine's own decision bits are named
-  `sp?`/`lp?`/`rp?`/`sf?` in this same chain, so the `…?` form is the
-  house style. `short?`/`long?` were checked to be free: no identifier of
-  that name exists anywhere in `cgp`. `dec-Iso`/`dec-MGP` KEEP their
-  names — they are the headline and a status question, not a pair test.
-  RECORD POLICY, applied as before: `Used by:` notes on LIVE definitions
-  are updated (`¬<-refl-ℕ`, `sp-+-no`/`sp-●-no`/…, `sp-●-resid?`,
-  `minDnp?`, `ᵍ→ᵖ`/`ᵖ→ᵍ`, `residLP-fit?`, `KnownM-known-sf`, `●-Row★`,
-  `Row★-core`), and §8's older entries (§6.5's (145) UPDATE, the (127)
-  module map, the (143)/(144) entries, (148)) KEEP the names they were
-  written with. DEADNESS FOUND WHILE UPDATEING THOSE NOTES, NOT ACTED
-  ON: `minDnp?` (§6) has no consumer at all since (148) — its three
-  readers were `dec-Long?`, `minDnp?-rec` and `dec-Long?★-ok`. It stays:
-  it is the probe the (31) mechanism story and the `★`-fuel clause of the
-  ENGINE describe, and removing an engine function is a separate
-  decision. The legs do not read it (`long?`'s `★` clause takes `proj₁`
-  of the D-record from `knownD`), which is exactly what its note now says.
-  Verified: CHAIN-OK.
-
-(150) `minDnp?` IS DELETED. The DNP-fuel probe of §6 —
-  `minDnp? r with KnownD? r`, the mirror of `minNrp?` — had no consumer
-  left after (148): its three readers were the partial leg `dec-Long?`,
-  `minDnp?-rec` and `dec-Long?★-ok`, and (149) recorded the fact. It is
-  15 lines and it is NOT the reason the long leg is total: `long?`'s `★`
-  clause takes `proj₁` of the D-record straight from `knownD`, and the
-  `●` clause closes the residual through `lp-●-resid?-¬LP`, which reads
-  `lp-●-go`/`residLP-●?` — never this probe. WHAT THE PROBE WAS FOR, so
-  the record keeps it: at a `★` the ENGINE's search asked for a DNP pair
-  OPTIMAL-FIRST (the leg's bounds test is monotone in the long-gap), and
-  it was never EXACT at a `just (inj₁ …)` status — a `nothing` from it at
-  a known status says only that the MINIMAL pair fails, not that the
-  shape is absent. That asymmetry is exactly why the total leg does not
-  use it: the record's `proj₁` IS a DNP pair, and `KnownD-known` makes
-  the record total, so there is nothing to search for. `minNrp?`, the
-  M-side probe this one mirrored, is UNAFFECTED: it has lived in
-  `test.SumBattery` since the batteries were split out, feeding
-  `sp-●-right-min` there — the engine never defined it. The §6 note on
-  the `●` residuals (`sp-●-resid?`/`lp-●-resid?`) is reworded: it used to
-  say the star-containing-left case is reached "through `dec-Long?`'s
-  `yes`-leg (the `minDnp?` fuel)"; the leg reaches it through the LEFT
-  CHILD'S OWN `yes` witness. No import becomes
-  unused (`dnp?` and `DNP` have other readers).
-  Verified: CHAIN-OK.
-
-(151) THE BASE RE-EXPORT GETS ITS EXACT `using` LIST. `open SumCompose
-  public` exported the WHOLE §1–§6.4 surface (≈150 top-level names)
-  through `SumDriver`. WHAT IS ACTUALLY READ, measured by an exact-token
-  scan of the six files in that chain: THIS module reads 39 base names;
-  `test.SumBattery` 28, `test.SumTests` 26, `SumRow` 3,
-  `test.IsoDecProbe` 0 — and those four reach the base ONLY through
-  this re-export, so their names stay. `IsoCheck` reads 4 base names
-  (KGap, KLong, KnownD?, KnownM?) but opens `SumCompose` DIRECTLY, and
-  its `open SumDriver using (...)` list contains ONLY `SumDriver`'s own
-  definitions — so nothing in the chain needs the base through here for
-  `IsoCheck`'s sake. UNION: 51 names, now written out. THE OTHER ~100
-  WERE PASSING THROUGH FOR NOTHING: no consumer of `SumDriver` mentions
-  them (the scan covers all six; nothing else imports this module).
-  THREE NAMES are shared with another surface this file opens fully —
-  `gap-●-padˡ` (also `MinGap`), `nrp-+×` (also `Descend`), `keyN`
-  (also `Semilinear`) — they disambiguate BY TYPE at their use sites
-  today and the list keeps that situation exactly as it was. RECORD
-  FIELDS AND CONSTRUCTORS need no entry: a re-exported `record` name
-  carries its qualified fields (`SplitOf.A`), and no consumer mentions
-  `mi-pb`/`mi-bp`/`mn`. NO DEFINITION, TYPE OR TEST CHANGES; the §7
-  numbering and every listed name are `SumCompose`'s own.
-  Verified: CHAIN-OK.
-
-(152) THE RESIDUAL TYPES ARE NAMED FOR WHAT THEY ARE:
-  `TopShort●` → `ShortResid●`, `TopLong●` → `LongResid●`, and the
-  companion set with them: `sp-●-←top` → `sp-●-←resid`,
-  `lp-●-←top` → `lp-●-←resid`, `topShort→crossSS` →
-  `shortResid→crossSS`, `topLong→crossSS` → `longResid→crossSS`,
-  `ts→nrp` → `shortResid→nrp`, `tl→dnp` → `longResid→dnp`, and the
-  decision probes `shortResid●?` / `¬Long-l→longResid●?` of the legs.
-  WHY: `Top` named only the POSITION of the pair (the head pair of the
-  concatenation). The types ARE the third disjunct of the exact case
-  split at `●` — the remainder after both factors are refuted — and
-  EVERY procedure that decides them is already named `resid`:
-  `sp-●-resid?`/`lp-●-resid?` (this module), `resid-●?`/`residLP-●?`/
-  `residLP-fit?` (MinGap), `desc-●-resid`. The rename makes those
-  names describe the type they decide instead of contradicting it, and
-  it confirms the reading MinGap already states: its length-residual
-  (`resid-●?`) and this record are the same concept from the two sides.
-  NOT MERGED: the two stay two types — the short record is POSITIVE
-  (`l ⊢ u₁ >ᵍ v₁`, projects to an `NRP`), the long record carries the
-  two NEGATIONS (¬derivation, ¬equality — a fact about TREES) and
-  projects to a `DNP`. The `●` suffix and the caps-type convention are
-  kept. `resid-●?`, `lp-●-go`, the `←ˡ/←ʳ/←×` injections and the `no`
-  refuters keep their names — none is a residual record.
-  RECORDS LEFT AS WRITTEN: the §8 entries above (the (124)-era module
-  map and its `TopShort-●→` rename note) and `test.StatusArchive` keep
-  the old names as dated wording. FOUND WITH THE USER'S FIX: a stale
-  duplicate `Purpose:` header for the short record sat above the live
-  one in `Descend` (the earlier short form of the same note) — deleted.
-  Verified: CHAIN-OK.
-
-(153) DOCUMENTATION: THE `KnownD?` HEADER IS REWRITTEN. No code, no
-  claim changed — the comment above `KnownD?` (`SumCompose` §6.5) was a
-  67-line prose block whose ORDER was the ORDER OF DISCOVERY. It now
-  reads as the case tree: what the sum `KLong r` IS (`inj₁` = a minimal
-  long-gap DGP record, `inj₂` = a PROVED ¬ DNP, read as data by the
-  rules that need it); then the clauses IN DISPATCH ORDER (star, `+`,
-  `●` over a derivation-free left, `●` over a related left, and the
-  TAIL's four probes — FLAT, FIT, MIN, PAIR — each with its test stated
-  as the arithmetic it computes); then the fallback rule for `sfD-go`;
-  then the TOTALITY argument as a separate END-OF-NOTE, with the
-  consequence for callers last. The ambiguity that motivated the ask:
-  `flatVal?` decides ONE FLAT LENGTH (every tree of the factor
-  flattens to the same n) — the header now says that at first use, the
-  older phrase single-valued kept beside it for grep-ability. All rule
-  names, cross-references, numeric witnesses and the §7 probes are
-  carried over unchanged.
-  Verified: CHAIN-OK.
-
-(154) DOCUMENTATION: THE `KnownM?` HEADER IS REWRITTEN LIKE `KnownD?`'s
-  (153). No code, no claim changed. The comment was 139 lines ordered by
-  discovery — its clause descriptions and the audit history of closed
-  don't-knows interleaved across fifty-line `; else` chains. It now
-  reads as the case tree: the sum `KGap r` stated first (`inj₁` = a
-  minimal-gap MGP record, `inj₂` = a PROVED ¬ NRP); the clauses in
-  DISPATCH order (star, derivation-free-left `●`, the related-left
-  `●-goM` pair ZERO-then-`●-dist`, the BRIDGE with exactly what it
-  preserves and reaches, the PAIR-SET scan with its completeness
-  bounds, the `+` row, the star-free fallback); and ONE end-note
-  holding the TOTALITY-M picture: the rows CLOSED outright (star,
-  derivation-free `●`, star-free fallback, the `+-row` theorem with the
-  no-side theorem), THE one open row = the exact hypothesis of
-  `KnownM-known-sf`/`●-Row★` with its membership conditions as a list,
-  the two shapes that LOOK open but are measured closed (§7 (28)/(44),
-  `SumRow`, `●-goM-flat`), and the closing fact that no STAR-FREE node
-  can be in the open case at all (`sfM-go`). The distinction the D-side
-  note states as impossible (`nothing`) is stated HERE as exactly-one-
-  row — same shape of note, honest about the asymmetry. Every rule
-  name, §7 reference, numeric witness and bound formula is carried
-  over.
-  Verified: CHAIN-OK.
-
-(155) DOC CORRECTION (user-found): THE TOTALITY-M LEAD NO LONGER
-  CLAIMS THE TWIN IS OPEN. §6.5's TOTALITY-M lead said "The twin of
-  `KnownD-known` is NOT yet proved outright" and called the row's
-  completeness "the open research step" — a sentence that was true at
-  its increment and was NEVER rewritten when (143) defined
-  `KnownM-known` (in `IsoCheck`) as `KnownM-known-sf` instanced at
-  `●-row★-reduce Row★-core-all`, the row lemma PROVED outright by the
-  capstone dispatch `Row★-core-all`/`RowCover?`. The lead now states
-  the CURRENT fact (the twin is a theorem, no hypothesis — matching the
-  module header's STATUS paragraph), names what the section preserves
-  (the dated construction steps of the audit), and tells the reader to
-  read the bullets below AS LOGS: their "NOT yet" phrasings belong to
-  their increments. The section header was retitled to match. No
-  definition or proof changed; the dated bullets were left exactly as
-  written, per the record policy.
-  Verified: CHAIN-OK.
+The composition/engine split is complete: both composition and engine
+declarations live in this module. The measurement batteries remain in
+`test/SumTests`, `test/SumBattery`, and `test/IsoDecProbe`; the total decision
+layer remains in `IsoCheck`. The pre-(100) research archive is in
+`test/StatusArchive.md`.

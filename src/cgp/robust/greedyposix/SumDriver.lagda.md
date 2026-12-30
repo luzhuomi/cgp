@@ -11106,6 +11106,17 @@ Row★-core-all : Row★-core
 Row★-core-all {l} rp kl ks g h
     = ●-row★-core-RowCover l (RowCover? l) rp kl ks g h
 
+-- Purpose: decide NRP from the total M-status oracle. The positive arm
+-- supplies an NRP pair through MGP; the negative arm is already ¬NRP.
+-- The impossible `nothing` arm is refuted by the instantiated row theorem.
+-- Used by: downstream decision layers.
+nrp? : (r : RE) → Dec (NRP r)
+nrp? r with KnownM-go r in eq
+... | just (inj₁ mgp) = yes (proj₁ mgp)
+... | just (inj₂ ¬nrp) = no ¬nrp
+... | nothing = ⊥-elim
+  (KnownM-known-sf (●-row★-reduce Row★-core-all) r eq)
+
 -- WHAT A PAIR AT A `+` NODE MEANS (§7 (77)). (75) and (76) read one
 --   boundary from two sides: the scan publishes when a cross pair
 --   exists and declines when none does. The boundary is SEMANTIC —

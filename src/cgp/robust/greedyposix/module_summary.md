@@ -117,12 +117,14 @@ into a value before any consumer sees it.
 | `SumDriver` | 11143 | **COMPOSITION AND ENGINE.** The former `SumCompose` row algebra and search machinery, followed by the status records (`KnownM-go`/`KnownD-go`, `Maybe` = observable dispatch), their totality (`KnownD-known`, `KnownM-known-sf`), residual tests, certificate construction, row machinery, and headline assembly. All declarations are in this one module; there is no separate base re-export. |
 | `IsoCheck` | 345 | **THE DECISION, TOTAL.** The status oracles `knownM?`/`knownD?` — the records decided at EVERY regex, built by instantiating the totality proofs (`KnownM-known`, from `KnownM-known-sf` + `Row★-core-all`) give the no-`Maybe` legs `short?`/`long?` (143/144; renamed in (149), they were `dec-Short?2`/`dec-Long?2`) and `dec-MGP`; `dec-Iso` combines the two legs into `Dec (Iso r)`; `dec-MGP` decides the status question itself. No `Maybe` anywhere: the partial tests `dec-Short?`/`dec-Long?`/`dec-Iso?`, their clause lemmas and the bridge are removed (148), the `Maybe`-fed wrappers retired (145), the star-free lemmas removed (147) — this module imports no `Maybe`-layer or star-free machinery. re-exports `Iso` publicly. |
 
-## Robustness consumers (downstream of the decision)
+## Robustness and stability consumers (downstream of the decision)
 
 | Module | Lines | Serves |
 |---|---|---|
-| `Robust` | 280 | The property `Robust r` (greedy vs posix maximal parse trees agree word-by-word) and the bridge `iso→robust`; example witnesses. |
-| `RobustCheck` | 808 | The criteria side: `NonRobust`, the characterization `Robust ↔ ¬ NonRobust`, decision criteria in the shape of `AmbigCheck` §13. |
+| `Stable` | 84 | The property `Stable r`, with `iso→stable` and `unambig→stable`; imports `Iso` (and the external `AmbigCheck` base). |
+| `Robust` | 280 | The property `Robust r` (greedy vs posix maximal parse trees agree word-by-word) and the bridge `iso→robust`; example witnesses. Imports `IsoCheck` and `Stable`. |
+| `RobustCheck` | 808 | The criteria side: `NonRobust`, the characterization `Robust ↔ ¬ NonRobust`, decision criteria in the shape of `AmbigCheck` §13. Imports `Robust`. |
+| `StableCheck` | 10213 | The stability/`NonStable` decision layer and divergence-graph counterexample machinery. Imports `Stable`, `RobustCheck`, `Iso`, `StarBound`, `MinGap`, and `StarFreeDecide`. |
 
 ## Measurement surface (`test/`, never imported by the decision)
 
@@ -136,8 +138,31 @@ into a value before any consumer sees it.
 ## Import DAG (internal engine/decision edges; every module also imports the shared base)
 
 ```
+ASCII dependency graph (`A -> B` means `A` imports `B`; grouped edges are
+expanded in the exact edge list below):
+
+StableCheck
+  +--> RobustCheck
+  |      +--> Robust
+  |      |      +--> IsoCheck
+  |      |      |      +--> SumDriver
+  |      |      |      |      +--> Descend / MinGap / Semilinear /
+  |      |      |      |      |     StarBound / StarFreeDecide /
+  |      |      |      |      |     WindowDecide / LenSearch / Iso
+  |      |      |      +--> Descend / MinGap / StarBound / Iso
+  |      |      +--> Stable
+  |      |      |      +--> Iso
+  +--> Stable
+  |      +--> Iso
+  +--> Iso
+  +--> StarBound / MinGap / StarFreeDecide
+```
+
+Topological layers:
+
+```
 L1   Iso
-L2   StarBound, StarFreeDecide, Dnp, Nrp
+L2   StarBound, StarFreeDecide, Dnp, Nrp, Stable
 L3   LenSearch, Descend
 L4   MinGap, WindowDecide
 L5   Semilinear
@@ -145,15 +170,21 @@ L6   SumDriver
 L7   IsoCheck
 L8   Robust
 L9   RobustCheck
+L10  StableCheck
+```
 
 Dnp and Nrp import Iso and StarBound; Descend imports Dnp and Nrp.
 MinGap imports Descend, Iso, StarBound, StarFreeDecide.
 Semilinear imports Nrp, Descend, LenSearch, MinGap, StarBound, WindowDecide.
 SumDriver imports Descend, Iso, LenSearch, MinGap, Semilinear, StarBound,
 StarFreeDecide, WindowDecide. IsoCheck imports SumDriver, Descend, MinGap,
-StarBound, Iso.
+StarBound, Iso. Stable imports Iso. Robust imports IsoCheck and Stable;
+RobustCheck imports Robust. StableCheck imports Stable, RobustCheck, Iso,
+StarBound, MinGap, and StarFreeDecide.
 
 MEASUREMENT BRANCH (nothing above imports it):
+
+```
   test/SumBattery ← SumDriver, Semilinear, MinGap, StarBound, Nrp, Dnp,
                     Descend, LenSearch, WindowDecide, StarFreeDecide, Iso
   test/SumTests   ← SumBattery, SumDriver, Nrp, Dnp, engines
@@ -164,6 +195,7 @@ MEASUREMENT BRANCH (nothing above imports it):
 
 ```
 Iso            → ∅
+Stable         → Iso
 StarBound      → Iso
 Dnp            → Iso, StarBound
 Nrp            → Iso, StarBound
@@ -177,8 +209,10 @@ SumDriver      → Descend, Iso, LenSearch, MinGap, Semilinear, StarBound,
                  StarFreeDecide, WindowDecide
 IsoCheck       → SumDriver, Descend, MinGap, StarBound, Iso
                  (and re-exports Iso publicly)
-Robust         → IsoCheck
+Robust         → IsoCheck, Stable
 RobustCheck    → Robust
+StableCheck    → Stable, RobustCheck, Iso, StarBound, MinGap,
+                 StarFreeDecide
 test.SumBattery   → SumDriver, Semilinear, MinGap, StarBound, Nrp, Dnp, Descend,
                     LenSearch, WindowDecide, StarFreeDecide, Iso
 test.SumTests     → SumBattery, SumDriver, Nrp, Dnp, engines
@@ -188,7 +222,7 @@ test.IsoDecProbe  → SumTests, SumBattery, IsoCheck, Dnp, engines
 Two structural facts:
 
 * Nothing outside this folder imports any of its modules: the DAG has a
-  single top, `RobustCheck`.
+  single top, `StableCheck`.
 * The test→engine direction is one-way: `SumRow` is now part of
   `test/SumBattery`, so there is no separate `SumRow` module or edge. The decision
   chain itself never reads the measurement surface (enforced since

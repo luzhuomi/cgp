@@ -8512,6 +8512,16 @@ KnownD-known ( l ● s ` loc ) e = ●-known (KnownD-known l) (KnownD-known s)
     ( λ en → proj₁ (dnp-go-chain s en) ) e
 KnownD-known ( m * nε ` loc ) e
   = ★-known m nε loc ( λ en → proj₂ (dnp-go-chain m en) ) e
+
+-- Purpose: decide DGP from the total D-status oracle. The positive arm
+-- supplies the DGP record; the negative arm refutes any DNP witness.
+-- The impossible `nothing` arm is refuted by KnownD-known.
+-- Used by: downstream decision layers.
+dgp? : (r : RE) → Dec (DGP r)
+dgp? r with KnownD-go r in eq
+... | just (inj₁ dgp) = yes dgp
+... | just (inj₂ ¬dnp) = no (λ { (p , _) → ¬dnp p })
+... | nothing = ⊥-elim (KnownD-known r eq)
 ```
 
 ### TOTALITY-M: the driver, the rows, and the row theorem
@@ -11105,6 +11115,17 @@ RowCover? ( x ● y ` loc ) with shape-class x | shape-class y
 Row★-core-all : Row★-core
 Row★-core-all {l} rp kl ks g h
     = ●-row★-core-RowCover l (RowCover? l) rp kl ks g h
+
+-- Purpose: decide MGP from the total M-status oracle. The positive arm
+-- supplies the MGP record; the negative arm refutes any NRP witness.
+-- The impossible `nothing` arm is refuted by the instantiated row theorem.
+-- Used by: downstream decision layers.
+mgp? : (r : RE) → Dec (MGP r)
+mgp? r with KnownM-go r in eq
+... | just (inj₁ mgp) = yes mgp
+... | just (inj₂ ¬nrp) = no (λ { (p , _) → ¬nrp p })
+... | nothing = ⊥-elim
+  (KnownM-known-sf (●-row★-reduce Row★-core-all) r eq)
 
 -- Purpose: decide NRP from the total M-status oracle. The positive arm
 -- supplies an NRP pair through MGP; the negative arm is already ¬NRP.

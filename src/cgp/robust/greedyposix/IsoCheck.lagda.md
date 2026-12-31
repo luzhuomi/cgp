@@ -42,7 +42,7 @@ there is no decline left to refute: `short?`/`long?` answer at
 every regex by construction, and `dec-Iso` is `Dec (Iso r)`. The two
 refutations that the LEGS themselves consume stay — `sp-●-resid-go-known`
 (an unknown left status is the only way its residual test declines) and
-`lp-●-go-¬LP`/`lp-●-resid-go-¬LP` (the same for the long leg, using the
+`lp-●-go-¬LP` (the same for the long leg, using the
 left child's own `no` witness) — they are what makes the legs total.
 
 The import direction is one-way: `Iso → SumDriver → (everything the
@@ -243,7 +243,7 @@ short? ( m * nε ` loc ) with short? m | knownM? m
 --   record `residLP-fit?` is what the ENGINE runs at a star-free left;
 --   the totality argument does not need it, and `residLP-●-go`'s own
 --   stall is unchanged.)
--- Used by: lp-●-resid-go-¬LP.
+-- Used by: lp-●-resid?.
 
 lp-●-go-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l ) → ( dgp : DGP l )
   → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
@@ -273,7 +273,7 @@ lp-●-resid? {l} {s} ¬l with knownD? l
 --   `inj₂ ¬dnp` status settles the node through the body. The `●`
 --   clause is the asymmetric one: `lp-●-resid-go` CAN decline at a
 --   star-containing left whose minimal pair lacks the residual's shape
---   — the (31) stall — and the refutation `lp-●-resid-go-¬LP` asks for
+--   — the (31) stall — and the refutation `lp-●-go-¬LP` asks for
 --   the LEFT CHILD'S OWN `no` witness. That witness is in scope precisely
 --   in the branch where the residual is consulted (the clause's own
 --   `no ¬l` pattern), so the clause

@@ -261,8 +261,20 @@ lp-●-resid-go-¬LP {l} {s} ¬l e with KnownD-go l in kdeq
 ...   | nothing = lp-●-go-¬LP ¬l dgp go
 
 
-¬Long-l→longResid●? : ( l s : RE ) →  ( ¬l : ¬ LongPair l ) → Dec (Descend.LongResid● l s)
-¬Long-l→longResid●? l s ¬l =  from-just (lp-●-resid-go {l} {s}) (lp-●-resid-go-¬LP {l} {s} ¬l)
+-- TOTAL residual decision under the left's own NO witness. `knownD?`
+-- supplies the D-status without Maybe; if the minimal-pair test stalls,
+-- `lp-●-go-¬LP` turns that stall into a contradiction with ¬l.
+lp-●-resid? : ∀ { l s : RE } → ( ¬l : ¬ LongPair l )
+  → Dec (Descend.LongResid● l s)
+lp-●-resid? {l} {s} ¬l with knownD? l
+... | inj₂ ¬dnp = no (λ tl → ¬dnp (longResid→dnp tl))
+... | inj₁ dgp with lp-●-go {l} {s} dgp in go
+...   | just d = d
+...   | nothing = ⊥-elim (lp-●-go-¬LP ¬l dgp go)
+
+-- Compatibility alias for the former name.
+-- ¬Long-l→longResid●? : ( l s : RE ) →  ( ¬l : ¬ LongPair l ) → Dec (Descend.LongResid● l s)
+-- ¬Long-l→longResid●? l s ¬l = lp-●-resid? {l} {s} ¬l
 
 -- THE LONG LEG WITH NO `Maybe` LAYER — and it needs a HYPOTHESIS the
 --   short leg did not, which is why it sits HERE, at the refutation it
@@ -277,9 +289,9 @@ lp-●-resid-go-¬LP {l} {s} ¬l e with KnownD-go l in kdeq
 --   the LEFT CHILD'S OWN `no` witness. That witness is in scope precisely
 --   in the branch where the residual is consulted (the clause's own
 --   `no ¬l` pattern), so the clause
---   branches on the left child FIRST and the test is read through
---   `from-just` under it. NO `nothing` arm, no `⊥-elim`; the partial
---   NO `Maybe`-valued partial test is involved: this IS the leg.
+--   branches on the left child FIRST and reads the residual through
+--   `lp-●-resid?`, whose `knownD?` input and ¬l witness close both possible
+--   declines. The leg itself has no `nothing` arm.
 -- Used by: the `lp2-agree-*` readings of `test.IsoDecProbe`.
 long? : ( r : RE ) → Dec ( LongPair r )
 long? ε = no (λ ( u , ( v , ( ¬d , h ) ) ) → ¬LP-ε u v h)
@@ -300,8 +312,7 @@ long? ( l + s ` loc ) with long? l | long? s | crossShort? {l} {s}
 long? ( l ● s ` loc ) with long? l
 ... | yes w = yes (lp-●-←ˡ {l} {s} {loc} w)
 ... | no ¬l with long? s
-        -- | from-just (lp-●-resid-go {l} {s}) (lp-●-resid-go-¬LP {l} {s} ¬l)
-        | ¬Long-l→longResid●? l s ¬l 
+        | lp-●-resid? {l} {s} ¬l
 ...   | yes w | _ = yes (lp-●-←ʳ {l} {s} {loc} w)
 ...   | _ | yes tl = yes (lp-●-←resid {l} {s} {loc} tl)
 ...   | no ¬s | no ¬tl = no (lp-●-no ¬l ¬s ¬tl)

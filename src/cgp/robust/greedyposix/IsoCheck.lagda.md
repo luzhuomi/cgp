@@ -244,6 +244,7 @@ short? ( m * nε ` loc ) with short? m | knownM? m
 --   the totality argument does not need it, and `residLP-●-go`'s own
 --   stall is unchanged.)
 -- Used by: lp-●-resid-go-¬LP.
+
 lp-●-go-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l ) → ( dgp : DGP l )
   → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥
 lp-●-go-¬LP {l} {s} ¬l dgp e with residLP-●-go {l} {s} dgp (bounds s) in rl
@@ -259,7 +260,6 @@ lp-●-resid-go-¬LP {l} {s} ¬l e with KnownD-go l in kdeq
 ... | just (inj₁ dgp) with lp-●-go {l} {s} dgp in go
 ...   | just d  = just≢nothing e
 ...   | nothing = lp-●-go-¬LP ¬l dgp go
-
 
 -- TOTAL residual decision under the left's own NO witness. `knownD?`
 -- supplies the D-status without Maybe; if the minimal-pair test stalls,

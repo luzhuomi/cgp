@@ -74,7 +74,7 @@ open StarFreeDecide
 import cgp.robust.greedyposix.Descend as Descend
 open Descend
   using ( ShortResid●; sp-●-←resid; dec-Iso★; sp-●-right; nrp-go
-        ; lp-●-right; dnp-go; rp?; RP; NRP; DNP; LongResid●)
+        ; lp-●-right; dnp-go; dnp-●-go; dnp-★-go; rp?; RP; NRP; DNP; LongResid●)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -964,6 +964,84 @@ lift-dmin m nε loc ¬dnp eq? with minTree m
                   (★-dnp-bound {m} {nε} {loc} mi ¬dnp eq? us vs ¬d ¬e)) ) )
 
 
+-- ===== DNP search totality: nothing implies one tree ===========
+
+-- Purpose: r has AT MOST ONE parse tree. Decided structurally: YES at
+--   ε, at a letter and at ● over unique factors; NO at `+` (the two
+--   injections are distinct) and at ★ (the empty forest against a
+--   one-tree forest). Together with the complete `rp?` this makes the
+--   hypothesis of `inv-DNP-●`/`dgp-●ʳ` computed data, so the DGP side
+--   of a `●` composition is no longer an open item.
+-- Used by: ●-goD (SumDriver), the §6 checks, and `dnp-go-chain`.
+Uniq : RE → Set
+Uniq r = ( u v : U r ) → u ≡ v
+
+-- helper: the YES cases, one per shape (constructor patterns need a
+--   known index, so they are stated as top-level clauses, not as
+--   lambda patterns).
+-- Used by: uniq? and `dnp-go-chain`.
+uniq-ε : Uniq ε
+uniq-ε EmptyU EmptyU = refl
+
+uniq-$ : ∀ { c loc } → Uniq ( $ c ` loc )
+uniq-$ (LetterU c) (LetterU c) = refl
+
+uniq-● : ∀ { l s : RE } { loc : ℕ } → Uniq l → Uniq s → Uniq ( l ● s ` loc )
+uniq-● {l} {s} {loc} ul us (PairU u₁ u₂) (PairU v₁ v₂)
+  = cong₂ (PairU {l} {s} {loc}) (ul u₁ v₁) (us u₂ v₂)
+
+-- helper: the head of a `just` refutes an equation with `nothing`.
+-- Used by: `dnp-go-chain`, `residLP-●-go-ok`.
+just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
+just≢nothing ()
+
+-- Purpose: `dnp-go` says NOTHING only at a single-tree STAR-FREE regex:
+--   the `+` and `★` steps never answer nothing, at `●` a CHILD pair
+--   lifts (`dnp-●-go`), and two nothing verdicts compose (`uniq-●`,
+--   `sf-●`). The pair is what the `●` D tail needs at the right, so
+--   this closes the tail's `uniq?`-declined case (`huq`).
+-- Used by: `dnp-go-chain-●` and `dnp-go-chain`.
+dnp-●-go-neverˡ : ∀ { l s : RE } { loc : ℕ } ( p : DNP l ) ( vs : Maybe (DNP s) )
+  → ¬ ( dnp-●-go {l} {s} {loc} (just p) vs ≡ nothing )
+dnp-●-go-neverˡ ( u , ( v , ( ¬e , ¬d ) ) ) vs ()
+
+dnp-●-go-neverʳ : ∀ { l s : RE } { loc : ℕ } ( q : DNP s )
+  → ¬ ( dnp-●-go {l} {s} {loc} nothing (just q) ≡ nothing )
+dnp-●-go-neverʳ ( u , ( v , ( ¬e , ¬d ) ) ) ()
+
+dnp-★-go-never : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : Maybe (DNP m) )
+  → ¬ ( dnp-★-go {m} {nε} {loc} v ≡ nothing )
+dnp-★-go-never (just p) ()
+dnp-★-go-never nothing ()
+
+dnp-go-chain-● : ∀ { l s : RE } { loc : ℕ }
+  → ( hl : ( dnp-go l ≡ nothing ) → Uniq l × StarFree l )
+  → ( hs : ( dnp-go s ≡ nothing ) → Uniq s × StarFree s )
+  → ( en : dnp-go ( l ● s ` loc ) ≡ nothing )
+  → Uniq ( l ● s ` loc ) × StarFree ( l ● s ` loc )
+dnp-go-chain-● {l} {s} {loc} hl hs en with dnp-go l | dnp-go s
+... | just p | _ = ⊥-elim (dnp-●-go-neverˡ p (dnp-go s) en)
+... | nothing | just q = ⊥-elim (dnp-●-go-neverʳ q en)
+... | nothing | nothing
+    = ( uniq-● (proj₁ (hl refl)) (proj₁ (hs refl))
+      , sf-● (proj₂ (hl refl)) (proj₂ (hs refl)) )
+
+dnp-go-chain : ( r : RE ) → ( en : dnp-go r ≡ nothing ) → Uniq r × StarFree r
+dnp-go-chain ε _ = ( uniq-ε , sf-ε )
+dnp-go-chain ( $ c ` loc ) _ = ( uniq-$ , sf-$ )
+dnp-go-chain ( l + s ` loc ) en = ⊥-elim (just≢nothing en)
+dnp-go-chain ( l ● s ` loc ) en = dnp-go-chain-● (dnp-go-chain l) (dnp-go-chain s) en
+dnp-go-chain ( m * nε ` loc ) en = ⊥-elim (dnp-★-go-never (dnp-go m) en)
+
+-- Purpose: the exact decision form of `dnp-go`: `just` supplies a witness,
+-- and `nothing` yields `Uniq`, contradicting the distinct trees in a DNP.
+dnp? : (r : RE) → Dec (DNP r)
+dnp? r with dnp-go r in eq
+... | just p = yes p
+... | nothing =
+  no (λ { (u , (v , (¬e , _))) →
+    ¬e (proj₁ (dnp-go-chain r eq) u v) })
+
 -- the decision value of sf? is consumed by PLAIN clauses (§6 style):
 -- star-free bodies go through the finite search (both verdicts usable),
 -- starful bodies take the DNP pair that dnp-go always finds there.
@@ -1478,16 +1556,6 @@ dgap-●-pad {l} {s} {loc} {e} ¬rl ( u , ( v , _ ) )
 
 -- ===== The uniqueness hypothesis of inv-DNP-●, COMPUTED. =====
 
--- Purpose: r has AT MOST ONE parse tree. Decided structurally: YES at
---   ε, at a letter and at ● over unique factors; NO at `+` (the two
---   injections are distinct) and at ★ (the empty forest against a
---   one-tree forest). Together with the complete `rp?` this makes the
---   hypothesis of `inv-DNP-●`/`dgp-●ʳ` computed data, so the DGP side
---   of a `●` composition is no longer an open item.
--- Used by: ●-goD (SumDriver), the §6 checks.
-Uniq : RE → Set
-Uniq r = ( u v : U r ) → u ≡ v
-
 -- helper: left-injectivity of PairU (matching refl unifies the right
 --   arguments too).
 -- Used by: uniq?.
@@ -1505,20 +1573,6 @@ LeftU≢RightU ()
 ListU-≢ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( w : U m )
   → ¬ ( ListU {m} {nε} {loc} [] ≡ ListU {m} {nε} {loc} (w ∷ []) )
 ListU-≢ {m} {nε} {loc} w ()
-
--- helper: the YES cases, one per shape (constructor patterns need a
---   known index, so they are stated as top-level clauses, not as
---   lambda patterns).
--- Used by: uniq?.
-uniq-ε : Uniq ε
-uniq-ε EmptyU EmptyU = refl
-
-uniq-$ : ∀ { c loc } → Uniq ( $ c ` loc )
-uniq-$ (LetterU c) (LetterU c) = refl
-
-uniq-● : ∀ { l s : RE } { loc : ℕ } → Uniq l → Uniq s → Uniq ( l ● s ` loc )
-uniq-● {l} {s} {loc} ul us (PairU u₁ u₂) (PairU v₁ v₂)
-  = cong₂ (PairU {l} {s} {loc}) (ul u₁ v₁) (us u₂ v₂)
 
 uniq? : ( r : RE ) → Dec ( Uniq r )
 uniq? ε = yes uniq-ε
@@ -2256,11 +2310,6 @@ residLP-●-go {l} {s} ( ( u₁ , ( v₁ , ( ¬e , ¬d ) ) ) , best )
               mj mi (<⇒≤ gt) p)))
 
 -- ===== THE STALL, READ: it needs a `LongPair` of the left ===========
-
--- helper: the head of a `just` refutes an equation with `nothing`.
--- Used by: residLP-●-go-ok.
-just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
-just≢nothing ()
 
 -- THE DECLINE, READ. Every `nothing` out of the exact dual test runs
 --   through `LP-fit? l u₁ v₁`, whose `inj₂` IS the proof that the record's

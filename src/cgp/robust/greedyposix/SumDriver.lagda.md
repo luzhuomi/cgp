@@ -106,7 +106,9 @@ open MinGap using (
         ; dgap-●-pad-self; dnp-●ˡ-pad²; dgap-●-pad²; flatVal
         ; flatVal-go; mgp-●ˡ-flat; inv-NRP-●ˡ-flat; dgp-●ˡ-uniq
         ; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0; resid-●?; residLP-●-go
-        ; residLP-●-go-ok; residLP-fit? )
+        ; residLP-●-go-ok; residLP-fit?
+        ; dnp-●-go-neverˡ; dnp-●-go-neverʳ; dnp-★-go-never
+        ; dnp-go-chain-●; dnp-go-chain; dnp? )
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide using (
@@ -8201,53 +8203,6 @@ RP→DNP {r} ( u , ( v , u>v ) )
 ...     | no ¬d′ = ⊥-elim (¬q (RP→DNP ( u , ( v , d ) )))
 ...     | yes d′ = ⊥-elim (GreedyOrder.>→¬≡ (GreedyOrder.>-trans d d′)
                                             refl)
-
--- Purpose: `dnp-go` says NOTHING only at a single-tree STAR-FREE regex:
---   the `+` and `★` steps never answer nothing, at `●` a CHILD pair
---   lifts (`dnp-●-go`), and two nothing verdicts compose (`uniq-●`,
---   `sf-●`). The pair is what the `●` D tail needs at the right, so
---   this closes the tail's `uniq?`-declined case (`huq`).
--- Used by: dnp-go-chain-● (THIS module).
-dnp-●-go-neverˡ : ∀ { l s : RE } { loc : ℕ } ( p : DNP l ) ( vs : Maybe (DNP s) )
-  → ¬ ( dnp-●-go {l} {s} {loc} (just p) vs ≡ nothing )
-dnp-●-go-neverˡ ( u , ( v , ( ¬e , ¬d ) ) ) vs ()
-
-dnp-●-go-neverʳ : ∀ { l s : RE } { loc : ℕ } ( q : DNP s )
-  → ¬ ( dnp-●-go {l} {s} {loc} nothing (just q) ≡ nothing )
-dnp-●-go-neverʳ ( u , ( v , ( ¬e , ¬d ) ) ) ()
-
-dnp-★-go-never : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : Maybe (DNP m) )
-  → ¬ ( dnp-★-go {m} {nε} {loc} v ≡ nothing )
-dnp-★-go-never (just p) ()
-dnp-★-go-never nothing ()
-
-dnp-go-chain-● : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( dnp-go l ≡ nothing ) → Uniq l × StarFree l )
-  → ( hs : ( dnp-go s ≡ nothing ) → Uniq s × StarFree s )
-  → ( en : dnp-go ( l ● s ` loc ) ≡ nothing )
-  → Uniq ( l ● s ` loc ) × StarFree ( l ● s ` loc )
-dnp-go-chain-● {l} {s} {loc} hl hs en with dnp-go l | dnp-go s
-... | just p | _ = ⊥-elim (dnp-●-go-neverˡ p (dnp-go s) en)
-... | nothing | just q = ⊥-elim (dnp-●-go-neverʳ q en)
-... | nothing | nothing
-    = ( uniq-● (proj₁ (hl refl)) (proj₁ (hs refl))
-      , sf-● (proj₂ (hl refl)) (proj₂ (hs refl)) )
-
-dnp-go-chain : ( r : RE ) → ( en : dnp-go r ≡ nothing ) → Uniq r × StarFree r
-dnp-go-chain ε _ = ( uniq-ε , sf-ε )
-dnp-go-chain ( $ c ` loc ) _ = ( uniq-$ , sf-$ )
-dnp-go-chain ( l + s ` loc ) en = ⊥-elim (just≢nothing en)
-dnp-go-chain ( l ● s ` loc ) en = dnp-go-chain-● (dnp-go-chain l) (dnp-go-chain s) en
-dnp-go-chain ( m * nε ` loc ) en = ⊥-elim (dnp-★-go-never (dnp-go m) en)
-
--- Purpose: the exact decision form of `dnp-go`: `just` supplies a witness,
--- and `nothing` yields `Uniq`, contradicting the distinct trees in a DNP.
-dnp? : (r : RE) → Dec (DNP r)
-dnp? r with dnp-go r in eq
-... | just p = yes p
-... | nothing =
-  no (λ { (u , (v , (¬e , _))) →
-    ¬e (proj₁ (dnp-go-chain r eq) u v) })
 
 -- Purpose: a factor WITHOUT one flat length carries a DNP pair: at `+`
 --   unconditionally (`dnp-+`), at `●` by padding either factor's pair

@@ -251,15 +251,6 @@ lp-●-go-¬LP {l} {s} ¬l dgp e with residLP-●-go {l} {s} dgp (bounds s) in r
 ... | just d  = just≢nothing e
 ... | nothing = residLP-●-go-ok dgp ¬l (bounds s) rl
 
--- Used by: the `●` clause of the LONG LEG below.
-lp-●-resid-go-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l )
-  → ( e : lp-●-resid-go {l} {s} ≡ nothing ) → ⊥
-lp-●-resid-go-¬LP {l} {s} ¬l e with KnownD-go l in kdeq
-... | just (inj₂ ¬dnp) = just≢nothing e
-... | nothing          = KnownD-known l kdeq
-... | just (inj₁ dgp) with lp-●-go {l} {s} dgp in go
-...   | just d  = just≢nothing e
-...   | nothing = lp-●-go-¬LP ¬l dgp go
 
 -- TOTAL residual decision under the left's own NO witness. `knownD?`
 -- supplies the D-status without Maybe; if the minimal-pair test stalls,
@@ -272,9 +263,6 @@ lp-●-resid? {l} {s} ¬l with knownD? l
 ...   | just d = d
 ...   | nothing = ⊥-elim (lp-●-go-¬LP ¬l dgp go)
 
--- Compatibility alias for the former name.
--- ¬Long-l→longResid●? : ( l s : RE ) →  ( ¬l : ¬ LongPair l ) → Dec (Descend.LongResid● l s)
--- ¬Long-l→longResid●? l s ¬l = lp-●-resid? {l} {s} ¬l
 
 -- THE LONG LEG WITH NO `Maybe` LAYER — and it needs a HYPOTHESIS the
 --   short leg did not, which is why it sits HERE, at the refutation it

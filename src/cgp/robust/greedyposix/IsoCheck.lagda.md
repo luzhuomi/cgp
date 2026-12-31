@@ -141,21 +141,10 @@ open SumDriver
 -- The `Maybe` LAYER, ELIMINATED: a value whose DECLINE is refuted. The
 --   `nothing` branch is that refutation, so no `Maybe` pattern survives
 --   in the two definitions below.
--- Used by: KnownM-known, knownM? (this module).
+-- Used by: knownM? (this module); KnownM-known is imported from SumDriver.
 from-just : {A : Set} → ( d : Maybe A ) → ( ( d ≡ nothing ) → ⊥ ) → A
 from-just (just x) ¬n = x
 from-just nothing ¬n = ⊥-elim (¬n refl)
-
--- THE M-STATUS DRIVER, INSTANCED. `KnownM-known-sf` is the structural
---   driver (ε/$ by the dispatch's absurd patterns, `+` by the closed
---   `+-row`, `●` by `KnownM-go-sf` at a star-free node and by its row
---   hypothesis at a star-containing one, `★` by `★-knownM`); the row
---   hypothesis is `●-Row★`, and the (124) shape dispatch PROVES it
---   (`●-row★-reduce Row★-core-all`). So this is the un-star-restricted
---   totality the TOTALITY-M note describes: `KnownM-go` NEVER declines.
--- Used by: knownM?, short? (this module).
-KnownM-known : ( r : RE ) → ( e : KnownM-go r ≡ nothing ) → ⊥
-KnownM-known = KnownM-known-sf (●-row★-reduce Row★-core-all)
 
 -- THE M-STATUS ORACLE, DECIDED AT EVERY REGEX (`?` = decidable result,
 --   see NAMING above): the record the decision reads, with no `Maybe`

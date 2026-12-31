@@ -190,7 +190,7 @@ outer-lb? r₁ r₂ k a = dec-× (at-dec r₁ a) (sr→dec (srch-list (upto a) i
 
 -- Purpose: the window decided, given a MaxLen bound on the LEFT side.
 -- Used by: minDiff⊎-lb? (this module), whose result the `+` composition
---   of MGP reads through SumCompose.
+--   of MGP reads through SumDriver.
 win-lb? : ∀ { r₁ r₂ k jl } → ( m₁ : MaxLen r₁ jl ) → Dec ( Window r₁ r₂ k )
 win-lb? {r₁} {r₂} {k} {jl} m₁ with srch-list (upto jl) (outer-lb? r₁ r₂ k)
 ... | found {i = a} a∈ ( A₁ , ( b , ( b∈ , ( A₂ , lt ) ) ) )
@@ -216,7 +216,7 @@ outer-rb? r₁ r₂ k js a =
 -- Purpose: the window decided, given a MaxLen bound on the RIGHT side
 --   (the scan of a stops at js + k: the window gives the rest).
 -- Used by: minDiff⊎-rb? (§4) and MinD; through them the compositions in
---   SumCompose. The wrapper `minDiff-rb?` was deleted by (134).
+--   SumDriver. The wrapper `minDiff-rb?` was deleted by (134).
 win-rb? : ∀ { r₁ r₂ k js } → ( m₂ : MaxLen r₂ js ) → Dec ( Window r₁ r₂ k )
 win-rb? {r₁} {r₂} {k} {js} m₂ with srch-list (upto (js Nat.+ k)) (outer-rb? r₁ r₂ k js)
 ... | found {i = a} a∈ ( A₁ , ( b , ( b∈ , ( b≤a , ( A₂ , lt ) ) ) ) )
@@ -231,7 +231,7 @@ win-rb? {r₁} {r₂} {k} {js} m₂ with srch-list (upto (js Nat.+ k)) (outer-rb
 -- bridge in the other direction: a window at suc j yields a valid
 --   cross pair whose gap is at most j (the At components supply the
 --   trees; the length side comes from b ≤ a transported).
--- Used by: the min-diff scan (§4) and md-cand (SumCompose §6). The
+-- Used by: the min-diff scan (§4) and md-cand (SumDriver §6). The
 --   wrapper `Pair₂?` was deleted by (134).
 pair-of-win : ∀ { r₁ r₂ j } → Window r₁ r₂ (suc j)
   → Σ[ p ∈ Pair₂ r₁ r₂ ] gapped p Nat.≤ j
@@ -281,7 +281,7 @@ claimed for gaps within K.
 --   realised by a window at suc g, minimal among all PAIRS whose gap
 --   is within the scan range.
 -- Used by: minDiff⊎?/minDiff⊎-lb?/minDiff⊎-rb? (this module),
---   md-lower/md-cand/mgp-3f (SumCompose), minDiff-ub-go (Semilinear).
+--   md-lower/md-cand/mgp-3f (SumDriver), minDiff-ub-go (Semilinear).
 MinD : ( r₁ r₂ : RE ) → ( K : ℕ ) → Set
 MinD r₁ r₂ K = Σ[ g ∈ ℕ ]
   ( g Nat.≤ K
@@ -305,7 +305,7 @@ MinD r₁ r₂ K = Σ[ g ∈ ℕ ]
 --   either list reaches the scan bound (the none-evidence re-applied
 --   through win-of-pair — the MinD negation alone carries no
 --   pair-level fact).
--- Used by: minDiff⊎-lb?, minDiff⊎-rb?, SumCompose.
+-- Used by: minDiff⊎-lb?, minDiff⊎-rb?, SumDriver.
 minDiff⊎? : ∀ { r₁ r₂ } → ( w? : ( k : ℕ ) → Dec ( Window r₁ r₂ k ) )
   → ( K : ℕ )
   → MinD r₁ r₂ K
@@ -320,7 +320,7 @@ minDiff⊎? {r₁} {r₂} w? K with srch ℕ (λ d → d) (λ d → Window r₁ 
     = inj₂ (λ p p≤K → noq (gapped p) (∈l-cast (∈-upto p≤K)) (win-of-pair p))
 
 -- the bounded-side wrappers of the same scan.
--- Used by: SumCompose.
+-- Used by: SumDriver.
 minDiff⊎-lb? : ∀ { r₁ r₂ jl } → ( m₁ : MaxLen r₁ jl )
   → MinD r₁ r₂ jl
   ⊎ ( ( p : Pair₂ r₁ r₂ ) → gapped p Nat.≤ jl → ⊥ )

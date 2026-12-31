@@ -799,7 +799,7 @@ exactly why this layer sits ABOVE the star normalization.
 -- Purpose: constructive upper bound on word lengths, computable for
 --   star-free regexes; NO case for _*_ (unbounded there).
 -- Used by: len-MaxLen (below), the bounded-side scans `win-lb?`/`win-rb?`
---   (WindowDecide), the `KnownM-go` dispatch (SumCompose §4). The
+--   (WindowDecide), the `KnownM-go` dispatch (SumDriver §4). The
 --   `short-★-bounded`/`long-★-bounded` probes were deleted by (134).
 -- Proof idea: N/A (evidence type).
 data MaxLen : RE → ℕ → Set where

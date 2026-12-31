@@ -53,7 +53,7 @@ two sides are ARGUMENTS, so a caller that has already computed them
 reuses them instead of asking `Sem-side` again (it REPLACED the
 (133)-era `Window-dec`, which recomputed them); `pair₂-ub`,
 `WindowSide-go` and `minDiff-ub-go` are the form the `+` dispatch of
-`SumCompose` consumes (two unbounded sides, no `MaxLen`
+`SumDriver` consumes (two unbounded sides, no `MaxLen`
 in sight). `mon` over a BOUNDED body pumps with the Apéry head bound
 (`hb-mon-bdd`); `mon` over a body that is itself PUMPED (a period and
 a head bound, no upper bound) pumps with the TWO-MODULI head bound
@@ -2409,7 +2409,7 @@ mon-side A p hp p+ sa with exact-∀ A p | sa
 --   bound 0. `mon-side` never declines a UNION-
 --   SHAPED side in hand (§8 `mon-side-known`).
 -- Used by: `●-min-pair`, `●-min-★spine`, `●-goM-★`, `●-pad-sem` and
---   `nest∪ʳ` (SumCompose); the `noSide-*` family, `sfSide-bdd` and
+--   `nest∪ʳ` (SumDriver); the `noSide-*` family, `sfSide-bdd` and
 --   `Dich-pf` (SumDriver); `lb-minVal` (this module); the §7/§8 checks.
 --   NOT the window decision: `WindowSide-go` takes the side as an
 --   ARGUMENT and never calls this.
@@ -3398,7 +3398,7 @@ WindowS-go A ( B₁ ∪ B₂ ) sa (sdd-sum .B₁ .B₂ sb₁ sb₂) k
 --   spine arms walk the union-shaped components and, where the spine
 --   view declines, the fallback and the cat-cat arm go through
 --   `win-cc`, which always answers (`win-cc-just`).
--- Used by: the blanket `+` row of SumCompose §6 (the totality of
+-- Used by: the blanket `+` row of SumDriver §6 (the totality of
 --   `WindowSide-go` and `minDiff-ub-go`).
 WindowS-go-just : ( A B : SL ) → ( sa : Side A ) → ( sb : Side B )
   → ( k : ℕ ) → is-just ( WindowS-go A B sa sb k ) ≡ true
@@ -3577,7 +3577,7 @@ just≢nothing⁺ ()
 --   exists. The structural recursion follows the `ε∉` proof; a star
 --   NODE has no ε-free constructor (every such node is a star body).
 -- Used by: `noSide-zeroPair`, `noSide-ZeroGap` (SumDriver).
--- Cited by: the stall audit below, Semilinear §9, SumCompose §8.
+-- Cited by: the stall audit below, Semilinear §9, SumDriver §8.
 posVal-lenSL-known : ( m : RE ) → ( nε : ε∉ m )
   → ( e : posVal (lenSL m) ≡ nothing ) → ⊥
 posVal-lenSL-known ε ()
@@ -3597,7 +3597,7 @@ posVal-lenSL-known ( l ● s ` loc ) ( ε∉snd nεs ) e
 
 
 
--- ===== The wiring for SumCompose: windows at two UNBOUNDED regex sides. =====
+-- ===== The wiring for SumDriver: windows at two UNBOUNDED regex sides. =====
 
 -- Purpose: at two unbounded regexes a cross pair ALWAYS exists with a
 --   COMPUTABLE gap: grow the left side past the length of a fixed
@@ -3612,14 +3612,14 @@ pair₂-ub r₁ r₂ h₁ h₂
 
 -- Purpose: the window decision at two regexes whose descriptions have
 --   computable sides — exactly the shape the `+` dispatch of
---   SumCompose reaches when BOTH sides are unbounded (the bounded
+--   SumDriver reaches when BOTH sides are unbounded (the bounded
 --   scans of WindowDecide need a `MaxLen`, which an unbounded regex
 --   does not have). On sides in hand it NEVER declines
 --   (`WindowSide-go-just`): the `nothing` branch only exists for sides
 --   the description engine does not publish (§8).
 -- NAMING (`-go`): the outer `Maybe` is about the SIDE DATA, never about
 --   the question — on sides in hand this returns a `Dec`.
--- Used by: SumCompose (+-ub), the §8 checks.
+-- Used by: SumDriver (+-ub), the §8 checks.
 WindowSide-go : ( r₁ r₂ : RE )
   → ( sa : Side ( lenSL r₁ ) ) → ( sb : Side ( lenSL r₂ ) )
   → ( k : ℕ ) → Maybe ( Dec ( Window r₁ r₂ k ) )
@@ -3632,7 +3632,7 @@ WindowSide-go r₁ r₂ sa sb k with WindowS-go (lenSL r₁) (lenSL r₂) sa sb 
 --   declines: it abstracts the very `WindowS-go` call the definition
 --   dispatches on, so every branch answers, and the `nothing` branch
 --   is refuted by `WindowS-go-just`.
--- Used by: the blanket `+` row of SumCompose §6.
+-- Used by: the blanket `+` row of SumDriver §6.
 WindowSide-go-just : ( r₁ r₂ : RE ) → ( sa : Side ( lenSL r₁ ) )
   → ( sb : Side ( lenSL r₂ ) ) → ( k : ℕ )
   → is-just ( WindowSide-go r₁ r₂ sa sb k ) ≡ true
@@ -3692,7 +3692,7 @@ below-go {r₁} {r₂} w-go (suc K) with below-go {r₁} {r₂} w-go K | w-go (s
 --   `nothing` answer would make the whole verdict `nothing`, but on
 --   sides in hand the oracle is TOTAL (`WindowSide-go-just`), so the
 --   verdict never declines (`minDiff-ub-go-just`).
--- Used by: SumCompose (+-ub).
+-- Used by: SumDriver (+-ub).
 minDiff-ub-go : ∀ { r₁ r₂ }
   → ( h₁ : Unbounded r₁ ) → ( h₂ : Unbounded r₂ )
   → ( w-go : ( k : ℕ ) → Maybe ( Dec ( Window r₁ r₂ k ) ) )
@@ -3734,7 +3734,7 @@ below-go-just {r₁} {r₂} w-go tot (suc K)
 -- Lemma: the two-unbounded scan never declines on sides in hand:
 --   its oracle is total (`WindowSide-go-just`), so the range collector
 --   is total (`below-go-just`), and the `nothing` branch is refuted.
--- Used by: the blanket `+` row of SumCompose §6.
+-- Used by: the blanket `+` row of SumDriver §6.
 minDiff-ub-go-just : ∀ { r₁ r₂ } → ( h₁ : Unbounded r₁ ) → ( h₂ : Unbounded r₂ )
   → ( sa : Side ( lenSL r₁ ) ) → ( sb : Side ( lenSL r₂ ) )
   → is-just ( minDiff-ub-go {r₁} {r₂} h₁ h₂ (WindowSide-go r₁ r₂ sa sb) )
@@ -3749,7 +3749,7 @@ minDiff-ub-go-just {r₁} {r₂} h₁ h₂ sa sb
 ...   | nothing | ()
 
 
--- ===== PAIR DISTANCE: the two-variable question (SumCompose §6.1) =====
+-- ===== PAIR DISTANCE: the two-variable question (SumDriver §6.1) =====
 --
 -- `∃ n. n ∈ A × n + g ∈ A` — a PAIR of values of ONE set at exact
 -- distance g. The window machinery answers `≤ k` differences; the
@@ -3985,8 +3985,8 @@ swp4 a b c d = trans (+-assoc a b (c + d))
 --   last bullet of §9). A `mon` with no positive value — the degenerate
 --   side `Sem-side` never builds — also declines. The result carries
 --   SEM witnesses; `realize` turns them into trees of exactly those
---   lengths (SumCompose §6.1 `●-pad-sem`).
--- Used by: SumCompose ●-try, the checks below.
+--   lengths (SumDriver §6.1 `●-pad-sem`).
+-- Used by: SumDriver ●-try, the checks below.
 Dist-go : ( A : SL ) → ( g : ℕ ) → ( sA : Side A )
   → Maybe ( Σ[ n ∈ ℕ ] ( Sem A n × Sem A ( n + g ) ) )
 Dist-go A g (sdd-bdd u _) = dist-scan A A g u
@@ -4151,7 +4151,7 @@ Dist-go A g (sdd-cat A₁ A₂ s₁ s₂) | nothing | nothing | _ | _ = nothing
 --   property of `KnownM-go`, not of the pair (measured YES at those shapes,
 --   open as a general statement).
 -- Used by: SumTests §7 (41)'s reading; §9.
--- helper: the GAP of a related pair, mirrored from SumCompose §2 (that
+-- helper: the GAP of a related pair, mirrored from SumDriver §2 (that
 --   module imports this one, so it cannot be imported back).
 keyN : ∀ { r : RE } → ( q : NRP r ) → ℕ
 keyN {r} q = length (proj₁ (flat {r} (proj₁ q))) Nat.∸
@@ -4849,7 +4849,7 @@ meet-pmp {r} {nε} {loc} lb A ( p , ( p+ , ( b , ( base , step ) ) ) )
 --   the engine's own `len≥1` (by tree induction; `lenU` IS the flat
 --   length, definitionally). At a bounded descriptor the arm declines
 --   — the (62) DECISION is trusted there, and its `no` needs the
---   right's own zero question, not this line's data. (SumCompose runs
+--   right's own zero question, not this line's data. (SumDriver runs
 --   this as the search rule `●-min-★meet-go`, feeding the pair to
 --   `zero-MGP`: a gap-0 pair is automatically minimal, so a criterion
 --   zero IS a published record.)
@@ -4903,7 +4903,7 @@ mc2 = ( mc2-b * ( ε∉snd ( ε∉fst ε∉$ ) ) ` 358 )
 
 
 -- helper: a number is at most every POSITIVE MULTIPLE of itself.
--- Used by: dist-ge, SumCompose §6.3 (the pump range covers `maxLen l`).
+-- Used by: dist-ge, SumDriver §6.3 (the pump range covers `maxLen l`).
 d≤p*d : ( p : ℕ ) → ( zero < p ) → ( d : ℕ ) → d ≤ p * d
 d≤p*d (suc p) p+ zero    = z≤n
 d≤p*d (suc p) p+ (suc d) = s≤s (≤-trans (d≤p*d (suc p) p+ d) step)
@@ -4914,7 +4914,7 @@ d≤p*d (suc p) p+ (suc d) = s≤s (≤-trans (d≤p*d (suc p) p+ d) step)
 
 -- Lemma (a distance AT OR ABOVE a bound, realized INSIDE the head
 --   bound). `Dist-go` answers an EXACT distance; the record scan of
---   SumCompose §6.3 needs a distance at or above a bound, and it needs
+--   SumDriver §6.3 needs a distance at or above a bound, and it needs
 --   it below the bound its own scan reaches. At a PUMP side every
 --   MULTIPLE of the period is a realized distance: `minVal` supplies a
 --   member and the period closure iterates it (`dist-iter`) — no
@@ -4923,7 +4923,7 @@ d≤p*d (suc p) p+ (suc d) = s≤s (≤-trans (d≤p*d (suc p) p+ d) step)
 --   witness sits inside the same range the exact scan uses. The
 --   distance itself is returned with its value (`e ≡ p · d`): the
 --   witness computation is stuck at a variable side.
--- Used by: SumCompose §6.3 (the DEFICIT-pair family).
+-- Used by: SumDriver §6.3 (the DEFICIT-pair family).
 dist-ge : ( A : SL ) → ( p : ℕ ) → ( p+ : zero < p ) → ( Closed A p )
         → ( hb : ℕ ) → ( head-bdd A p hb ) → ( d : ℕ )
         → Σ[ e ∈ ℕ ] ( e ≡ p Nat.* d
@@ -4975,7 +4975,7 @@ Closed here:
   add up to the target are explored; the first version ran both calls
   for every pair in `(m+1)²` first. Measured on this module: a full
   check went from 2 min / 12.8 GB to 8 s / 0.83 GB with the same
-  checks; the `+` composition of `SumCompose` from 5 min / 61 GB
+  checks; the `+` composition of the former `SumCompose` module from 5 min / 61 GB
   (killed) to 8 s / 1 GB. Bisected in ISOLATION
   (the standalone copy of both engines, `memexp/MonSearchOOM.lagda.md`
   on the `agda-memory-bug` branch, no regex machinery):
@@ -5069,7 +5069,7 @@ Closed here:
   components is built when each side carries a pumpable member and the gap
   is `p₁ · k + p₂ · l` (the last bullet of §9). Other gaps at a cat are
   not reached yet.
-* the REGEX-level wiring for `SumCompose` (the shape its `+` dispatch
+* the REGEX-level wiring for `SumDriver` (the shape its `+` dispatch
   reaches when BOTH sides are unbounded and no zero rule fires):
   `pair₂-ub` (a cross pair at two unbounded regexes, with a
   computable gap: grow the left side past a fixed right tree),
@@ -5110,7 +5110,7 @@ Closed here:
   pumps — the same descent at `∪-closed` with `hb-∪ᵐᵖ`; `Sem-side`
   pre-merges two pumped components, so that arm is rarely reached).
   The witnesses are `Sem` proofs and `realize` turns them into trees —
-  this is what `SumCompose` §6.1 `●-pad-sem` consumes for the
+  this is what `SumDriver` §6.1 `●-pad-sem` consumes for the
   balance search at `●`. Checked: the star's own period is realized
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: two★-zero-pair.)
   as the pair `(0, 2)`; a non-multiple at the same star and a
@@ -5129,7 +5129,7 @@ Closed here:
   distance is returned WITH its value (`e ≡ p · d`), which a variable
   side cannot compute. Checked at the star: bound 1 returns the distance
   `2` and the descended pair with first value `0` inside the head bound
-  (`dist-ge-★`, `dist-ge-★-hb`). Consumed by `SumCompose` §6.3, where it
+  (`dist-ge-★`, `dist-ge-★-hb`). Consumed by `SumDriver` §6.3, where it
   replaces the length-order gate on the left's pairs.
 
  * the LENGTH-SET cost of the cat arm's hypothesis (this increment):
@@ -5183,7 +5183,7 @@ Closed here:
    difference of ANY pair at a star is equationally `wlen (v ∷ ts)`, the
    weight of a NON-EMPTY forest of body trees, so it is zero only if some
    body tree has length zero. Padding a pair by a sibling tree does not
-   change its gap either — `SumCompose gap-●-padˡ` proves that for the
+   change its gap either — `SumDriver gap-●-padˡ` proves that for the
    pair of the LEFT factor padded on the right, by `+-distrib-∸ʳ`; the
    twin for `nrp-●ʳ-pad` (padding on the left) is not in the corpus and
    would be the same line with `[m+n]∸[m+o]≡n∸o`, the form `★-der-diff`
@@ -5311,7 +5311,7 @@ Open (what is honestly NOT decided):
   PRODUCT is exactly what each side realises as its own chain of
   period steps. No counterexample to deciding the DISTANCE at two
   concatenations is known; that question stays open. The shape is
-  still REACHED from the outside — `SumCompose` §7 (25) pins a `+`
+  still REACHED from the outside — `SumDriver` §7 (25) pins a `+`
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: ∪-mem-len.)
   node whose two child sides ARE published (as concatenation sides) —
   but the window oracle no longer declines the pair: the node
@@ -5431,7 +5431,7 @@ Open (what is honestly NOT decided):
   `Tot-unique` says the total IS `k`, and a non-empty forest against the empty
   one is a pair; positivity only excludes the empty forest, which at an ε-free
   body is the unique tree of length 0. This is the constructive mate of
-  `SumCompose ●-mult` (which characterises a star's pair differences as its
+  `SumDriver ●-mult` (which characterises a star's pair differences as its
   lengths): there the length is the OUTPUT, here it is the INPUT.
   `two★-zero-at` is the two-pump zero at any COMMON realised value.
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: fill.)
@@ -5715,7 +5715,7 @@ Open (what is honestly NOT decided):
   engine's own `rp?` (`RP r` IS the Σ over `⊢ _ >ᵍ _`), the `≥ 1`
   bound is `len≥1`, and the descriptor is `Sem-side`; bounded
   descriptors decline BY DESIGN, since there the (62) decision, not a
-  constructed zero, is the line. `SumCompose ●-min-★meet-go` wraps it
+  constructed zero, is the line. `SumDriver ●-min-★meet-go` wraps it
   as a NINTH `●` rule: the pair goes to `zero-MGP`, so a criterion
   zero is a PUBLISHED record. MEASURED (`SumTests §7 (64)`): at
   `( p q ) ★ ● ( ( a b ) ★ ● ( c d ) )` the rule ANSWERS and the
@@ -5782,7 +5782,7 @@ Open (what is honestly NOT decided):
   two-dimensional version of `SL` (`NRP` at `+`, `●` and `★` then
   compose as relations, and the minimum is taken of a linear functional
   over them). One case needs no such machinery and is done in
-  SumCompose §6.1 (`●-mult`): at a star `m ★` the differences of the
+  SumDriver §6.1 (`●-mult`): at a star `m ★` the differences of the
 -- (MOVED to cgp.robust.greedyposix.test.SumBattery: cap-●ʳ.)
   related pairs whose derivation reaches the empty forest are exactly
   the star's LENGTHS, so the description built here (`mon`, `Sem-dec`,
@@ -5797,7 +5797,7 @@ Open (what is honestly NOT decided):
   pair-free body with a BOUNDED right: its `seq₁` gaps are single
   forest weights (MinGap `★-der-diff`), enumerated over the `mon`
   length set by the same `Sem-dec`/`realize-Tot` machinery against
-  the right factor's tree pairs (`at-dec`) — done in SumCompose §6.2
+  the right factor's tree pairs (`at-dec`) — done in SumDriver §6.2
   (`●-min-★`). The two-dimensional construction EXISTS and is used
   where no length set describes the candidates: at a STAR-FREE left over
   an UNBOUNDED right with a PUMP side the candidate set is the left's
@@ -5806,7 +5806,7 @@ Open (what is honestly NOT decided):
   (`dist-ub`, at the pair's own difference — which its admissibility
   bounds by the left's `maxLen`) is what makes the length-ordered part
   of that range complete, and `dist-ge` covers the deficit pairs at the
-  pump distance: done in SumCompose §6.3
+  pump distance: done in SumDriver §6.3
   (`●-min-pair`) — INCLUDING the ordered pairs carrying the LONGER tree
   second, whose record needs the SMALLEST realised distance AT OR ABOVE a
   bound: `dist-ge` gives it at the pump distance and the descent puts the

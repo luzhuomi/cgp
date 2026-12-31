@@ -355,7 +355,7 @@ srch A key P dec (x ∷ xs) = combine A key P dec x xs (srch A key P dec xs)
 --   its SR value, so that the none-evidence stays USABLE: it says no
 --   pair of the listed trees is ordered, i.e. ¬ NRP for a star-free
 --   regex (allTrees∈ lists every tree).
--- Used by: ¬nrp, the + composition of MGP (SumCompose).
+-- Used by: ¬nrp, the + composition of MGP (SumDriver).
 mgpSR : ( r : RE ) → ( sf : StarFree r )
   → SR ( gapP r ) ( OrdP r sf ) ( allPairs (allTrees r sf) )
 mgpSR r sf = srch ( U r × U r ) ( gapP r ) ( OrdP r sf )
@@ -363,7 +363,7 @@ mgpSR r sf = srch ( U r × U r ) ( gapP r ) ( OrdP r sf )
 
 -- helper: the none-evidence of the ordered-pair search IS ¬ NRP at a
 --   star-free regex (every tree of it is listed).
--- Used by: the + composition of MGP (SumCompose).
+-- Used by: the + composition of MGP (SumDriver).
 ¬nrp : ( r : RE ) → ( sf : StarFree r )
   → ( ( q : U r × U r ) → q ∈l allPairs (allTrees r sf) → OrdP r sf q → ⊥ )
   → ¬ NRP r
@@ -457,7 +457,7 @@ tail-step {m} {i} {x} {xs} {ys} h
 --   of an inequality: the equal heads cancel through
 --   [m+n]∸[m+o]≡n∸o, and at the conclusion the right weight is 0
 --   (which reduces away).
--- Used by: ●-min-★ (SumCompose §6.2).
+-- Used by: ●-min-★ (SumDriver §6.2).
 ★-der-diff : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → ( ¬rp : ¬ RP m ) → ( xs ys : List ( U m ) )
   → ( ( m * nε ` loc ) ⊢ ListU {m} {nε} {loc} xs
@@ -553,7 +553,7 @@ mgp★ m nε loc with rp? m
 --   gap 0 is trivially minimal. When the body has NO derivation (bodies
 --   ε, $, and ● over such) the minimum is minLen via star-cons-nil
 --   (lift-min). So the star MGP is COMPUTED for every body.
--- Used by: KnownM-go (SumCompose §4, the star-root clause), the §6
+-- Used by: KnownM-go (SumDriver §4, the star-root clause), the §6
 --   checks. The `sp-●-full` probe that used to call this was deleted
 --   by (134).
 mgpZ-go : ( l : RE ) → Maybe ( MGP l )
@@ -785,7 +785,7 @@ dgapP r ( u , v ) = length (proj₁ (flat {r} v)) ∸ length (proj₁ (flat {r} 
 
 -- Purpose: the DNP pair of MINIMAL long-gap: the one number the ●
 --   LongPair residual needs from a star-free left factor.
--- Used by: dgpSF?, dgpZ-go, `KLong` (SumCompose §1), and through them the
+-- Used by: dgpSF?, dgpZ-go, `KLong` (SumDriver §1), and through them the
 --   ● LongPair residual legs (`residLP-●-go`, `lp-●-go`).
 DGP : RE → Set
 DGP r = Σ[ p ∈ DNP r ]
@@ -795,7 +795,7 @@ DGP r = Σ[ p ∈ DNP r ]
 -- Purpose: the search of dgpSF? as its SR value, so that the none-evidence
 --   stays USABLE: it says no pair of the listed trees passes DNPP, i.e.
 --   ¬ DNP for a star-free regex (allTrees∈ lists every tree).
--- Used by: dgpSF?, ¬dnp, dgpZ-★, sfD (SumCompose §5).
+-- Used by: dgpSF?, ¬dnp, dgpZ-★, sfD (SumDriver §5).
 dgpSR : ( r : RE ) → ( sf : StarFree r )
   → SR ( dgapP r ) ( DNPP r sf ) ( allPairs (allTrees r sf) )
 dgpSR r sf = srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
@@ -814,7 +814,7 @@ dgpSR r sf = srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
 --   of `mgpSF?` (§3), with NO `Maybe`: the enumeration is EXACT. `yes` is
 --   the record built from the winner; `no` is the search's own evidence
 --   that no listed pair is a DNP pair, which IS `¬ DNP r` (`¬dnp`). This
---   is the `KLong` verdict SumCompose §1 composes with — spelled out here
+--   is the `KLong` verdict SumDriver §1 composes with — spelled out here
 --   because that name lives one level UP. (Retyped from
 --   `Maybe ( DGP r )` by (164): the old `nothing` WAS this `no` case, and
 --   the evidence was thrown away.)
@@ -985,7 +985,7 @@ dgpZ-★ m nε loc (yes sf) with dgpSR m sf
 --   STAR-FREE body without one it is minLen (lift-dmin, the ¬ DNP
 --   evidence read off the same search).
 -- Used by: lp-●-go (below, the star-root clause), KnownD-go
---   (SumCompose §4), the §6 checks. The `lp-●-full` probe was deleted
+--   (SumDriver §4), the §6 checks. The `lp-●-full` probe was deleted
 --   by (134).
 dgpZ-go : ( l : RE ) → Maybe ( DGP l )
 dgpZ-go ε = nothing
@@ -1005,7 +1005,7 @@ dgpZ-go ( m * nε ` loc ) = dgpZ-★ m nε loc (sf? m)
 --   the DGP VERDICT is read on both sides: `yes` supplies the DNP witness
 --   the seq₁ leg needs; `no` is a PROVED ¬ DNP l, and this leg BUILDS a
 --   witness, so it still answers nothing — the negative answer is used one
---   level up, at the RECORD (`dgp-●ʳ`/`inv-DNP-●` in SumCompose).
+--   level up, at the RECORD (`dgp-●ʳ`/`inv-DNP-●` in SumDriver).
 lp-●-go : ∀ { l s : RE } { loc : ℕ }
   → Dec ( StarFree l ) → Maybe ( LongPair ( l ● s ` loc ) )
 lp-●-go {l} {s} {loc} (yes sf) with dgpSF? l sf
@@ -1185,7 +1185,7 @@ inv-NRP-● {l} {s} {loc} ¬rl ( u , ( v , ( d , le ) ) )
 --   computation as inv-NRP-● with the ¬ RP l premise replaced by the
 --   branch equation — the caller has already chosen the branch, so the
 --   seq₁ branch never appears.
--- Used by: ●-min-★ (SumCompose §6.2).
+-- Used by: ●-min-★ (SumDriver §6.2).
 inv-NRP-●ˢ : ∀ { l s : RE } { loc : ℕ } { u₁ v₁ : U l } { u₂ v₂ : U s }
   → ( le : ( length (proj₁ (flat {l} v₁)) Nat.+ length (proj₁ (flat {s} v₂)) )
            Nat.≤
@@ -1229,7 +1229,7 @@ inv-NRP-●ˢ {l} {s} {loc} {u₁} {v₁} {u₂} {v₂} le e₁₂ d₂
 -- Purpose: the MGP of a concatenation whose LEFT factor has no
 --   related pair (rp? is complete at ●): exactly the seq₂-lift of
 --   the MGP of the right factor, padded by anyTree.
--- Used by: ●-goM (SumCompose §6, the derivation-free-left clause),
+-- Used by: ●-goM (SumDriver §6, the derivation-free-left clause),
 --   the checks below (m2 = b2b ● b2b★).
 mgp-●ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ RP l ) → ( p : MGP s ) → MGP ( l ● s ` loc )
@@ -1254,7 +1254,7 @@ mgp-●ʳ {l} {s} {loc} ¬rl ( p , best )
 --   the gap, and (with ¬ RP s, decided by the complete `rp?`) the
 --   inversion inv-●-der makes the node's ordered pairs exactly the
 --   seq₁-lifts of the left's — so the left MGP transports.
--- Used by: flatVal-go, mgp-●ˡ-flat, ●-goM-r (SumCompose).
+-- Used by: flatVal-go, mgp-●ˡ-flat, ●-goM-r (SumDriver).
 flatVal : RE → ℕ → Set
 flatVal r n = ( u : U r ) → length (proj₁ (flat {r} u)) ≡ n
 
@@ -1272,7 +1272,7 @@ fv-$ (LetterU c) = refl
 --   single-valued (the empty forest has length 0, a one-tree forest
 --   has length ≥ 1) — reported as `nothing`. A sum whose factors
 --   disagree or are unknown is conservatively `nothing`.
--- Used by: ●-goM-r (SumCompose).
+-- Used by: ●-goM-r (SumDriver).
 flatVal-go : ( r : RE ) → Maybe ( Σ[ n ∈ ℕ ] ( flatVal r n ) )
 flatVal-go RE.ε          = just ( zero , fv-ε )
 flatVal-go ( $ c ` loc ) = just ( suc zero , fv-$ )
@@ -1347,7 +1347,7 @@ len-●-fit {l} {s} {u} {v} {u₂} {v₂} le eq
 --   `nrp-●ˡ-pad`, which repeats one tree so that its length cancels,
 --   this construction USES their difference: with `eq` the right's
 --   extra length cancels the left pair's gap and the node pair sits at
---   gap zero. The MGP twin of the DGP rule `dgp-●-fit` (SumCompose §6).
+--   gap zero. The MGP twin of the DGP rule `dgp-●-fit` (SumDriver §6).
 -- Used by: ZeroGap-●-fit (SumDriver §6.5).
 nrp-●ˡ-fit : ∀ { l s : RE } { loc : ℕ } { u₂ v₂ : U s }
   → ( p : NRP l )
@@ -1429,7 +1429,7 @@ inv-NRP-●ˡ-flat {l} {s} {loc} {n} ¬rs fv ( u , ( v , ( d , le ) ) )
 --   single-valued and has NO related pair: exactly the seq₁-lift of
 --   the MGP of the LEFT factor (the rule of mgp-●ʳ, mirrored and
 --   made EXACT by the cancelling padding).
--- Used by: ●-goM-r (SumCompose).
+-- Used by: ●-goM-r (SumDriver).
 mgp-●ˡ-flat : ∀ { l s : RE } { loc : ℕ } { n : ℕ }
   → ( q : MGP l ) → ( ¬rs : ¬ RP s ) → ( fv : flatVal s n )
   → MGP ( l ● s ` loc )
@@ -1484,7 +1484,7 @@ dgap-●-pad {l} {s} {loc} {e} ¬rl ( u , ( v , _ ) )
 --   one-tree forest). Together with the complete `rp?` this makes the
 --   hypothesis of `inv-DNP-●`/`dgp-●ʳ` computed data, so the DGP side
 --   of a `●` composition is no longer an open item.
--- Used by: ●-goD (SumCompose), the §6 checks.
+-- Used by: ●-goD (SumDriver), the §6 checks.
 Uniq : RE → Set
 Uniq r = ( u v : U r ) → u ≡ v
 
@@ -1584,7 +1584,7 @@ inv-DNP-● {l} {s} {loc} ¬rl uniq ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
 --   the right factor. Both hypotheses are DECIDED (rp? is complete at
 --   ●, and `uniq?` above computes the uniqueness) — the §6 demo gives
 --   the direct proof at b2b.
--- Used by: ●-goD (SumCompose), the m2 check below.
+-- Used by: ●-goD (SumDriver), the m2 check below.
 dgp-●ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( ¬rl : ¬ RP l ) → ( uniq : ( u v : U l ) → u ≡ v )
   → ( p : DGP s ) → DGP ( l ● s ` loc )
@@ -1609,7 +1609,7 @@ dgp-●ʳ {l} {s} {loc} ¬rl uniq ( p , best )
 --   with NO hypothesis on the left factor at all: the seq₁ case would
 --   relate the padding tree to ITSELF (`no-ᵍ-self`), and the seq₂ case
 --   re-reads the pair at s. The mirror of `dnp-●ˡ-pad`, factors swapped.
--- Used by: dgp-●-0ʳ (SumCompose, ZERO MINIMA).
+-- Used by: dgp-●-0ʳ (SumDriver, ZERO MINIMA).
 dnp-●ʳ-pad-self : ∀ { l s : RE } { loc : ℕ } { e : U l }
   → ( p : DNP s ) → DNP ( l ● s ` loc )
 dnp-●ʳ-pad-self {l} {s} {loc} {e} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
@@ -1624,7 +1624,7 @@ dnp-●ʳ-pad-self {l} {s} {loc} {e} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
 -- helper: the long-gap of that pair IS the long-gap of the pair (the
 --   equal left trees cancel) — the hypothesis-free form of
 --   `dgap-●-pad`.
--- Used by: dgp-●-0ʳ (SumCompose, ZERO MINIMA).
+-- Used by: dgp-●-0ʳ (SumDriver, ZERO MINIMA).
 dgap-●-pad-self : ∀ { l s : RE } { loc : ℕ } { e : U l }
   → ( p : DNP s )
   → dgapP ( l ● s ` loc )
@@ -1642,7 +1642,7 @@ dgap-●-pad-self {l} {s} {loc} {e} ( u , ( v , _ ) )
 -- helper: a DNP pair lifts through ● at a FIXED right tree. No
 --   hypothesis: the seq₁ case contradicts the pair itself, and the
 --   seq₂ case would relate the right tree to ITSELF.
--- Used by: dgp-●ˡ-uniq (SumCompose).
+-- Used by: dgp-●ˡ-uniq (SumDriver).
 dnp-●ˡ-pad : ∀ { l s : RE } { loc : ℕ } { w : U s }
   → ( p : DNP l ) → DNP ( l ● s ` loc )
 dnp-●ˡ-pad {l} {s} {loc} {w} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
@@ -1656,7 +1656,7 @@ dnp-●ˡ-pad {l} {s} {loc} {w} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
 
 -- helper: the long-gap of the same-tree-padded pair IS the long-gap of
 --   the pair (the equal right trees cancel).  Used by: dgp-●ˡ-uniq
---   (SumCompose).
+--   (SumDriver).
 dgap-●-padˡ : ∀ { l s : RE } { loc : ℕ } { w : U s }
   → ( p : DNP l )
   → dgapP ( l ● s ` loc )
@@ -1680,8 +1680,8 @@ dgap-●-padˡ {l} {s} {loc} {w} ( u , ( v , _ ) )
 --   with different paddings nothing cancels, so the long-gap is the
 --   SUM of the two differences below, and whether that sum still
 --   reaches 0 is decided by the caller — which pads the pair's SHORTER
---   tree with the LONGER right tree (SumCompose `●-goD-fit`).
--- Used by: dgp-●-fit (SumCompose).
+--   tree with the LONGER right tree (SumDriver `●-goD-fit`).
+-- Used by: dgp-●-fit (SumDriver).
 dnp-●ˡ-pad² : ∀ { l s : RE } { loc : ℕ } { w₁ w₂ : U s }
   → ( p : DNP l ) → DNP ( l ● s ` loc )
 dnp-●ˡ-pad² {l} {s} {loc} {w₁} {w₂} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
@@ -1696,7 +1696,7 @@ dnp-●ˡ-pad² {l} {s} {loc} {w₁} {w₂} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
 -- helper: the long-gap of that pair — the two differences ADDED, in
 --   the pair's own orientation (the left pair's long-gap plus the
 --   padding difference). No cancellation, no hypothesis.
--- Used by: dgp-●-fit (SumCompose).
+-- Used by: dgp-●-fit (SumDriver).
 dgap-●-pad² : ∀ { l s : RE } { loc : ℕ } { w₁ w₂ : U s }
   → ( p : DNP l )
   → dgapP ( l ● s ` loc )
@@ -1737,7 +1737,7 @@ pad-lb lu lv lu₂ lv₂ M lu₂≤M
 --   cancel (`dgap-●-pad-self`). This is the inversion `dgp-●ʳ` does not
 --   have: that one needs `¬ RP l` and `Uniq l` because it must NAME the
 --   surviving family, while a bound only has to cover the two cases.
--- Used by: dgp-●-min (SumCompose).
+-- Used by: dgp-●-min (SumDriver).
 lb-DNP-● : ∀ { l s : RE } { loc : ℕ } { L R M : ℕ }
   → ( q : DNP ( l ● s ` loc ) )
   → ( lmin : ( p : DNP l )
@@ -1842,7 +1842,7 @@ lb-DNP-● {l} {s} {loc} {L} {R} {M} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
 --   version also reads the right factor's MIN length, and the smaller
 --   range `M ∸ m` is exactly what closes the window
 --   `M < L ∧ L ∸ M < R` where that test declines.
--- Used by: dgp-●-pairR (SumCompose).
+-- Used by: dgp-●-pairR (SumDriver).
 lb-DNP-●-pairR : ∀ { l s : RE } { loc : ℕ } { L R M m V : ℕ }
   → ( q : DNP ( l ● s ` loc ) )
   → ( lmin : ( p : DNP l )
@@ -1956,7 +1956,7 @@ inv-DNP-●ˡ-uniq {l} {s} {loc} uniq ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
 --   left DGP — the mirror of `dgp-●ʳ` with the factors swapped, where
 --   the uniqueness hypothesis sits on the RIGHT and the equal padding
 --   cancels in the long-gap.
--- Used by: ●-goD-flat (SumCompose).
+-- Used by: ●-goD-flat (SumDriver).
 dgp-●ˡ-uniq : ∀ { l s : RE } { loc : ℕ }
   → ( q : DGP l ) → ( uniq : Uniq s ) → DGP ( l ● s ` loc )
 dgp-●ˡ-uniq {l} {s} {loc} ( p , best ) uniq
@@ -1973,7 +1973,7 @@ dgp-●ˡ-uniq {l} {s} {loc} ( p , best ) uniq
 
 -- the EMPTY verdict composes the same way: with no DNP pair at the
 --   left, a single-tree right factor adds none.
--- Used by: ●-goD-flat (SumCompose).
+-- Used by: ●-goD-flat (SumDriver).
 dgp-●ˡ-uniq-no : ∀ { l s : RE } { loc : ℕ }
   → ( ¬nl : ¬ DNP l ) → ( uniq : Uniq s ) → ¬ DNP ( l ● s ` loc )
 dgp-●ˡ-uniq-no {l} {s} {loc} ¬nl uniq q
@@ -2001,7 +2001,7 @@ dnp-●ʳ-pad0 {l} {s} {loc} {e} ( u , ( v , ( ¬e₁ , ¬d₁ ) ) )
 --   companion of the single-valued-right-factor rule: where `Uniq s`
 --   transports the left verdict, a multi-tree single-valued right
 --   factor settles the node at 0.
--- Used by: ●-goD-flat (SumCompose).
+-- Used by: ●-goD-flat (SumDriver).
 dgp-●ˡ-flat0 : ∀ { l s : RE } { loc : ℕ } { n : ℕ }
   → ( fv : flatVal s n ) → ( p : DNP s ) → DGP ( l ● s ` loc )
 dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p
@@ -2482,7 +2482,7 @@ Closed here:
   the probe `sp-●-full` (computed witness; `nothing` exact) and at
   STAR-root left factors by the bullet below. `sp-●-full` itself was
   DELETED by (134) as a dead chain: the live route at `●` is `●-goM`
-  (SumCompose) with `mgpSF?`/`mgpZ-go` here. What the §6 demonstrations
+  (SumDriver) with `mgpSF?`/`mgpZ-go` here. What the §6 demonstrations
   `XS` and `star-★-mb2` show still stands — the sampled `sp-●-right`
   misses real witnesses at both shapes;
 * the DUAL: `DGP r` (min-diff DNP pair) is DECIDED for star-free `r` by
@@ -2518,7 +2518,7 @@ Closed here:
   with no fit pair at all, the candidate's OWN head pair carries the
   shape, so fit-minimality refutes it — which is why `residLP-no`
   states its minimality for the pairs OF THE SHAPE only. Open stays: a
-  star-containing left, whose pair list is not enumerable. (SumCompose
+  star-containing left, whose pair list is not enumerable. (SumDriver
   §7 reads all three outcomes, and the fit record's two verdicts at a star-free left:
   the refutation where NO pair carries the shape, the witness where the
   fit minimum sits below the span.) (Both legs are the mirror image of
@@ -2590,7 +2590,7 @@ Closed here:
   of the other factor: `dgp-●ʳ`'s `Uniq l` hypothesis exists only
   because `DNP` carries no length field, and a same-tree padding
   cancels in the long-gap (`[m+n]∸[m+o]≡n∸o`) whatever the pair's own
-  lengths are. `SumCompose` builds `dgp-●-0ʳ` (ZERO MINIMA) and
+  lengths are. `SumDriver` builds `dgp-●-0ʳ` (ZERO MINIMA) and
   `dgp-●-fit` (the FIT rule, which reads the sum) from them and reads
   the number at a star left in §7 (11): `dgapSC ((c●c)★ ● (b + b●b))
   = 0`.
@@ -2602,7 +2602,7 @@ Closed here:
   of the LEFT (else `seq₁` lifts) with their gap cost bounded by the
   right's max length, equal left trees are the lift of a DNP pair of
   the RIGHT (else `seq₂` lifts) with its gap unchanged
-  (`dgap-●-pad-self`). `SumCompose` closes the D family at a BOUNDED
+  (`dgap-●-pad-self`). `SumDriver` closes the D family at a BOUNDED
   right with it: `dgp-●-min` publishes the right's own minimum when it
   is the smaller family (`R ≤ L ∸ M`), §7 (13) there reads
   `dgapSC (((c●c)●(c●c))★ ● rM3) = 2`.
@@ -2616,7 +2616,7 @@ Closed here:
   lengths, `∸-spread` makes it a bound for every pair of lengths in
   `[ m , M ]`. The published value is therefore the smaller of the two
   families, `min R (L ∸ (M ∸ m))`, and the caller gets the bound for
-  ANY `V` below both. `SumCompose` closes the window `●-goD-min` leaves
+  ANY `V` below both. `SumDriver` closes the window `●-goD-min` leaves
   with it (`dgp-●-pairR`/`dgp-●-pairRˡ`, the second witnessing the left
   pair at the two EXTREME trees from `bounds s`/`minTree s`), §7 (14)
   there reads `dgapSC (star-c4 ● ((c⁴) + (c²))) = 2` and
@@ -2671,9 +2671,9 @@ Open:
    bound, or a period with a head bound, or a union decomposition;
    `WindowS-go` scans completely under the bound `shrink` justifies;
    `WindowSide-go`/`minDiff-ub-go` are the regex-level form, and
-   `SumCompose`'s `+-ub` runs it). The minimum DISTANCE between two
+   `SumDriver`'s `+-ub` runs it). The minimum DISTANCE between two
    descriptions is therefore decided — `mgapSC ((b●b)●(b●b)★ +
-   (b●b)●(b●b)★) = 0` (SumCompose §7), the shape with no ε-tree and no
+   (b●b)●(b●b)★) = 0` (SumDriver §7), the shape with no ε-tree and no
    zero minimum on either side. The honest remainder of that engine:
    `Sem-side` answers `nothing` only where a `mon`'s BODY has no
    positive value — no ε-free star body is one. The residuals are
@@ -2702,7 +2702,7 @@ Open:
    back as `Semilinear` §9 `sd-∪ⁿ`, `sd-∪ⁿ²`). (Only the MGP
    side of `+` needs a window — and it needs no window at all when one
    side has a ZERO minimum, which is TESTED (`keyN` is a computed
-   number): the `mgp-from0`/`mgp-+ˡ0`/`mgp-+ʳ0` rules of `SumCompose`
+   number): the `mgp-from0`/`mgp-+ˡ0`/`mgp-+ʳ0` rules of `SumDriver`
    settle those sums (`mgapSC (b2b ● b2b★ + (mb2)★) = 0`).
    (b) `KnownM-go` at `●`
    over an `RP` LEFT whose own minimum is NON-zero and whose node is
@@ -2710,7 +2710,7 @@ Open:
    a ZERO minimum on EITHER side settles the node with no window at
    all, because an `NRP` pair's own length field bounds its gap below
    by 0 — so a gap-0 pair is automatically minimal (`mgp-●-0`: a zero
-   left minimum through `seq₁`; SumCompose §6.1 `mgp-●-0ʳ`: a zero
+   left minimum through `seq₁`; SumDriver §6.1 `mgp-●-0ʳ`: a zero
    right minimum through `seq₂`, read back as `mgapSC ((b2b★ + b3) ●
    (mb2)★) = 0` — a star over a derivable body always has minimum 0,
    its pair being the swapped forests `u∷v∷[]`/`v∷u∷[]` of
@@ -2724,9 +2724,9 @@ Open:
    node's length field (`[m+n]∸[m+o]≡n∸o`), so the node's ordered
    pairs and gaps ARE the left's (`inv-NRP-●ˡ-flat`, `mgp-●ˡ-flat`);
    that decides a node whose left factor is starful —
-   `mgapSC ((b●b)★ ● b) = 2`, the star's own minimum (SumCompose §7
+   `mgapSC ((b●b)★ ● b) = 2`, the star's own minimum (SumDriver §7
    `mgap-●-lift`), and from it `mgapSC ((b●b)★ ● b + (b + b●b)★) = 0`;
-   and the EXACT-DISTANCE rule (`●-bal`/`●-dist`, SumCompose §6.1)
+   and the EXACT-DISTANCE rule (`●-bal`/`●-dist`, SumDriver §6.1)
    settles
    the node whenever a related pair of the left — ordered OR a
    DEFICIT pair `len v > len u`, which no published minimum of the
@@ -2751,7 +2751,7 @@ Open:
    constrains only the NUMBER `g = |u| ∸ |v|`, so an enumeration of the
    differences that occur suffices to reduce the question to the
    decidable one above. A PART of that enumeration is now built
-   (`SumCompose` §6.1 `●-mult`/`●-goM-★`): at a star `m ★` a related
+   (`SumDriver` §6.1 `●-mult`/`●-goM-★`): at a star `m ★` a related
    pair whose derivation reaches the EMPTY forest differs by a FOREST
    of body trees, i.e. by a LENGTH of the star — and the length
    description of the star decides exactly which lengths occur
@@ -2764,7 +2764,7 @@ Open:
    union. At a left of the form `(m ★) ● r` the star's witnesses are
    carried through the extra factor by padding BOTH sides with the same
    tree (`rp-●-pad`: `seq₁` places no condition on the padding and it
-   cancels in the difference). Read back in SumCompose §7 as
+   cancels in the difference). Read back in SumDriver §7 as
    `mgapSC (b2b★ ● (ε + (b●b)●(b●b))) = 0` — a balance at difference
    `4`, which NO minimum pair of the left carries and which the fixed
    anchors miss — as `mgapSC (((b2b + b3) ★) ● (ε + (b2b ● b3))) = 0`,
@@ -2781,13 +2781,13 @@ Open:
    the POSITIVE minimum of a `●` node with NO balance, when the left is
    the BARE star over a pair-free body and the right is BOUNDED with a
    KNOWN status — `★-der-diff` below collapses every `seq₁` pair's
-   difference to one forest weight, and the record scan in SumCompose
+   difference to one forest weight, and the record scan in SumDriver
    §6.2 (`●-min-★`, read back as `mgapSC (((b●b●b)★ ● ((b●b●b) + b)))
    = 1` and two more) is exhaustive over a finite pool. CLOSED since
    also for a left NOT built over a star that IS star-free: its pair set
    is a finite list (`allTrees`/`allPairs` above) and every pair is
    decided (`dec-ᵍ`, StarFreeDecide §4), so the record scan becomes the
-   PAIR SET itself at an UNBOUNDED right with a PUMP side — SumCompose
+   PAIR SET itself at an UNBOUNDED right with a PUMP side — SumDriver
    §6.3 (`●-min-pair`, read back as `mgapSC (mb2 ● b2b★) = 1` and
    `mgapSC (((b●b)●(b●b) + b) ● b2b★) = 1`): the pool is the left's
    pairs against right trees at the lengths
@@ -2802,7 +2802,7 @@ Open:
    range (read back as `mgapSC (((b●b) + (b●b)●b) ● b2b★) = 1`). The
    same scan covers a right whose side is a MIXED UNION — one pumped
    branch beside a bounded one, or ONE pumped LEAF anywhere in a NESTED
-   `+` spine with every other branch bounded — SumCompose §6.3's union
+   `+` spine with every other branch bounded — SumDriver §6.3's union
    clause (`mix-union-go` walks the spine, `●-min-pair-∪` scans at the
    LARGER bound `(hb ⊔ ub) + per · suc (maxLen l)` with `ub` the
    merged bound of the bounded branches, and a pair split
@@ -2815,18 +2815,18 @@ Open:
    star-free left with a BOUNDED right needs none of this: the node is
    star-free and §3's enumeration answers it.) Still open in `1(b)`:
    that scan at a PADDED left `(m ★) ● r` at an UNBOUNDED right — at a
-   BOUNDED right it is closed: SumCompose §6.2-bis (`●-min-★seq`)
+   BOUNDED right it is closed: SumDriver §6.2-bis (`●-min-★seq`)
    splits the pool into the star-pair family with ARBITRARY paddings
    (a shift bounded by `maxLen r`) and a THIRD family, the pairs of
    `r` at equal star trees, read back as
    `mgapSC ((b3★ ● mb2) ● (b³ + b)) = 0` (at an UNBOUNDED right such
    a node is settled only when the right's own minimum is 0, by the
    zero rule); at a TRAILING-STAR left `X ● (m ★)` with PAIR-FREE
-   spine `X` a BOUNDED known right is closed by SumCompose §6.2-ter
+   spine `X` a BOUNDED known right is closed by SumDriver §6.2-ter
    (`●-min-★tail`: the spine cancels, one star forest per record),
    read back as `mgapSC (((c●c) ● (d●d)★) ● (b⁶ + b³)) = 1`, while a
    spine WITH related pairs is closed at a BOUNDED known right by
-   SumCompose §6.2-quater (`●-min-★spine`: TWO independent star
+   SumDriver §6.2-quater (`●-min-★spine`: TWO independent star
    forests per record — the pair-set enumeration — with the two right
    trees independent and the forest difference capped by the spines'
    max lengths), read back as `mgapSC (((c²+c) ● (d●d)★)
@@ -2839,7 +2839,7 @@ Open:
    `mgapSC (mb2 ● (((b2b●b2b)★ + b2b) + (b6 + (b2b●b2b)★))) = 0`.)
    The DGP side of `●` is CLOSED in both directions that the computed
    data decides: both hypotheses of `dgp-●ʳ` are computed data (`rp?`,
-   and `uniq?` for the uniqueness), read back in SumCompose §7 as
+   and `uniq?` for the uniqueness), read back in SumDriver §7 as
    `dgapSC (b2b ● b2b★) = 2` and as a published EMPTY verdict at
    `b2b ● c`; and symmetrically at a SINGLE-VALUED right factor
    (`flatVal-go`), where a right DNP pair settles the node at long-gap
@@ -2860,10 +2860,10 @@ Open:
    built over a star — bare, or a star with one more factor on its
    right — and the right has computable side data (the spectrum scan
    `●-mult`; at a BARE star over a pair-free body even a REFUTATION is
-   closed, by the positive-minimum record scan of SumCompose §6.2), or
+   closed, by the positive-minimum record scan of SumDriver §6.2), or
    the left is STAR-FREE with ordered pairs of EITHER length shape
    against a right with a PUMP side, or a MIXED UNION with a single
-   pumped leaf (the pair-set scan of SumCompose §6.3). What blocks
+   pumped leaf (the pair-set scan of SumDriver §6.3). What blocks
    it: ENUMERATING the differences of item
    1(b) (the pair-set spectrum above). The pair-distance DECISION is
    no longer a blocker — it is complete at computable sides, at any

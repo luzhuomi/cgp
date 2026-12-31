@@ -9608,10 +9608,9 @@ KnownM-go-sf ( m * nε ` loc ) ()
 --   only where `sf? ( l ● s ` loc ) ≡ no ¬sf`. Read against the
 --   star-position analysis of §8: a don't-know is a `●` node with a
 --   RELATED left and A STAR SOMEWHERE IN IT, and nothing else.
--- Used by: the INSTANTIATED driver `KnownM-known` of
---   `cgp.robust.greedyposix.IsoCheck` (143, at `●-row★-reduce
---   Row★-core-all`) — after (148) its ONLY reader; §8 (the
---   reduced open item); §7 (29) of
+-- Used by: the INSTANTIATED driver `KnownM-known` in this module,
+--   defined after `Row★-core-all`; `IsoCheck` consumes that shared
+--   theorem. §8 (the reduced open item); §7 (29) of
 --   `SumTests` names the shape its row hypothesis has to cover.
 KnownM-known-sf :
     ( ●-row★ : ∀ { l s : RE } { loc : ℕ }
@@ -9638,10 +9637,9 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   binder of `KnownM-known-sf`; writing it as a type makes it an
 --   object one can quantify over, and this is verbatim that binder's
 --   type. The UN-STAR-RESTRICTED instance of the driver — named
---   `KnownM-known` in the TOTALITY-M note above — IS DEFINED, at this
---   closed row, as `KnownM-known` of
---   `cgp.robust.greedyposix.IsoCheck` (143): `KnownM-known-sf`
---   applied to `●-row★-reduce Row★-core-all`.
+--   `KnownM-known` in the TOTALITY-M note above — IS DEFINED in this
+--   module after `Row★-core-all`, as `KnownM-known-sf` applied to
+--   `●-row★-reduce Row★-core-all`.
 --   FOUR INSTANCES OF THIS TYPE ARE THEOREMS and need no argument:
 --   `●-row★-0ˡ`, `●-row★-0ʳ`, `●-row★-flat` above, one per shape the
 --   `●` clause reads off `kl`/`ks` and the tests `flatVal-go`/`rp?`
@@ -9653,9 +9651,8 @@ KnownM-known-sf ●-row★ ( m * nε ` loc ) e = ★-knownM m nε loc e
 --   across three shape families; forty-eight of them are row instances
 --   and the counterexample predicate (`r32-row✗?`, `r32-cex`,
 --   `r33-cex`, `r34-resid`) is ZERO at all of them.
--- Used by: `●-row★-reduce` (THIS module) and, through it,
---   `KnownM-known`/`knownM?`/`short?`
---   (`cgp.robust.greedyposix.IsoCheck`, 143).
+-- Used by: `●-row★-reduce` and `KnownM-known` (THIS module), and
+--   through them `knownM?`/`short?` in `cgp.robust.greedyposix.IsoCheck`.
 ●-Row★ : Set
 ●-Row★ = ∀ { l s : RE } { loc : ℕ }
   → ( ¬sf : ¬ StarFree ( l ● s ` loc ) )
@@ -9701,8 +9698,7 @@ Row★-core = ∀ { l s : RE } { loc : ℕ }
 -- Used by: `●-row★-reduce` (THIS module) and its instance
 --   `Row★-core-all`, the shape dispatch below the capstone; through
 --   that reduce the bridge `dec-Short?-known`/`dec-Iso?-known` and the
---   driver instance `KnownM-known` of
---   `cgp.robust.greedyposix.IsoCheck` (143).
+--   driver instance `KnownM-known` in this module.
 -- Cited by: the §8 audit (this module; the open item, one type —
 --   CLOSED (124)).
 --   THE SHARPENED FORM of this
@@ -10565,7 +10561,7 @@ noSide-ZeroGap ( m * nε ` loc ) p with rp? m in r0
 -- Used by: `●-row★-core-★-closed` (THIS module — the star clause of
 --   the (124) shape dispatch: `Row★-core-all` → `●-row★-reduce` →
 --   the ONE hypothesis of the decision chain, consumed by its
---   instance `KnownM-known` in `cgp.robust.greedyposix.IsoCheck`),
+--   instance `KnownM-known` in this module),
 --   `●-rn-★-pf` (the
 --   the row's star readback); `Dich-rp⊎` (test.SumBattery, applied
 --   AS DATA there, read by §7 (113)); SumTests §7 (112).
@@ -11116,6 +11112,13 @@ Row★-core-all : Row★-core
 Row★-core-all {l} rp kl ks g h
     = ●-row★-core-RowCover l (RowCover? l) rp kl ks g h
 
+-- THE M-STATUS DRIVER, INSTANCED. `KnownM-known-sf` supplies the structural
+-- and star-free cases; the proved row `●-row★-reduce Row★-core-all`
+-- discharges the remaining related-left concatenation case.
+-- Used by: knownM?, mgp?, nrp?, and IsoCheck's decision layer.
+KnownM-known : ( r : RE ) → ( e : KnownM-go r ≡ nothing ) → ⊥
+KnownM-known = KnownM-known-sf (●-row★-reduce Row★-core-all)
+
 -- Purpose: decide MGP from the total M-status oracle. The positive arm
 -- supplies the MGP record; the negative arm refutes any NRP witness.
 -- The impossible `nothing` arm is refuted by the instantiated row theorem.
@@ -11124,8 +11127,7 @@ mgp? : (r : RE) → Dec (MGP r)
 mgp? r with KnownM-go r in eq
 ... | just (inj₁ mgp) = yes mgp
 ... | just (inj₂ ¬nrp) = no (λ { (p , _) → ¬nrp p })
-... | nothing = ⊥-elim
-  (KnownM-known-sf (●-row★-reduce Row★-core-all) r eq)
+... | nothing = ⊥-elim (KnownM-known r eq)
 
 -- Purpose: decide NRP from the total M-status oracle. The positive arm
 -- supplies an NRP pair through MGP; the negative arm is already ¬NRP.
@@ -11135,8 +11137,7 @@ nrp? : (r : RE) → Dec (NRP r)
 nrp? r with KnownM-go r in eq
 ... | just (inj₁ mgp) = yes (proj₁ mgp)
 ... | just (inj₂ ¬nrp) = no ¬nrp
-... | nothing = ⊥-elim
-  (KnownM-known-sf (●-row★-reduce Row★-core-all) r eq)
+... | nothing = ⊥-elim (KnownM-known r eq)
 
 -- WHAT A PAIR AT A `+` NODE MEANS (§7 (77)). (75) and (76) read one
 --   boundary from two sides: the scan publishes when a cross pair

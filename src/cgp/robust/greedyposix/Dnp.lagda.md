@@ -20,6 +20,9 @@ open StarBound
         ; NormLong; mk-normL; mk-normL0
         ; rep-tailL; rep-tail-wt; rep-tail-len )
 
+import cgp.robust.greedyposix.StarFreeDecide as StarFreeDecide
+open StarFreeDecide using (StarFree; sf-ε; sf-$; sf-●)
+
 import Data.List as List
 open List using ( _∷_; []; length; List)
 
@@ -41,15 +44,26 @@ open Nullary using (¬_; Dec; yes; no)
 import Relation.Binary.PropositionalEquality as Eq
 open Eq using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 
-import Data.Maybe as Maybe
-open Maybe using (Maybe; just; nothing)
-
 import Data.Empty as Empty
 open Empty using (⊥; ⊥-elim)
 
 -- Purpose: two DIFFERENT trees with NO derivation between them.
 DNP : RE → Set
 DNP r = Σ[ u ∈ U r ] Σ[ v ∈ U r ] ( ¬ ( u ≡ v ) × ¬ ( r ⊢ u >ᵍ v ) )
+
+-- Purpose: r has AT MOST ONE parse tree.
+Uniq : RE → Set
+Uniq r = ( u v : U r ) → u ≡ v
+
+uniq-ε : Uniq ε
+uniq-ε EmptyU EmptyU = refl
+
+uniq-$ : ∀ { c loc } → Uniq ( $ c ` loc )
+uniq-$ (LetterU c) (LetterU c) = refl
+
+uniq-● : ∀ { l s : RE } { loc : ℕ } → Uniq l → Uniq s → Uniq ( l ● s ` loc )
+uniq-● {l} {s} {loc} ul us (PairU u₁ u₂) (PairU v₁ v₂)
+  = cong₂ (PairU {l} {s} {loc}) (ul u₁ v₁) (us u₂ v₂)
 
 -- Purpose: EVERY star has a DNP pair: a one-tree forest and the same
 --   forest with the head repeated.
@@ -134,33 +148,54 @@ dnp-+ {l} {s} {loc}
         RightU≢LeftU {l} {s} {loc} {anyTree s} {anyTree l} e )
       , no-ᵍ-rl {l} {s} {loc} {anyTree l} {anyTree s} ) )
 
-dnp-●-go : ∀ { l s : RE } { loc : ℕ }
-  → Maybe (DNP l) → Maybe (DNP s) → Maybe (DNP ( l ● s ` loc ))
-dnp-●-go {l} {s} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) ) _
-  = let w = anyTree s
-    in just ( PairU {l} {s} {loc} u w , ( PairU {l} {s} {loc} v w
+-- helpers: total DNP padding through ●.
+dnp-●-pad-left : ∀ { l s : RE } { loc : ℕ } → DNP l → DNP ( l ● s ` loc )
+dnp-●-pad-left {l} {s} {loc} ( u , ( v , ( ¬e , ¬d ) ) )
+  = PairU {l} {s} {loc} u w , ( PairU {l} {s} {loc} v w
       , ( ( λ eq → ¬e (proj₁ (ParseTree.inv-pairU {l} {s} {loc} u w v w eq)) )
-      , lp-●-padL¬ {l} {s} {loc} {u} {v} {w} ¬d (no-ᵍ-self w) ) ) )
-dnp-●-go {l} {s} {loc} nothing (just ( u , ( v , ( ¬e , ¬d ) ) ) )
-  = let w = anyTree l
-    in just ( PairU {l} {s} {loc} w u , ( PairU {l} {s} {loc} w v
+        , lp-●-padL¬ {l} {s} {loc} {u} {v} {w} ¬d (no-ᵍ-self w) ) )
+  where
+  w : U s
+  w = anyTree s
+
+dnp-●-pad-right : ∀ { l s : RE } { loc : ℕ } → DNP s → DNP ( l ● s ` loc )
+dnp-●-pad-right {l} {s} {loc} ( u , ( v , ( ¬e , ¬d ) ) )
+  = PairU {l} {s} {loc} w u , ( PairU {l} {s} {loc} w v
       , ( ( λ eq → ¬e (proj₂ (ParseTree.inv-pairU {l} {s} {loc} w u w v eq)) )
-      , lp-●-padR¬ {l} {s} {loc} {w} {u} {v} ¬d (no-ᵍ-self w) ) ) )
-dnp-●-go nothing nothing = nothing
+        , lp-●-padR¬ {l} {s} {loc} {w} {u} {v} ¬d (no-ᵍ-self w) ) )
+  where
+  w : U l
+  w = anyTree l
 
-dnp-★-go : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
-  → Maybe (DNP m) → Maybe (DNP ( m * nε ` loc ))
-dnp-★-go {m} {nε} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
-  = just ( ListU {m} {nε} {loc} (u ∷ []) , ( ListU {m} {nε} {loc} (v ∷ [])
-      , ( ( λ eq → ¬e (proj₁ (ParseTree.inv-listU {m} {nε} {loc} u [] v [] eq)) )
-      , ¬der-★ {m} {nε} {loc} {u} {v} {[]} ¬d ¬e ) ) )
-dnp-★-go {m} {nε} {loc} nothing = just (dnp-★ {m} {nε} {loc})
+-- Purpose: a TOTAL DNP/uniqueness status. A witness is padded through ●;
+-- two unique children give a unique, star-free parent.
+dnp-or-uniq : (r : RE) → DNP r ⊎ (Uniq r × StarFree r)
+dnp-or-uniq ε = inj₂ (uniq-ε , sf-ε)
+dnp-or-uniq ( $ c ` loc ) = inj₂ (uniq-$ , sf-$)
+dnp-or-uniq ( l + s ` loc ) = inj₁ (dnp-+ {l} {s} {loc})
+dnp-or-uniq ( l ● s ` loc ) with dnp-or-uniq l | dnp-or-uniq s
+... | inj₁ p | _ = inj₁ (dnp-●-pad-left {l} {s} {loc} p)
+... | inj₂ _ | inj₁ q = inj₁ (dnp-●-pad-right {l} {s} {loc} q)
+... | inj₂ (ul , sfl) | inj₂ (us , sfs)
+    = inj₂ (uniq-● {l} {s} {loc} ul us , sf-● sfl sfs)
+dnp-or-uniq ( m * nε ` loc ) = inj₁ (dnp-★ {m} {nε} {loc})
 
--- Purpose: the search for two DISTINCT UNRELATED trees (DNP).
-dnp-go : (r : RE) → Maybe (DNP r)
-dnp-go ε = nothing
-dnp-go ( $ c ` loc ) = nothing
-dnp-go ( l + s ` loc ) = just (dnp-+ {l} {s} {loc})
-dnp-go ( l ● s ` loc ) = dnp-●-go {l} {s} {loc} (dnp-go l) (dnp-go s)
-dnp-go ( m * nε ` loc ) = dnp-★-go {m} {nε} {loc} (dnp-go m)
+-- Purpose: the exact decision form of DNP, with no Maybe search.
+dnp? : (r : RE) → Dec (DNP r)
+dnp? r with dnp-or-uniq r
+... | inj₁ p = yes p
+... | inj₂ (uq , _) =
+  no (λ { (u , (v , (¬e , _))) → ¬e (uq u v) })
+
+-- Purpose: the companion decision for Uniq, from the same status computation.
+uniq? : (r : RE) → Dec (Uniq r)
+uniq? r with dnp-or-uniq r
+... | inj₁ (u , (v , (¬e , _))) = no (λ uq → ¬e (uq u v))
+... | inj₂ (uq , _) = yes uq
+
+-- Purpose: a negative DNP answer carries both uniqueness and star-freeness.
+no-DNP→chain : (r : RE) → ¬ DNP r → Uniq r × StarFree r
+no-DNP→chain r ¬q with dnp-or-uniq r
+... | inj₁ p = ⊥-elim (¬q p)
+... | inj₂ u = u
 ```

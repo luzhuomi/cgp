@@ -78,8 +78,8 @@ import cgp.robust.greedyposix.Descend as Descend
 open Descend using (
   nrp-+ˡ; nrp-+ʳ; der-+LL; der-+RR
         ; no-ᵍ-+RL; rp?; RP; NRP
-        ; DNP; dnp-go; nrp-go; dnp-+
-        ; dnp-●-go; dnp-★-go; sp-★-←nrp; lp-★-←dnp
+        ; DNP; nrp-go; dnp-+
+        ; sp-★-←nrp; lp-★-←dnp
         ; dnp-★; sp-●-right; sp-+→; sp-+←ˡ
         ; sp-+←ʳ; sp-+←×; lp-+→; lp-+←ˡ
         ; lp-+←ʳ; lp-+←×; CrossShort; crossShort?
@@ -107,8 +107,7 @@ open MinGap using (
         ; flatVal-go; mgp-●ˡ-flat; inv-NRP-●ˡ-flat; dgp-●ˡ-uniq
         ; dgp-●ˡ-uniq-no; dgp-●ˡ-flat0; resid-●?; residLP-●-go
         ; residLP-●-go-ok; residLP-fit?
-        ; dnp-●-go-neverˡ; dnp-●-go-neverʳ; dnp-★-go-never
-        ; dnp-go-chain-●; dnp-go-chain; dnp? )
+        ; no-DNP→chain; dnp? )
 
 import cgp.robust.greedyposix.WindowDecide as WindowDecide
 open WindowDecide using (
@@ -1547,7 +1546,7 @@ sfD-go r with sf? r
 -- Purpose: the DGP-side companion of `●-goM-flat`: `●` over a
 --   SINGLE-VALUED right factor (`flatVal-go s` — every tree of `s` has
 --   one flat length). Two disjoint cases, both exact:
---   * the right factor HAS a DNP pair (`dnp-go s`): the node's DGP is
+--   * the right factor HAS a DNP pair (`dnp? s`): the node's DGP is
 --     `zero` — that pair, padded by the same left tree, is a DNP pair
 --     of the node and its long-gap is n ∸ n = 0, the least possible
 --     (`dgp-●ˡ-flat0`); no min-gap scan, no window;
@@ -1559,7 +1558,7 @@ sfD-go r with sf? r
 --   star-free search (the last clause). A single-valued one whose two
 --   tests decline goes through `●-goD-uniq`, and that is enough for a
 --   STAR-FREE node: a star-free `s` with more than one tree HAS a DNP
---   pair (`dnp-go` is complete there), with at most one tree `uniq? s`
+--   pair (`dnp?` is complete there), with at most one tree `uniq? s`
 --   answers, and a star-free left always carries a status.
 -- the second case of ●-goD-flat (the right factor is single-tree); the
 --   first case is in ●-goD-flat. Used by: ●-goD-flat.
@@ -1577,9 +1576,9 @@ sfD-go r with sf? r
   → ( kl : Maybe ( KLong l ) )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
   → Maybe ( KLong ( l ● s ` loc ) )
-●-goD-flat {l} {s} {loc} kl (just ( n , fv )) with dnp-go s
-... | just p = just ( inj₁ ( dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p ) )
-... | nothing = ●-goD-uniq {l} {s} {loc} kl
+●-goD-flat {l} {s} {loc} kl (just ( n , fv )) with dnp? s
+... | yes p = just ( inj₁ ( dgp-●ˡ-flat0 {l} {s} {loc} {n} fv p ) )
+... | no _ = ●-goD-uniq {l} {s} {loc} kl
 ●-goD-flat {l} {s} {loc} kl nothing = sfD-go ( l ● s ` loc )
 
 
@@ -7562,7 +7561,7 @@ KnownM-go r with sf? r
 --   STAR-FREE regex always gets a verdict: a DGP record or the proved
 --   "no DNP pair" (§7 `dgap-chain-+`, `dgap-chain`). FIT and MIN run
 --   only where that search has ALREADY been ruled out: a single-valued
---   right whose `dnp-go`/`uniq?` tests declined carries an UNKNOWN left
+--   right whose `dnp?`/`uniq?` tests declined carries an UNKNOWN left
 --   status — hence a star.
 --
 -- END OF NOTE — why `nothing` never happens: `KnownD-known` (the
@@ -8057,7 +8056,6 @@ no-ᵍ-nil-cons (GreedyOrder.sub ())
 --   covered. At a star a cons/nil pair is related by `star-cons-nil`
 --   and a nil/cons or nil/nil pair by no rule (absurd inversion).
 -- Used by: ᵖ→ᵍ (the posix→greedy half of the Iso certificate),
---   `¬DNP→Uniq` (THIS module), SumTests §7.
 der-≟ : ( r : RE ) → ( u v : U r ) → Dec ( r ⊢ u >ᵍ v )
 der-≟ ε EmptyU EmptyU = no (no-RP-ε EmptyU EmptyU)
 der-≟ ( $ c ` loc ) (LetterU c) (LetterU .c)
@@ -8181,28 +8179,12 @@ just≢nothing ()
 --   `>→¬≡` refutes a cycle at REFLEXIVITY (`>-asym`). So the EMPTY D
 --   verdict of a `●`-left (the `inj₂` record) is a ¬ DNP witness, and
 --   an `RP` witness always makes the left record an `inj₁`.
--- Used by: ¬DNP→Uniq, ●-known.
+-- Used by: ●-known.
 RP→DNP : ∀ { r : RE } → RP r → DNP r
 RP→DNP {r} ( u , ( v , u>v ) )
   = ( v , ( u , ( ( λ e → GreedyOrder.>→¬≡ u>v (sym e) )
                 , ( λ d → GreedyOrder.>→¬≡ (GreedyOrder.>-trans u>v d)
                             refl ) ) ) )
-
--- Purpose: the EMPTY D verdict means ONE TREE: decide the tree pair
---   (`tree-≟`); distinct trees with NO derivation are a DNP pair
---   directly, and two derivations between the same pair contradict
---   `>-asym`. The child verdicts are hypotheses, so this is plain
---   recursion — no equation about a stuck `dnp-go` call is ever asked.
--- Used by: ●-known (the `inj₂` left record at a derivation-free left).
-¬DNP→Uniq : ( r : RE ) → ¬ DNP r → Uniq r
-¬DNP→Uniq r ¬q u v with tree-≟ {r} u v
-... | yes e = e
-... | no ¬e with der-≟ r u v
-...   | no ¬d = ⊥-elim (¬q ( u , ( v , ( ¬e , ¬d ) ) ))
-...   | yes d with der-≟ r v u
-...     | no ¬d′ = ⊥-elim (¬q (RP→DNP ( u , ( v , d ) )))
-...     | yes d′ = ⊥-elim (GreedyOrder.>→¬≡ (GreedyOrder.>-trans d d′)
-                                            refl)
 
 -- Purpose: a factor WITHOUT one flat length carries a DNP pair: at `+`
 --   unconditionally (`dnp-+`), at `●` by padding either factor's pair
@@ -8241,9 +8223,9 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 -- Purpose: the D tail PUBLISHES whenever the LEFT record carries a
 --   PAIR and the right record is an `inj₁`: every test the tail reads
 --   answers and every answer is covered — the single-valued rule takes
---   the pair of `dnp-go s` or the YES of `uniq? s` (a single-valued
+--   the pair of `dnp? s` or the YES of `uniq? s` (a single-valued
 --   right whose search found nothing is SINGLE-TREE, and `huq` says
---   its NO contradicts `dnp-go-chain`); the star-free search takes the
+--   its NO contradicts `no-DNP→chain`); the star-free search takes the
 --   YES of `sf? (l ● s)`; the FIT rule takes the UNBOUNDED range (the
 --   `absorb-tree` exists) and the YES of `fit-test?`; the MIN rule
 --   takes the YES of `R ≤? L ∸ M`; and the PAIR rule publishes at
@@ -8253,7 +8235,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ●-tail-pair : ∀ { l s : RE } { loc : ℕ }
   → { pL : DNP l } → ( bL : MinRec l pL )
   → { pS : DNP s } → ( bS : MinRec s pS )
-  → ( huq : ( dnp-go s ≡ nothing ) → Uniq s )
+  → ( huq : ( ¬ DNP s ) → Uniq s )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
   → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
              ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
@@ -8263,11 +8245,11 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
                        (just (inj₁ ( pS , bS ))) fvs bs ms ≡ nothing )
   → ⊥
 ●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq (just ( n , fv )) bs ms e
-  with dnp-go s
-... | just _ = just≢nothing e
-... | nothing with uniq? s
+  with dnp? s
+... | yes _ = just≢nothing e
+... | no ¬d with uniq? s
 ...   | yes _ = just≢nothing e
-...   | no ¬uq = ¬uq (huq refl)
+...   | no ¬uq = ¬uq (huq ¬d)
 ●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e
   with sf? ( l ● s ` loc )
 ●-tail-pair {l} {s} {loc} {pL} bL {pS} bS huq nothing bs ms e | yes _
@@ -8313,7 +8295,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
   → ( ¬ns : ¬ DNP s )
   → ( fvs : Maybe ( Σ[ n ∈ ℕ ] ( flatVal s n ) ) )
   → ( hnf : ( fvs ≡ nothing ) → DNP s )
-  → ( huq : ( dnp-go s ≡ nothing ) → Uniq s )
+  → ( huq : ( ¬ DNP s ) → Uniq s )
   → ( bs : Unbounded s ⊎ ( Σ[ j ∈ ℕ ] Σ[ v ∈ U s ]
              ( MaxLen s j × length (proj₁ (flat {s} v)) ≡ j ) ) )
   → ( ms : Σ[ i ∈ ℕ ] Σ[ u ∈ U s ]
@@ -8322,11 +8304,11 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
                        (just (inj₂ ¬ns)) fvs bs ms ≡ nothing )
   → ⊥
 ●-tail-noR {l} {s} {loc} {pL} bL ¬ns (just ( n , fv )) hnf huq bs ms e
-  with dnp-go s
-... | just _ = just≢nothing e
-... | nothing with uniq? s
+  with dnp? s
+... | yes _ = just≢nothing e
+... | no ¬d with uniq? s
 ...   | yes _ = just≢nothing e
-...   | no ¬uq = ¬uq (huq refl)
+...   | no ¬uq = ¬uq (huq ¬d)
 ●-tail-noR {l} {s} {loc} {pL} bL ¬ns nothing hnf huq bs ms e
   with sf? ( l ● s ` loc ) | bs | ms
 ●-tail-noR {l} {s} {loc} {pL} bL ¬ns nothing hnf huq bs ms e
@@ -8359,12 +8341,12 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ... | just _ | just _ = just≢nothing e
 
 ★-known : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
-  → ( eh : ( dnp-go m ≡ nothing ) → StarFree m )
+  → ( eh : ( ¬ DNP m ) → StarFree m )
   → ( e : KnownD-go ( m * nε ` loc ) ≡ nothing ) → ⊥
 ★-known m nε loc eh e with sf? m
-★-known m nε loc eh e | no ¬sf with dnp-go m
-★-known m nε loc eh e | no ¬sf | nothing = ¬sf (eh refl)
-★-known m nε loc eh e | no ¬sf | just _  = just≢nothing e
+★-known m nε loc eh e | no ¬sf with dnp? m
+★-known m nε loc eh e | no ¬sf | no ¬d = ¬sf (eh ¬d)
+★-known m nε loc eh e | no ¬sf | yes _  = just≢nothing e
 ★-known m nε loc eh e | yes sf with dgpSR m sf
 ★-known m nε loc eh e | yes sf | found _ _ _ _ = just≢nothing e
 ★-known m nε loc eh e | yes sf | none _ = just≢nothing e
@@ -8377,7 +8359,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 ●-known : ∀ { l s : RE } { loc : ℕ }
   → ( hl : ( KnownD-go l ≡ nothing ) → ⊥ )
   → ( hs : ( KnownD-go s ≡ nothing ) → ⊥ )
-  → ( huq : ( dnp-go s ≡ nothing ) → Uniq s )
+  → ( huq : ( ¬ DNP s ) → Uniq s )
   → ( e : KnownD-go ( l ● s ` loc ) ≡ nothing ) → ⊥
 ●-known {l} {s} {loc} hl hs huq e with KnownD-go l
 ●-known {l} {s} {loc} hl hs huq e | nothing = hl refl
@@ -8411,7 +8393,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
     | just (inj₂ _) = just≢nothing e
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql with uniq? l
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | no ¬ul
-  = ¬ul (¬DNP→Uniq l ¬ql)
+  = ¬ul (proj₁ (no-DNP→chain l ¬ql))
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | yes ul
     with KnownD-go s
 ●-known {l} {s} {loc} hl hs huq e | just kl | no ¬rl | inj₂ ¬ql | yes ul
@@ -8451,7 +8433,7 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 --   TAIL reads the right record directly (`●-tail-pair`/`●-tail-noR`),
 --   and an `inj₂` LEFT with related pairs cannot happen (`RP→DNP`
 --   makes those the `inj₁`; an `rp?`-free left that lacks a pair is
---   single-tree, `¬DNP→Uniq`). So `dgapSC r ≡ nothing` now means
+--   single-tree, `no-DNP→chain`). So `dgapSC r ≡ nothing` now means
 --   EXACTLY "the record is the EMPTY one" — the node has NO DNP
 --   pair — never a gap in the criterion.
 -- Used by: `lp-●-resid-go-¬LP` (the decision module,
@@ -8464,9 +8446,9 @@ KnownD-known ε ()
 KnownD-known ( $ c ` loc ) ()
 KnownD-known ( l + s ` loc ) e = +-known (KnownD-known l) (KnownD-known s) e
 KnownD-known ( l ● s ` loc ) e = ●-known (KnownD-known l) (KnownD-known s)
-    ( λ en → proj₁ (dnp-go-chain s en) ) e
+    ( λ ¬d → proj₁ (no-DNP→chain s ¬d) ) e
 KnownD-known ( m * nε ` loc ) e
-  = ★-known m nε loc ( λ en → proj₂ (dnp-go-chain m en) ) e
+  = ★-known m nε loc ( λ ¬d → proj₂ (no-DNP→chain m ¬d) ) e
 
 -- Purpose: decide DGP from the total D-status oracle. The positive arm
 -- supplies the DGP record; the negative arm refutes any DNP witness.

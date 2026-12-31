@@ -826,9 +826,9 @@ sp-go ( m * nε ` loc ) with sp-go m
 --   lp-●-nonder.
 -- Used by: lp-go at ●.
 lp-●-right : ∀ { l s : RE } { loc : ℕ }
-  → Maybe (DNP l) → Maybe (LongPair ( l ● s ` loc ))
-lp-●-right nothing = nothing
-lp-●-right {l} {s} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
+  → Dec (DNP l) → Maybe (LongPair ( l ● s ` loc ))
+lp-●-right (no _) = nothing
+lp-●-right {l} {s} {loc} (yes ( u , ( v , ( ¬e , ¬d ) ) ) )
   with bounds s
 ... | inj₁ us
     = let w = anyTree s
@@ -858,7 +858,7 @@ lp-●-right {l} {s} {loc} (just ( u , ( v , ( ¬e , ¬d ) ) ) )
 
 -- Purpose: the LongPair search. COMPLETE at ε, $, + (exact §2 +
 --   crossShort?); at ● complete given the sub-searches unless the
---   residual fallback says nothing; at ★ complete given (lp-go m, dnp-go m)
+--   residual fallback says nothing; at ★ complete given (lp-go m, dnp? m)
 --   both refuted (long-★-normalize StarBound §7: body branch —
 --   lp-★-←ˡ goes back; NormLong branch — needs exactly DNP fuel,
 --   realized by lp-★-←dnp there).
@@ -877,12 +877,12 @@ lp-go ( l ● s ` loc ) with lp-go l
 ... | just w = just (lp-●-←ˡ {l} {s} {loc} w)
 ... | nothing with lp-go s
 ...   | just w = just (lp-●-←ʳ {l} {s} {loc} w)
-...   | nothing = lp-●-right {l} {s} {loc} (dnp-go l)
+...   | nothing = lp-●-right {l} {s} {loc} (dnp? l)
 lp-go ( m * nε ` loc ) with lp-go m
 ... | just w = just (lp-★-←ˡ {m} {nε} {loc} w)
-... | nothing with dnp-go m
-...   | just dn = just (lp-★-←dnp {m} {nε} {loc} dn)
-...   | nothing = nothing
+... | nothing with dnp? m
+...   | yes dn = just (lp-★-←dnp {m} {nε} {loc} dn)
+...   | no _ = nothing
 ```
 
 ```agda

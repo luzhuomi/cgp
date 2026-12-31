@@ -72,9 +72,10 @@ open StarFreeDecide
   using ( StarFree; sf-ε; sf-$; sf-+; sf-●; dec-ᵍ; sf?; U≟)
 
 import cgp.robust.greedyposix.Descend as Descend
-open Descend
+open Descend public
   using ( ShortResid●; sp-●-←resid; dec-Iso★; sp-●-right; nrp-go
-        ; lp-●-right; dnp-go; dnp-●-go; dnp-★-go; rp?; RP; NRP; DNP; LongResid●)
+        ; lp-●-right; dnp?; uniq?; Uniq; uniq-ε; uniq-$; uniq-●; no-DNP→chain
+        ; rp?; RP; NRP; DNP; LongResid●)
 
 import Data.Bool as Bool
 open Bool using (Bool; true; false)
@@ -839,7 +840,7 @@ dgpSF? r sf with dgpSR r sf
 --   |v| ∸ |u| is 0 — the least possible — and it is NOT derivable,
 --   because inv-★-der offers only star-head (needs w₁ >ᵍ w₂, refuted)
 --   and star-tail (needs w₁ ≡ w₂, refuted).
--- Used by: dgpZ-go (the yes-branch of dnp-go), the §6 checks.
+-- Used by: dgpZ-go (the yes-branch of dnp?), the §6 checks.
 lift-d0 : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → ( w₁ w₂ : U m ) → ¬ ( w₁ ≡ w₂ ) → ¬ ( m ⊢ w₁ >ᵍ w₂ )
   → DGP ( m * nε ` loc )
@@ -964,92 +965,19 @@ lift-dmin m nε loc ¬dnp eq? with minTree m
                   (★-dnp-bound {m} {nε} {loc} mi ¬dnp eq? us vs ¬d ¬e)) ) )
 
 
--- ===== DNP search totality: nothing implies one tree ===========
-
--- Purpose: r has AT MOST ONE parse tree. Decided structurally: YES at
---   ε, at a letter and at ● over unique factors; NO at `+` (the two
---   injections are distinct) and at ★ (the empty forest against a
---   one-tree forest). Together with the complete `rp?` this makes the
---   hypothesis of `inv-DNP-●`/`dgp-●ʳ` computed data, so the DGP side
---   of a `●` composition is no longer an open item.
--- Used by: ●-goD (SumDriver), the §6 checks, and `dnp-go-chain`.
-Uniq : RE → Set
-Uniq r = ( u v : U r ) → u ≡ v
-
--- helper: the YES cases, one per shape (constructor patterns need a
---   known index, so they are stated as top-level clauses, not as
---   lambda patterns).
--- Used by: uniq? and `dnp-go-chain`.
-uniq-ε : Uniq ε
-uniq-ε EmptyU EmptyU = refl
-
-uniq-$ : ∀ { c loc } → Uniq ( $ c ` loc )
-uniq-$ (LetterU c) (LetterU c) = refl
-
-uniq-● : ∀ { l s : RE } { loc : ℕ } → Uniq l → Uniq s → Uniq ( l ● s ` loc )
-uniq-● {l} {s} {loc} ul us (PairU u₁ u₂) (PairU v₁ v₂)
-  = cong₂ (PairU {l} {s} {loc}) (ul u₁ v₁) (us u₂ v₂)
-
 -- helper: the head of a `just` refutes an equation with `nothing`.
--- Used by: `dnp-go-chain`, `residLP-●-go-ok`.
+-- Used by: `residLP-●-go-ok` and later residual proofs.
 just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
 just≢nothing ()
 
--- Purpose: `dnp-go` says NOTHING only at a single-tree STAR-FREE regex:
---   the `+` and `★` steps never answer nothing, at `●` a CHILD pair
---   lifts (`dnp-●-go`), and two nothing verdicts compose (`uniq-●`,
---   `sf-●`). The pair is what the `●` D tail needs at the right, so
---   this closes the tail's `uniq?`-declined case (`huq`).
--- Used by: `dnp-go-chain-●` and `dnp-go-chain`.
-dnp-●-go-neverˡ : ∀ { l s : RE } { loc : ℕ } ( p : DNP l ) ( vs : Maybe (DNP s) )
-  → ¬ ( dnp-●-go {l} {s} {loc} (just p) vs ≡ nothing )
-dnp-●-go-neverˡ ( u , ( v , ( ¬e , ¬d ) ) ) vs ()
-
-dnp-●-go-neverʳ : ∀ { l s : RE } { loc : ℕ } ( q : DNP s )
-  → ¬ ( dnp-●-go {l} {s} {loc} nothing (just q) ≡ nothing )
-dnp-●-go-neverʳ ( u , ( v , ( ¬e , ¬d ) ) ) ()
-
-dnp-★-go-never : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( v : Maybe (DNP m) )
-  → ¬ ( dnp-★-go {m} {nε} {loc} v ≡ nothing )
-dnp-★-go-never (just p) ()
-dnp-★-go-never nothing ()
-
-dnp-go-chain-● : ∀ { l s : RE } { loc : ℕ }
-  → ( hl : ( dnp-go l ≡ nothing ) → Uniq l × StarFree l )
-  → ( hs : ( dnp-go s ≡ nothing ) → Uniq s × StarFree s )
-  → ( en : dnp-go ( l ● s ` loc ) ≡ nothing )
-  → Uniq ( l ● s ` loc ) × StarFree ( l ● s ` loc )
-dnp-go-chain-● {l} {s} {loc} hl hs en with dnp-go l | dnp-go s
-... | just p | _ = ⊥-elim (dnp-●-go-neverˡ p (dnp-go s) en)
-... | nothing | just q = ⊥-elim (dnp-●-go-neverʳ q en)
-... | nothing | nothing
-    = ( uniq-● (proj₁ (hl refl)) (proj₁ (hs refl))
-      , sf-● (proj₂ (hl refl)) (proj₂ (hs refl)) )
-
-dnp-go-chain : ( r : RE ) → ( en : dnp-go r ≡ nothing ) → Uniq r × StarFree r
-dnp-go-chain ε _ = ( uniq-ε , sf-ε )
-dnp-go-chain ( $ c ` loc ) _ = ( uniq-$ , sf-$ )
-dnp-go-chain ( l + s ` loc ) en = ⊥-elim (just≢nothing en)
-dnp-go-chain ( l ● s ` loc ) en = dnp-go-chain-● (dnp-go-chain l) (dnp-go-chain s) en
-dnp-go-chain ( m * nε ` loc ) en = ⊥-elim (dnp-★-go-never (dnp-go m) en)
-
--- Purpose: the exact decision form of `dnp-go`: `just` supplies a witness,
--- and `nothing` yields `Uniq`, contradicting the distinct trees in a DNP.
-dnp? : (r : RE) → Dec (DNP r)
-dnp? r with dnp-go r in eq
-... | just p = yes p
-... | nothing =
-  no (λ { (u , (v , (¬e , _))) →
-    ¬e (proj₁ (dnp-go-chain r eq) u v) })
-
 -- the decision value of sf? is consumed by PLAIN clauses (§6 style):
 -- star-free bodies go through the finite search (both verdicts usable),
--- starful bodies take the DNP pair that dnp-go always finds there.
+-- starful bodies take the DNP pair that dnp? always finds there.
 dgpZ-★ : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → Dec ( StarFree m ) → Maybe ( DGP ( m * nε ` loc ) )
-dgpZ-★ m nε loc (no ¬sf) with dnp-go m
-... | nothing = nothing
-... | just ( w₁ , ( w₂ , ( ¬e , ¬d ) ) )
+dgpZ-★ m nε loc (no ¬sf) with dnp? m
+... | no ¬d = ⊥-elim (¬sf (proj₂ (no-DNP→chain m ¬d)))
+... | yes ( w₁ , ( w₂ , ( ¬e , ¬d ) ) )
     = just ( lift-d0 m nε loc w₁ w₂ ¬e ¬d )
 dgpZ-★ m nε loc (yes sf) with dgpSR m sf
 ... | found ( w₁ , w₂ ) _ ( ¬e , ¬d ) _
@@ -1059,7 +987,7 @@ dgpZ-★ m nε loc (yes sf) with dgpSR m sf
 
 -- Purpose: DGP of a star, for EVERY body. With a body DNP pair the
 --   minimum long-gap is 0 (lift-d0) — and a starful body always HAS one
---   (dnp-go is complete at stars: dnp-★ of StarBound §9). Over a
+--   (dnp? is complete at stars: dnp-★ of StarBound §9). Over a
 --   STAR-FREE body without one it is minLen (lift-dmin, the ¬ DNP
 --   evidence read off the same search).
 -- Used by: lp-●-go (below, the star-root clause), KnownD-go
@@ -1088,18 +1016,18 @@ lp-●-go : ∀ { l s : RE } { loc : ℕ }
   → Dec ( StarFree l ) → Maybe ( LongPair ( l ● s ` loc ) )
 lp-●-go {l} {s} {loc} (yes sf) with dgpSF? l sf
 ... | no ¬d = nothing
-... | yes ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
+... | yes ( p , _ ) with lp-●-right {l} {s} {loc} (yes p)
 ...   | nothing = nothing
 ...   | just w = just w
 lp-●-go {l} {s} {loc} (no ¬sf) with dgpZ-go l
-... | nothing = lp-●-right {l} {s} {loc} (dnp-go l)
-... | just ( p , _ ) with lp-●-right {l} {s} {loc} (just p)
+... | nothing = lp-●-right {l} {s} {loc} (dnp? l)
+... | just ( p , _ ) with lp-●-right {l} {s} {loc} (yes p)
 ...   | nothing = nothing
 ...   | just w = just w
 
 
 
--- s1: minLen 2, maxLen 3 — spread 1. The SAMPLED dnp-go at Xl picks the
+-- s1: minLen 2, maxLen 3 — spread 1. The SAMPLED dnp? at Xl picks the
 -- shortest-tree pair (diff 1): 1 is not below the spread, so the
 -- sampled fallback says nothing; the length-2/length-2 pair (diff 0)
 -- realises the LongPair — the complete search computes it.
@@ -1113,7 +1041,7 @@ s1 = ( ( $ 'p' ` 130 ) ● ( $ 'q' ` 131 ) ` 132 )
 
 -- ===== the star DGP: star-★-mb2 has a body (mb2, a choice) with a DNP
 --   pair, so its minimum long-gap is 0 (the swap forests). The sampled
---   dnp-go at the star lifts the BODY pair ([u] , [v]) whose diff is 1 —
+--   dnp? at the star lifts the BODY pair ([u] , [v]) whose diff is 1 —
 --   not below the spread 1 of s1 — while the exact value realises the
 --   LongPair. =====
 
@@ -1160,7 +1088,7 @@ b2b★ = b2b * nε-b2b ` 145
 
 
 -- ===== a star over a STARFUL body: m2 = b2b ● b2b★ (ε-free, not
---   star-free), so dnp-go m2 finds the padded repetition pair and the
+--   star-free), so dnp? m2 finds the padded repetition pair and the
 --   star minimum long-gap is 0. =====
 
 
@@ -1558,43 +1486,10 @@ dgap-●-pad {l} {s} {loc} {e} ¬rl ( u , ( v , _ ) )
 
 -- helper: left-injectivity of PairU (matching refl unifies the right
 --   arguments too).
--- Used by: uniq?.
+-- Used by: the DNP padding lemmas below.
 PairU-injˡ : ∀ { l s : RE } { loc : ℕ } { u v : U l } { w z : U s }
   → PairU {l} {s} {loc} u w ≡ PairU {l} {s} {loc} v z → u ≡ v
 PairU-injˡ refl = refl
-
--- helper: the sum injections are distinct; a star forest is distinct
---   from its own extension (no-confusion at the index).
--- Used by: uniq?.
-LeftU≢RightU : ∀ { l s : RE } { loc : ℕ } { u : U l } { v : U s }
-  → ¬ ( LeftU {l} {s} {loc} u ≡ RightU {l} {s} {loc} v )
-LeftU≢RightU ()
-
-ListU-≢ : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ } ( w : U m )
-  → ¬ ( ListU {m} {nε} {loc} [] ≡ ListU {m} {nε} {loc} (w ∷ []) )
-ListU-≢ {m} {nε} {loc} w ()
-
-uniq? : ( r : RE ) → Dec ( Uniq r )
-uniq? ε = yes uniq-ε
-uniq? ( $ c ` loc ) = yes uniq-$
-uniq? ( l ● s ` loc ) with uniq? l | uniq? s
-... | yes ul | yes us = yes (uniq-● {l} {s} {loc} ul us)
-... | no ¬ul | _
-    = no ( λ uq → ¬ul ( λ a b → PairU-injˡ
-             (uq (PairU {l} {s} {loc} a (anyTree s))
-                 (PairU {l} {s} {loc} b (anyTree s))) ) )
-... | yes _ | no ¬us
-    = no ( λ uq → ¬us ( λ a b → PairU-injʳ
-             (uq (PairU {l} {s} {loc} (anyTree l) a)
-                 (PairU {l} {s} {loc} (anyTree l) b))) )
-uniq? ( l + s ` loc )
-  = no ( λ uq → LeftU≢RightU
-          (uq (LeftU {l} {s} {loc} (anyTree l))
-              (RightU {l} {s} {loc} (anyTree s))) )
-uniq? ( m * nε ` loc )
-  = no ( λ uq → ListU-≢ {m} {nε} {loc} (anyTree m)
-          (uq (ListU {m} {nε} {loc} [])
-              (ListU {m} {nε} {loc} (anyTree m ∷ []))) )
 
 -- helper: inversion of a long-gap pair at ● under ¬ RP l AND a
 --   uniqueness hypothesis on the left trees (every left pair is
@@ -2591,7 +2486,7 @@ Closed here:
   `dgap-m2★` read the two values back (`2 = minLen b2b` for the
   DNP-free body `b2b`, `0` for the starful body `b2b ● b2b★`). For a
   STARFUL body a DNP pair always exists — `dnp-★` of StarBound §9 (a
-  forest and its own head repeated), which also COMPLETES `dnp-go` at
+  forest and its own head repeated), which also COMPLETES `dnp?` at
   stars in Descend §7.
 * the STAR `MGP` at the root, for EVERY body: the star min NRP gap is
   `0` when the body has a derivation and `minLen` when it has none.

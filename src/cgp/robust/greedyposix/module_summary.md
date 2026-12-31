@@ -106,15 +106,15 @@ into a value before any consumer sees it.
 |---|---|---|
 | `Iso` | 989 | **The predicate.** `Iso` (short-pair/long-pair isonomy), `ShortPair`/`LongPair`, and the meta-facts linking them to the two orders. Self-contained: only the shared base. |
 | `StarBound` | 1282 | **Shared star/tree bounds and order utilities.** `MaxLen`/`MinLen`, `Tot` forests and weights, the shape library (`b2b`, `mb2`, `star-*`), replicated-tail helpers, `inv-●-der`/`no-ᵍ-self`. The core `NRP`/`DNP` APIs moved to `Nrp`/`Dnp`. |
-| `Dnp` | 166 | **Core DNP API.** `DNP`, `dnp-★`, projections, normal-form/padding lemmas, and the `dnp-go` search. |
+| `Dnp` | 201 | **Core DNP/uniqueness API.** `DNP`, `Uniq`, total padding, the `DNP ⊎ (Uniq × StarFree)` status computation, and the total `dnp?`/`uniq?` decisions; no Maybe-valued DNP search. |
 | `Nrp` | 234 | **Core NRP API.** `NRP`, RP/`rp?`, NRP constructors and the `nrp-go` search, and the NRP star normal-form builder. |
 | `StarFreeDecide` | 523 | **Star-freeness.** `StarFree`, the decision `sf?`, and the zero-pair facts its answers produce. |
 | `LenSearch` | 690 | **Length search.** `lenU`, enumeration (`upto`), membership (`_∈l_`), minimal-witness searches used by every upper layer. |
 | `Descend` | 968 | **Descent.** Derivation comparison `der-≟`, descent classification (`desc-cls`), `sp-go`/`lp-go` witness searches, and public re-exports of the `Nrp`/`Dnp` core APIs. The Dec-shaped bits (`crossShort?`) keep `?`. |
-| `MinGap` | 2925 | **Minimum gaps and DNP totality.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness; `mgpSF?`/`dgpSF?` decide `MGP`/`DGP` at star-free regexes and `mgp★` supplies it at every star root — both with no `Maybe` (142; the DGP twin retyped by (164), its `nothing` was the search's own `¬ DNP` evidence). Also contains `Uniq`, `dnp-go-chain`, and the total `dnp?` decision. |
+| `MinGap` | 2820 | **Minimum gaps.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness; `mgpSF?`/`dgpSF?` decide `MGP`/`DGP` at star-free regexes and `mgp★` supplies it at every star root — both with no `Maybe` (142; the DGP twin retyped by (164), its `nothing` was the search's own `¬ DNP` evidence). Re-exports the core DNP/uniqueness decisions from `Dnp` through `Descend`. |
 | `WindowDecide` | 442 | **Two-sided windows.** `Pair₂`/`gapped`/`MinD`, `minDiff⊎?`, the `dec-×`/`srch-list` search combinators, the `+-ub` window at concatenation pairs. |
 | `Semilinear` | 5869 | **The arithmetic half.** `SL` semilinear expressions (`pt`/`∪`/`⊕`/`mon`), `Sem` and `Sem-dec`/`Mon-dec`, boundedness (`Closed`, `head-bdd`), distributions, sides (`Side`/`sdd`/`pmp`), pump certificates, the meet machinery. |
-| `SumDriver` | 11131 | **COMPOSITION AND ENGINE.** The former `SumCompose` row algebra and search machinery, followed by the status records (`KnownM-go`/`KnownD-go`, `Maybe` = observable dispatch), their totality (`KnownD-known`, `KnownM-known-sf`, `KnownM-known`), residual tests, certificate construction, row machinery, and headline assembly. Composition/engine declarations are in this module; the DNP search totality (`dnp?`, `dnp-go-chain`, and helpers) is re-exported from `MinGap`. |
+| `SumDriver` | 11113 | **COMPOSITION AND ENGINE.** The former `SumCompose` row algebra and search machinery, followed by the status records (`KnownM-go`/`KnownD-go`, `Maybe` = observable dispatch), their totality (`KnownD-known`, `KnownM-known-sf`, `KnownM-known`), residual tests, certificate construction, row machinery, and headline assembly. Composition/engine declarations are in this module; the total DNP/uniqueness decisions are re-exported through `MinGap`/`Descend`. |
 | `IsoCheck` | 334 | **THE DECISION, TOTAL.** The status oracles `knownM?`/`knownD?` — the records decided at EVERY regex, built using the shared `KnownM-known` from `SumDriver` and `KnownD-known` give the no-`Maybe` legs `short?`/`long?` (143/144; renamed in (149), they were `dec-Short?2`/`dec-Long?2`) and `dec-MGP`; `dec-Iso` combines the two legs into `Dec (Iso r)`; `dec-MGP` decides the status question itself. No `Maybe` anywhere: the partial tests `dec-Short?`/`dec-Long?`/`dec-Iso?`, their clause lemmas and the bridge are removed (148), the `Maybe`-fed wrappers retired (145), the star-free lemmas removed (147) — this module imports no `Maybe`-layer or star-free machinery. re-exports `Iso` publicly. |
 
 ## Robustness and stability consumers (downstream of the decision)
@@ -162,18 +162,20 @@ Topological layers:
 
 ```
 L1   Iso
-L2   StarBound, StarFreeDecide, Dnp, Nrp, Stable
-L3   LenSearch, Descend
-L4   MinGap, WindowDecide
-L5   Semilinear
-L6   SumDriver
-L7   IsoCheck
-L8   Robust
-L9   RobustCheck
-L10  StableCheck
+L2   StarBound, StarFreeDecide, Nrp, Stable
+L3   LenSearch, Dnp
+L4   Descend
+L5   MinGap
+L6   WindowDecide
+L7   Semilinear
+L8   SumDriver
+L9   IsoCheck
+L10  Robust
+L11  RobustCheck
+L12  StableCheck
 ```
 
-Dnp and Nrp import Iso and StarBound; Descend imports Dnp and Nrp.
+Dnp imports Iso, StarBound, and StarFreeDecide; Nrp imports Iso and StarBound; Descend imports Dnp and Nrp.
 MinGap imports Descend, Iso, StarBound, StarFreeDecide.
 Semilinear imports Nrp, Descend, LenSearch, MinGap, StarBound, WindowDecide.
 SumDriver imports Descend, Iso, LenSearch, MinGap, Semilinear, StarBound,
@@ -197,7 +199,7 @@ MEASUREMENT BRANCH (nothing above imports it):
 Iso            → ∅
 Stable         → Iso
 StarBound      → Iso
-Dnp            → Iso, StarBound
+Dnp            → Iso, StarBound, StarFreeDecide
 Nrp            → Iso, StarBound
 StarFreeDecide → Iso
 LenSearch      → StarBound

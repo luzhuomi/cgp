@@ -8006,7 +8006,7 @@ lp-●-go {l} {s} dgp with residLP-●-go {l} {s} dgp (bounds s)
 --   test `residLP-●-go` and, where that stalls, the FIT one) or refute it
 --   from the `inj₂` proof. Same `-go` shape, same reason: `nothing` says
 --   `KnownD-go` declined, a position `KnownD-known` rules out.
--- Used by: `lp-●-resid-go-¬LP` and the LONG LEG `long?` (IsoCheck).
+-- Used by: test.SumTests; the decision layer uses the total `lp-●-resid?` instead.
 lp-●-resid-go : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
 lp-●-resid-go {l} {s} with KnownD-go l
 ... | just (inj₁ dgp) = lp-●-go dgp
@@ -8436,10 +8436,8 @@ MinRec r p = ( q : DNP r ) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
 --   single-tree, `no-DNP→chain`). So `dgapSC r ≡ nothing` now means
 --   EXACTLY "the record is the EMPTY one" — the node has NO DNP
 --   pair — never a gap in the criterion.
--- Used by: `lp-●-resid-go-¬LP` (the decision module,
---   `cgp.robust.greedyposix.IsoCheck`) and THROUGH it the
---   LONG LEG `long?` there (144, via its `knownD?`),
---   the SumTests §7 (16) checks
+-- Used by: `knownD?` (the decision module,
+--   `cgp.robust.greedyposix.IsoCheck`) and the SumTests §7 (16) checks
 --   and the §7 (31) `lp31-D*` anchors.
 KnownD-known : ( r : RE ) → ( e : KnownD-go r ≡ nothing ) → ⊥
 KnownD-known ε ()

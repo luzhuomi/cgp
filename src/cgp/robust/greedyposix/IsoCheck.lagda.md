@@ -293,17 +293,16 @@ long? ( $ c ` loc ) = no (λ ( u , ( v , ( ¬d , h ) ) ) → ¬LP-$ u v h)
       Nat.< length (proj₁ (flat { $ c ` loc } u)) → ⊥
   ¬LP-$ (LetterU c) (LetterU .c) h = ⊥-elim (¬<-refl-ℕ h)
 long? ( l + s ` loc ) with long? l | long? s | crossShort? {l} {s}
-... | yes w | _ | _ = yes (lp-+←ˡ {l} {s} {loc} w)
-... | _ | yes w | _ = yes (lp-+←ʳ {l} {s} {loc} w)
-... | _ | _ | yes cx = yes (lp-+←× {l} {s} {loc} cx)
+... | yes w | _     | _      = yes (lp-+←ˡ {l} {s} {loc} w)
+... | no ¬l | yes w | _      = yes (lp-+←ʳ {l} {s} {loc} w)
+... | no ¬l | no ¬s | yes cx = yes (lp-+←× {l} {s} {loc} cx)
 ... | no ¬l | no ¬s | no ¬cx = no (lp-+-no {l} {s} {loc} ¬l ¬s ¬cx)
 long? ( l ● s ` loc ) with long? l
 ... | yes w = yes (lp-●-←ˡ {l} {s} {loc} w)
-... | no ¬l with long? s
-        | lp-●-resid? {l} {s} ¬l
-...   | yes w | _ = yes (lp-●-←ʳ {l} {s} {loc} w)
-...   | _ | yes tl = yes (lp-●-←resid {l} {s} {loc} tl)
-...   | no ¬s | no ¬tl = no (lp-●-no ¬l ¬s ¬tl)
+... | no ¬l with long? s | lp-●-resid? {l} {s} ¬l
+...              | yes w | _      = yes (lp-●-←ʳ {l} {s} {loc} w)
+...              | no ¬s | yes tl = yes (lp-●-←resid {l} {s} {loc} tl)
+...              | no ¬s | no ¬tl = no (lp-●-no ¬l ¬s ¬tl)
 long? ( m * nε ` loc ) with knownD? m | long? m
 ... | inj₁ dgp | _ = yes (lp-★-←dnp {m} {nε} {loc} (proj₁ dgp))
 ... | inj₂ ¬dnp | yes w = yes (lp-★-←ˡ {m} {nε} {loc} w)

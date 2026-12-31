@@ -243,7 +243,7 @@ short? ( m * nε ` loc ) with short? m | knownM? m
 --   record `residLP-fit?` is what the ENGINE runs at a star-free left;
 --   the totality argument does not need it, and `residLP-●-go`'s own
 --   stall is unchanged.)
--- Used by: lp-●-resid-go-¬LP.
+-- Used by: lp-●-resid? 
 
 lp-●-go-¬LP : ∀ { l s : RE } → ( ¬l : ¬ LongPair l ) → ( dgp : DGP l )
   → ( e : lp-●-go {l} {s} dgp ≡ nothing ) → ⊥

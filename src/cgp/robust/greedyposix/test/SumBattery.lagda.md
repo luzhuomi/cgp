@@ -711,7 +711,7 @@ Closure-0 = ∀ { s : RE } { loc : ℕ } ( ks : KGap s )
 --   language with no gap-zero pair cannot be reached by a zero-pair
 --   rule, so at those nodes only a rule that PRODUCES a record can
 --   settle the row — and the engine already has one, the `●` branch's
---   FIRST arm: when `rp? l` answers `no`, `KnownM-go` (SumCompose §6)
+--   FIRST arm: when `rp? l` answers `no`, `KnownM-go` (SumDriver §6)
 --   evaluates the node as `●-go ¬rl (KnownM-go s)`, and
 --   that publishes at EITHER polarity of the right's verdict — an
 --   `inj₁` record is lifted past the left by MinGap's `mgp-●ʳ`, an
@@ -1015,7 +1015,7 @@ ZeroGap-●-inv {l} {s} {loc} ¬rl ( q , eq ) = q₂ , ≤-antisym g≤₀ z≤n
 --   `zeroMin-go-no` at the engine's own verdict). So "the class at a `●`
 --   node is a property of its factors" is FALSE, and the reading has to
 --   be replaced by a CONSTRUCTION. It is the MGP twin of the DGP rule
---   `dgp-●-fit` (SumCompose §6): a pair of the LEFT at gap g together
+--   `dgp-●-fit` (SumDriver §6): a pair of the LEFT at gap g together
 --   with TWO trees of the RIGHT whose lengths differ by g is a zero pair
 --   of the node. `seq₁` asks nothing of the right components — what
 --   `nrp-●ˡ-pad` survives by repeating one tree, this rule USES their
@@ -2743,7 +2743,7 @@ two★-zero-pair {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃} =
 --   zero: `MGP`'s minimality is quantified over ALL ordered pairs (MinGap
 --   §1), so at a concatenation that carries a pair of gap `0`, ANY minimal
 --   pair has gap `≤ 0`. Stated with the pair as an argument, the trees stay
---   rigid and `keyN` (SumCompose §2) and `gapP` (MinGap §1) meet at `refl`
+--   rigid and `keyN` (SumDriver §2) and `gapP` (MinGap §1) meet at `refl`
 --   — spelling them at a concrete pair instead leaves the unifier with
 --   `length (x ++ y)` against `length x + length y` and no way back. (2) The
 --   two-star shape supplies such a pair unconditionally, which is the general
@@ -2799,7 +2799,7 @@ two★-min-zero {l} {r} {nεl} {nεr} {loc₁} {loc₂} {loc₃} m
 --   IS the number, and a non-empty forest against the empty one is a pair by
 --   `star-cons-nil` — the positivity hypothesis only rules out the empty
 --   forest, which at an ε-free body is the only tree of length 0. This is the
---   constructive mate of `SumCompose ●-mult` (which characterises a star's
+--   constructive mate of `SumDriver ●-mult` (which characterises a star's
 --   pair differences as its lengths); here the length is the INPUT.
 ★-pair-len : ∀ { m : RE } { nε : ε∉ m } { loc n : ℕ }
   → ( sv : Sem (lenSL ( m * nε ` loc )) n )

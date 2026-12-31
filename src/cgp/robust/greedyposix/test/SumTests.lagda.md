@@ -4910,7 +4910,7 @@ g37-stall-is = refl
 
 -- ===== (38) THE STAR-CORE SEARCH IS EXACT — MEASURED ON THE (37) GRID =====
 --
--- `CT-go-decline` and `CT-go-sf` (SumCompose) prove the core search declines
+-- `CT-go-decline` and `CT-go-sf` (SumDriver) prove the core search declines
 -- EXACTLY at a star-free regex. This measures it on the (37) grid's ten
 -- lefts: 1 = `CT-go l ≡ nothing`. MEASURED: `g38-ct-is ≡ 99`, bits
 -- {1, 2, 6, 7} — `g37-L01 = ( a ● b )`, `g37-L02 = ( a + b )`,
@@ -7939,7 +7939,7 @@ g63c-zero-yes = refl
 --   the no-pair certificate is the NEGATIVE ANSWER of the engine's
 --   `rp?` at the BODY (`Descend RP` is literally the Σ over `⊢ _ >ᵍ _`),
 --   and the members-≥-1 bound is the engine's own `StarBound len≥1`.
---   `SumCompose ●-min-★meet-go` feeds the pair it builds to `zero-MGP`
+--   `SumDriver ●-min-★meet-go` feeds the pair it builds to `zero-MGP`
 --   — a gap-0 pair is AUTOMATICALLY minimal — so a criterion zero is a
 --   PUBLISHED record, and the `●` rule list gains a NINTH rule (at the
 --   END of the tail, after the four star scans, before the pair pool).
@@ -10374,7 +10374,7 @@ g83-code-val = refl
 --   record at a language with no gap-zero pair. Such a rule is the
 --   `●` clause's FIRST arm, and it was always there: at a left the
 --   engine's `rp?` declines, the node is evaluated as `●-go ¬rl
---   (KnownM-go s)` (SumCompose §6, `KnownM-go`'s `●` clause), which
+--   (KnownM-go s)` (SumDriver §6, `KnownM-go`'s `●` clause), which
 --   publishes at EITHER polarity
 --   of the right's verdict (`mgp-●ʳ` lifts an `inj₁` record past the
 --   left, `inv-NRP-●` composes an `inj₂` verdict). So the right's
@@ -10543,7 +10543,7 @@ g84-kind-L1 = refl
 --   not an accident of this example, it
 --   is a rule: MinGap `nrp-●ˡ-fit`/`gap-●ˡ-fit` and the class rule
 --   `SumDriver ZeroGap-●-fit` — the MGP twin of the long-gap fit rule
---   `dgp-●-fit` (SumCompose §6), and the first class rule of this
+--   `dgp-●-fit` (SumDriver §6), and the first class rule of this
 --   criterion that reads a PAIR OF THE LEFT (the DGP side has had its
 --   twin since §6). `g85-fit` runs
 --   it at this node and `g85-fit-pair` checks that the pair it builds

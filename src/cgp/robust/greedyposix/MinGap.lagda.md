@@ -985,6 +985,20 @@ dgpZ-★ m nε loc (yes sf) with dgpSR m sf
 ... | none noq
     = just ( lift-dmin m nε loc (¬dnp m sf noq) (U≟ m sf) )
 
+
+
+dgpZ-★2 : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
+  → Dec ( StarFree m ) → DGP ( m * nε ` loc ) 
+dgpZ-★2 m nε loc (no ¬sf) with dnp? m
+... | no ¬d = ⊥-elim (¬sf (proj₂ (no-DNP→chain m ¬d)))
+... | yes ( w₁ , ( w₂ , ( ¬e , ¬d ) ) )
+    =  lift-d0 m nε loc w₁ w₂ ¬e ¬d 
+dgpZ-★2 m nε loc (yes sf) with dgpSR m sf
+... | found ( w₁ , w₂ ) _ ( ¬e , ¬d ) _
+    = lift-d0 m nε loc w₁ w₂ ¬e ¬d 
+... | none noq
+    = lift-dmin m nε loc (¬dnp m sf noq) (U≟ m sf) 
+
 -- Purpose: DGP of a star, for EVERY body. With a body DNP pair the
 --   minimum long-gap is 0 (lift-d0) — and a starful body always HAS one
 --   (dnp? is complete at stars: dnp-★ of StarBound §9). Over a
@@ -999,6 +1013,15 @@ dgpZ-go ( $ c ` loc ) = nothing
 dgpZ-go ( l + s ` loc ) = nothing
 dgpZ-go ( l ● s ` loc ) = nothing
 dgpZ-go ( m * nε ` loc ) = dgpZ-★ m nε loc (sf? m)
+
+
+dgpZ-go2 : ( l : RE ) →  DGP l 
+dgpZ-go2 ε = ? 
+dgpZ-go2 ( $ c ` loc ) = {!!} 
+dgpZ-go2 ( l + s ` loc ) = {!!}
+dgpZ-go2 ( l ● s ` loc ) = {!!}
+dgpZ-go2 ( m * nε ` loc ) = dgpZ-★2 m nε loc (sf? m)
+
 
 -- Purpose: the ● LongPair fallback, COMPLETE when the left factor is
 --   star-free or a STAR root (any body): the MINIMAL-gapᴸ pair realises

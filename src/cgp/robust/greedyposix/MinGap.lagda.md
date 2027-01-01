@@ -945,13 +945,13 @@ lift-dmin m nε loc ¬dnp eq? with minTree m
 just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
 just≢nothing ()
 
-dgpZ-★2 : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
+dgpZ-★ : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → Dec ( StarFree m ) → DGP ( m * nε ` loc ) 
-dgpZ-★2 m nε loc (no ¬sf) with dnp? m
+dgpZ-★ m nε loc (no ¬sf) with dnp? m
 ... | no ¬d = ⊥-elim (¬sf (proj₂ (no-DNP→chain m ¬d)))
 ... | yes ( w₁ , ( w₂ , ( ¬e , ¬d ) ) )
     =  lift-d0 m nε loc w₁ w₂ ¬e ¬d 
-dgpZ-★2 m nε loc (yes sf) with dgpSR m sf
+dgpZ-★ m nε loc (yes sf) with dgpSR m sf
 ... | found ( w₁ , w₂ ) _ ( ¬e , ¬d ) _
     = lift-d0 m nε loc w₁ w₂ ¬e ¬d 
 ... | none noq

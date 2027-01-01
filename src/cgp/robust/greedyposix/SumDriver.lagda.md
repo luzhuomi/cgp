@@ -93,7 +93,7 @@ open Descend using (
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using (
   MGP; DGP; mgpSR; dgpSR
-        ; ¬nrp; ¬dnp; mgp★; dgpZ-★2
+        ; ¬nrp; ¬dnp; mgp★; dgpZ-★
         ; allTrees; allTrees∈; allPairs; allPairs∈
         ; b2b★; mgp-●ʳ; nrp-●ʳ-pad; gap-●-pad
         ; nrp-●ˡ-pad; nrp-●ˡ-fit; gap-●ˡ-fit; inv-NRP-●
@@ -7579,7 +7579,7 @@ KnownM-go r with sf? r
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
 KnownD-go : ( r : RE ) → Maybe ( KLong r )
 KnownD-go ( m * nε ` loc )
-  = just ( inj₁ (dgpZ-★2 m nε loc (sf? m)) )
+  = just ( inj₁ (dgpZ-★ m nε loc (sf? m)) )
 KnownD-go ( l + s ` loc ) with KnownD-go l | KnownD-go s
 ... | just kl | just ks = just ( inj₁ ( dgp-+ {l} {s} {loc} kl ks ) )
 ... | _ | _ = sfD-go ( l + s ` loc )

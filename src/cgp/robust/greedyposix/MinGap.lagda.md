@@ -142,7 +142,7 @@ gapP r ( u , v ) = length (proj₁ (flat {r} u)) ∸ length (proj₁ (flat {r} v
 -- Purpose: an ordered pair (NRP, StarBound §9) of MINIMAL gap: the one
 --   number the ● residual needs from the left factor. Minimality is
 --   stated over tree pairs, so it never mentions derivations.
--- Used by: lift-swap, lift-min, mgp★, mgpZ-go, srch→MGP/mgpSF? (§3);
+-- Used by: lift-swap, lift-min, mgp★, srch→MGP/mgpSF? (§3);
 --   resid-●? (§4); mgp-●ʳ, mgp-●ˡ-flat (§6).
 MGP : RE → Set
 MGP r = Σ[ p ∈ NRP r ]
@@ -482,7 +482,7 @@ tail-step {m} {i} {x} {xs} {ys} h
 -- Purpose: MGP of a star whose body has NO derivation: the minimum is
 --   minLen, realised by ( [minTree] , [] ) through star-cons-nil, and
 --   minimal by the inversion above.
--- Used by: mgpZ-go (the no-branch of rp?).
+-- Used by: mgp★ (the no-branch of rp?).
 lift-min : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → ( ¬rp : ¬ RP m )
   → MGP ( m * nε ` loc )
@@ -518,26 +518,20 @@ lift-min m nε loc ¬rp with minTree m
 
 -- Purpose: the MGP of a STAR ROOT, TOTAL and WITHOUT `Maybe`: the body
 --   either carries a derivation (the gap-0 swap pair) or has none (the
---   minLen pair through star-cons-nil). This is the exact content of the
---   star arm of `mgpZ-go`, as a direct construction: at a star root
---   `MGP` NEVER fails, so no `Maybe` and no verdict is needed.
--- Used by: `mgp★-minlen`, `mgp★-swap0` of `test.SumBattery`. (`mgpZ-go`
---   keeps its own case split: its value is scrutinised by `KnownM-go`'s
---   star clause and mirrored, one with-level at a time, by the
---   `KnownM-go-★rel` family in `test.SumBattery` — routing it through
---   here adds a level those proofs do not mirror.)
+--   minLen pair through star-cons-nil). At a star root `MGP` NEVER fails,
+--   so no `Maybe` and no verdict is needed. `KnownM-go` uses this
+--   constructor directly, and the battery checks its two branches.
+-- Used by: `KnownM-go` (SumDriver §4), `mgp★-minlen`, and
+--   `mgp★-swap0` of `test.SumBattery`.
 mgp★ : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ ) → MGP ( m * nε ` loc )
 mgp★ m nε loc with rp? m
 ... | no ¬rp = lift-min m nε loc ¬rp
 ... | yes ( u , ( v , d ) ) = lift-swap m nε loc u v d
 
--- NAMING of the searches in this section (`mgpZ-go`, `dgpZ-go`,
---   `flatVal-go`): `-go`, never `?` — they return
---   `Maybe` of a RECORD or of a PROOF. What `nothing` REPORTS differs per
+-- NAMING of the searches in this section (`flatVal-go`): `-go`, never `?` —
+--   it returns `Maybe` of a PROOF. `mgp★` is total at star roots and does
+--   not belong to this `Maybe` taxonomy. What `nothing` REPORTS differs per
 --   function, and the header of each says which; the taxonomy:
---     DOMAIN  `mgp-go`-shaped node tests: `mgpZ-go`/`dgpZ-go` answer at
---       STAR ROOTS, so at ε, $, +, ● their `nothing` means "not my node"
---       and nothing else.
 --     CONSERVATIVE  `flatVal-go` answers `nothing` when two factors
 --       DISAGREE *or* when either factor is unknown — it does NOT refute
 --       the non-existence of a single flat length.
@@ -549,23 +543,6 @@ mgp★ m nε loc with rp? m
 --   The decidable ones keep `?`: `mgpSF?` (142), `dgpSF?` (164),
 --   `LP-fit?` (165) — each with its negative side PROVED — `uniq?`,
 --   `resid-●?`, `residLP-fit?`.
--- Purpose: MGP of a STAR whose body carries ANY derivation (rp? m,
---   decided COMPLETELY in Descend §7): the swap-tail pair is gap-0 and
---   gap 0 is trivially minimal. When the body has NO derivation (bodies
---   ε, $, and ● over such) the minimum is minLen via star-cons-nil
---   (lift-min). So the star MGP is COMPUTED for every body.
--- Used by: KnownM-go (SumDriver §4, the star-root clause), the §6
---   checks. The `sp-●-full` probe that used to call this was deleted
---   by (134).
-mgpZ-go : ( l : RE ) → Maybe ( MGP l )
-mgpZ-go ε = nothing
-mgpZ-go ( $ c ` loc ) = nothing
-mgpZ-go ( l + s ` loc ) = nothing
-mgpZ-go ( l ● s ` loc ) = nothing
-mgpZ-go ( m * nε ` loc ) with rp? m
-... | no ¬rp = just ( lift-min m nε loc ¬rp )
-... | yes ( u , ( v , d ) ) = just ( lift-swap m nε loc u v d )
-
 -- helper: a winner of the search over the COMPLETE tree-pair list of a
 --   STAR-FREE regex IS an MGP: `allTrees∈` lists every tree, so the
 --   list-minimality function transports to minimality over ALL `NRP`
@@ -598,11 +575,10 @@ mgpSF? r sf with mgpSR r sf
 --   stub that asked for one is retired: at a `+`/`●` node CONTAINING a
 --   star the minimum is produced by COMPOSITION — `KnownM-go` and its
 --   totality (the (124) dispatch), one level UP — not by anything
---   MinGap proves — the assembly there is `IsoCheck`'s `dec-MGP` (143).
---   The total no-`Maybe` facts available HERE are
---   exactly the two above: `mgp★` at every star root, `mgpSF?` at
---   every star-free regex. (The `nothing` of `mgpZ-go`/`dgpZ-go` at `+`/●
---   is a don't-know, never a no-verdict — §7 status.)
+--   MinGap proves — the assembly there is `IsoCheck`'s `dec-MGP` (143),
+--   with the total driver `mgpZ?` in SumDriver. The total no-`Maybe`
+--   facts available HERE are exactly the two above: `mgp★` at every star
+--   root and `mgpSF?` at every star-free regex.
 ```
 
 ## 4. The complete residual decider
@@ -786,7 +762,7 @@ dgapP r ( u , v ) = length (proj₁ (flat {r} v)) ∸ length (proj₁ (flat {r} 
 
 -- Purpose: the DNP pair of MINIMAL long-gap: the one number the ●
 --   LongPair residual needs from a star-free left factor.
--- Used by: dgpSF?, dgpZ-go, `KLong` (SumDriver §1), and through them the
+-- Used by: dgpSF?, dgpZ-★2, dgpZ? (SumDriver), `KLong` (SumDriver §1), and through them the
 --   ● LongPair residual legs (`residLP-●-go`, `lp-●-go`).
 DGP : RE → Set
 DGP r = Σ[ p ∈ DNP r ]
@@ -796,7 +772,7 @@ DGP r = Σ[ p ∈ DNP r ]
 -- Purpose: the search of dgpSF? as its SR value, so that the none-evidence
 --   stays USABLE: it says no pair of the listed trees passes DNPP, i.e.
 --   ¬ DNP for a star-free regex (allTrees∈ lists every tree).
--- Used by: dgpSF?, ¬dnp, dgpZ-★, sfD (SumDriver §5).
+-- Used by: dgpSF?, ¬dnp, dgpZ-★2, sfD (SumDriver §5).
 dgpSR : ( r : RE ) → ( sf : StarFree r )
   → SR ( dgapP r ) ( DNPP r sf ) ( allPairs (allTrees r sf) )
 dgpSR r sf = srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
@@ -840,7 +816,7 @@ dgpSF? r sf with dgpSR r sf
 --   |v| ∸ |u| is 0 — the least possible — and it is NOT derivable,
 --   because inv-★-der offers only star-head (needs w₁ >ᵍ w₂, refuted)
 --   and star-tail (needs w₁ ≡ w₂, refuted).
--- Used by: dgpZ-go (the yes-branch of dnp?), the §6 checks.
+-- Used by: dgpZ-★2 (the yes-branch of dnp?), the §6 checks.
 lift-d0 : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → ( w₁ w₂ : U m ) → ¬ ( w₁ ≡ w₂ ) → ¬ ( m ⊢ w₁ >ᵍ w₂ )
   → DGP ( m * nε ` loc )
@@ -923,7 +899,7 @@ lift-d0 m nε loc w₁ w₂ ¬e ¬d
 --   hypothesis, with a DECIDED body tree equality — U≟ at the star-free
 --   body of §7's case): the minimum long-gap is minLen, realised by
 --   ( [] , [minTree] ) — no star rule derives an empty LEFT forest.
--- Used by: dgpZ-go (the none-branch of the body search).
+-- Used by: dgpZ-★2 (the none-branch of the body search).
 -- Proof idea: ★-dnp-bound, induction on the forests: at a non-derivable
 --   pair the heads are never ordered (star-head would derive it), so
 --   with ¬ DNP m they cannot be UNEQUAL either; they are equal, the pair
@@ -970,23 +946,6 @@ lift-dmin m nε loc ¬dnp eq? with minTree m
 just≢nothing : {A : Set} {x : A} → ¬ ( just x ≡ nothing )
 just≢nothing ()
 
--- the decision value of sf? is consumed by PLAIN clauses (§6 style):
--- star-free bodies go through the finite search (both verdicts usable),
--- starful bodies take the DNP pair that dnp? always finds there.
-dgpZ-★ : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
-  → Dec ( StarFree m ) → Maybe ( DGP ( m * nε ` loc ) )
-dgpZ-★ m nε loc (no ¬sf) with dnp? m
-... | no ¬d = ⊥-elim (¬sf (proj₂ (no-DNP→chain m ¬d)))
-... | yes ( w₁ , ( w₂ , ( ¬e , ¬d ) ) )
-    = just ( lift-d0 m nε loc w₁ w₂ ¬e ¬d )
-dgpZ-★ m nε loc (yes sf) with dgpSR m sf
-... | found ( w₁ , w₂ ) _ ( ¬e , ¬d ) _
-    = just ( lift-d0 m nε loc w₁ w₂ ¬e ¬d )
-... | none noq
-    = just ( lift-dmin m nε loc (¬dnp m sf noq) (U≟ m sf) )
-
-
-
 dgpZ-★2 : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → Dec ( StarFree m ) → DGP ( m * nε ` loc ) 
 dgpZ-★2 m nε loc (no ¬sf) with dnp? m
@@ -1007,26 +966,10 @@ dgpZ-★2 m nε loc (yes sf) with dgpSR m sf
 -- Used by: lp-●-go (below, the star-root clause), KnownD-go
 --   (SumDriver §4), the §6 checks. The `lp-●-full` probe was deleted
 --   by (134).
-dgpZ-go : ( l : RE ) → Maybe ( DGP l )
-dgpZ-go ε = nothing
-dgpZ-go ( $ c ` loc ) = nothing
-dgpZ-go ( l + s ` loc ) = nothing
-dgpZ-go ( l ● s ` loc ) = nothing
-dgpZ-go ( m * nε ` loc ) = dgpZ-★ m nε loc (sf? m)
-
-
-dgpZ-go2 : ( l : RE ) →  DGP l 
-dgpZ-go2 ε = ? 
-dgpZ-go2 ( $ c ` loc ) = {!!} 
-dgpZ-go2 ( l + s ` loc ) = {!!}
-dgpZ-go2 ( l ● s ` loc ) = {!!}
-dgpZ-go2 ( m * nε ` loc ) = dgpZ-★2 m nε loc (sf? m)
-
-
 -- Purpose: the ● LongPair fallback, COMPLETE when the left factor is
 --   star-free or a STAR root (any body): the MINIMAL-gapᴸ pair realises
 --   the residual exactly when any pair does. At a left factor that is a
---   +/● node containing a star, dgpZ-go computes nothing and the sampled
+--   +/● node containing a star, the sampled
 --   path is used — exactness there is §7 item 1.
 -- Used by: the headline Dec (open); replaces lp-●-right of Descend §7
 --   at those left factors.
@@ -1042,11 +985,13 @@ lp-●-go {l} {s} {loc} (yes sf) with dgpSF? l sf
 ... | yes ( p , _ ) with lp-●-right {l} {s} {loc} (yes p)
 ...   | nothing = nothing
 ...   | just w = just w
-lp-●-go {l} {s} {loc} (no ¬sf) with dgpZ-go l
-... | nothing = lp-●-right {l} {s} {loc} (dnp? l)
-... | just ( p , _ ) with lp-●-right {l} {s} {loc} (yes p)
-...   | nothing = nothing
-...   | just w = just w
+lp-●-go {l = m * nε ` loc₁} {s} {loc} (no ¬sf)
+  with lp-●-right {l = m * nε ` loc₁} {s} {loc}
+       (yes (proj₁ (dgpZ-★2 m nε loc₁ (sf? m))))
+... | nothing = nothing
+... | just w = just w
+lp-●-go {l} {s} {loc} (no ¬sf)
+  = lp-●-right {l} {s} {loc} (dnp? l)
 
 
 
@@ -2449,7 +2394,7 @@ Closed here:
   the probe `sp-●-full` (computed witness; `nothing` exact) and at
   STAR-root left factors by the bullet below. `sp-●-full` itself was
   DELETED by (134) as a dead chain: the live route at `●` is `●-goM`
-  (SumDriver) with `mgpSF?`/`mgpZ-go` here. What the §6 demonstrations
+  (SumDriver) with `mgpSF?`/`mgp★` here. What the §6 demonstrations
   `XS` and `star-★-mb2` show still stands — the sampled `sp-●-right`
   misses real witnesses at both shapes;
 * the DUAL: `DGP r` (min-diff DNP pair) is DECIDED for star-free `r` by
@@ -2540,7 +2485,7 @@ Closed here:
   remains the direct proof at `b2b`. The one-pass COMPOSED-shape
   computation, `mgpAny?`, is GONE — (134) deleted it as a dead chain; that
   route is now the DRIVER's: `●-goM` composes child records at `●`,
-  `mgpZ-go` answers at star roots, and `mgpSF?` decides EXACTLY at
+  `mgp★` answers at star roots, and `mgpSF?` decides EXACTLY at
   star-free regexes (its no-verdict is proved, not a don't-know). The flagged case
   `m2 = b2b ● b2b★` is settled here: the gap and long-gap are both
   `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-resid-go`/`lp-●-go` run

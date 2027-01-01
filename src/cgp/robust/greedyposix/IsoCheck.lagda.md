@@ -148,19 +148,18 @@ from-just nothing ¬n = ⊥-elim (¬n refl)
 
 -- THE M-STATUS ORACLE, DECIDED AT EVERY REGEX (`?` = decidable result,
 --   see NAMING above): the record the decision reads, with no `Maybe`
---   around it. This is the fact the retired `mgpZ-go2` stub (the (144)
---   name, retired by (149)) was asking for, stated at the level where the
---   composition theses live.
+--   around it. The total value is `KnownM` in SumDriver; `mgpZ?` and
+--   `dec-MGP` expose the resulting MGP decisions.
 -- Used by: dec-MGP, short? (this module).
 knownM? : ( r : RE ) → KGap r
-knownM? r = from-just (KnownM-go r) (KnownM-known r)
+knownM? r = KnownM r
 
 -- THE D-STATUS AS A VALUE — and here NO row is needed: `KnownD-known`
 --   closes every regex OUTRIGHT (the D chain is one shared numeric
 --   chain, `●-tail-pair`/`●-tail-noR`, `SumDriver` §3).
 -- Used by: long? (this module).
 knownD? : ( r : RE ) → KLong r
-knownD? r = from-just (KnownD-go r) (KnownD-known r)
+knownD? r = KnownD r
 
 -- `MGP r` DECIDED AT EVERY REGEX: the status publishes the record
 --   (`inj₁`), and `¬ NRP r` refutes it outright — no pair, no minimum.

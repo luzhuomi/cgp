@@ -97,7 +97,7 @@ open Descend
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
-  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgpZ-go; dgpZ-go
+  using ( MGP; DGP; mgpSR; dgpSR; ¬nrp; ¬dnp; mgp★
         ; allTrees; allTrees∈; allPairs; allPairs∈; b2b★; mgp-●ʳ
         ; nrp-●ʳ-pad; gap-●-pad
         ; inv-NRP-●; inv-NRP-●ˢ; ★-min-bound; ★-der-diff
@@ -332,7 +332,7 @@ mgap-●-spectrum = refl
 --   realised at (0, 5), the balance 5 + 0 ≡ 0 + 5 is a gap-0 node
 --   pair, the minimum is 0. No earlier rule settles this node (it
 --   answered `nothing` before the walk): the body's pair differences
---   are not the star's, and `mgpZ-go` finds no zero pair.
+--   are not the star's, and `mgp★` finds no zero pair.
 mgap-●-spec-multi : mgapSC ( ( ( b2b + b3 ` 236 )
                                 * ( RE.ε∉_+_ (RE.ε∉fst RE.ε∉$)
                                          (RE.ε∉fst RE.ε∉$) ) ` 232 )
@@ -344,7 +344,7 @@ mgap-●-spec-multi = refl
 --   scope note: the left `( (b●b) + b ) ★` has a BODY that carries a
 --   derivation (`(b●b) >ᵍ b`, `choice-lr`), and `star-head` puts NO
 --   condition on the tails — so `( u ∷ v ∷ [] ) >ᵍ ( v ∷ u ∷ [] )` is a
---   gap-0 pair of the star (`lift-swap`, published by `mgpZ-go`), and
+--   gap-0 pair of the star (`lift-swap`, published by `mgp★`), and
 --   the node is settled at `0` by the zero rules without any scan.
 --   That is why the spectrum scan only ever has to work for a star
 --   whose BODY has no related pair.
@@ -1041,7 +1041,7 @@ dgap-pair-a1 = refl
 --   that window over the SAME right the positive case above uses.
 --   `star-c3` = `(c●(c●c))★` is a chain body: ONE tree per length, so
 --   it has NO DNP pair of its own and its star value is the
---   `lift-dmin` value, the body's min length 3 (MinGap `dgpZ-★`);
+--   `lift-dmin` value, the body's min length 3 (MinGap `dgpZ-★2`);
 --   against `rM3` its pair cannot be absorbed (`3 > 2`) and its best
 --   is `3 ∸ 2 = 1 < 2` — the MIN rule declines, and the PAIR rule
 --   settles the node at that REACHED value 1. (The bare inequality
@@ -1565,7 +1565,7 @@ KnownM-●-monright = refl
 --   ε-free factor kills ε; a `+` body could not, both sides need
 --   ε-freeness): such a body HAS a related pair — the inner star's,
 --   lifted by the core transport — so the OUTER star reads `0` at its
---   swap pair (`lift-swap`, `mgpZ-go`) and the zero lifts upward;
+--   swap pair (`lift-swap`, `mgp★`) and the zero lifts upward;
 --   (ii) in a multi-star spine the
 --   node enclosing the FIRST star has a star-containing right factor:
 --   UNBOUNDED with a computable pump side, so the core search `CT-go`
@@ -1909,7 +1909,7 @@ sd-cat-mon-is = refl
 
 -- (26) THE (25) WINDOW LEAF IS NOT REACHED BY A STAR CHILD. At a `+`
 --   over the star of (25)'s body the row PUBLISHES: the zero arms read
---   the star's STATUS, which `mgpZ-go` computes with no side at all —
+--   the star's STATUS, which `mgp★` computes with no side at all —
 --   (25)'s body carries a related pair (it contains a star), so the
 --   star's MGP is the gap-0 swap-tail pair (`lift-swap`), `zeroMin-go`
 --   sees the key 0, and `mgp-+ˡ0` answers the node at `0` BEFORE `+-ub`
@@ -10807,7 +10807,7 @@ g85-kind-leg2 = refl
 --   law's record hypothesis holds at both legs and the bridge cannot
 --   decline at their `+`.
 g85-mgp-r : MGP r32-d2★
-g85-mgp-r = g64-just-↓ (mgpZ-go r32-d2★) refl
+g85-mgp-r = mgp★ r32-d2 nε-r32-d2 1710
 
 g85-¬rp-b2 : ¬ RP r32-b2
 g85-¬rp-b2 = ¬rp-witness (rp? r32-b2) refl
@@ -11429,7 +11429,7 @@ g89-derived = ●-min-★rn-go-●-pub {s = r32-d2★} {4615} r32-d2★
 --   machines: `●-goM` reads the left's record, and the minimality
 --   field of ANY record bounds it ABOVE by every pair of the regex —
 --   in particular by the key-0 pair `star-zeroPair-RP` builds from a
---   body ORDER pair (the very pair `mgpZ-go` publishes through
+--   body ORDER pair (the very pair `mgp★` publishes through
 --   `lift-swap`), so the record's zero test is YES (`zeroMin-go-min`)
 --   and the list's first arm publishes through `mgp-●-0` —
 --   `●-goM-pub★`: at a star left with a RELATED body the list NEVER
@@ -11500,17 +11500,11 @@ g90-¬rp-d2 q = RP-●¬ q (λ ( u , ( v , d ) ) → no-RP-$ u v d)
 
 ```agda
 -- ## (91) THE ORACLE IS TOTAL AT THE STAR FAMILY — NO RIGHT HYPOTHESIS.
---   (90)'s list-law lifts through `KnownM-go`'s OWN `●` clause
---   (SumDriver `KnownM-go-★rel`): at a node whose left is a star over
---   a body with an ORDER pair, the oracle NEVER declines. The mirror
---   runs the clause one with-level at a time: `rp?`-no at the star
---   is absurd (structural pair); a declining left record is
---   `★-knownM`'s contradiction; past the published record the clause
---   EXPOSES `●-goM`'s first scrutinee, whose decline
---   `zeroMin-go≢no-★rel` refutes — so the clause's BRIDGE arm, the
---   (89) decline, is never REACHED. The right's record, its
---   decidability, its shape: none is read. The star-with-related-
---   body family is OFF the row's open list entirely.
+--   `KnownM-go-★rel` is a corollary of the global `KnownM-known`
+--   theorem: at a node whose left is a star over a body with an ORDER
+--   pair, the oracle NEVER declines. The former reduction-specific
+--   proof was removed with the Maybe search; the right's record, decidability,
+--   and shape are therefore not read.
 
 -- (A) THE (89) NODE: the don't-know PREDICATE there is now REFUTED
 --   BY LAW, letter right and measured bridge decline where (89) left
@@ -13676,7 +13670,7 @@ g115-core-n3 g h = ●-row★-core-★-closed r32-d2 nε-r32-d2 1710
 -- NOTE (measured): no ORACLE-shaped twin of these instances exists
 --   with the bits computed INSIDE one law — the (96)–(98) legs take
 --   their cell bits as hypotheses, and the δ-tree of
---   `KnownM-go ( m★ ● s )` (`rp? m` through `mgpZ-go`, and `KnownM-go s`)
+--   `KnownM-go ( m★ ● s )` (`rp? m` through `mgp★`, and `KnownM-go s`)
 --   forbids the dispatch splits (SumDriver (115) notes). The
 --   row-level totality therefore proceeds through `Row★-core`, and
 --   `●-row★-reduce` cannot consume a star-restricted core (it

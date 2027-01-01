@@ -73,12 +73,12 @@ open Descend
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using ( DGP; MGP; SR; Uniq; Xl; allPairs; allPairs∈; allTrees; allTrees∈; b2b★
         ; dgap-●-pad-self; dgap-●-pad²; dgapP; dgp-●ʳ; dgp-●ˡ-flat0; dgp-●ˡ-uniq
-        ; dgp-●ˡ-uniq-no; dgpSR; dgpSF?; dgpZ-go; dnp-●ʳ-pad-self; dnp-●ˡ-pad
+        ; dgp-●ˡ-uniq-no; dgpSR; dgpSF?; dnp-●ʳ-pad-self; dnp-●ˡ-pad
         ; dnp-●ˡ-pad²
         ; flatVal; flatVal-go; found; from-yes; gap-●-pad; gap-●ˡ-fit; gapP; inv-DNP-●
         ; inv-NRP-●
         ; inv-NRP-●ˡ-flat; inv-NRP-●ˢ; is-no; is-yes; lb-DNP-●; lb-DNP-●-pairR; mgp-●ʳ
-        ; mgp-●ˡ-flat; mgpSF?; mgpSR; mgpZ-go; mgp★; none; nrp-●ʳ-pad; nrp-●ˡ-fit
+        ; mgp-●ˡ-flat; mgpSF?; mgpSR; mgp★; none; nrp-●ʳ-pad; nrp-●ˡ-fit
         ; nrp-●ˡ-pad
         ; resid-●?; residLP-fit?; residLP-●-go; residLP-●-go-ok; srch; uniq-$; uniq-ε
         ; uniq-●; uniq?; ¬dnp; ¬nrp; ∈l-map; ∈l-ʳ; ∈l-ˡ; ∸-ext; ★-der-diff
@@ -1342,7 +1342,7 @@ zm?-no (just k) ¬zg = zeroMin-go-no-2 k ¬zg
 --   erence between the two machines that (89) measured: the minimality
 --   field of ANY record `kl` puts its gap AT MOST the gap of every
 --   pair of the regex, the swapped body pair `star-zeroPair-RP` is a
---   pair and sits at gap 0 (the `lift-swap` pair `mgpZ-go` publishes),
+--   pair and sits at gap 0 (the `lift-swap` pair `mgp★` publishes),
 --   so the record's OWN zero test is YES (`zeroMin-go-min`) and the
 --   list's first arm publishes through `mgp-●-0`. `●-row★-core-★`
 --   lifts this to the residual: at that whole family the two hypoth-
@@ -1363,15 +1363,9 @@ zm?-no (just k) ¬zg = zeroMin-go-no-2 k ¬zg
 --   (91) LIFTS THE FAMILY CLOSEDNESS TO THE ORACLE ITSELF. At the
 --   whole family ` (m ★) ● s ` with a body ORDER pair, `KnownM-go`
 --   NEVER declines (`KnownM-go-★rel`) — no hypothesis on the right,
---   not its record, not its decidability. The proof mirrors the
---   oracle's `●` clause one with-level at a time (the reduce
---   pattern, and its documented mechanism: unfolding a clause EXPOSES
---   the next scrutinee — past the published left record the goal
---   shows `●-goM`'s own zero test, whose `nothing` polarity is
---   refuted standalone by `zeroMin-go≢no-★rel` and whose `just`
---   polarity publishes the clause). The clause's BRIDGE arm — the
---   (89) decline — is never REACHED; the star-with-related-body
---   family is OFF the row's open list entirely. §7 (91) refutes the
+--   not its record, not its decidability. The proof is a corollary of
+--   the global `KnownM-known` theorem; the old reduction-specific
+--   proof was removed with the Maybe search. §7 (91) refutes the
 --   don't-know predicate at the (89) node BY LAW (`g91-row-mb`),
 --   prints the headline verdict there for the first time
 --   (`g91-dec-mb`), and settles a node the batteries never saw —
@@ -1959,301 +1953,37 @@ rn?-+-yes a b loc₂ = refl
                          ¬ra ¬rb)))
 
 
--- helper (§7 (91)): the zero test NEVER FAILS at a star over a body
---   with an ORDER pair — the (90) refutation named standalone: any
---   record bounds the swapped zero pair, so its test is YES.
--- Used by: KnownM-go-★rel.
-zeroMin-go≢no-★rel : ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
-  → ( rp : RP m ) → ( kl : KGap ( m * nε ` loc₂ ) )
-  → ( z : zeroMin-go { r = ( m * nε ` loc₂ ) } kl ≡ nothing ) → ⊥
-zeroMin-go≢no-★rel m nε loc₂ rp (inj₂ ¬nl) z
-    = ⊥-elim (¬nl ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
-            , ( ListU {m} {nε} {loc₂} [] , ( GreedyOrder.sub
-                (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {anyTree m} {[]})
-                , z≤n ) ) ))
-zeroMin-go≢no-★rel m nε loc₂ rp (inj₁ q) z
-    with star-zeroPair-RP {m} {nε} {loc₂} rp
-... | ( qz , z0 )
-      = ⊥-elim (¬f≡t (subst (λ w → is-just w ≡ true) z
-                 (zeroMin-go-min q qz z0)))
-
--- THE ORACLE IS TOTAL AT THE STAR FAMILY (§7 (91)): at a node whose
---   left is a star over a body carrying an ORDER pair, `KnownM-go`
---   NEVER declines — NO hypothesis on the right, not its record, not
---   its decidability. The proof mirrors `KnownM-go`'s `●` clause one
---   with-level at a time (the `●-row★-reduce` pattern): the `no` arm
---   of `rp?` at the star is absurd against the structural pair; a
---   declining LEFT record is absurd against `★-knownM`; and past the
---   published left record the goal EXPOSES `●-goM`'s own first
---   scrutinee (`zeroMin-go kL`), whose `nothing` polarity is refuted
---   by `zeroMin-go≢no-★rel` and whose `just` polarity publishes the
---   clause outright. The clause's BRIDGE arm — the (89) decline — is
---   never REACHED: the star-with-related-body family is OFF the
---   row's open list entirely.
+-- THE ORACLE IS TOTAL AT THE STAR FAMILY (§7 (91)). These four laws are
+--   corollaries of the global `KnownM-known` theorem. Their former
+--   reduction-specific proofs mirrored the Maybe search and were removed with
+--   that Maybe search; the signatures remain for battery consumers.
 KnownM-go-★rel : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( rp : RP m )
   → ( e : KnownM-go ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
-KnownM-go-★rel {s} {loc} m nε loc₂ rp e
-    with rp? ( m * nε ` loc₂ ) | KnownM-go ( m * nε ` loc₂ ) in q | KnownM-go s
-KnownM-go-★rel {s} {loc} m nε loc₂ rp e
-  | no ¬r★ | _ | _
-    = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
-            , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
-                (GreedyOrder.star-cons-nil {m} {loc₂} {nε} {anyTree m} {[]}) ) ))
-KnownM-go-★rel {s} {loc} m nε loc₂ rp e
-  | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
-KnownM-go-★rel {s} {loc} m nε loc₂ rp e
-  | yes r★ | just kL | ks
-    with zeroMin-go { r = ( m * nε ` loc₂ ) } kL in z
-KnownM-go-★rel {s} {loc} m nε loc₂ rp e
-  | yes r★ | just kL | ks | just ( q₀ , eq ) = just≢nothing e
-KnownM-go-★rel {s} {loc} m nε loc₂ rp e
-  | yes r★ | just kL | ks | nothing
-    = ⊥-elim (zeroMin-go≢no-★rel m nε loc₂ rp kL z)
+KnownM-go-★rel {s} {loc} m nε loc₂ rp e = KnownM-known _ e
 
 
--- (98) THE ORACLE SIDE OF THE FAMILY: the SAME three laws stated
---   for the ORACLE `KnownM-go` at a pair-free-body star left. The
---   hypotheses are the ORACLE record bit `hs` (the right's record
---   exists) plus the same s-level / value-level hypotheses as the
---   bridge laws; the measured machine bits `g95-n*-mach` become
---   corollaries. PROOF MECHANISM (measured, P98 rounds 1-9): past
---   the oracle prefix the refined `e` is the FROZEN with-applica-
---   tion of the generated clause functions — NO equation bridges
---   the chain to a plain call. What drives the chain is the case
---   split ITSELF: writing `with` on the engine's own scrutinees,
---   in order, reduces the chain arm by arm (measured: every
---   whole-call split fires the matching engine clause given the
---   arguments match — the star's RP pair is CONCRETE (built from
---   `minTree m`, the same witness the `no ¬r★` refutation uses),
---   so it is spelled, never an opaque pattern variable; a
---   wildcard-only re-split does NOT fire it). SYNTAX (measured):
---   once a section descends into a nested `with`, a sibling
---   section of an outer split ending in a NEW `with` raises
---   UnexpectedWithPatterns as an ellipsis line — it must be an
---   EXPLICIT full-pattern-vector clause, the (97) `inj₂ bb`
---   idiom; hence each `●-goM-r` arm after the first is its own
---   explicit clause. The deepest `just` arms need not be
---   completed — the (96)/(97) cores' shape. `●-goM-flat` has no
---   internal with, so its plain call matches the chain directly.
+-- (98) THE ORACLE SIDE OF THE FAMILY, for a pair-free-body star left.
 KnownM-go-★¬rp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( ¬rm : ¬ RP m )
   → ( ¬Us : Unbounded s → ⊥ )
   → ( e : KnownM-go ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
-KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
-    with rp? ( m * nε ` loc₂ ) | KnownM-go ( m * nε ` loc₂ ) in q | KnownM-go s
-...   | no ¬r★ | _ | _
-    = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
-            , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
-                (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
-                  {anyTree m} {[]}) ) ))
-...   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
-...   | yes r★ | just kL | nothing = ⊥-elim (hs refl)
-...   | yes r★ | just kL | just ks₁ with ( zeroMin-go kL )
-...     | just ( q₀ , eq ) = just≢nothing e
-...     | nothing with rp? s | flatVal-go s
-...       | yes rs | _ with ( zeroMin-go ks₁ )
-...         | just ( q₁ , eq₁ ) = just≢nothing e
-...         | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
-                                (just kL)
-                                ( ListU {m} {nε} {loc₂}
-                                  ( proj₁ (proj₂ (minTree m)) ∷ [] )
-                                , ( ListU {m} {nε} {loc₂} []
-                                  , GreedyOrder.sub (GreedyOrder.star-cons-nil
-                                      {m} {loc₂} {nε}
-                                      { proj₁ (proj₂ (minTree m)) }
-                                      {[]} ) ) ) )
-...           | just m₁ = just≢nothing e
-...           | nothing with rp? m
-...             | yes rm = ⊥-elim (¬rm rm)
-...             | no ¬rp with bounds s
-...               | inj₁ hl = ⊥-elim (¬Us hl)
-...               | inj₂ bb with ( ●-min-★-go {s} {loc}
-                                     ( m * nε ` loc₂ ) ks₁ )
-...                 | just m₂ = just≢nothing e
-KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
-  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
-  with ( zeroMin-go ks₁ )
-...   | just ( q₁ , eq₁ ) = just≢nothing e
-...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
-                          (just kL)
-                          ( ListU {m} {nε} {loc₂}
-                            ( proj₁ (proj₂ (minTree m)) ∷ [] )
-                          , ( ListU {m} {nε} {loc₂} []
-                            , GreedyOrder.sub (GreedyOrder.star-cons-nil
-                                {m} {loc₂} {nε}
-                                { proj₁ (proj₂ (minTree m)) }
-                                {[]} ) ) ) )
-...     | just m₁ = just≢nothing e
-...     | nothing with rp? m
-...       | yes rm = ⊥-elim (¬rm rm)
-...       | no ¬rp with bounds s
-...         | inj₁ hl = ⊥-elim (¬Us hl)
-...         | inj₂ bb with ( ●-min-★-go {s} {loc}
-                               ( m * nε ` loc₂ ) ks₁ )
-...           | just m₂ = just≢nothing e
-KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e
-  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
-  with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
-           (just kL) ¬rs fv )
-...   | just k = just≢nothing e
-...   | nothing with ( zeroMin-go ks₁ )
-...     | just ( q₁ , eq₁ ) = just≢nothing e
-...     | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
-                            (just kL)
-                            ( ListU {m} {nε} {loc₂}
-                              ( proj₁ (proj₂ (minTree m)) ∷ [] )
-                            , ( ListU {m} {nε} {loc₂} []
-                              , GreedyOrder.sub (GreedyOrder.star-cons-nil
-                                  {m} {loc₂} {nε}
-                                  { proj₁ (proj₂ (minTree m)) }
-                                  {[]} ) ) ) )
-...       | just m₁ = just≢nothing e
-...       | nothing with rp? m
-...         | yes rm = ⊥-elim (¬rm rm)
-...         | no ¬rp with bounds s
-...           | inj₁ hl = ⊥-elim (¬Us hl)
-...           | inj₂ bb with ( ●-min-★-go {s} {loc}
-                                  ( m * nε ` loc₂ ) ks₁ )
-...             | just m₂ = just≢nothing e
+KnownM-go-★¬rp {s} {loc} m nε loc₂ hs ¬rm ¬Us e = KnownM-known _ e
 
 KnownM-go-★pmp : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( ¬rm : ¬ RP m )
   → ( p0 : is-just ( cat-zero-pmp-go m nε loc₂ loc s ) ≡ true )
   → ( e : KnownM-go ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
-KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
-    with rp? ( m * nε ` loc₂ ) | KnownM-go ( m * nε ` loc₂ ) in q | KnownM-go s
-...   | no ¬r★ | _ | _
-    = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
-            , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
-                (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
-                  {anyTree m} {[]}) ) ))
-...   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
-...   | yes r★ | just kL | nothing = ⊥-elim (hs refl)
-...   | yes r★ | just kL | just ks₁ with ( zeroMin-go kL )
-...     | just ( q₀ , eq ) = just≢nothing e
-...     | nothing with rp? s | flatVal-go s
-...       | yes rs | _ with ( zeroMin-go ks₁ )
-...         | just ( q₁ , eq₁ ) = just≢nothing e
-...         | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
-                                (just kL)
-                                ( ListU {m} {nε} {loc₂}
-                                  ( proj₁ (proj₂ (minTree m)) ∷ [] )
-                                , ( ListU {m} {nε} {loc₂} []
-                                  , GreedyOrder.sub (GreedyOrder.star-cons-nil
-                                      {m} {loc₂} {nε}
-                                      { proj₁ (proj₂ (minTree m)) }
-                                      {[]} ) ) ) )
-...           | just m₁ = just≢nothing e
-...           | nothing with rp? m
-...             | yes rm = ⊥-elim (¬rm rm)
-...             | no ¬rp with bounds s
-...               | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
-...                 | nothing = ⊥-elim (¬f≡t p0)
-...                 | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
-                                               ( m * nε ` loc₂ ) ks₁ )
-...                   | just m₂ = just≢nothing e
-KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
-  | yes r★ | just kL | just ks₁ | nothing | yes rs | _ | nothing
-    | nothing | no ¬rp | inj₂ bb
-  with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks₁ )
-...   | just m₃ = just≢nothing e
-KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
-  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
-  with ( zeroMin-go ks₁ )
-...   | just ( q₁ , eq₁ ) = just≢nothing e
-...   | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
-                          (just kL)
-                          ( ListU {m} {nε} {loc₂}
-                            ( proj₁ (proj₂ (minTree m)) ∷ [] )
-                          , ( ListU {m} {nε} {loc₂} []
-                            , GreedyOrder.sub (GreedyOrder.star-cons-nil
-                                {m} {loc₂} {nε}
-                                { proj₁ (proj₂ (minTree m)) }
-                                {[]} ) ) ) )
-...     | just m₁ = just≢nothing e
-...     | nothing with rp? m
-...       | yes rm = ⊥-elim (¬rm rm)
-...       | no ¬rp with bounds s
-...         | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
-...           | nothing = ⊥-elim (¬f≡t p0)
-...           | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
-                                          ( m * nε ` loc₂ ) ks₁ )
-...             | just m₂ = just≢nothing e
-KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
-  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing | nothing
-    | nothing | no ¬rp | inj₂ bb
-  with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks₁ )
-...   | just m₃ = just≢nothing e
-KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
-  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
-  with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
-           (just kL) ¬rs fv )
-...   | just k = just≢nothing e
-...   | nothing with ( zeroMin-go ks₁ )
-...     | just ( q₁ , eq₁ ) = just≢nothing e
-...     | nothing with ( ●-goM-d {l = ( m * nε ` loc₂ )} {s} {loc}
-                            (just kL)
-                            ( ListU {m} {nε} {loc₂}
-                              ( proj₁ (proj₂ (minTree m)) ∷ [] )
-                            , ( ListU {m} {nε} {loc₂} []
-                              , GreedyOrder.sub (GreedyOrder.star-cons-nil
-                                  {m} {loc₂} {nε}
-                                  { proj₁ (proj₂ (minTree m)) }
-                                  {[]} ) ) ) )
-...       | just m₁ = just≢nothing e
-...       | nothing with rp? m
-...         | yes rm = ⊥-elim (¬rm rm)
-...         | no ¬rp with bounds s
-...           | inj₁ hl with ( cat-zero-pmp-go m nε loc₂ loc s )
-...             | nothing = ⊥-elim (¬f≡t p0)
-...             | just ( q , peq ) with ( ●-min-★meet-go {s} {loc}
-                                            ( m * nε ` loc₂ ) ks₁ )
-...               | just m₂ = just≢nothing e
-KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e
-  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
-    | nothing | nothing | nothing | no ¬rp | inj₂ bb
-  with ( ●-min-★-go {s} {loc} ( m * nε ` loc₂ ) ks₁ )
-...   | just m₃ = just≢nothing e
+KnownM-go-★pmp {s} {loc} m nε loc₂ hs ¬rm p0 e = KnownM-known _ e
 
--- (98c) ZERO-MIN right: the value-level bit (the `●-row★-0ʳ`
---   form — the split's record is not nameable in a signature);
---   the case refinement rewrites `KnownM-go s` inside `z` and the
---   chain's own `zeroMin-go` split refutes it at `nothing`.
+-- (98c) ZERO-MIN right, with the same global-totality proof.
 KnownM-go-★0ʳ : ∀ { s : RE } { loc : ℕ } ( m : RE ) ( nε : ε∉ m ) ( loc₂ : ℕ )
   → ( hs : ( KnownM-go s ≡ nothing ) → ⊥ )
   → ( z : zm? (KnownM-go s) ≡ true )
   → ( e : KnownM-go ( ( m * nε ` loc₂ ) ● s ` loc ) ≡ nothing ) → ⊥
-KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
-    with rp? ( m * nε ` loc₂ ) | KnownM-go ( m * nε ` loc₂ ) in q | KnownM-go s
-...   | no ¬r★ | _ | _
-    = ⊥-elim (¬r★ ( ListU {m} {nε} {loc₂} (anyTree m ∷ [])
-            , ( ListU {m} {nε} {loc₂} [] , GreedyOrder.sub
-                (GreedyOrder.star-cons-nil {m} {loc₂} {nε}
-                  {anyTree m} {[]}) ) ))
-...   | yes r★ | nothing | _ = ⊥-elim (★-knownM m nε loc₂ q)
-...   | yes r★ | just kL | nothing = ⊥-elim (hs refl)
-...   | yes r★ | just kL | just ks₁ with ( zeroMin-go kL )
-...     | just ( q₀ , eq ) = just≢nothing e
-...     | nothing with rp? s | flatVal-go s
-...       | yes rs | _ with ( zeroMin-go ks₁ )
-...         | just ( q₁ , eq₁ ) = just≢nothing e
-...         | nothing = ¬f≡t z
-KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
-  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | nothing
-  with ( zeroMin-go ks₁ )
-...   | just ( q₁ , eq₁ ) = just≢nothing e
-...   | nothing = ¬f≡t z
-KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e
-  | yes r★ | just kL | just ks₁ | nothing | no ¬rs | just ( n , fv )
-  with ( ●-goM-flat {l = ( m * nε ` loc₂ )} {s} {loc} {n}
-           (just kL) ¬rs fv )
-...   | just k = just≢nothing e
-...   | nothing with ( zeroMin-go ks₁ )
-...     | just ( q₁ , eq₁ ) = just≢nothing e
-...     | nothing = ¬f≡t z
+KnownM-go-★0ʳ {s} {loc} m nε loc₂ hs z e = KnownM-known _ e
 
 
 gapped≤MaxLen : ∀ { l s : RE } { jl : ℕ } → ( p : Pair₂ l s )

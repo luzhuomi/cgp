@@ -71,7 +71,7 @@ open Descend
 
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap
-  using ( MGP; ¬nrp; ¬dnp; mgpZ-go; dgpZ-go; allTrees∈; allPairs∈; ★-min-bound
+  using ( MGP; ¬nrp; ¬dnp; allTrees∈; allPairs∈; ★-min-bound
         ; ★-der-diff; none; ∈l-ˡ; ∈l-ʳ; ∈l-map; uniq?; uniq-$; ∸-ext
         ; flatVal-go; resid-●?; residLP-●-go; residLP-fit?)
 

@@ -93,7 +93,7 @@ open Descend using (
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using (
   MGP; DGP; mgpSR; dgpSR
-        ; ¬nrp; ¬dnp; mgpZ-go; dgpZ-go
+        ; ¬nrp; ¬dnp; mgp★; dgpZ-★2
         ; allTrees; allTrees∈; allPairs; allPairs∈
         ; b2b★; mgp-●ʳ; nrp-●ʳ-pad; gap-●-pad
         ; nrp-●ˡ-pad; nrp-●ˡ-fit; gap-●ˡ-fit; inv-NRP-●
@@ -1528,7 +1528,7 @@ sfD-go r with sf? r
 --   rule (`●-goD-fit`), which the same dispatch runs.
 -- Used by: KnownD-go (the `yes rp` branch of the `●` clause — the branch
 --   a star-containing left ALWAYS arrives at: every star root carries
---   an ordered pair (`mgpZ-go`/`dgpZ-go`, MinGap) and the `●`/`+` lifts
+--   an ordered pair (`mgp★`/`dgpZ-★2`, MinGap) and the `●`/`+` lifts
 --   carry it outward, so `rp?` says yes wherever a star occurs).
 ●-goD-0ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
@@ -2019,7 +2019,7 @@ CT-go ( $ c ` loc₂ )    = nothing
 --   ity). SCOPE, and it is WIDER than it looks: `star-head` puts NO
 --   condition on the tails, so if the BODY has a related pair `( u >ᵍ
 --   v )` then `( u ∷ v ∷ [] ) >ᵍ ( v ∷ u ∷ [] )` is a gap-0 pair of
---   the star (`lift-swap`, MinGap §3, published by `mgpZ-go`) and the
+--   the star (`lift-swap`, MinGap §3, published by `mgp★`) and the
 --   node is settled at 0 by the zero rules before this scan runs (§7
 --   `mgap-●-bodypair`). The scan therefore matters precisely when the
 --   BODY has NO related pair — and there MinGap's `★-min-bound` (the
@@ -7317,7 +7317,7 @@ mix-union-go _ = nothing
 --     same record is `IsoCheck` `knownM?`; its totality is `KnownM-known`
 --     (star-free rows by `KnownM-go-sf`, star rows by `●-row★-reduce`).
 --
---   ★   `mgpZ-go`: a star root ALWAYS has the star minimum (MinGap §6);
+--   ★   `mgp★`: a star root ALWAYS has the star minimum (MinGap §6);
 --       the clause never declines (`★-knownM`, TOTALITY-M).
 --   ●   no ordered pair on the LEFT (`rp? l` says no): `●-go` composes
 --       the two child statuses in BOTH right directions.
@@ -7456,9 +7456,8 @@ mix-union-go _ = nothing
 --   `KnownM-chain`).
 -- Used by: mgapSC, the §7 checks, the headline Dec (open).
 KnownM-go : ( r : RE ) → Maybe ( KGap r )
-KnownM-go ( m * nε ` loc ) with mgpZ-go ( m * nε ` loc )
-... | just p = just ( inj₁ p )
-... | nothing = nothing
+KnownM-go ( m * nε ` loc )
+  = just ( inj₁ (mgp★ m nε loc) )
 KnownM-go ( l ● s ` loc ) with rp? l | KnownM-go l | KnownM-go s
 ... | no ¬rl | _ | ks = ●-go {l} {s} {loc} ¬rl ks
 ... | yes rp | kl | ks with ●-goM {l} {s} {loc} kl ks rp
@@ -7492,7 +7491,7 @@ KnownM-go r with sf? r
 --     is `IsoCheck` `knownD?`.
 --
 --   ★   a star root always has a DGP: the body's pair or the star's
---       own (`dgpZ-go`, MinGap §6).
+--       own (`dgpZ-★2`, MinGap §6).
 --   +   if both children's statuses are known, compose them
 --       UNCONDITIONALLY (`dgp-+`); otherwise the exact star-free search
 --       answers instead (`sfD-go`).
@@ -7579,9 +7578,8 @@ KnownM-go r with sf? r
 --   pair", never "the record is missing".
 -- Used by: dgapSC, the §7 checks, lp-●-dgp inputs.
 KnownD-go : ( r : RE ) → Maybe ( KLong r )
-KnownD-go ( m * nε ` loc ) with dgpZ-go ( m * nε ` loc )
-... | just p = just ( inj₁ p )
-... | nothing = nothing
+KnownD-go ( m * nε ` loc )
+  = just ( inj₁ (dgpZ-★2 m nε loc (sf? m)) )
 KnownD-go ( l + s ` loc ) with KnownD-go l | KnownD-go s
 ... | just kl | just ks = just ( inj₁ ( dgp-+ {l} {s} {loc} kl ks ) )
 ... | _ | _ = sfD-go ( l + s ` loc )
@@ -7747,7 +7745,7 @@ implemented. The other two star rules do NOT add a family of
 differences to enumerate, and this is worth stating exactly.
 `star-head` requires only a body derivation `v₁ >ᵍ v₂` and puts NO
 condition on the tails, so `v₁ ∷ v₂ ∷ [] >ᵍ v₂ ∷ v₁ ∷ []` — a gap-`0`
-pair (`lift-swap`, MinGap §3, published by `mgpZ-go`): a star whose BODY
+pair (`lift-swap`, MinGap §3, published by `mgp★`): a star whose BODY
 has a related pair is settled at `0`, and so is any `●` over it
 (`mgap-●-bodypair`). When the body has NO related pair, the star
 inversion `★-min-bound` says every star derivation is a `star-tail`
@@ -8436,15 +8434,23 @@ KnownD-known ( l ● s ` loc ) e = ●-known (KnownD-known l) (KnownD-known s)
 KnownD-known ( m * nε ` loc ) e
   = ★-known m nε loc ( λ ¬d → proj₂ (no-DNP→chain m ¬d) ) e
 
--- Purpose: decide DGP from the total D-status oracle. The positive arm
+-- Purpose: the total D-status value, with the impossible raw `nothing`
+-- arm refuted by KnownD-known.
+KnownD : (r : RE) → KLong r
+KnownD r with KnownD-go r in eq
+... | just k = k
+... | nothing = ⊥-elim (KnownD-known r eq)
+
+-- Purpose: decide DGP from the total D-status value. The positive arm
 -- supplies the DGP record; the negative arm refutes any DNP witness.
--- The impossible `nothing` arm is refuted by KnownD-known.
+dgpZ? : (r : RE) → Dec (DGP r)
+dgpZ? r with KnownD r
+... | inj₁ dgp = yes dgp
+... | inj₂ ¬dnp = no (λ { (p , _) → ¬dnp p })
+
 -- Used by: downstream decision layers.
 dgp? : (r : RE) → Dec (DGP r)
-dgp? r with KnownD-go r in eq
-... | just (inj₁ dgp) = yes dgp
-... | just (inj₂ ¬dnp) = no (λ { (p , _) → ¬dnp p })
-... | nothing = ⊥-elim (KnownD-known r eq)
+dgp? = dgpZ?
 ```
 
 ### TOTALITY-M: the driver, the rows, and the row theorem
@@ -9080,16 +9086,13 @@ noSide-zeroMin {r} (inj₁ ( p , minp )) ns with noSide-zeroPair r ns
     | no _ | no _ | nothing | nothing | inj₁ hlu | inj₁ hsu | just sl | just ss | just (inj₂ P) | _ = ⊥-elim (P (pair₂-ub l s hlu hsu) ≤-refl)
 
 -- the STAR row of the M oracle: at a STAR the status is NEVER
---   missing — `mgpZ-go` answers at every body (MinGap §3). The case
---   tree mirrors `mgpZ-go`'s single test (its two branches both
---   publish).
+--   missing — `mgp★` supplies the MGP at every body (MinGap §3), so the
+--   raw dispatch publishes `just (inj₁ ...)` unconditionally.
 -- Used by: `KnownM-known-sf` (THIS module); the `KnownM-go-★*` battery
 --   lemmas (test.SumBattery, read by the §7 (29)/(31) chains).
 ★-knownM : ( m : RE ) → ( nε : ε∉ m ) → ( loc : ℕ )
   → ( e : KnownM-go ( m * nε ` loc ) ≡ nothing ) → ⊥
-★-knownM m nε loc e with rp? m
-... | yes _ = just≢nothing e
-... | no  _ = just≢nothing e
+★-knownM m nε loc e = just≢nothing e
 
 -- ===== THE ROW ON THE SHAPES ITS OWN DISPATCH READS OFF THE RECORDS ==
 
@@ -9825,9 +9828,8 @@ noSide-⊥ {r} kr hn ns
 -- helper (§7 (90)): star body ORDER data swapped to a star pair of
 --   key ZERO — `star-zeroPair` at an `RP` argument: the swap needs NO
 --   length slack (its two sides have EQUAL lengths by construction),
---   exactly the data the `mgpZ-go` `lift-swap` arm consumes.
--- Used by: `●-goM-pub★`, `ZeroGap-★rel` (THIS module);
---   `zeroMin-go≢no-★rel` (test.SumBattery).
+--   exactly the data the `mgp★` `lift-swap` arm consumes.
+-- Used by: `●-goM-pub★`, `ZeroGap-★rel` (THIS module).
 star-zeroPair-RP : ∀ { m : RE } { nε : ε∉ m } { loc : ℕ }
   → ( q : RP m ) → Σ[ q ∈ NRP ( m * nε ` loc ) ]
       ( keyN {m * nε ` loc} q ≡ zero )
@@ -9859,8 +9861,7 @@ star-zeroPair-RP {m} {nε} {loc} ( u , ( v , d ) )
 -- helper (§7 (90)): a record that bounds a ZERO pair PASSES its own
 --   zero test: the minimality field transports the pair's equation to
 --   `keyN ≤ zero`, and a YES test is a publication.
--- Used by: `●-goM-pub★` (THIS module); `zeroMin-go≢no-★rel`
---   (test.SumBattery).
+-- Used by: `●-goM-pub★` (THIS module).
 zeroMin-go-min : ∀ { r : RE } ( p : MGP r ) → ( q : NRP r )
   → ( keyN {r} q ≡ zero )
   → is-just (zeroMin-go { r } (inj₁ p)) ≡ true
@@ -10607,7 +10608,7 @@ Dich-pf m nε loc₂ loc s ks ¬rm hl eq z₀ | inj₂ ¬nrp | no ¬rm′ | just
 --   and failed. That is exactly why every star-leg theorem of
 --   (96)–(98) takes its cell bits as EXPLICIT hypotheses. (B) THE
 --   Δ-TREE of `KnownM-go ( m★ ● s )` CONTAINS `rp? m` (through
---   `mgpZ-go` at a star) and `KnownM-go s`: splitting either rewrites
+--   `mgp★` at a star) and `KnownM-go s`: splitting either rewrites
 --   the δ-unfoldings of the hypothesis `e : KnownM-go (…) ≡ nothing`
 --   in the context, and the legs expect `e` UNREWRITTEN — a split
 --   of `rp? m` up front to reach the (91) leg failed exactly
@@ -11042,25 +11043,29 @@ Row★-core-all {l} rp kl ks g h
 KnownM-known : ( r : RE ) → ( e : KnownM-go r ≡ nothing ) → ⊥
 KnownM-known = KnownM-known-sf (●-row★-reduce Row★-core-all)
 
--- Purpose: decide MGP from the total M-status oracle. The positive arm
--- supplies the MGP record; the negative arm refutes any NRP witness.
--- The impossible `nothing` arm is refuted by the instantiated row theorem.
--- Used by: downstream decision layers.
-mgp? : (r : RE) → Dec (MGP r)
-mgp? r with KnownM-go r in eq
-... | just (inj₁ mgp) = yes mgp
-... | just (inj₂ ¬nrp) = no (λ { (p , _) → ¬nrp p })
+-- Purpose: the total M-status value, with the impossible raw `nothing`
+-- arm refuted by KnownM-known.
+KnownM : (r : RE) → KGap r
+KnownM r with KnownM-go r in eq
+... | just k = k
 ... | nothing = ⊥-elim (KnownM-known r eq)
 
--- Purpose: decide NRP from the total M-status oracle. The positive arm
--- supplies an NRP pair through MGP; the negative arm is already ¬NRP.
--- The impossible `nothing` arm is refuted by the instantiated row theorem.
+-- Purpose: decide MGP from the total M-status value. The positive arm
+-- supplies the MGP record; the negative arm refutes any NRP witness.
+mgpZ? : (r : RE) → Dec (MGP r)
+mgpZ? r with KnownM r
+... | inj₁ mgp = yes mgp
+... | inj₂ ¬nrp = no (λ { (p , _) → ¬nrp p })
+
 -- Used by: downstream decision layers.
+mgp? : (r : RE) → Dec (MGP r)
+mgp? = mgpZ?
+
+-- Purpose: decide NRP from the total M-status oracle.
 nrp? : (r : RE) → Dec (NRP r)
-nrp? r with KnownM-go r in eq
-... | just (inj₁ mgp) = yes (proj₁ mgp)
-... | just (inj₂ ¬nrp) = no ¬nrp
-... | nothing = ⊥-elim (KnownM-known r eq)
+nrp? r with KnownM r
+... | inj₁ mgp = yes (proj₁ mgp)
+... | inj₂ ¬nrp = no ¬nrp
 
 -- WHAT A PAIR AT A `+` NODE MEANS (§7 (77)). (75) and (76) read one
 --   boundary from two sides: the scan publishes when a cross pair

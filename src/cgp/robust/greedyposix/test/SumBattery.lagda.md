@@ -73,7 +73,7 @@ open Descend
 import cgp.robust.greedyposix.MinGap as MinGap
 open MinGap using ( DGP; MGP; SR; Uniq; Xl; allPairs; allPairs∈; allTrees; allTrees∈; b2b★
         ; dgap-●-pad-self; dgap-●-pad²; dgapP; dgp-●ʳ; dgp-●ˡ-flat0; dgp-●ˡ-uniq
-        ; dgp-●ˡ-uniq-no; dgpSR; dgpSF?; dnp-●ʳ-pad-self; dnp-●ˡ-pad
+        ; dgp-●ˡ-uniq-no; dgpSR; dnp-●ʳ-pad-self; dnp-●ˡ-pad
         ; dnp-●ˡ-pad²
         ; flatVal; flatVal-go; found; from-yes; gap-●-pad; gap-●ˡ-fit; gapP; inv-DNP-●
         ; inv-NRP-●
@@ -3760,23 +3760,6 @@ mgp★-swap0 : gapP star-★-mb2 ( proj₁ (proj₁ (mgp★ mb2 nε-mb2 96))
               ≡ zero
 mgp★-swap0 = refl
 
--- The DGP-side twin, added with the (164) retyping: `dgpSF?` DECIDES
---   `DGP` at a star-free regex by the same enumeration with the key
---   flipped. b2b has ONE tree, so no DNP pair exists and the exact
---   verdict is NO (the enumeration, not a fallback); at Xl the FLIP of
---   the ordered cross pair is a DNP pair, and its long-gap is 0.
-dgpSF-no-b2b : is-no (dgpSF? b2b sf-b2b) ≡ true
-dgpSF-no-b2b = refl
-
-dgpSF-yes-Xl : is-yes (dgpSF? Xl sf-Xl) ≡ true
-dgpSF-yes-Xl = refl
-
-dgp-Xl : DGP Xl
-dgp-Xl = from-yes (dgpSF? Xl sf-Xl) dgpSF-yes-Xl
-
-dgp-Xl-gap : dgapP Xl ( proj₁ (proj₁ dgp-Xl)
-             , proj₁ (proj₂ (proj₁ dgp-Xl)) ) ≡ zero
-dgp-Xl-gap = refl
 ```
 
 ## Related-left row probe (formerly `SumRow`)

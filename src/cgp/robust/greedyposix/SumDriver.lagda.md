@@ -206,7 +206,7 @@ KGap : RE → Set
 KGap r = MGP r ⊎ ( ¬ NRP r )
 
 -- the DGP-side dual (both verdicts are computable for star-free
---   regexes — MinGap's `dgpSF?` decides exactly this shape at a supplied
+--   regexes — `sfD` below decides exactly this shape at supplied
 --   star-free evidence; every star HAS a DGP pair, so the no-case only
 --   arises star-free).
 -- Used by: dgp-+, KnownD-go.
@@ -1528,7 +1528,7 @@ sfD-go r with sf? r
 --   rule (`●-goD-fit`), which the same dispatch runs.
 -- Used by: KnownD-go (the `yes rp` branch of the `●` clause — the branch
 --   a star-containing left ALWAYS arrives at: every star root carries
---   an ordered pair (`mgp★`/`dgpZ-★2`, MinGap) and the `●`/`+` lifts
+--   an ordered pair (`mgp★`/`dgpZ-★`, MinGap) and the `●`/`+` lifts
 --   carry it outward, so `rp?` says yes wherever a star occurs).
 ●-goD-0ʳ : ∀ { l s : RE } { loc : ℕ }
   → ( ks : Maybe ( KLong s ) ) → Maybe ( KLong ( l ● s ` loc ) )
@@ -7491,7 +7491,7 @@ KnownM-go r with sf? r
 --     is `IsoCheck` `knownD?`.
 --
 --   ★   a star root always has a DGP: the body's pair or the star's
---       own (`dgpZ-★2`, MinGap §6).
+--       own (`dgpZ-★`, MinGap §6).
 --   +   if both children's statuses are known, compose them
 --       UNCONDITIONALLY (`dgp-+`); otherwise the exact star-free search
 --       answers instead (`sfD-go`).

@@ -1041,7 +1041,7 @@ dgap-pair-a1 = refl
 --   that window over the SAME right the positive case above uses.
 --   `star-c3` = `(c●(c●c))★` is a chain body: ONE tree per length, so
 --   it has NO DNP pair of its own and its star value is the
---   `lift-dmin` value, the body's min length 3 (MinGap `dgpZ-★2`);
+--   `lift-dmin` value, the body's min length 3 (MinGap `dgpZ-★`);
 --   against `rM3` its pair cannot be absorbed (`3 > 2`) and its best
 --   is `3 ∸ 2 = 1 < 2` — the MIN rule declines, and the PAIR rule
 --   settles the node at that REACHED value 1. (The bare inequality

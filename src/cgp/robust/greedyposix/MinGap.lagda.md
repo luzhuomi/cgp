@@ -763,7 +763,7 @@ dgapP r ( u , v ) = length (proj₁ (flat {r} v)) ∸ length (proj₁ (flat {r} 
 -- Purpose: the DNP pair of MINIMAL long-gap: the one number the ●
 --   LongPair residual needs from a star-free left factor.
 -- Used by: dgpSF?, dgpZ-★2, dgpZ? (SumDriver), `KLong` (SumDriver §1), and through them the
---   ● LongPair residual legs (`residLP-●-go`, `lp-●-go`).
+--   ● LongPair residual legs (`residLP-●-go`, SumDriver `lp-●-go`).
 DGP : RE → Set
 DGP r = Σ[ p ∈ DNP r ]
   ( (q : DNP r) → dgapP r ( proj₁ p , proj₁ (proj₂ p) )
@@ -795,9 +795,8 @@ dgpSR r sf = srch ( U r × U r ) ( dgapP r ) ( DNPP r sf )
 --   because that name lives one level UP. (Retyped from
 --   `Maybe ( DGP r )` by (164): the old `nothing` WAS this `no` case, and
 --   the evidence was thrown away.)
--- Used by: lp-●-go (the star-free left leg); `dgpSF-no-b2b`,
---   `dgpSF-yes-Xl`, `dgp-Xl-gap` of `test.SumBattery` — the twin of the
---   `mgpSF?` readings.
+-- Used by: `dgpSF-no-b2b`, `dgpSF-yes-Xl`, `dgp-Xl-gap` of
+--   `test.SumBattery` — the twin of the `mgpSF?` readings.
 dgpSF? : ( r : RE ) → ( sf : StarFree r ) → Dec ( DGP r )
 dgpSF? r sf with dgpSR r sf
 ... | found ( u , v ) m∈ ( ¬e , ¬d ) best
@@ -963,37 +962,8 @@ dgpZ-★2 m nε loc (yes sf) with dgpSR m sf
 --   (dnp? is complete at stars: dnp-★ of StarBound §9). Over a
 --   STAR-FREE body without one it is minLen (lift-dmin, the ¬ DNP
 --   evidence read off the same search).
--- Used by: lp-●-go (below, the star-root clause), KnownD-go
---   (SumDriver §4), the §6 checks. The `lp-●-full` probe was deleted
---   by (134).
--- Purpose: the ● LongPair fallback, COMPLETE when the left factor is
---   star-free or a STAR root (any body): the MINIMAL-gapᴸ pair realises
---   the residual exactly when any pair does. At a left factor that is a
---   +/● node containing a star, the sampled
---   path is used — exactness there is §7 item 1.
--- Used by: the headline Dec (open); replaces lp-●-right of Descend §7
---   at those left factors.
--- the decision value of sf? is consumed by PLAIN clauses (as in §6), and
---   the DGP VERDICT is read on both sides: `yes` supplies the DNP witness
---   the seq₁ leg needs; `no` is a PROVED ¬ DNP l, and this leg BUILDS a
---   witness, so it still answers nothing — the negative answer is used one
---   level up, at the RECORD (`dgp-●ʳ`/`inv-DNP-●` in SumDriver).
-lp-●-go : ∀ { l s : RE } { loc : ℕ }
-  → Dec ( StarFree l ) → Maybe ( LongPair ( l ● s ` loc ) )
-lp-●-go {l} {s} {loc} (yes sf) with dgpSF? l sf
-... | no ¬d = nothing
-... | yes ( p , _ ) with lp-●-right {l} {s} {loc} (yes p)
-...   | nothing = nothing
-...   | just w = just w
-lp-●-go {l = m * nε ` loc₁} {s} {loc} (no ¬sf)
-  with lp-●-right {l = m * nε ` loc₁} {s} {loc}
-       (yes (proj₁ (dgpZ-★2 m nε loc₁ (sf? m))))
-... | nothing = nothing
-... | just w = just w
-lp-●-go {l} {s} {loc} (no ¬sf)
-  = lp-●-right {l} {s} {loc} (dnp? l)
-
-
+-- Used by: KnownD-go (SumDriver §4), the §6 checks. The `lp-●-full`
+--   probe was deleted by (134).
 
 -- s1: minLen 2, maxLen 3 — spread 1. The SAMPLED dnp? at Xl picks the
 -- shortest-tree pair (diff 1): 1 is not below the spread, so the
@@ -2402,7 +2372,7 @@ Closed here:
   `U≟`/`dec-ᵍ`, key flipped), NO `Maybe` — `yes` is the record, `no` is
   `¬ DNP r` read off the search's own evidence (`¬dnp`). The ● LongPair residual was decided
   completely at star-free left factors by the probe `lp-●-full`, DELETED
-  by (134); the live route is `residLP-●-go` (next bullet) and `lp-●-go`.
+  by (134); the live route is `residLP-●-go` (next bullet) and SumDriver `lp-●-go`.
   The §6 demo still stands — the sampled `lp-●-right` misses a real
   LongPair the full search computes;
 * `residLP-●-go`: the DUAL of `resid-●?`. Given `DGP l`, the residual
@@ -2488,7 +2458,7 @@ Closed here:
   `mgp★` answers at star roots, and `mgpSF?` decides EXACTLY at
   star-free regexes (its no-verdict is proved, not a don't-know). The flagged case
   `m2 = b2b ● b2b★` is settled here: the gap and long-gap are both
-  `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-resid-go`/`lp-●-go` run
+  `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-resid-go`/SumDriver `lp-●-go` run
   the ● residuals COMPLETELY on that data (realised at the unbounded
   right `b2b★`, rejected at `mb2` — §6 checks at loc 161–164).
 * the two HYPOTHESIS-FREE pad lifts on the long side: `dnp-●ˡ-pad` /

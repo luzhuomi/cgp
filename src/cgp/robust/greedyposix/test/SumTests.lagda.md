@@ -802,6 +802,14 @@ KnownM-A1 = refl
 --   verdicts below are the same facts at the test that decides them.
 KnownD-A1 : is-just (KnownD-go A1) ≡ true
 KnownD-A1 = refl
+
+-- Test-only D-side residual probe, retained for the battery readings.
+lp-●-resid-go : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
+lp-●-resid-go {l} {s} with KnownD-go l
+... | just (inj₁ dgp) = lp-●-go dgp
+... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (longResid→dnp tl)))
+... | nothing = nothing
+
 residLP-492 : dec-no? (lp-●-resid-go {A1} {rM2}) ≡ true
 residLP-492 = refl
 residLP-490 : dec-no? (lp-●-resid-go {A1} {rM}) ≡ true

@@ -10,7 +10,7 @@ The layout:
   `long→noniso₂`); this module RE-EXPORTS those names, so every old
   `IsoMod` import still works;
 * `cgp.robust.greedyposix.SumDriver` — the ENGINE: the oracles
-  `KnownM-go`/`KnownD-go`, the residual tests `sp-●-resid-go`/`lp-●-resid-go`,
+  `KnownM-go`/`KnownD-go`, the residual tests `sp-●-resid-go`/`lp-●-go`,
   the certificate construction `ᵍ→ᵖ`/`ᵖ→ᵍ`, and the row machinery
   `●-Row★`/`Row★-core`/`Row★-core-all`;
 * THIS module — the decision layer that consumes them, and it is TOTAL
@@ -229,7 +229,7 @@ short? ( m * nε ` loc ) with short? m | knownM? m
 --   NAMED A SECOND HYPOTHESIS here — `LP-Row`, "at a star-containing
 --   left the LP clause never declines" — and stated the headline as
 --   total under it. THAT HYPOTHESIS IS FALSE: §7 (31) forces
---   `lp-●-resid-go` to answer the DON'T-KNOW at six star-containing
+--   `lp-●-go` to answer the DON'T-KNOW at six star-containing
 --   lefts. What had the direction backwards is the stall itself. The
 --   exact dual test declines exactly when the record's minimal pair is
 --   LONGER (|v₁| < |u₁|) — and a DNP pair of that shape IS a
@@ -271,7 +271,7 @@ lp-●-resid? {l} {s} ¬l with knownD? l
 --   D-record IS the fuel (the min-diff probe only ever serves `proj₁` of
 --   it), an
 --   `inj₂ ¬dnp` status settles the node through the body. The `●`
---   clause is the asymmetric one: `lp-●-resid-go` CAN decline at a
+--   clause is the asymmetric one: `lp-●-go` CAN decline at a
 --   star-containing left whose minimal pair lacks the residual's shape
 --   — the (31) stall — and the refutation `lp-●-go-¬LP` asks for
 --   the LEFT CHILD'S OWN `no` witness. That witness is in scope precisely

@@ -7838,7 +7838,7 @@ lp-no-★ {m} {nε} {loc} ¬w w = ¬w (lp-★-←ˡ {m} {nε} {loc} w)
 --   `ShortResid●` head pair IS an `NRP` of the left factor (its first
 --   three fields), a `LongResid●` head pair IS a `DNP` of it — so a
 --   refutation of the fuel refutes the residual.
--- Used by: sp-●-resid-go, lp-●-resid-go.
+-- Used by: sp-●-resid-go, lp-●-resid? (IsoCheck), test.SumTests.
 shortResid→nrp : ∀ { l s : RE } → ShortResid● l s → NRP l
 shortResid→nrp ( u₁ , ( v₁ , ( d₁ , ( le , _ ) ) ) ) = u₁ , ( v₁ , ( d₁ , le ) )
 longResid→dnp : ∀ { l s : RE } → LongResid● l s → DNP l
@@ -8000,18 +8000,6 @@ lp-●-go {l} {s} dgp with residLP-●-go {l} {s} dgp (bounds s)
 ...   | nothing with sf? l
 ...     | yes sf = just (residLP-fit? {l} {s} sf (bounds s))
 ...     | no ¬sf = nothing
-
--- the D-side TWIN of `sp-●-resid-go`: ask for the left's status, then
---   decide the residual from the record (`lp-●-go`, which tries the exact
---   test `residLP-●-go` and, where that stalls, the FIT one) or refute it
---   from the `inj₂` proof. Same `-go` shape, same reason: `nothing` says
---   `KnownD-go` declined, a position `KnownD-known` rules out.
--- Used by: test.SumTests; the decision layer uses the total `lp-●-resid?` instead.
-lp-●-resid-go : ∀ { l s : RE } → Maybe ( Dec ( LongResid● l s ) )
-lp-●-resid-go {l} {s} with KnownD-go l
-... | just (inj₁ dgp) = lp-●-go dgp
-... | just (inj₂ ¬dnp) = just (no (λ tl → ¬dnp (longResid→dnp tl)))
-... | nothing = nothing
 
 -- helper: the star case of the pair-wise order decision (inv-★-der
 --   lists the only two rules at a cons/cons pair) and the absurd

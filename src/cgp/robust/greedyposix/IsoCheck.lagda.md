@@ -146,26 +146,12 @@ from-just : {A : Set} → ( d : Maybe A ) → ( ( d ≡ nothing ) → ⊥ ) → 
 from-just (just x) ¬n = x
 from-just nothing ¬n = ⊥-elim (¬n refl)
 
--- THE M-STATUS ORACLE, DECIDED AT EVERY REGEX (`?` = decidable result,
---   see NAMING above): the record the decision reads, with no `Maybe`
---   around it. The total value is `KnownM` in SumDriver; `mgpZ?` and
---   `dec-MGP` expose the resulting MGP decisions.
--- Used by: dec-MGP, short? (this module).
-knownM? : ( r : RE ) → KGap r
-knownM? r = KnownM r
-
--- THE D-STATUS AS A VALUE — and here NO row is needed: `KnownD-known`
---   closes every regex OUTRIGHT (the D chain is one shared numeric
---   chain, `●-tail-pair`/`●-tail-noR`, `SumDriver` §3).
--- Used by: long? (this module).
-knownD? : ( r : RE ) → KLong r
-knownD? r = KnownD r
 
 -- `MGP r` DECIDED AT EVERY REGEX: the status publishes the record
 --   (`inj₁`), and `¬ NRP r` refutes it outright — no pair, no minimum.
 -- Used by: the `mgpD-*` probes of `test.IsoDecProbe`.
 dec-MGP : ( r : RE ) → Dec ( MGP r )
-dec-MGP r with knownM? r
+dec-MGP r with KnownM r
 ... | inj₁ mgp = yes mgp
 ... | inj₂ ¬np = no ( λ { ( p , _ ) → ¬np p } )
 
@@ -217,7 +203,7 @@ short? ( l ● s ` loc ) with short? l | short? s
 ... | _ | yes w | _ = yes (sp-●-←ʳ {l} {s} {loc} w)
 ... | _ | _ | yes ts = yes (sp-●-←resid {l} {s} {loc} ts)
 ... | no ¬l | no ¬s | no ¬ts = no (sp-●-no ¬l ¬s ¬ts)
-short? ( m * nε ` loc ) with short? m | knownM? m
+short? ( m * nε ` loc ) with short? m | KnownM m
 ... | _ | inj₁ mgp = yes (sp-★-←nrp {m} {nε} {loc} (proj₁ mgp))
 ... | yes w | inj₂ ¬np = yes (sp-★-←ˡ {m} {nε} {loc} w)
 ... | no ¬m | inj₂ ¬np = no (sp-★-no {m} {nε} {loc} ¬m ¬np)
@@ -256,7 +242,7 @@ lp-●-go-¬LP {l} {s} ¬l dgp e with residLP-●-go {l} {s} dgp (bounds s) in r
 -- `lp-●-go-¬LP` turns that stall into a contradiction with ¬l.
 lp-●-resid? : ∀ { l s : RE } → ( ¬l : ¬ LongPair l )
   → Dec (Descend.LongResid● l s)
-lp-●-resid? {l} {s} ¬l with knownD? l
+lp-●-resid? {l} {s} ¬l with KnownD l
 ... | inj₂ ¬dnp = no (λ tl → ¬dnp (longResid→dnp tl))
 ... | inj₁ dgp with lp-●-go {l} {s} dgp in go
 ...   | just d = d
@@ -302,7 +288,7 @@ long? ( l ● s ` loc ) with long? l
 ...              | yes w | _      = yes (lp-●-←ʳ {l} {s} {loc} w)
 ...              | no ¬s | yes tl = yes (lp-●-←resid {l} {s} {loc} tl)
 ...              | no ¬s | no ¬tl = no (lp-●-no ¬l ¬s ¬tl)
-long? ( m * nε ` loc ) with knownD? m | long? m
+long? ( m * nε ` loc ) with KnownD m | long? m
 ... | inj₁ dgp | _ = yes (lp-★-←dnp {m} {nε} {loc} (proj₁ dgp))
 ... | inj₂ ¬dnp | yes w = yes (lp-★-←ˡ {m} {nε} {loc} w)
 ... | inj₂ ¬dnp | no ¬m = no (lp-★-no {m} {nε} {loc} ¬m ¬dnp)

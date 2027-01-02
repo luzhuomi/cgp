@@ -7836,7 +7836,7 @@ lp-no-★ {m} {nε} {loc} ¬w w = ¬w (lp-★-←ˡ {m} {nε} {loc} w)
 --   `ShortResid●` head pair IS an `NRP` of the left factor (its first
 --   three fields), a `LongResid●` head pair IS a `DNP` of it — so a
 --   refutation of the fuel refutes the residual.
--- Used by: sp-●-resid-go, lp-●-resid? (IsoCheck), test.SumTests.
+-- Used by: shortResid●?/lp-●-resid? (IsoCheck).
 shortResid→nrp : ∀ { l s : RE } → ShortResid● l s → NRP l
 shortResid→nrp ( u₁ , ( v₁ , ( d₁ , ( le , _ ) ) ) ) = u₁ , ( v₁ , ( d₁ , le ) )
 longResid→dnp : ∀ { l s : RE } → LongResid● l s → DNP l
@@ -7954,44 +7954,11 @@ lp-★-no {m} {nε} {loc} ¬lm ¬dnp w with long-★-normalize {m} {nε} {loc} w
 ... | inj₁ w′ = ¬lm w′
 ... | inj₂ nl = ¬dnp (nl→dnp {m} {nε} {loc} nl)
 
--- Purpose: the ● residual, DECIDED from the status of the left
---   factor: the min-gap record feeds the exact residual test
---   (`resid-●?`), an `inj₂` status refutes the residual through the
---   projection of its record. On the long side the SAME two legs run
---   through the exact dual test `residLP-●-go` (MinGap §6) — plus the
---   `inj₂` refutation. Where THAT test stalls — the minimal pair's
---   long-gap is BELOW the span of s, but the pair is itself LONGER
---   (|v₁| < |u₁|), a LongPair of the left factor and not a residual
---   head pair, so it builds no witness and says nothing about the
---   other pairs of l — the residual is decided a SECOND time from the
---   FIT record: at a STAR-FREE left the pair list is complete, so
---   `residLP-fit?` (MinGap §6) takes the minimal pair AMONG THE PAIRS
---   CARRYING THE RESIDUAL'S SHAPE (|u₁| ≤ |v₁|) and decides the
---   question with NO proviso. What stays open is a star-containing
---   left, whose pair list cannot be enumerated (`sf? l` says no):
---   the LONG LEG reaches that case through the left child's OWN
---   `yes` witness, not through the residual (148 removed the partial leg
---   `dec-Long?` and, with it, the `minDnp?` fuel probe it read at `★`,
---   carries no proviso in either leg (MinGap `residLP-no`).
--- NAMING (`-go`, not `?`, per the rule of `IsoCheck` §0): the INNER
---   result IS a `Dec` — `resid-●?` decides the residual whenever the
---   left's status is in hand — but this function asks for that status
---   first, and `nothing` reports WHERE the question could not be formed:
---   the left's `KnownM-go` declined. `sp-●-resid-go-known` proves that never
---   happens, which is exactly why the caller reads it through `from-just`.
--- Used by: `sp-●-resid-go-known`, and read through `from-just` by the
---   SHORT LEG `short?` (`cgp.robust.greedyposix.IsoCheck`, 143). The
---   partial leg `dec-Short?` and its `●` clause lemma read it too until
---   (148) removed them.
-sp-●-resid-go : ∀ { l s : RE } → Maybe ( Dec ( ShortResid● l s ) )
-sp-●-resid-go {l} {s} with KnownM-go l
-... | just (inj₁ mgp) = just (resid-●? {l} {s} mgp (bounds s))
-... | just (inj₂ ¬nrp) = just (no (λ ts → ¬nrp (shortResid→nrp ts)))
-... | nothing = nothing
-
--- the min-gap record first (cheap), and where that exact test stalls
---   (a minimal pair WITHOUT the residual's shape) the FIT record at a
---   star-free left (see the header above).
+-- Purpose: the ● long residual from a DGP record. The exact dual test
+--   `residLP-●-go` (MinGap §6), with its FIT fallback at a star-free left,
+--   decides it; `lp-●-resid?` supplies the left child's own refutation when
+--   the FIT fallback cannot apply.
+-- Used by: lp-●-resid? (IsoCheck).
 lp-●-go : ∀ { l s : RE } → ( dgp : DGP l ) → Maybe ( Dec ( LongResid● l s ) )
 lp-●-go {l} {s} dgp with residLP-●-go {l} {s} dgp (bounds s)
 ...   | just d = just d

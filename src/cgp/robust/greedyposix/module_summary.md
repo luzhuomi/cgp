@@ -28,8 +28,8 @@ Before that: (152), the RESIDUAL TYPES are renamed:
 `TopShort●`/`TopLong●` → `ShortResid●`/`LongResid●` with their
 companions (`←top`→`←resid`, the `crossSS`/`nrp`/`dnp` projections, the
 leg probes `shortResid●?`/`¬Long-l→longResid●?`) — the name now matches
-the `resid` family that DECIDES them (`sp-●-resid-go`, `resid-●?`,
-`desc-●-resid`), which every doc already called "the residual". A stale
+the `resid` family that DECIDES them (`resid-●?`, `desc-●-resid`),
+which every doc already called "the residual". A stale
 duplicate `Purpose:` header in `Descend` was deleted with the fix the
 user spotted. Before that: (151), `SumDriver`'s re-export of the BASE gets its
 EXACT `using` list: 51 names, the ones this module or its four base-only
@@ -114,8 +114,8 @@ into a value before any consumer sees it.
 | `MinGap` | 2734 | **Minimum gaps.** `MGP`/`DGP`/`SR` records, `allPairs`/`allTrees` sampling, the minimal-gap computation at every regex operator and its correctness; `mgpSF?` decides `MGP` at star-free regexes, `dgpSR` supplies the DGP search, and `mgp★`/`dgpZ-★` supply star-root records — with no `Maybe` for the star-root constructions. Contains the total star-root constructor `dgpZ-★` and re-exports the core DNP/uniqueness decisions from `Dnp` through `Descend`. |
 | `WindowDecide` | 442 | **Two-sided windows.** `Pair₂`/`gapped`/`MinD`, `minDiff⊎?`, the `dec-×`/`srch-list` search combinators, the `+-ub` window at concatenation pairs. |
 | `Semilinear` | 5869 | **The arithmetic half.** `SL` semilinear expressions (`pt`/`∪`/`⊕`/`mon`), `Sem` and `Sem-dec`/`Mon-dec`, boundedness (`Closed`, `head-bdd`), distributions, sides (`Side`/`sdd`/`pmp`), pump certificates, the meet machinery. |
-| `SumDriver` | 11104 | **COMPOSITION AND ENGINE.** The former `SumCompose` row algebra and search machinery, followed by the status records (`KnownM-go`/`KnownD-go`, `Maybe` = observable dispatch), their totality (`KnownD-known`, `KnownM-known-sf`, `KnownM-known`), residual tests, certificate construction, row machinery, and headline assembly. Composition/engine declarations are in this module; the total M-status and MGP decisions are `KnownM`/`mgpZ?`/`mgp?`, and the total D-status and DGP decisions are `KnownD`/`dgpZ?`, with DNP/uniqueness decisions re-exported through `MinGap`/`Descend`. |
-| `IsoCheck` | 318 | **THE DECISION, TOTAL.** The total `KnownM`/`KnownD` values from `SumDriver` (whose raw `nothing` arms are refuted by `KnownM-known`/`KnownD-known`) give the no-`Maybe` legs `short?`/`long?` (143/144; renamed in (149), they were `dec-Short?2`/`dec-Long?2`) and `dec-Iso` combines the two legs into `Dec (Iso r)`; `SumDriver.mgp?` decides the MGP question itself. No `Maybe` anywhere: the partial tests `dec-Short?`/`dec-Long?`/`dec-Iso?`, their clause lemmas and the bridge are removed (148), the `Maybe`-fed wrappers retired (145), the star-free lemmas removed (147) — this module imports no `Maybe`-layer or star-free machinery. The conditional residual decision `lp-●-resid?` uses `KnownD`; re-exports `Iso` publicly. |
+| `SumDriver` | 11071 | **COMPOSITION AND ENGINE.** The former `SumCompose` row algebra and search machinery, followed by the status records (`KnownM-go`/`KnownD-go`, `Maybe` = observable dispatch), their totality (`KnownD-known`, `KnownM-known-sf`, `KnownM-known`), residual tests, certificate construction, row machinery, and headline assembly. Composition/engine declarations are in this module; the total M-status and MGP decisions are `KnownM`/`mgpZ?`/`mgp?`, and the total D-status and DGP decisions are `KnownD`/`dgpZ?`, with DNP/uniqueness decisions re-exported through `MinGap`/`Descend`. |
+| `IsoCheck` | 288 | **THE DECISION, TOTAL.** The no-`Maybe` legs `short?`/`long?` consume `SumDriver.mgp?`/`SumDriver.dgp?`, with `nrp→mgp`/`dnp→dgp` supplying negative evidence; `dec-Iso` combines them into `Dec (Iso r)`. The conditional residual decision `lp-●-resid?` uses `dgp?`; re-exports `Iso` publicly. The partial tests `dec-Short?`/`dec-Long?`/`dec-Iso?`, their clause lemmas and the bridge are removed (148), the `Maybe`-fed wrappers retired (145), and the star-free lemmas removed (147). |
 
 ## Robustness and stability consumers (downstream of the decision)
 

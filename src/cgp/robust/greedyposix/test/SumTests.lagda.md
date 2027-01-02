@@ -786,8 +786,8 @@ dec-no? _             = false
 -- (5) THE M-RECORD AT A `●` LEFT: A1 PUBLISHES its min-gap status.
 --   (148): this item also carried `dec-SP-490`, the short leg at
 --   `A1 ● rM ` 490`; it read the partial test `dec-Short?`, and the
---   exact residual test it was evidence for (`sp-●-resid-go`) is measured
---   in MinGap §5 and consumed by the leg itself.
+--   exact residual test it was evidence for (`resid-●?`) is measured
+--   in MinGap §5 and consumed by `shortResid●?` in IsoCheck.
 KnownM-A1 : is-just (KnownM-go A1) ≡ true
 KnownM-A1 = refl
 

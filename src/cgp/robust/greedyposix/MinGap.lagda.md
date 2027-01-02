@@ -631,8 +631,8 @@ resid-no {l} {s} {j} {i} u₁ v₁ best mj mi hge
 --   the achieved extremes (or bigTree); the no side puts minimality
 --   against max-diff≤. The coupled difference-set question of
 --   IsoCheck §4 item 1 is thus closed at this shape by ONE number.
--- Used by: sp-●-resid-go (SumDriver §6.5, the ● short-residual leg),
---   the §5 checks. The `sp-●-full` probe was deleted by (134).
+-- Used by: shortResid●? (IsoCheck), the §5 checks. The `sp-●-full`
+--   probe was deleted by (134).
 resid-●? : ∀ { l s : RE }
   → ( mgp : MGP l )
   → ( bs : Unbounded s
@@ -2434,7 +2434,7 @@ Closed here:
   `mgp★` answers at star roots, and `mgpSF?` decides EXACTLY at
   star-free regexes (its no-verdict is proved, not a don't-know). The flagged case
   `m2 = b2b ● b2b★` is settled here: the gap and long-gap are both
-  `2` (`mgap-m2body`, `dgap-m2body`), and `sp-●-resid-go`/SumDriver `lp-●-go` run
+  `2` (`mgap-m2body`, `dgap-m2body`), and `resid-●?`/SumDriver `lp-●-go` run
   the ● residuals COMPLETELY on that data (realised at the unbounded
   right `b2b★`, rejected at `mb2` — §6 checks at loc 161–164).
 * the two HYPOTHESIS-FREE pad lifts on the long side: `dnp-●ˡ-pad` /
@@ -2504,7 +2504,7 @@ Open:
    factor against the `minTree` of the left (`rl-cand`, value `0` at
    an unbounded right). The `●` composition over an `rp? = no` left is
    exactly the `seq₂`-only case and is settled (previous bullet; the
-   residuals `sp-●-resid-go`/`lp-●-go` are EXACT there, and the right
+   residuals `resid-●?`/`lp-●-go` are EXACT there, and the right
    `¬ NRP` verdict composes through `inv-NRP-●`).
    Still open: (a) windows with BOTH sides unbounded — the growth/period
    pump is BUILT (`StarBound` §8: `pump` gives an EXACT progression
@@ -2709,7 +2709,7 @@ Open:
    factor has related pairs. Star-free children need no such
    machinery (finite enumeration, §3).
 2. The HEADLINE `Dec (Iso r)`: the recursion over the regex using
-   the ● residual legs `sp-●-resid-go`/`lp-●-go` (SumDriver §6.5) at `●`
+   the ● residual legs `shortResid●?`/`lp-●-resid?` (IsoCheck) at `●`
    and `dec-Iso` (StarFreeDecide §5) at star-free roots — item 1(a) is CLOSED for descriptions with
    computable sides, and item 1(b) is closed whenever one child of the
    `●` is settled at a ZERO minimum, or the exact-distance search finds

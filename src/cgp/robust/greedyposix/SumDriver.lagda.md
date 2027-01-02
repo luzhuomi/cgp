@@ -8410,14 +8410,11 @@ KnownD r with KnownD-go r in eq
 
 -- Purpose: decide DGP from the total D-status value. The positive arm
 -- supplies the DGP record; the negative arm refutes any DNP witness.
-dgpZ? : (r : RE) → Dec (DGP r)
-dgpZ? r with KnownD r
-... | inj₁ dgp = yes dgp
-... | inj₂ ¬dnp = no (λ { (p , _) → ¬dnp p })
-
 -- Used by: downstream decision layers.
 dgp? : (r : RE) → Dec (DGP r)
-dgp? = dgpZ?
+dgp? r with KnownD r
+... | inj₁ dgp = yes dgp
+... | inj₂ ¬dnp = no (λ { (p , _) → ¬dnp p })
 ```
 
 ### TOTALITY-M: the driver, the rows, and the row theorem
@@ -11019,14 +11016,12 @@ KnownM r with KnownM-go r in eq
 
 -- Purpose: decide MGP from the total M-status value. The positive arm
 -- supplies the MGP record; the negative arm refutes any NRP witness.
-mgpZ? : (r : RE) → Dec (MGP r)
-mgpZ? r with KnownM r
+-- Used by: downstream decision layers.
+mgp? : (r : RE) → Dec (MGP r)
+mgp? r with KnownM r
 ... | inj₁ mgp = yes mgp
 ... | inj₂ ¬nrp = no (λ { (p , _) → ¬nrp p })
 
--- Used by: downstream decision layers.
-mgp? : (r : RE) → Dec (MGP r)
-mgp? = mgpZ?
 
 -- Purpose: decide NRP from the total M-status oracle.
 nrp? : (r : RE) → Dec (NRP r)

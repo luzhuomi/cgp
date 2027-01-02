@@ -9,9 +9,8 @@ unchanged.
 counterexamples, the bare-`+` residual surveys, the (124) `dec-Iso`
 checks and the (125) picture sweeps — moved with the decision layer
 to `cgp.robust.greedyposix.test.IsoDecProbe` (the decision procedures
-themselves — `dec-Iso`, the two legs `short?`/`long?`,
-`dec-MGP` — now
-live in `cgp.robust.greedyposix.IsoCheck`); that module imports THIS one
+themselves — `dec-Iso`, the two legs `short?`/`long?`, and SumDriver's
+`mgp?` — now live in `IsoCheck` and `SumDriver`, respectively); that module imports THIS one
 for the shared inputs. UPDATE (146): that module is the DECISION probe —
 it keeps the `g119-*` witnesses and the (124)/(125) checks; the
 engine-layer families there (the

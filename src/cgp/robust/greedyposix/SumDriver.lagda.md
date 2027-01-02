@@ -10914,7 +10914,7 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 --   `Row★-core-all` runs `RowCover?`, whose class feeds
 --   `●-row★-reduce Row★-core-all`, the ONE hypothesis of the driver
 --   chain — read by its instance `KnownM-known` and thence by
---   `short?`/`dec-MGP`/`dec-Iso` (`cgp.robust.greedyposix.IsoCheck`).
+--   `short?`/`dec-Iso` (`IsoCheck`) and `mgp?` (THIS module).
 --   NOT measurement surface — the test layer is a leaf
 --   (nothing above imports it), so this cannot live in test/.
 -- Cited by: §7 (118) of `SumTests` (the three (107) nodes closed by
@@ -11039,7 +11039,7 @@ Row★-core-all {l} rp kl ks g h
 -- THE M-STATUS DRIVER, INSTANCED. `KnownM-known-sf` supplies the structural
 -- and star-free cases; the proved row `●-row★-reduce Row★-core-all`
 -- discharges the remaining related-left concatenation case.
--- Used by: knownM?, mgp?, nrp?, and IsoCheck's decision layer.
+-- Used by: mgp?, nrp?, and IsoCheck's decision layer.
 KnownM-known : ( r : RE ) → ( e : KnownM-go r ≡ nothing ) → ⊥
 KnownM-known = KnownM-known-sf (●-row★-reduce Row★-core-all)
 

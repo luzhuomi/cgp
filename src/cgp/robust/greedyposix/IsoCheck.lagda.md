@@ -16,15 +16,15 @@ The layout:
 * THIS module — the decision layer that consumes them, and it is TOTAL
   throughout: the two LEGS
   `short?`/`long?` — each pair question assembled with NO
-  `Maybe` at the instantiated status oracles (`knownM?`, `knownD?`) — and
+  `Maybe` at the instantiated status oracles (`KnownM`, `KnownD`) — and
   THE HEADLINE AS A TOTAL DECISION: `dec-Iso : ( r : RE ) → Dec (Iso r)`;
 * `cgp.robust.greedyposix.test.IsoDecProbe` — the machine checks: verdict
   probes, `¬ Iso` counterexamples, and the picture sweeps.
 
 NAMING, and why no `Maybe` reaches a consumer here. A `?` suffix in this
 repository means a DECIDABLE result — `Dec`, or a sum of verdicts like
-`KGap`/`KLong` — never `Maybe`; `short?`, `long?`, `dec-Iso`, `dec-MGP`
-and the two status oracles `knownM?`/`knownD?` follow it. The engines
+`KGap`/`KLong` — never `Maybe`; `short?`, `long?`, `dec-Iso`, and
+SumDriver's `mgp?` follow it. The engines
 these wrap are named `-go` (`KnownM-go`, `KnownD-go`, SumDriver §4):
 their `Maybe` is the OBSERVABLE shape of a rule chain — §7 reads
 `nothing` as "the chain stopped AT THIS NODE", a question a `Dec` cannot
@@ -141,19 +141,11 @@ open SumDriver
 -- The `Maybe` LAYER, ELIMINATED: a value whose DECLINE is refuted. The
 --   `nothing` branch is that refutation, so no `Maybe` pattern survives
 --   in the two definitions below.
--- Used by: knownM? (this module); KnownM-known is imported from SumDriver.
+-- Used by: KnownM (this module); KnownM-known is imported from SumDriver.
 from-just : {A : Set} → ( d : Maybe A ) → ( ( d ≡ nothing ) → ⊥ ) → A
 from-just (just x) ¬n = x
 from-just nothing ¬n = ⊥-elim (¬n refl)
 
-
--- `MGP r` DECIDED AT EVERY REGEX: the status publishes the record
---   (`inj₁`), and `¬ NRP r` refutes it outright — no pair, no minimum.
--- Used by: the `mgpD-*` probes of `test.IsoDecProbe`.
-dec-MGP : ( r : RE ) → Dec ( MGP r )
-dec-MGP r with KnownM r
-... | inj₁ mgp = yes mgp
-... | inj₂ ¬np = no ( λ { ( p , _ ) → ¬np p } )
 
 -- The SHORT leg's ONLY gate on the M-oracle. The test it runs after
 --   the record is TOTAL — `resid-●?` returns a `Dec`, not a `Maybe`
@@ -177,7 +169,7 @@ shortResid●? l s =   from-just (sp-●-resid-go {l} {s}) (sp-●-resid-go-know
 
 -- THE SHORT LEG WITH NO `Maybe` LAYER. It sits HERE because it consumes
 --   the refutation above. THE SHORT LEG, TOTAL: the same recursion as the
---   oracle: the `★` clause reads `knownM? m` — an `inj₁` record publishes
+--   oracle: the `★` clause reads `KnownM m` — an `inj₁` record publishes
 --   the star witness outright (its pair IS the fuel), an `inj₂` status
 --   REDUCES the question to the body, which is the normal form's fuel
 --   clause, so the body's own answer decides it — and the `●` clause's
@@ -237,7 +229,7 @@ lp-●-go-¬LP {l} {s} ¬l dgp e with residLP-●-go {l} {s} dgp (bounds s) in r
 ... | nothing = residLP-●-go-ok dgp ¬l (bounds s) rl
 
 
--- TOTAL residual decision under the left's own NO witness. `knownD?`
+-- TOTAL residual decision under the left's own NO witness. `KnownD`
 -- supplies the D-status without Maybe; if the minimal-pair test stalls,
 -- `lp-●-go-¬LP` turns that stall into a contradiction with ¬l.
 lp-●-resid? : ∀ { l s : RE } → ( ¬l : ¬ LongPair l )
@@ -251,7 +243,7 @@ lp-●-resid? {l} {s} ¬l with KnownD l
 
 -- THE LONG LEG WITH NO `Maybe` LAYER — and it needs a HYPOTHESIS the
 --   short leg did not, which is why it sits HERE, at the refutation it
---   consumes. `knownD?` is TOTAL with no row at all (`KnownD-known`), so
+--   consumes. `KnownD` is TOTAL with no row at all (`KnownD-known`), so
 --   the `★` clause reduces exactly as the short one does: an `inj₁`
 --   D-record IS the fuel (the min-diff probe only ever serves `proj₁` of
 --   it), an
@@ -263,7 +255,7 @@ lp-●-resid? {l} {s} ¬l with KnownD l
 --   in the branch where the residual is consulted (the clause's own
 --   `no ¬l` pattern), so the clause
 --   branches on the left child FIRST and reads the residual through
---   `lp-●-resid?`, whose `knownD?` input and ¬l witness close both possible
+--   `lp-●-resid?`, whose `KnownD` input and ¬l witness close both possible
 --   declines. The leg itself has no `nothing` arm.
 -- Used by: the `lp2-agree-*` readings of `test.IsoDecProbe`.
 long? : ( r : RE ) → Dec ( LongPair r )

@@ -4,7 +4,7 @@ The DECISION-LAYER probes, moved with `dec-Iso` from `SumTests` §7
 (127) and SCOPED DOWN by (146) to what the no-`Maybe` decision actually
 is: the `g119-*` hand-built `¬ Iso` witnesses (the counterexamples the
 COMPUTED verdict must agree with), the `dec-Iso` verdict checks and the
-picture sweeps, and `dec-MGP` as a decision of its own. The
+picture sweeps, and `mgp?` as a decision of its own. The
 (143)-(145) AGREEMENT READINGS are GONE (148): they compared
 `dec-Short?2`/`dec-Long?2` against the partial tests `dec-Short?`/
 `dec-Long?`, and those partial tests no longer exist — there is nothing
@@ -52,7 +52,7 @@ import cgp.posix.Order as PosixOrder
 open PosixOrder renaming (_⊢_>_ to _⊢_>ᵖ_)
 
 import cgp.robust.greedyposix.IsoCheck as IsoMod
-open IsoMod using ( dec-Iso; dec-MGP)
+open IsoMod using ( dec-Iso)
 
 import cgp.robust.greedyposix.StarBound as StarBound
 open StarBound
@@ -312,11 +312,11 @@ g125-picN =
 g125-picN-is : g125-picN ≡ 0
 g125-picN-is = refl
 
--- `MGP r` AS ITS OWN DECISION (`dec-MGP` of `IsoCheck`): the status
---   record publishes (`inj₁` of `knownM?`), and `¬ NRP` refutes the
+-- `MGP r` AS ITS OWN DECISION (`mgp?` of `SumDriver`): the status
+--   record publishes (`inj₁` of `KnownM`), and `¬ NRP` refutes the
 --   question outright — NO at a single-tree regex, YES at a star root.
-mgpD-b2b : Nullary.isNo (dec-MGP b2b) ≡ true
+mgpD-b2b : Nullary.isNo (mgp? b2b) ≡ true
 mgpD-b2b = refl
-mgpD-star : Nullary.isYes (dec-MGP star-b2b) ≡ true
+mgpD-star : Nullary.isYes (mgp? star-b2b) ≡ true
 mgpD-star = refl
 ```

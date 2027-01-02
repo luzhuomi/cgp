@@ -573,7 +573,7 @@ mgpSF? r sf with mgpSR r sf
 --   stub that asked for one is retired: at a `+`/`●` node CONTAINING a
 --   star the minimum is produced by COMPOSITION — `KnownM-go` and its
 --   totality (the (124) dispatch), one level UP — not by anything
---   MinGap proves — the assembly there is `IsoCheck`'s `dec-MGP` (143),
+--   MinGap proves — the assembly there is SumDriver's `mgp?`,
 --   with the total driver `mgpZ?` in SumDriver. The total no-`Maybe`
 --   facts available HERE are exactly the two above: `mgp★` at every star
 --   root and `mgpSF?` at every star-free regex.

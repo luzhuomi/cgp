@@ -173,15 +173,15 @@ short? ε = no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ)
 short? ( $ c ` loc )
   = no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-$ u v dᵍ)
 short? ( l + s ` loc ) with short? l | short? s | crossShort? {l} {s}
-... | yes w | _ | _ = yes (sp-+←ˡ {l} {s} {loc} w)
-... | _ | yes w | _ = yes (sp-+←ʳ {l} {s} {loc} w)
-... | _ | _ | yes cx = yes (sp-+←× {l} {s} {loc} cx)
+... | yes w | _     | _ = yes (sp-+←ˡ {l} {s} {loc} w)
+... | no ¬l | yes w | _ = yes (sp-+←ʳ {l} {s} {loc} w)
+... | no ¬l | no ¬s | yes cx = yes (sp-+←× {l} {s} {loc} cx)
 ... | no ¬l | no ¬s | no ¬cx = no (sp-+-no {l} {s} {loc} ¬l ¬s ¬cx)
 short? ( l ● s ` loc ) with short? l | short? s
       | shortResid●? l s 
 ... | yes w | _ | _ = yes (sp-●-←ˡ {l} {s} {loc} w)
-... | _ | yes w | _ = yes (sp-●-←ʳ {l} {s} {loc} w)
-... | _ | _ | yes ts = yes (sp-●-←resid {l} {s} {loc} ts)
+... | no ¬l | yes w | _ = yes (sp-●-←ʳ {l} {s} {loc} w)
+... | no ¬l | no ¬s | yes ts = yes (sp-●-←resid {l} {s} {loc} ts)
 ... | no ¬l | no ¬s | no ¬ts = no (sp-●-no ¬l ¬s ¬ts)
 short? ( m * nε ` loc ) with short? m | mgp? m
 ... | _ | yes mgp = yes (sp-★-←nrp {m} {nε} {loc} (proj₁ mgp))
@@ -277,12 +277,11 @@ long? ( m * nε ` loc ) with dgp? m | long? m
 --   PROOF-TREE: on any concrete input the answer is a `yes`/`no` value —
 --   the two legs evaluate at the node, the
 --   induction never unfolds.
-dec-Iso : ( r : RE ) → Dec ( Iso r )
-dec-Iso r with short? r | long? r
-...   | no ¬sp | no ¬lp
-      = yes (iso (λ u → λ v → ( ᵍ→ᵖ ¬sp , ᵖ→ᵍ ¬lp )))
-...   | yes w | _ = no (noniso₁→¬iso (short→noniso₁ w))
-...   | _ | yes w = no (noniso₂→¬iso (long→noniso₂ w))
+iso? : ( r : RE ) → Dec ( Iso r )
+iso? r with short? r | long? r
+...   | no ¬sp | no ¬lp  = yes (iso (λ u → λ v → ( ᵍ→ᵖ ¬sp , ᵖ→ᵍ ¬lp )))
+...   | yes w  | _       = no (noniso₁→¬iso (short→noniso₁ w))
+...   | no ¬sp | yes w   = no (noniso₂→¬iso (long→noniso₂ w))
 
 
 ```

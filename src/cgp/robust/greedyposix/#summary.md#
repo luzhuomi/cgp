@@ -1,0 +1,123 @@
+Here's the import graph as a tree. It's really a DAG, so I draw each module hanging under its deepest import; any remaining imports are listed in (parentheses) next to the node. Reading a line from top to bottom, X above Y means Y imports X — i.e. this is the build order, root first:
+IsoCheck ............ the predicate: Iso, ShortPair/LongPair, meta-facts   [imports nothing]
+│
+├── StarBound ....... star witnesses + computable bounds
+│   │
+│   ├── LenSearch ... bounded tree search  at-dec r n
+│   │
+│   └── Descend ... . witness decomposition along +/★/●                   (+IsoCheck)
+│       │
+│       └── MinGap .. ● residuals as one computed number                  (+IsoCheck, StarBound, StarFreeDecide)
+│           │
+│           └── WindowDecide . cross-family window decisions              (+LenSearch, StarBound)
+│               │
+│               └── Semilinear . exact length sets of every regex         (+Descend, LenSearch, MinGap, StarBound)
+│                   │
+│                   └── SumCompose . record composition at +  (§1-§6.4)   (+all engine above, IsoCheck)
+│                       │
+│                       └── SumDriver . oracles KnownM?/KnownD?,          (+all engine above, IsoCheck)
+│                           │           certificates, row machinery  (§6.5/§8)
+│                           ├── SumRow ....... slow probe (28), split for compile time
+│                           │
+│                           └── Iso ......... THE DECISION LAYER:         (+all engine above, IsoCheck)
+│                               │           dec-Short?/Long?/Iso?, dec-Iso
+│                               ├── SumTests ..... §7 battery             (+SumDriver, all engine)
+│                               │   └── IsoDecProbe . verdict probes      (+SumTests, SumDriver, Iso, all engine)
+│                               │
+│                               └── Robust ...... Iso ⟹ Robust (motivation link)
+│                                   └── RobustCheck . criteria for Robust (leaf; nothing imports it)
+│
+└── StarFreeDecide .. star-free full decision (finite U r)                [imports only IsoCheck;
+                                                                          feeds MinGap, SumCompose,
+                                                                          SumDriver, Iso, tests]
+
+
+The predicate root (1 file — everything downstream depends on it)
+- IsoCheck.lagda.md — defines the Iso predicate itself, the pair-form failure witnesses (NonIso₁/₂, ShortPair/LongPair) and the four meta-theorems "witness ⟹ ¬Iso", plus the example library and the §5.2 bounded-witness open item.
+The headline decision procedure (1 file)
+- Iso.lagda.md — the decision layer: dec-Short?/dec-Long?/dec-Iso?, the bridge lemmas that refute its only decline, and the total decision dec-Iso. (Assembled in the (127) reorg.)
+The engine (9 files, all on the critical path) — turns "don't know" into computed numbers:
+- LenSearch — bounded tree search at-dec r n: does r have a tree of length n.
+- WindowDecide — "window" decisions for cross-family length questions between two regexes (a cross pair at a + node is exactly an ordered pair of the two sides).
+- StarBound — the star layer: bounded witnesses for ShortPair/LongPair over ★, plus computable bounds (bounds, minTree, …).
+- Descend — decomposes and transports witnesses through +/★/● structure (RP/DNP/crossShort?, …).
+- MinGap — the ● residual computed as one natural number: the computed records (MGP/DGP/KGap) and the exact tests resid-●?/residLP-●?.
+- Semilinear — exact semilinear descriptions of every regex's length set, minDiff-ub?-style decisions (this is what closed the + row).
+- StarFreeDecide — the star-free case fully decidable (finite tree set, pairwise enumeration) = the engine's star-free fallback.
+- SumCompose — record composition at + nodes (the base, §1–§6.4 of the "SumCompose document").
+- SumDriver — §6.5/§8 of that same document: the status oracles KnownM?/KnownD? and their totality proofs, the certificate construction ᵍ→ᵖ/ᵖ→ᵍ, and the row machinery ●-Row★/Row★-core/Row★-core-all that Iso consumes.
+Tests / probes (3 files — machine-checked evidence, not theorems)
+- SumTests — the §7 battery: interleaved oracle/record/decision probes.
+- SumRow — probe (28) kept separate on purpose: composite ● nodes whose evaluation takes minutes, split out so the test battery stays fast.
+- IsoDecProbe — verdict probes for dec-Iso (machine-checked ¬Iso counterexamples, picture sweeps).
+Genuinely side branches (2 files)
+- Robust — defines a different property, Robust (maximal parse trees agreeing word by word), and proves iso→robust: this is the motivation link showing why Iso matters. It imports only Iso, nothing imports it into the decision chain.
+- RobustCheck — a separate research line developing ambiguity-shaped criteria for Robust itself. A leaf: it imports only Robust and nothing imports it, so it could be dropped without affecting any other file.
+Your instinct is half right: for the headline dec-Iso, the required set is the 11 files above (root + decision + engine). RobustCheck is a safely droppable leaf and Robust is a downstream corollary. But the file count isn't mainly redundancy — it's one logical document (§1–§8) split by section plus compile time: the slowest parts (SumDriver, SumTests) are separate modules, and slow probes (SumRow) are split out of those. That's why module boundaries ≠ logical boundaries, and cross-references go by section number rather than module name.
+
+
+
+
+Here are the current module summaries (post-(134) state) and the import DAG, generated from the actual import/open ... public lines.
+src/cgp/robust/greedyposix/ — module map
+Engine / decision layers (the decision chain)
+Module	           Lines	Serves
+IsoCheck	       955	The predicate. Iso (short-pair/long-pair isonomy), ShortPair/LongPair, and the meta-facts linking them to the two orders. Self-contained: only the shared base.
+StarBound	       1372	Star/tree bounds. NRP/DNP records and their totality, MaxLen/MinLen, Tot forests and weights, the shape library (b2b, mb2, star-*).
+StarFreeDecide	   518	Star-freeness. StarFree, the decision sf?, and the zero-pair facts its answers produce.
+LenSearch	       690	Length search. lenU, enumeration (upto), membership (_∈l_), minimal-witness searches used by every upper layer.
+Descend	           1238	Descent. Derivation comparison der-≟, descent classification (desc-cls), RP/DGP records, sp?/lp? decision bits and the nrp-*/der-* lemmas.
+MinGap	           2748	Minimum gaps. MGP/DGP/SR records, allPairs/allTrees sampling, the minimal-gap computation at every regex operator and its correctness.
+WindowDecide	   431	Two-sided windows. Pair₂/gapped/MinD, minDiff⊎?, the dec-×/srch-list search combinators, the +-ub window at concatenation pairs.
+Semilinear	       5813	The arithmetic half. SL semilinear expressions (pt/∪/⊕/mon), Sem and Sem-dec/Mon-dec, boundedness (Closed, head-bdd), distributions, sides (Side/sdd/pmp), pump certificates, the meet machinery.
+SumCompose	       7686	Row composition. Composes the semilinear and star data into one descriptor at _●_ nodes (mgapSC and the search-layer readings); the row algebra of concatenation.
+SumDriver	       8268	THE ENGINE. Status records and their totality (KnownM?/KnownD-known), the residual tests, certificate construction, the row machinery the decision consumes; open SumCompose public (the base is visible through it). Audit log + §8 module map live here.
+SumRow	           207	The supplied row. Block (28): the strongest probe of the related-left ● row, kept separate because it forces long evaluations; supplies Row★-core-all for dec-Iso.
+Iso	               486	THE DECISION. dec-Short?/dec-Long?/dec-Iso?, the bridge lemmas, and total, supplied dec-Iso; re-exports IsoCheck publicly.
+
+Robustness consumers (downstream of the decision)
+Module	           Lines	Serves
+Robust	           247	The property Robust r (greedy vs posix maximal parse trees agree word-by-word) and the bridge iso→robust; example witnesses.
+RobustCheck	       808	The criteria side: NonRobust, the characterization Robust ↔ ¬ NonRobust, decision criteria in the shape of AmbigCheck §13.
+
+Measurement surface (test/, never imported by the decision)
+Module	            Lines	Serves
+test/SumBattery	    3969	The battery readings of ALL the engines moved out by (132)/(133); opens SumDriver + engines with using-lists.
+test/SumTests	    14102	The §7 battery: shape-by-shape probes of every descriptor rule.
+test/IsoDecProbe	616	The (119)-(125) verdict probes of dec-Iso itself.
+
+
+Import DAG (internal edges only; every module also imports the shared base)
+  shared base: cgp.RE · cgp.ParseTree · cgp.greedy.Order · cgp.posix.Order
+                        │ (plus MaxWord/PartialDerivative/AmbigCheck/PDInstance/Utils for Robust*)
+                        ▼
+L1  IsoCheck ──────────────────────────────┐
+      │            ┌──────────────┐        │
+      ▼            ▼              ▼        ▼
+L2  StarBound   StarFreeDecide   │      (IsoCheck also feeds SumCompose/SumDriver/Iso directly)
+      │  ╲          │            │
+      ▼    ╲        ▼            ▼
+L3  LenSearch      Descend ─────┤
+      │  ╲            │         │
+      │    ╲          ▼         ▼
+      ╲     ╲    MinGap ◄───────┘   (MinGap ← Descend, IsoCheck, StarBound, StarFreeDecide)
+        ╲    ╲        │
+         ▼    ▼       ▼
+L4      WindowDecide ◄─┘            (WindowDecide ← LenSearch, MinGap, StarBound)
+                  │
+                  ▼
+L5              Semilinear          (Semilinear ← Descend, LenSearch, MinGap, StarBound, WindowDecide)
+                    │
+                    ▼
+L6              SumCompose          (SumCompose ← all of L1–L5 + Semilinear)
+                    │  (open SumCompose public)
+                    ▼
+L7              SumDriver           (SumDriver ← everything internal except Iso)
+                 ╱        ╲
+                ▼          ▼
+L8   Iso ────────┘          SumRow          (Iso ← SumDriver, SumCompose, Descend, MinGap,
+     │  (IsoCheck re-exported public)                 StarBound, StarFreeDecide, IsoCheck)
+     ▼                                            (SumRow ← SumDriver)
+L9  Robust
+     ▼
+L10 RobustCheck

@@ -17,13 +17,13 @@ The layout:
   throughout: the two LEGS
   `short?`/`long?` — each pair question assembled with NO
   `Maybe` at the decision oracles (`mgp?`, `dgp?`) — and
-  THE HEADLINE AS A TOTAL DECISION: `dec-Iso : ( r : RE ) → Dec (Iso r)`;
+  THE HEADLINE AS A TOTAL DECISION: `iso? : ( r : RE ) → Dec (Iso r)`;
 * `cgp.robust.greedyposix.test.IsoDecProbe` — the machine checks: verdict
   probes, `¬ Iso` counterexamples, and the picture sweeps.
 
 NAMING, and why no `Maybe` reaches a consumer here. A `?` suffix in this
 repository means a DECIDABLE result — `Dec`, or a sum of verdicts like
-`KGap`/`KLong` — never `Maybe`; `short?`, `long?`, `dec-Iso`, and
+`KGap`/`KLong` — never `Maybe`; `short?`, `long?`, `iso?`, and
 SumDriver's `mgp?`/`dgp?` follow it. The engines
 these wrap are named `-go` (`KnownM-go`, `KnownD-go`, SumDriver §4):
 their `Maybe` is the OBSERVABLE shape of a rule chain — §7 reads
@@ -39,7 +39,7 @@ per-clause decline lemmas `dec-Short?{+,●,★}-ok`/`dec-Long?{+-ok,
 `dec-Short?-known`/`dec-Long?-total`/`dec-Iso?-known` that stated the
 headline's gap as ONE hypothesis. Nothing here is partial any more, so
 there is no decline left to refute: `short?`/`long?` answer at
-every regex by construction, and `dec-Iso` is `Dec (Iso r)`. The conversion
+every regex by construction, and `iso?` is `Dec (Iso r)`. The conversion
 lemmas `nrp→mgp` and `dnp→dgp` supply the negative evidence needed by the
 legs, and `lp-●-go-¬LP` handles the long residual stall.
 
@@ -166,7 +166,7 @@ shortResid●? l s with mgp? l
 --   is converted to `¬ NRP m` via `nrp→mgp` for the normal-form negative
 --   case. The `●` clause uses `shortResid●?`, which now decides the residual
 --   directly from `mgp? l`; no `Maybe` layer remains.
--- Used by: `dec-Iso` (this module); `test.IsoDecProbe` measures the
+-- Used by: `iso?` (this module); `test.IsoDecProbe` measures the
 --   headline it builds.
 short? : ( r : RE ) → Dec ( ShortPair r )
 short? ε = no (λ ( u , ( v , ( dᵍ , h ) ) ) → no-RP-ε u v dᵍ)

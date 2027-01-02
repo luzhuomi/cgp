@@ -1054,7 +1054,7 @@ dec-Iso : (r : RE) → Dec (Iso r)
 ```
 
 with no `StarFree` premise. This is the counterpart of
-`cgp.robust.greedyposix.IsoCheck.dec-Iso`: same type, hence the same name.
+`cgp.robust.greedyposix.IsoCheck.iso?`: same type; the robust headline is named `iso?`.
 The older `dec-Isoˡ`, based on finite enumeration
 of star-free parse trees, is retained as an independent cross-check. The
 computed anchors cover `ea`, `skewC`, `balC`, `εε`, and a letter star.

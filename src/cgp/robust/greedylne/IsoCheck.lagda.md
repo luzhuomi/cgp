@@ -984,8 +984,8 @@ iso-if-no-fail {r} ¬n₁ ¬n₂ = iso λ u v → to-ˡ u v , to-ᵍ u v
   ... | yes d = d
   ... | no ¬d = ⊥-elim (¬n₂ (u , v , dˡ , ¬d))
 
--- Purpose: THE HEADLINE total decision — same name and type as
---   `cgp.robust.greedyposix.IsoCheck.dec-Iso`, the two modules' counterpart
+-- Purpose: THE HEADLINE total decision — same type as
+--   `cgp.robust.greedyposix.IsoCheck.iso?`, the two modules' counterpart
 --   results. No finite tree enumeration and no StarFree premise.
 -- Used by: the calibration block below; the assessment of `Iso` §5.
 -- Note: the star-free variant stays qualified as `dec-Isoˡ` (§6).
@@ -1126,7 +1126,7 @@ no-ε∉-ε ()
 
 There is no remaining `●` or star gap in the criterion. Both witness
 searches are complete, and `dec-Iso` decides `Iso r` for every regex — the
-same name and type as the greedyposix headline decision.
+same type as the greedyposix headline decision, now named `iso?`.
 The separate star-free `dec-Isoˡ` is only an independent implementation
 cross-check, not a restriction of the main result.
 

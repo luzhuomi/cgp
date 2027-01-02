@@ -7792,7 +7792,7 @@ and the minimum pair passes it (`resid-lM-new` vs. `resid-lM-old`).
 The engine in this module provides the observable search layer. The row
 theorem `Row★-core-all` discharges the remaining M-side case, and
 `KnownD-known` closes the D-side. `cgp.robust.greedyposix.IsoCheck` uses these
-totality proofs to define `short?`, `long?`, and `dec-Iso` as total `Dec`
+totality proofs to define `short?`, `long?`, and `iso?` as total `Dec`
 procedures. The constructive `ᵍ→ᵖ`/`ᵖ→ᵍ` bridges use `der-≟` for the
 greedy-order case.
 
@@ -8043,7 +8043,7 @@ der-≟ ( m * nε ` loc ) (ListU {m} {nε} {loc} (x ∷ xs)) (ListU {m} {nε} {l
 --   posix→greedy half decides the greedy order at the `len->` branch,
 --   where the absence of a derivation IS the `LongPair` witness, and
 --   maps the inner derivation at the `len-≡` branch.
--- Used by: `dec-Iso` (`cgp.robust.greedyposix.IsoCheck`); the
+-- Used by: `iso?` (`cgp.robust.greedyposix.IsoCheck`); the
 --   partial headline `dec-Iso?` that also read these went in (148).
 -- Proof idea: mutual structural recursion on the derivation; the
 --   sub-regex refutations come from the factor transfers sp-no-*/
@@ -8425,7 +8425,7 @@ dgp? = dgpZ?
 `KnownM-known-sf` handles the structural and star-free cases. The remaining
 related-left concatenation row is discharged by `Row★-core-all` through
 `●-row★-reduce`. `IsoCheck` instantiates these facts to obtain the total
-M-status oracle and the total `short?`/`dec-Iso` decisions.
+M-status oracle and the total `short?`/`iso?` decisions.
 
 ```agda
 -- helper: the exact star-free search declines ONLY at a
@@ -10881,7 +10881,7 @@ NoRel★ false ( x ● y ` l )  = Σ[ _ ∈ NoRel★ true x ] NoRel★ true y
 --   `Row★-core-all` runs `RowCover?`, whose class feeds
 --   `●-row★-reduce Row★-core-all`, the ONE hypothesis of the driver
 --   chain — read by its instance `KnownM-known` and thence by
---   `short?`/`dec-Iso` (`IsoCheck`) and `mgp?` (THIS module).
+--   `short?`/`iso?` (`IsoCheck`) and `mgp?` (THIS module).
 --   NOT measurement surface — the test layer is a leaf
 --   (nothing above imports it), so this cannot live in test/.
 -- Cited by: §7 (118) of `SumTests` (the three (107) nodes closed by

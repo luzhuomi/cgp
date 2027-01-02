@@ -6,10 +6,10 @@ imports `cgp.robust.greedyposix.SumDriver`, which contains the composition
 unchanged.
 
 (127) The (119)-(125) VERDICT PROBES — the `g119-*` `¬ Iso`
-counterexamples, the bare-`+` residual surveys, the (124) `dec-Iso`
+counterexamples, the bare-`+` residual surveys, the (124) `iso?`
 checks and the (125) picture sweeps — moved with the decision layer
 to `cgp.robust.greedyposix.test.IsoDecProbe` (the decision procedures
-themselves — `dec-Iso`, the two legs `short?`/`long?`, and SumDriver's
+themselves — `iso?`, the two legs `short?`/`long?`, and SumDriver's
 `mgp?` — now live in `IsoCheck` and `SumDriver`, respectively); that module imports THIS one
 for the shared inputs. UPDATE (146): that module is the DECISION probe —
 it keeps the `g119-*` witnesses and the (124)/(125) checks; the
@@ -23,7 +23,7 @@ checks below that READ those partial tests — §7 (1)-(4), parts of
 and the `g91`/`g93`/`g94`/`g95` headline readings. What stays here is
 the ORACLE layer and the residual tests, which is what those items were
 ever about; the decision is TOTAL, so the only decision checks left are
-the `dec-Iso` verdicts in the probe module.
+the `iso?` verdicts in the probe module.
 
 ```agda
 {-# OPTIONS --rewriting #-}
@@ -2143,7 +2143,7 @@ sf29★-notsf = refl
 --   `Maybe`-valued partial test as its subject. Those tests are GONE
 --   from `IsoCheck`, and with them the don't-know they could produce:
 --   `short?`/`long?` answer at every regex by construction and
---   `dec-Iso : ( r ) → Dec (Iso r)` is a decision, so "this node does
+--   `iso? : ( r ) → Dec (Iso r)` is a decision, so "this node does
 --   not decline" is no longer a proposition to witness. The machine
 --   checks of the decision — verdicts and picture sweeps over the node
 --   families — live in `cgp.robust.greedyposix.test.IsoDecProbe`.
@@ -8362,7 +8362,7 @@ g66-rec-just = refl
 --   class. Proving `Row★-core`,
 --   or finding a node where it fails, is now the single remaining
 --   question for the M-oracle's `●` clause. (The headline itself is a
---   total decision now, `IsoCheck.dec-Iso`.)
+--   total decision now, `IsoCheck.iso?`.)
 g67-kL : KGap g64-L★
 g67-kL = g64-kr g64-L★ refl
 
@@ -13854,7 +13854,7 @@ g118-deep rp kl g h =
 
 -- THE (119)-(125) VERDICT PROBES — `g119-*`, the bare-`+` residual
 --   surveys, the (122)/(123) bridge and capstone readings, the (124)
---   `dec-Iso` checks and the (125) picture sweeps — MOVED with the
+--   `iso?` checks and the (125) picture sweeps — MOVED with the
 --   decision layer to `cgp.robust.greedyposix.test.IsoDecProbe` (127).
 --   AS OF (146) that module keeps the DECISION layer only: the
 --   `g119-*` witnesses, the (124)/(125) checks and the (143)-(145)
@@ -13867,6 +13867,6 @@ g118-deep rp kl g h =
 --   (5)-(11), (15), (30), (31), (66), (91), (93), (94), (95)) are
 --   REMOVED (148) with the definitions they read. What is left here
 --   probes the ORACLE layer — the status records, the residual tests,
---   the row machinery — and the decision is checked only as `dec-Iso`,
+--   the row machinery — and the decision is checked only as `iso?`,
 --   in `test.IsoDecProbe`.
 ```

@@ -99,14 +99,14 @@ bounded-witness lemma for the `ShortPair` half in
 The isomorphism predicate itself (moved from `cgp.robust.greedyposix.IsoCheck`
 (127)): it lives here now, next to the pair witnesses that decide it.
 `cgp.robust.greedyposix.IsoCheck` re-exports it and hosts the DECISION
-PROCEDURE (`dec-Iso`). This is order isomorphism between the greedy and
+PROCEDURE (`iso?`). This is order isomorphism between the greedy and
 posix derivable orders, not maximality robustness (`Robust.lagda.md`
 derives that from `Iso`).
 
 ```agda
 -- Purpose: the static criterion itself - the two orders agree on
 --   every pair of trees of r.
--- Used by: noniso₁→¬iso, noniso₂→¬iso, dec-Iso (cgp...IsoCheck).
+-- Used by: noniso₁→¬iso, noniso₂→¬iso, iso? (cgp...IsoCheck).
 data Iso : RE → Set where
   iso : ∀ { r : RE }
               → ( ∀ ( v₁ : U r ) → ( v₂ : U r )

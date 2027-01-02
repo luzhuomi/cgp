@@ -87,7 +87,7 @@ open Descend
         ; sp-★-←ˡ; lp-★-←ˡ; no-RP-ε; no-RP-$ )
 
 import cgp.robust.greedyposix.MinGap as MinGap
-open MinGap using ( DGP; MGP; ¬nrp; ¬dnp; residLP-●-go; residLP-●-go-ok )
+open MinGap using ( DNP; DGP; MGP; ¬nrp; ¬dnp; residLP-●-go; residLP-●-go-ok )
 
 
 
@@ -145,6 +145,15 @@ open SumDriver
 from-just : {A : Set} → ( d : Maybe A ) → ( ( d ≡ nothing ) → ⊥ ) → A
 from-just (just x) ¬n = x
 from-just nothing ¬n = ⊥-elim (¬n refl)
+
+
+-- Purpose: every DNP witness yields a minimal DGP record. The total
+--   D-status decision's negative arm is exactly ¬ DNP, so that branch is
+--   contradictory.
+dnp→dgp : ∀ { r : RE } → DNP r → DGP r
+dnp→dgp {r} d with KnownD r
+... | inj₁ g = g
+... | inj₂ ¬dnp = ⊥-elim (¬dnp d)
 
 
 -- The SHORT leg's ONLY gate on the M-oracle. The test it runs after
@@ -281,7 +290,7 @@ long? ( l ● s ` loc ) with long? l
 ...              | no ¬s | yes tl = yes (lp-●-←resid {l} {s} {loc} tl)
 ...              | no ¬s | no ¬tl = no (lp-●-no ¬l ¬s ¬tl)
 long? ( m * nε ` loc ) with KnownD m | long? m
-... | inj₁ dgp | _ = yes (lp-★-←dnp {m} {nε} {loc} (proj₁ dgp))
+... | inj₁ dgp  | _     = yes (lp-★-←dnp {m} {nε} {loc} (proj₁ dgp))
 ... | inj₂ ¬dnp | yes w = yes (lp-★-←ˡ {m} {nε} {loc} w)
 ... | inj₂ ¬dnp | no ¬m = no (lp-★-no {m} {nε} {loc} ¬m ¬dnp)
 

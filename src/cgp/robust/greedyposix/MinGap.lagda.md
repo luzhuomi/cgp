@@ -574,7 +574,7 @@ mgpSF? r sf with mgpSR r sf
 --   star the minimum is produced by COMPOSITION — `KnownM-go` and its
 --   totality (the (124) dispatch), one level UP — not by anything
 --   MinGap proves — the assembly there is SumDriver's `mgp?`,
---   with the total driver `mgpZ?` in SumDriver. The total no-`Maybe`
+--   with the total driver `mgp?` in SumDriver. The total no-`Maybe`
 --   facts available HERE are exactly the two above: `mgp★` at every star
 --   root and `mgpSF?` at every star-free regex.
 ```
@@ -760,7 +760,7 @@ dgapP r ( u , v ) = length (proj₁ (flat {r} v)) ∸ length (proj₁ (flat {r} 
 
 -- Purpose: the DNP pair of MINIMAL long-gap: the one number the ●
 --   LongPair residual needs from a star-free left factor.
--- Used by: dgpZ-★, dgpZ? (SumDriver), `KLong` (SumDriver §1), and through them the
+-- Used by: dgpZ-★, dgp? (SumDriver), `KLong` (SumDriver §1), and through them the
 --   ● LongPair residual legs (`residLP-●-go`, SumDriver `lp-●-go`).
 DGP : RE → Set
 DGP r = Σ[ p ∈ DNP r ]

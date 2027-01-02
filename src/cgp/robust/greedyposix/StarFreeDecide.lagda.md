@@ -498,7 +498,7 @@ the checker and the certificates never disagree on these regexes.
 --   type except _*_ inherits from its children; the star node has no
 --   StarFree constructor at a neutral index, so its branch is absurd.
 -- Used by: MinGap §6 (`mgpSF?` decides exactly at star-free regexes,
---   `mgpZ?`/`dgpZ?` answer at the other shapes) and the driver's
+--   `mgp?`/`dgp?` answer at the other shapes) and the driver's
 --   `KnownM-go`/`KnownD-go` dispatch (SumDriver §4). The
 --   `sp-●-full`/`lp-●-full` pair of probes was deleted by (134).
 sf? : ( r : RE ) → Dec ( StarFree r )
